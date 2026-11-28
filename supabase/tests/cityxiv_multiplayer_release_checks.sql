@@ -51,7 +51,28 @@ begin
     raise exception 'Player member-read policy missing or unexpected';
   end if;
 
+  -- Fail closed if any additional permissive policy has been added to these dedicated tables.
+  if (select count(*) from pg_policies
+      where schemaname='public' and tablename in ('cityxiv_rooms','cityxiv_room_players')) <> 2 then
+    raise exception 'Unexpected additional policy on City XIV tables; review before release';
+  end if;
+  if not exists(select 1 from pg_policies
+    where schemaname='public' and tablename='cityxiv_rooms'
+      and policyname='cityxiv_rooms_member_read'
+      and roles=ARRAY['authenticated']::name[] and cmd='SELECT'
+      and with_check is null and qual ilike '%cityxiv_is_member%')
+     or not exists(select 1 from pg_policies
+    where schemaname='public' and tablename='cityxiv_room_players'
+      and policyname='cityxiv_players_member_read'
+      and roles=ARRAY['authenticated']::name[] and cmd='SELECT'
+      and with_check is null and qual ilike '%cityxiv_is_member%') then
+    raise exception 'City XIV policies must be authenticated-only member SELECT policies';
+  end if;
+
   foreach v_table in array array['public.cityxiv_rooms','public.cityxiv_room_players'] loop
+    if has_table_privilege('anon',v_table,'SELECT') then
+      raise exception 'Anonymous SELECT unexpectedly granted on %',v_table;
+    end if;
     if not has_table_privilege('authenticated',v_table,'SELECT') then
       raise exception 'Authenticated SELECT missing on %',v_table;
     end if;
@@ -90,6 +111,9 @@ begin
     if not (select prosecdef from pg_proc where oid=v_proc) then
       raise exception 'Required RPC is not SECURITY DEFINER: %',v_sig;
     end if;
+    if not (select proconfig @> ARRAY['search_path=public,pg_temp']::text[] from pg_proc where oid=v_proc) then
+      raise exception 'Required RPC search_path is not pinned: %',v_sig;
+    end if;
   end loop;
 
   if to_regprocedure('public.cityxiv_character_stats(text)') is null
@@ -99,6 +123,14 @@ begin
   if to_regprocedure('public.cityxiv_is_member(uuid)') is null
      or not has_function_privilege('authenticated','public.cityxiv_is_member(uuid)','EXECUTE') then
     raise exception 'Member helper missing or inaccessible';
+  end if;
+  if not (select prosecdef and proconfig @> ARRAY['search_path=public,pg_temp']::text[]
+    from pg_proc where oid=to_regprocedure('public.cityxiv_is_member(uuid)')) then
+    raise exception 'Membership helper must be SECURITY DEFINER with pinned search_path';
+  end if;
+  if has_function_privilege('anon','public.cityxiv_character_stats(text)','EXECUTE')
+     or has_function_privilege('anon','public.cityxiv_is_member(uuid)','EXECUTE') then
+    raise exception 'Anonymous execution unexpectedly granted on a City XIV helper';
   end if;
 
   raise notice 'City XIV catalog/ACL release checks PASSED. This does not test gameplay, lock contention, or multi-client behavior.';
