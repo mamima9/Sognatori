@@ -236,3 +236,12 @@ Incremental migration `202611280006_cityxiv_recruit_consensus.sql` adds `cityxiv
 - The server still enforces stages 0–2, the players phase, no live zone enemy, empty bench, one offer per proposer per zone, fresh active roster, and unanimous explicit vote. The automatic phase transition remains the gate that closes the window.
 - Regression cases: proposer at 0, 1, 2, or 3 actions may offer while phase remains `players`; the offer must not change action counters; proposal must reject after phase changes to `enemy` or `prep`; active roster and duplicate candidate checks remain unchanged.
 - Source-only correction. PostgreSQL, Supabase, and multi-client tests remain outstanding.
+
+
+## Wall-clock freshness after lock waits — 28 Nov 2026
+
+Static review found freshness-sensitive RPCs still using transaction-start `now()` after room-row lock waits. Migration `202611280007_cityxiv_wall_clock_freshness.sql` replaces ten RPC definitions with wall-clock `clock_timestamp()` semantics for timestamps and 90-second roster checks: `cityxiv_set_ready`, `cityxiv_start_room`, `cityxiv_action`, `cityxiv_enemy_turn`, `cityxiv_boss_prep_action`, `cityxiv_boss_prep_ready`, `cityxiv_boss_start`, `cityxiv_ping`, `cityxiv_join_room`, and `cityxiv_leave_room`.
+
+Regression focus: hold the room lock long enough for heartbeat timestamps to age past 90 seconds, then invoke the RPC after lock release; the caller should be refreshed at actual execution time and freshness decisions should use wall-clock time. Verify phase transition, host takeover, waiting-room pruning and prep readiness under contention.
+
+Source-derived replacement and static check only. PostgreSQL execution, lock contention, Supabase integration, rollback and multi-client tests have not been performed. Apply only after migrations 001–006 and schema snapshot/review, in an authorized environment.
