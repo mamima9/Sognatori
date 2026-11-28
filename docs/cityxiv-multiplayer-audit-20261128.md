@@ -245,3 +245,12 @@ Static review found freshness-sensitive RPCs still using transaction-start `now(
 Regression focus: hold the room lock long enough for heartbeat timestamps to age past 90 seconds, then invoke the RPC after lock release; the caller should be refreshed at actual execution time and freshness decisions should use wall-clock time. Verify phase transition, host takeover, waiting-room pruning and prep readiness under contention.
 
 Source-derived replacement and static check only. PostgreSQL execution, lock contention, Supabase integration, rollback and multi-client tests have not been performed. Apply only after migrations 001–006 and schema snapshot/review, in an authorized environment.
+
+
+## Migration 280007 regression review and repair — 28 Nov 2026
+
+Static review found that migration 280007 replaces `cityxiv_ping`, `cityxiv_join_room`, and `cityxiv_leave_room` with simpler definitions, thereby undoing the phase reconciliation in 280002, stale waiting-room pruning in 280003, and freshness-aware host transfer/prep-readiness cleanup in 280004. It also leaves the freshness-sensitive `cityxiv_advance` from 280001 using transaction-start timestamps.
+
+Added migration `202611280008_cityxiv_preserve_roster_cleanup_wallclock.sql` on the integration branch. It reapplies the reviewed logic from 280001–280004 for these four RPCs, uses `clock_timestamp()` for freshness/timestamp decisions, restores heartbeat phase reconciliation, waiting-room stale reservation cleanup, and fresh-host/prep-readiness cleanup on leave, and updates zone advancement freshness after lock waits. Migration 280008 is intended to run after 280007.
+
+Static checks on 280008: four distinct RPC definitions, balanced named dollar delimiters, 0 remaining `now()` calls in the SQL, and authenticated grants re-applied. This is source validation only; PostgreSQL parsing/execution, migration rollback, lock contention and multi-client tests are still not available.
