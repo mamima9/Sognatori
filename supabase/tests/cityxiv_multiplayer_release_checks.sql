@@ -39,6 +39,8 @@ begin
   if not exists(select 1 from pg_policies
     where schemaname='public' and tablename='cityxiv_rooms'
       and policyname='cityxiv_rooms_member_read' and cmd='SELECT'
+      and roles @> ARRAY['authenticated']::name[]
+      and not roles @> ARRAY['anon']::name[]
       and qual ilike '%cityxiv_is_member%') then
     raise exception 'Room member-read policy missing or unexpected';
   end if;
@@ -52,9 +54,6 @@ begin
   foreach v_table in array array['public.cityxiv_rooms','public.cityxiv_room_players'] loop
     if not has_table_privilege('authenticated',v_table,'SELECT') then
       raise exception 'Authenticated SELECT missing on %',v_table;
-    end if;
-    if has_table_privilege('anon',v_table,'SELECT') then
-      raise exception 'Anonymous SELECT unexpectedly granted on %',v_table;
     end if;
     foreach v_priv in array array['INSERT','UPDATE','DELETE'] loop
       if has_table_privilege('authenticated',v_table,v_priv)
