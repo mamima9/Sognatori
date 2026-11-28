@@ -254,3 +254,12 @@ Static review found that migration 280007 replaces `cityxiv_ping`, `cityxiv_join
 Added migration `202611280008_cityxiv_preserve_roster_cleanup_wallclock.sql` on the integration branch. It reapplies the reviewed logic from 280001–280004 for these four RPCs, uses `clock_timestamp()` for freshness/timestamp decisions, restores heartbeat phase reconciliation, waiting-room stale reservation cleanup, and fresh-host/prep-readiness cleanup on leave, and updates zone advancement freshness after lock waits. Migration 280008 is intended to run after 280007.
 
 Static checks on 280008: four distinct RPC definitions, balanced named dollar delimiters, 0 remaining `now()` calls in the SQL, and authenticated grants re-applied. This is source validation only; PostgreSQL parsing/execution, migration rollback, lock contention and multi-client tests are still not available.
+
+### 280008 regression matrix
+
+- Heartbeat: in a 2-player room, A has locked three actions and B disconnects after one; once B is stale, A's heartbeat must move the phase to `enemy`.
+- Waiting lobby: stale reservations are pruned and removed from shared player state, capacity is enforced after cleanup, and a returning member's reservation/ready state is preserved.
+- Leave/host handoff: when the host leaves or is stale, the freshest remaining member becomes host; the departing member's player-state and boss-prep readiness keys are removed.
+- Zone advance: freshness checks use wall-clock time after a room-lock wait, host takeover and stage prerequisites remain authoritative, and concurrent calls cannot double-advance.
+
+All four are pending PostgreSQL and multi-client execution.
