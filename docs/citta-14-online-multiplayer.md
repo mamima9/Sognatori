@@ -14,6 +14,7 @@ This feature adds a Supabase-backed online room flow for 2–5 players to City X
 5. `supabase/migrations/202611280004_cityxiv_leave_host_handoff.sql` — host handoff on leave/staleness.
 6. `supabase/migrations/202611280005_cityxiv_position_rate_limit.sql` — server-enforced position rate limit and finite-coordinate checks.
 7. `supabase/migrations/202611280006_cityxiv_recruit_consensus.sql` — contextual recruitment offers and unanimous voting by the fresh active roster.
+8. `supabase/migrations/202611280007_cityxiv_wall_clock_freshness.sql` — replace freshness-sensitive RPC timestamps with wall-clock time after room-lock waits.
 
 Use the Supabase project's authorized migration workflow, in this order, after recording the current schema and migration history. Review each result before proceeding. Do not apply the incrementals ahead of the base migration. If any migration fails, stop, inspect transaction/schema state, and use a reviewed rollback/recovery migration; do not delete migration-history entries.
 
