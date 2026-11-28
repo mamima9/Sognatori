@@ -23,6 +23,7 @@
 Migrations 006–008 are incremental and are required by this release candidate. **008 must be applied after 007**; it restores roster/phase/host-cleanup logic that 007's replacements otherwise regress.
 
 ## After applying — not yet proof of multiplayer functionality
+- Run `supabase/tests/cityxiv_multiplayer_release_checks.sql` in the SQL Editor. It is read-only and checks the required tables, RLS/member policies, client write ACLs, RPC existence/execute grants/SECURITY DEFINER, position throttle column, and Realtime publication. It must complete without an exception; this is a catalog/ACL check only.
 - Confirm the RPCs/tables and RLS/grants match the reviewed migration stack.
 - Use two separate authenticated accounts/devices to test create/join, ready/start, position/avatar sync, three actions, phase resolution, shared rewards, leave/host handoff, reconnect and recruitment vote.
 - Repeat the core flow with five players; test stale members and reconnect before/after phase transitions.
