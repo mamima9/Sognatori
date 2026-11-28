@@ -111,7 +111,7 @@ begin
     if not (select prosecdef from pg_proc where oid=v_proc) then
       raise exception 'Required RPC is not SECURITY DEFINER: %',v_sig;
     end if;
-    if not (select proconfig @> ARRAY['search_path=public,pg_temp']::text[] from pg_proc where oid=v_proc) then
+    if not (select exists (select 1 from unnest(proconfig) as setting where regexp_replace(setting, '[[:space:]]', '', 'g')='search_path=public,pg_temp') from pg_proc where oid=v_proc) then
       raise exception 'Required RPC search_path is not pinned: %',v_sig;
     end if;
   end loop;
@@ -124,7 +124,7 @@ begin
      or not has_function_privilege('authenticated','public.cityxiv_is_member(uuid)','EXECUTE') then
     raise exception 'Member helper missing or inaccessible';
   end if;
-  if not (select prosecdef and proconfig @> ARRAY['search_path=public,pg_temp']::text[]
+  if not (select prosecdef and exists (select 1 from unnest(proconfig) as setting where regexp_replace(setting, '[[:space:]]', '', 'g')='search_path=public,pg_temp')
     from pg_proc where oid=to_regprocedure('public.cityxiv_is_member(uuid)')) then
     raise exception 'Membership helper must be SECURITY DEFINER with pinned search_path';
   end if;
