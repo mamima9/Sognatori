@@ -2397,6 +2397,25 @@ const [message, setMessage] = useState("");
       <div ref={worldFrameRef} className="relative min-h-0 w-full max-w-[1100px] flex-1 overflow-hidden rounded-md border-2 border-[#536b50] bg-black shadow-[0_0_0_2px_#172719,0_8px_24px_rgba(0,0,0,.45)]">
         <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none h-full w-full" />
 
+        {/* HUD compatto: obiettivo, luogo e stato dell'avventura, senza coprire l'overworld. */}
+        <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[min(92%,420px)] flex-col gap-2">
+          <div className="rounded-xl border border-emerald-200/20 bg-[#101a14]/90 px-3 py-2 shadow-xl backdrop-blur-sm">
+            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[.18em] text-emerald-200/80">
+              <span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_8px_#86efac]" /> Spedizione in corso
+            </div>
+            <div className="mt-1 text-sm font-black text-white">{activeCity.city}</div>
+            <div className="text-[10px] text-white/65">{activeCity.faction} · {zone.name}</div>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-black/75 px-3 py-2 shadow-lg backdrop-blur-sm">
+            <div className="text-[9px] font-black uppercase tracking-[.16em] text-amber-200/80">Esplora il territorio</div>
+            <div className="mt-1 text-xs font-semibold leading-5 text-white/85">Avvicinati a un abitante, a un Sognatore o a un punto d'interesse e premi <span className="rounded border border-emerald-200/30 bg-emerald-300/15 px-1.5 py-0.5 text-emerald-100">E</span></div>
+          </div>
+        </div>
+
+        <div className="pointer-events-none absolute bottom-3 right-3 z-10 rounded-xl border border-white/10 bg-black/70 px-3 py-2 text-right shadow-lg backdrop-blur-sm">
+          <div className="text-[9px] font-black uppercase tracking-[.15em] text-white/50">Ora locale</div>
+          <div className="font-mono text-sm font-bold text-amber-100">{String(Math.floor(time)).padStart(2, "0")}:{String(Math.floor((time % 1) * 60)).padStart(2, "0")}</div>
+        </div>
       </div>
 
       {/* CONTROLLI ESTERNI AL MONDO */}
