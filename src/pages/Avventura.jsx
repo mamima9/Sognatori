@@ -1134,6 +1134,7 @@ const [message, setMessage] = useState("");
   const setActiveEnvironmentalEvent = (event) => {
     environmentalEventRef.current = event;
     environmentalEventLockRef.current = false;
+    keysRef.current = {};
     setEnvironmentalEvent(event);
   };
   const materialRewardTimerRef = useRef(null);
@@ -1537,6 +1538,12 @@ const [message, setMessage] = useState("");
     const down = (e) => {
       const key = e.key.toLowerCase();
       const code = e.code.toLowerCase();
+      if (environmentalEventRef.current) {
+        keysRef.current[key] = false;
+        keysRef.current[code] = false;
+        e.preventDefault();
+        return;
+      }
 
       keysRef.current[key] = true;
       keysRef.current[code] = true;
@@ -1595,7 +1602,7 @@ const [message, setMessage] = useState("");
 
       last = now;
 
-      if (battleOpenRef.current || encounterOpenRef.current || challengerEncounterOpenRef.current || interior || expeditionJournalOpen) {
+      if (battleOpenRef.current || encounterOpenRef.current || challengerEncounterOpenRef.current || interior || expeditionJournalOpen || environmentalEventRef.current) {
         animation = requestAnimationFrame(loop);
         return;
       }
@@ -2563,6 +2570,7 @@ const [message, setMessage] = useState("");
     }
     environmentalEventLockRef.current = true;
     environmentalEventRef.current = null;
+    keysRef.current = {};
     setEnvironmentalEvent(null);
     if (choice === "deep" && !spendExpeditionAction("Approfondisci", "Vena nascosta · " + event.zone)) {
       environmentalEventLockRef.current = false;
@@ -2642,7 +2650,7 @@ const [message, setMessage] = useState("");
   };
 
   const interact = () => {
-    if (dialogue || encounter || challengerEncounter || interior || battleOpenRef.current) return;
+    if (environmentalEventRef.current || dialogue || encounter || challengerEncounter || interior || battleOpenRef.current) return;
 
     const currentPosition = playerRef.current;
     const interactionRadius = 105;
