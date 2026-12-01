@@ -1125,6 +1125,12 @@ export default function Avventura() {
   
 
 const [message, setMessage] = useState("");
+  const [materialRewardToast, setMaterialRewardToast] = useState(null);
+  const materialRewardTimerRef = useRef(null);
+
+  useEffect(() => () => {
+    if (materialRewardTimerRef.current) window.clearTimeout(materialRewardTimerRef.current);
+  }, []);
 
   const [dialogue, setDialogue] = useState(null);
   const [interior, setInterior] = useState(null);
@@ -1196,7 +1202,14 @@ const [message, setMessage] = useState("");
     return Array.isArray(saved?.expeditionLog) ? saved.expeditionLog : [];
   });
   const [expeditionJournalOpen, setExpeditionJournalOpen] = useState(false);
-  const [expeditionMaterials, setExpeditionMaterials] = useState(() => { const saved = readAdventureSave(); return saved?.expeditionMaterials && typeof saved.expeditionMaterials === "object" ? saved.expeditionMaterials : {}; });
+  const [expeditionMaterials, setExpeditionMaterials] = useState(() => {
+    const saved = readAdventureSave();
+    const bag = saved?.expeditionMaterials;
+    if (!bag || typeof bag !== "object" || Array.isArray(bag)) return {};
+    return Object.fromEntries(Object.entries(bag)
+      .filter(([, count]) => Number.isFinite(Number(count)) && Number(count) >= 0)
+      .map(([name, count]) => [name, Math.floor(Number(count))]));
+  });
 
   useEffect(() => {
     try {
@@ -2442,7 +2455,13 @@ const [message, setMessage] = useState("");
     };
     const material = materialByFaction[activeCity.faction] || "Frammenti";
     const reward = 1 + (clues.length % 2);
-    setExpeditionMaterials((old) => ({ ...old, [material]: (old[material] || 0) + reward }));
+    setExpeditionMaterials((old) => {
+      const current = Math.max(0, Math.floor(Number(old?.[material]) || 0));
+      return { ...old, [material]: current + reward };
+    });
+    setMaterialRewardToast({ material, amount: reward, city: activeCity.city });
+    if (materialRewardTimerRef.current) window.clearTimeout(materialRewardTimerRef.current);
+    materialRewardTimerRef.current = window.setTimeout(() => setMaterialRewardToast(null), 2600);
     const updated = {
       city: activeCity.city,
       zone: zone.name,
@@ -2726,7 +2745,7 @@ const [message, setMessage] = useState("");
               <span className="text-[10px] font-bold text-emerald-100">{expeditionActions}/3</span>
             </div>
             <div className="text-[10px] text-white/60">{Object.values(expeditionDiscoveries).reduce((sum, record) => sum + (Array.isArray(record?.clues) ? record.clues.length : 0), 0)} scoperte</div>
-            <div className="max-w-[220px] truncate text-[10px] font-bold text-amber-100/85">🧺 {Object.values(expeditionMaterials).reduce((total, count) => total + (Number(count) || 0), 0)} materiali raccolti</div>
+            <div className="max-w-[220px] truncate text-[10px] font-bold text-amber-100/85">🧺 {Object.values(expeditionMaterials).reduce((total, count) => total + Math.max(0, Math.floor(Number(count) || 0)), 0)} materiali raccolti</div>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/75 px-3 py-2 shadow-lg backdrop-blur-sm">
             {contextualInteraction ? (
@@ -2745,6 +2764,12 @@ const [message, setMessage] = useState("");
           </div>
         </div>
 
+        {materialRewardToast && (
+          <div role="status" aria-live="polite" className="pointer-events-none absolute right-3 top-14 z-10 max-w-[min(72%,260px)] animate-pulse rounded-xl border border-amber-200/50 bg-[#241b0c]/95 px-3 py-2 shadow-[0_0_24px_rgba(251,191,36,.18)] backdrop-blur-sm">
+            <div className="text-[9px] font-black uppercase tracking-[.16em] text-amber-200/70">Bottino raccolto · {materialRewardToast.city}</div>
+            <div className="mt-1 flex items-center gap-2"><span className="text-lg">🧺</span><span className="text-sm font-black text-amber-50">+{materialRewardToast.amount} {materialRewardToast.material}</span></div>
+          </div>
+        )}
         <button type="button" onClick={() => setExpeditionJournalOpen(true)} className="pointer-events-auto absolute right-3 top-3 z-20 rounded-lg border border-emerald-200/30 bg-black/75 px-3 py-2 text-[10px] font-black text-emerald-100 shadow-lg">DIARIO</button>
         <div className="pointer-events-none absolute bottom-3 right-3 z-10 rounded-xl border border-white/10 bg-black/70 px-3 py-2 text-right shadow-lg backdrop-blur-sm">
           <div className="text-[9px] font-black uppercase tracking-[.15em] text-white/50">Ora locale</div>
