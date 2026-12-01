@@ -1225,6 +1225,115 @@ const [message, setMessage] = useState("");
     );
   }, [player, activeMapId]);
 
+  // Bersaglio contestuale: usa la stessa priorità dell'interazione con E.
+  // Il pannello e il pulsante mobile mostrano così cosa verrà attivato davvero.
+  const contextualInteraction = useMemo(() => {
+    const current = player;
+    const findClosest = (items, radius, positionOf = (item) => item) => {
+      let best = null;
+      for (const item of items) {
+        const point = positionOf(item);
+        const d = distance(current, point);
+        if (d < radius && (!best || d < best.distance)) best = { item, distance: d };
+      }
+      return best;
+    };
+
+    if (activeMapId === "natura") {
+      const d = distance(current, AMARGENTA_DOOR);
+      if (d < 136) return {
+        name: "Porta segreta · Amargenta",
+        action: canEnterAmargenta ? "Entra" : "Esamina",
+        detail: canEnterAmargenta ? "Il sigillo è aperto" : "Sigillo personale",
+      };
+    }
+
+    const southDoorDistance = distance(current, MAP_DOOR);
+    if (southDoorDistance < MAP_DOOR.radius + 42) {
+      const unlocked = personalAllDoorsUnlocked || defeatedLeaders.has(activeMapId);
+      const leader = CHALLENGERS.find((item) => item.id === activeMapId);
+      return {
+        name: unlocked ? "Porta meridionale" : (leader?.name || "Capo fazione"),
+        action: unlocked ? "Avanza" : "Sconfiggi",
+        detail: unlocked ? "Prosegui verso " + nextCityName(activeMapId, availableCities) : "Il passaggio è bloccato",
+      };
+    }
+
+    const northDoorDistance = distance(current, MAP_NORTH_DOOR);
+    if (northDoorDistance < MAP_NORTH_DOOR.radius + 42) return {
+      name: "Porta nord · " + previousCityName(activeMapId, availableCities),
+      action: personalAllDoorsUnlocked ? "Rientra" : "Esamina",
+      detail: personalAllDoorsUnlocked ? "Passaggio disponibile" : "Porta sigillata",
+    };
+
+    const nearestNpc = findClosest(cityNpcCharacters, 105);
+    if (nearestNpc) return {
+      name: nearestNpc.item.name,
+      action: "Parla",
+      detail: nearestNpc.item.activity || "Abitante · " + activeCity.faction,
+    };
+
+    const citySpecials = ADVENTURE_CITY_SPECIALS[activeMapId] || [];
+    const nearestSpecial = findClosest(citySpecials, 88, (item) => ({
+      x: 1800 + item.x, y: 1200 + item.y,
+    }));
+    if (nearestSpecial) return {
+      name: nearestSpecial.item.name,
+      action: "Esamina",
+      detail: "Punto d'interesse",
+    };
+
+    if (activeMapId === "natura" && distance(current, { x: 1800, y: 1200 }) < 105) return {
+      name: "Il Grande Seme",
+      action: "Ascolta",
+      detail: "Cuore narrativo di Verdelume",
+    };
+
+    const nearestHouse = findClosest(
+      ADVENTURE_HOUSES.filter((item) => item.city.id === activeMapId).map((item) => ({
+        ...item,
+        x: 1800 + (item.x - item.city.x),
+        y: 1200 + (item.y - item.city.y),
+      })),
+      92,
+    );
+    if (nearestHouse) return {
+      name: nearestHouse.item.resident,
+      action: "Entra",
+      detail: "Abitazione " + nearestHouse.item.number,
+    };
+
+    const nearestChallenger = findClosest(
+      CHALLENGERS.filter((item) => item.id === activeMapId).map((item) => ({ ...item, x: 1800, y: 1900 })),
+      105,
+    );
+    if (nearestChallenger) return {
+      name: nearestChallenger.item.name,
+      action: "Sfida",
+      detail: "Capo fazione",
+    };
+
+    const nearestWild = findClosest(wildRef.current, 105);
+    if (nearestWild) return {
+      name: nearestWild.item.name,
+      action: "Incontra",
+      detail: "Sognatore selvatico",
+    };
+
+    const nearestTree = findClosest(WORLD_OBJECTS.trees, 105);
+    const nearestRock = findClosest(WORLD_OBJECTS.rocks, 105);
+    const natureObject = !nearestTree ? nearestRock
+      : !nearestRock ? nearestTree
+      : nearestTree.distance <= nearestRock.distance ? nearestTree : nearestRock;
+    if (natureObject) return {
+      name: natureObject.item.id.startsWith("tree-") ? "Albero" : "Roccia",
+      action: "Osserva",
+      detail: "Dettaglio ambientale",
+    };
+
+    return null;
+  }, [player, activeMapId, cityNpcCharacters, time, defeatedLeaders, personalAllDoorsUnlocked, canEnterAmargenta, availableCities]);
+
   /*
     ============================
     KEYBOARD
@@ -2407,8 +2516,19 @@ const [message, setMessage] = useState("");
             <div className="text-[10px] text-white/65">{activeCity.faction} · {zone.name}</div>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/75 px-3 py-2 shadow-lg backdrop-blur-sm">
-            <div className="text-[9px] font-black uppercase tracking-[.16em] text-amber-200/80">Esplora il territorio</div>
-            <div className="mt-1 text-xs font-semibold leading-5 text-white/85">Avvicinati a un abitante, a un Sognatore o a un punto d'interesse e premi <span className="rounded border border-emerald-200/30 bg-emerald-300/15 px-1.5 py-0.5 text-emerald-100">E</span></div>
+            {contextualInteraction ? (
+              <>
+                <div className="text-[9px] font-black uppercase tracking-[.16em] text-amber-200/80">Interazione vicina</div>
+                <div className="mt-1 text-sm font-black text-white">{contextualInteraction.name}</div>
+                <div className="mt-0.5 text-[10px] text-white/60">{contextualInteraction.detail}</div>
+                <div className="mt-1 text-xs font-semibold leading-5 text-white/85">Premi <span className="rounded border border-emerald-200/30 bg-emerald-300/15 px-1.5 py-0.5 text-emerald-100">E</span> per {contextualInteraction.action.toLowerCase()}</div>
+              </>
+            ) : (
+              <>
+                <div className="text-[9px] font-black uppercase tracking-[.16em] text-amber-200/80">Esplora il territorio</div>
+                <div className="mt-1 text-xs font-semibold leading-5 text-white/85">Cerca abitanti, Sognatori, case e punti d'interesse.</div>
+              </>
+            )}
           </div>
         </div>
 
@@ -2427,7 +2547,7 @@ const [message, setMessage] = useState("");
           {["arrowleft","arrowdown","arrowright"].map((key) => <button key={key} aria-label={key} onPointerDown={(e) => { e.preventDefault(); keysRef.current[key] = true; }} onPointerUp={() => { keysRef.current[key] = false; }} onPointerLeave={() => { keysRef.current[key] = false; }} className="h-11 w-11 rounded-lg border border-white/15 bg-[#263629] text-xl font-black active:bg-emerald-700">{key === "arrowleft" ? "◀" : key === "arrowdown" ? "▼" : "▶"}</button>)}
         </div>
         <div className="hidden text-center text-[10px] font-bold leading-5 text-white/45 sm:block">WASD / FRECCE<br/>PER MUOVERTI</div>
-        <button type="button" onClick={interact} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-5 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95">E · INTERAGISCI</button>
+        <button type="button" onClick={interact} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-5 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95">{contextualInteraction ? "E · " + contextualInteraction.action.toUpperCase() : "E · INTERAGISCI"}</button>
       </div>
 
       {message && (
