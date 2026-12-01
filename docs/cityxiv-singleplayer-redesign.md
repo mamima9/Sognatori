@@ -151,3 +151,10 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Expedition actions now refuse input during the synchronous end-turn commit window, preventing a newly replenished action from being spent against the previous turn's context before React finishes committing the transition.
 - The turn counter is mirrored synchronously and the checkpoint exit flush reads that ref, reducing the chance of saving a stale turn number when the page is suspended immediately after ending a turn.
 - Static source checks cover the guard, synchronous counter update, restart reset and checkpoint ref. Browser-level rapid-input/background testing remains outstanding.
+
+
+## Field-kit economy tuning — 1 December 2026
+
+- Rebalanced the field kit from a +1 to a +3 faction-material bonus on the next catalogued clue. Since crafting consumes three mixed inventory units and one action, the kit now acts as a deliberate material conversion into the active city's faction resource instead of an inefficient net loss.
+- The bonus is defined once and shown consistently in the reward calculation, toast, and journal description. Existing saved kit counts remain compatible; no save migration is needed.
+- Static source checks for the constant, reward arithmetic and visible labels are planned after the commit; browser playtesting remains required.
