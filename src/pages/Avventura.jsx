@@ -1225,6 +1225,13 @@ const [message, setMessage] = useState("");
   expeditionMaterialsRef.current = expeditionMaterials;
   const craftingKitRef = useRef(false);
   const [craftingKit, setCraftingKit] = useState(false);
+  const turnAdvanceLockRef = useRef(false);
+  const [turnAdvancePending, setTurnAdvancePending] = useState(false);
+  useEffect(() => {
+    if (!turnAdvanceLockRef.current) return;
+    turnAdvanceLockRef.current = false;
+    setTurnAdvancePending(false);
+  }, [expeditionTurn]);
   useEffect(() => {
     if (!craftingKitRef.current) return;
     craftingKitRef.current = false;
@@ -2449,6 +2456,9 @@ const [message, setMessage] = useState("");
   };
 
   const endExpeditionTurn = () => {
+    if (turnAdvanceLockRef.current) return;
+    turnAdvanceLockRef.current = true;
+    setTurnAdvancePending(true);
     const nextTurn = expeditionTurn + 1;
     setExpeditionTurn(nextTurn);
     expeditionActionsRef.current = 3;
@@ -2862,7 +2872,7 @@ const [message, setMessage] = useState("");
         </div>
         <div className="hidden text-center text-[10px] font-bold leading-5 text-white/45 sm:block">WASD / FRECCE<br/>PER MUOVERTI</div>
         <div className="flex items-center gap-1.5">
-          <button type="button" onClick={endExpeditionTurn} className="rounded-lg border border-white/15 bg-[#29372e] px-2.5 py-3 text-[10px] font-black text-white/80 active:scale-95">FINE TURNO</button>
+          <button type="button" onClick={endExpeditionTurn} disabled={turnAdvancePending} aria-label="Termina il turno e ripristina le tre azioni" className="rounded-lg border border-white/15 bg-[#29372e] px-2.5 py-3 text-[10px] font-black text-white/80 active:scale-95 disabled:cursor-wait disabled:opacity-50">{turnAdvancePending ? "..." : "FINE TURNO"}</button>
           <button type="button" onClick={interact} disabled={expeditionActions === 0} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-3 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">{expeditionActions === 0 ? "0 AP" : contextualInteraction ? "E · " + contextualInteraction.action.toUpperCase() : "E · ESPLORA"}</button>
         </div>
       </div>
@@ -3051,6 +3061,8 @@ const [message, setMessage] = useState("");
           expeditionActionsRef.current = 3;
           setExpeditionActions(3);
           setExpeditionTurn(1);
+          turnAdvanceLockRef.current = false;
+          setTurnAdvancePending(false);
           setExpeditionJournalOpen(false);
           setDialogue(null);
           setInterior(null);
