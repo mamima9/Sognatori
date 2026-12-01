@@ -1214,6 +1214,15 @@ const [message, setMessage] = useState("");
     const saved = readAdventureSave();
     return Number.isInteger(saved?.expeditionKits) ? Math.max(0, Math.min(3, saved.expeditionKits)) : 0;
   });
+  // Refs make action spending and zone discovery synchronous across rapid taps.
+  const expeditionActionsRef = useRef(expeditionActions);
+  expeditionActionsRef.current = expeditionActions;
+  const expeditionDiscoveriesRef = useRef(expeditionDiscoveries);
+  expeditionDiscoveriesRef.current = expeditionDiscoveries;
+  const expeditionKitsRef = useRef(expeditionKits);
+  expeditionKitsRef.current = expeditionKits;
+  const craftingKitRef = useRef(false);
+  const [craftingKit, setCraftingKit] = useState(false);
 
   useEffect(() => {
     try {
@@ -2412,12 +2421,15 @@ const [message, setMessage] = useState("");
   */
 
   const spendExpeditionAction = (actionName, detail = "") => {
-    if (expeditionActions <= 0) {
+    const remaining = expeditionActionsRef.current;
+    if (remaining <= 0) {
       setMessage("Hai esaurito le 3 azioni. Premi Fine turno per ripartire.");
       setTimeout(() => setMessage(""), 2400);
       return false;
     }
-    setExpeditionActions((remaining) => Math.max(0, remaining - 1));
+    // Reserve the action immediately so rapid input cannot spend from stale state.
+    expeditionActionsRef.current = remaining - 1;
+    setExpeditionActions(remaining - 1);
     setExpeditionLog((entries) => [{
       turn: expeditionTurn,
       city: activeCity.city,
@@ -2432,6 +2444,7 @@ const [message, setMessage] = useState("");
   const endExpeditionTurn = () => {
     const nextTurn = expeditionTurn + 1;
     setExpeditionTurn(nextTurn);
+    expeditionActionsRef.current = 3;
     setExpeditionActions(3);
     setTime((current) => (current + 1) % 24);
     keysRef.current = {};
@@ -2441,7 +2454,7 @@ const [message, setMessage] = useState("");
 
   const exploreCurrentZone = () => {
     const key = activeMapId + ":" + zone.name;
-    const existing = expeditionDiscoveries[key] || { clues: [] };
+    const existing = expeditionDiscoveriesRef.current[key] || { clues: [] };
     const pool = EXPEDITION_DISCOVERY_CLUES[activeCity.faction] || EXPEDITION_DISCOVERY_CLUES.Natura;
     const clues = Array.isArray(existing.clues) ? existing.clues : [];
     if (clues.length >= pool.length) {
@@ -2459,9 +2472,12 @@ const [message, setMessage] = useState("");
       Orso: "Pelli", Mago: "Rune", Salato: "Sale",
     };
     const material = materialByFaction[activeCity.faction] || "Frammenti";
-    const kitUsed = expeditionKits > 0;
+    const kitUsed = expeditionKitsRef.current > 0;
     const reward = 1 + (clues.length % 2) + (kitUsed ? 1 : 0);
-    if (kitUsed) setExpeditionKits((current) => Math.max(0, current - 1));
+    if (kitUsed) {
+      expeditionKitsRef.current = Math.max(0, expeditionKitsRef.current - 1);
+      setExpeditionKits(expeditionKitsRef.current);
+    }
     setExpeditionMaterials((old) => {
       const current = Math.max(0, Math.floor(Number(old?.[material]) || 0));
       return { ...old, [material]: current + reward };
@@ -2475,24 +2491,37 @@ const [message, setMessage] = useState("");
       clues: [...clues, clue],
       lastTurn: expeditionTurn,
     };
-    setExpeditionDiscoveries((old) => ({ ...old, [key]: updated }));
+    const nextDiscoveries = { ...expeditionDiscoveriesRef.current, [key]: updated };
+    expeditionDiscoveriesRef.current = nextDiscoveries;
+    setExpeditionDiscoveries(nextDiscoveries);
     setMessage("✦ Scoperta · " + zone.name + ": " + clue + " · +" + reward + " " + material + (kitUsed ? " · Kit +1" : ""));
     setTimeout(() => setMessage(""), 3200);
   };
 
   const craftExpeditionKit = () => {
+    if (craftingKitRef.current) return;
+    craftingKitRef.current = true;
+    setCraftingKit(true);
     const total = Object.values(expeditionMaterials).reduce((sum, count) => sum + Math.max(0, Math.floor(Number(count) || 0)), 0);
-    if (expeditionKits >= 3) {
+    if (expeditionKitsRef.current >= 3) {
+      craftingKitRef.current = false;
+      setCraftingKit(false);
       setMessage("Puoi conservare al massimo 3 kit da campo.");
       setTimeout(() => setMessage(""), 2400);
       return;
     }
     if (total < 3) {
+      craftingKitRef.current = false;
+      setCraftingKit(false);
       setMessage("Servono 3 materiali per preparare un kit da campo.");
       setTimeout(() => setMessage(""), 2400);
       return;
     }
-    if (!spendExpeditionAction("Prepara kit da campo", "3 materiali convertiti in un kit")) return;
+    if (!spendExpeditionAction("Prepara kit da campo", "3 materiali convertiti in un kit")) {
+      craftingKitRef.current = false;
+      setCraftingKit(false);
+      return;
+    }
     let remainingToSpend = 3;
     const nextBag = {};
     for (const [name, count] of Object.entries(expeditionMaterials)) {
@@ -2503,7 +2532,8 @@ const [message, setMessage] = useState("");
       remainingToSpend -= spent;
     }
     setExpeditionMaterials(nextBag);
-    setExpeditionKits((current) => Math.min(3, current + 1));
+    expeditionKitsRef.current = Math.min(3, expeditionKitsRef.current + 1);
+    setExpeditionKits(expeditionKitsRef.current);
     setMessage("Kit da campo preparato · 3 materiali spesi · +1 al prossimo bottino");
     setTimeout(() => setMessage(""), 2600);
   };
@@ -2849,7 +2879,7 @@ const [message, setMessage] = useState("");
                 <div className="mt-3 rounded-lg border border-emerald-200/20 bg-emerald-900/20 p-3">
                   <div className="flex items-center justify-between gap-2"><div className="text-xs font-black uppercase tracking-wider text-emerald-100">Kit da campo</div><span className="rounded-full bg-black/30 px-2 py-1 text-xs font-bold text-emerald-100">{expeditionKits}/3</span></div>
                   <div className="mt-1 text-xs leading-relaxed text-white/65">Consuma 3 materiali e 1 azione per preparare un kit. Il kit si usa alla prossima scoperta e aggiunge +1 materiale al bottino.</div>
-                  <button type="button" onClick={craftExpeditionKit} disabled={expeditionActions <= 0 || Object.values(expeditionMaterials).reduce((sum, count) => sum + Math.max(0, Math.floor(Number(count) || 0)), 0) < 3 || expeditionKits >= 3} className="mt-3 w-full rounded-lg border border-emerald-200/25 bg-emerald-300 px-3 py-2 text-xs font-black text-[#142116] disabled:cursor-not-allowed disabled:opacity-40">Prepara kit · 3 materiali · 1 azione</button>
+                  <button type="button" onClick={craftExpeditionKit} disabled={craftingKit || expeditionActions <= 0 || Object.values(expeditionMaterials).reduce((sum, count) => sum + Math.max(0, Math.floor(Number(count) || 0)), 0) < 3 || expeditionKits >= 3} className="mt-3 w-full rounded-lg border border-emerald-200/25 bg-emerald-300 px-3 py-2 text-xs font-black text-[#142116] disabled:cursor-not-allowed disabled:opacity-40">Prepara kit · 3 materiali · 1 azione</button>
                 </div>
               </div>
               {Object.entries(expeditionDiscoveries).reverse().map(([key, record]) => (
@@ -3008,6 +3038,7 @@ const [message, setMessage] = useState("");
           setPlayer({ ...PLAYER_START });
           setActiveMapId("natura");
           setTime(9);
+          expeditionActionsRef.current = 3;
           setExpeditionActions(3);
           setExpeditionTurn(1);
           setExpeditionJournalOpen(false);
