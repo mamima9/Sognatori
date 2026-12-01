@@ -71,3 +71,11 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - When no contextual target is nearby, **E · Explore** reveals up to three distinct faction-flavoured clues per zone and records them in the expedition journal.
 - Added action-point HUD, discovery count, a journal panel with saved clues and recent actions, and a **Fine turno** control that restores 3 actions and advances the in-game clock by one hour.
 - Save data includes turn/action state, discoveries and log entries. GitHub Actions build validation passed for the implementation and documentation commits; runtime gameplay testing remains pending.
+
+
+## Progress update — 1 December 2026 (expedition checkpoints)
+
+- City XIV now restores the last saved city, player coordinates, in-game time and entry direction for standard expedition maps, so a reload resumes near the last checkpoint rather than restarting at Verdelume's initial spawn.
+- Checkpoints are written after a short idle debounce while the player moves or expedition state changes, avoiding continuous local-storage writes during movement.
+- The private Amargenta laboratory is intentionally excluded from this checkpoint path. Legacy saves are merged rather than replaced.
+- Build/runtime validation is pending on the pull request; this change has not been tested in a live browser session.
