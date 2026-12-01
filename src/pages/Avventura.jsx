@@ -1196,6 +1196,7 @@ const [message, setMessage] = useState("");
     return Array.isArray(saved?.expeditionLog) ? saved.expeditionLog : [];
   });
   const [expeditionJournalOpen, setExpeditionJournalOpen] = useState(false);
+  const [expeditionMaterials, setExpeditionMaterials] = useState(() => { const saved = readAdventureSave(); return saved?.expeditionMaterials && typeof saved.expeditionMaterials === "object" ? saved.expeditionMaterials : {}; });
 
   useEffect(() => {
     try {
@@ -1209,11 +1210,12 @@ const [message, setMessage] = useState("");
         expeditionTurn,
         expeditionDiscoveries,
         expeditionLog,
+        expeditionMaterials,
       }));
     } catch (error) {
       console.warn("Impossibile salvare i progressi dell'Avventura:", error);
     }
-  }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog]);
+  }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog, expeditionMaterials]);
   const [activeMapId, setActiveMapId] = useState(() => { const saved = readAdventureSave(); return availableCities.some((city) => city.id === saved?.activeMapId) ? saved.activeMapId : "natura"; });
   
   // Ripristina il checkpoint spaziale dell'ultima spedizione, senza toccare i salvataggi legacy.
@@ -2431,6 +2433,16 @@ const [message, setMessage] = useState("");
     }
     const clue = pool[clues.length];
     if (!spendExpeditionAction("Esplora", clue)) return;
+    // Esplorare produce materiali di zona: la prima scoperta e le successive
+    // catalogazioni premiano con un bottino tematico, salvato nel diario.
+    const materialByFaction = {
+      Natura: "Germogli", Demone: "Braci", Robot: "Circuiti", Nuvola: "Filamenti",
+      Umano: "Relitti", Luce: "Cristalli", Dolce: "Zuccheri", Marino: "Conchiglie",
+      Orso: "Pelli", Mago: "Rune", Salato: "Sale",
+    };
+    const material = materialByFaction[activeCity.faction] || "Frammenti";
+    const reward = 1 + (clues.length % 2);
+    setExpeditionMaterials((old) => ({ ...old, [material]: (old[material] || 0) + reward }));
     const updated = {
       city: activeCity.city,
       zone: zone.name,
@@ -2438,7 +2450,7 @@ const [message, setMessage] = useState("");
       lastTurn: expeditionTurn,
     };
     setExpeditionDiscoveries((old) => ({ ...old, [key]: updated }));
-    setMessage("✦ Scoperta · " + zone.name + ": " + clue);
+    setMessage("✦ Scoperta · " + zone.name + ": " + clue + " · +" + reward + " " + material);
     setTimeout(() => setMessage(""), 3200);
   };
 
@@ -2714,6 +2726,7 @@ const [message, setMessage] = useState("");
               <span className="text-[10px] font-bold text-emerald-100">{expeditionActions}/3</span>
             </div>
             <div className="text-[10px] text-white/60">{Object.values(expeditionDiscoveries).reduce((sum, record) => sum + (Array.isArray(record?.clues) ? record.clues.length : 0), 0)} scoperte</div>
+            <div className="text-[10px] font-bold text-amber-100/85">Materiali · {Object.entries(expeditionMaterials).map(([name, count]) => name + " " + count).join(" · ") || "nessuno"}</div>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/75 px-3 py-2 shadow-lg backdrop-blur-sm">
             {contextualInteraction ? (
@@ -2770,6 +2783,7 @@ const [message, setMessage] = useState("");
               <button type="button" onClick={() => setExpeditionJournalOpen(false)} className="rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold">Chiudi</button>
             </div>
             <div className="mt-4 space-y-3">
+              <div className="rounded-xl border border-amber-200/20 bg-amber-900/15 p-3"><div className="text-xs font-black uppercase tracking-wider text-amber-100">Borsa materiali</div><div className="mt-2 flex flex-wrap gap-2">{Object.entries(expeditionMaterials).map(([name,count]) => <span key={name} className="rounded-full border border-amber-200/20 bg-black/25 px-3 py-1 text-xs font-bold text-amber-50">{name} · {count}</span>)}{Object.keys(expeditionMaterials).length===0 && <span className="text-xs text-white/55">Esplora le zone per raccogliere materiali.</span>}</div></div>
               {Object.entries(expeditionDiscoveries).reverse().map(([key, record]) => (
                 <div key={key} className="rounded-xl border border-white/10 bg-black/25 p-3">
                   <div className="flex items-center justify-between gap-2">
