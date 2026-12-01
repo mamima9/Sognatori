@@ -178,6 +178,6 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 ## Hidden Vein persistence follow-up — 2 December 2026
 
 - An unresolved Hidden Vein choice is now saved with the expedition snapshot and restored on reload, so the second clue cannot permanently consume its reward decision if the browser is closed or backgrounded before the modal is answered.
-- The saved choice is validated against the active map and its city/zone/material fields; stale or malformed pending-event data is discarded.
+- The saved choice is validated against the standard expedition map and its city/zone/material fields; the private Amargenta lab is excluded from this event. The pending event carries its map ID and player position, so reload restores the choice in the correct location; stale or malformed data is discarded.
 - Page-hide, periodic checkpoint and normal save writers include the pending event snapshot. Starting a new expedition clears the pending event.
 - Source-level checks cover persistence in all four snapshot paths, restore validation, map matching and reset behavior. Browser reload/background testing remains a runtime validation step.
