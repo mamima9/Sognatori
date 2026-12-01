@@ -158,3 +158,11 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Rebalanced the field kit from a +1 to a +3 faction-material bonus on the next catalogued clue. Since crafting consumes three mixed inventory units and one action, the kit now acts as a deliberate material conversion into the active city's faction resource instead of an inefficient net loss.
 - The bonus is defined once and shown consistently in the reward calculation, toast, and journal description. Existing saved kit counts remain compatible; no save migration is needed.
 - Static source checks for the constant, reward arithmetic and visible labels are planned after the commit; browser playtesting remains required.
+
+
+## Environmental exploration choice — 1 December 2026
+
+- The second catalogued clue in each zone now opens a compact, responsive **Hidden Vein** event panel.
+- The player can take a safe sample for **+1 faction material without an extra action**, invest one additional expedition action to dig deeper for **+3**, or leave the vein untouched.
+- The event reward updates the synchronized material inventory and the reward toast; the deeper option is logged as an action and is disabled when action points are unavailable.
+- The choice is transient and does not change the existing clue cap or checkpoint/save schema. Static source checks were performed for the trigger, synchronized reward update, action gate, event lock and modal wiring; browser playtesting remains required.
