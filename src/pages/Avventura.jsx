@@ -1123,7 +1123,7 @@ export default function Avventura() {
     playerRef.current
   );
   // Lato da cui il personaggio è appena entrato nella città corrente.
-  const [cityEntryDirection, setCityEntryDirection] = useState(() => { const saved = readAdventureSave(); return saved?.cityEntryDirection === "south" ? "south" : "north"; });
+  const [cityEntryDirection, setCityEntryDirection] = useState("north");
 
 const [message, setMessage] = useState("");
 
@@ -1214,6 +1214,7 @@ const [message, setMessage] = useState("");
   // Ripristina il checkpoint spaziale dell'ultima spedizione, senza toccare i salvataggi legacy.
   useEffect(() => {
     const saved = readAdventureSave();
+    setCityEntryDirection(saved?.cityEntryDirection === "south" ? "south" : "north");
     const position = saved?.playerPosition;
     if (position && Number.isFinite(position.x) && Number.isFinite(position.y)) {
       const restored = {
