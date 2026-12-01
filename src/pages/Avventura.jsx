@@ -1162,6 +1162,23 @@ const [message, setMessage] = useState("");
     }
   };
 
+  // Restore an unresolved environmental choice before the save effect runs.
+  // This prevents a reload/backgrounding after the second clue from losing the choice.
+  useEffect(() => {
+    const saved = readAdventureSave();
+    const pending = saved?.pendingEnvironmentalEvent;
+    const valid = pending && typeof pending === "object"
+      && typeof pending.city === "string" && pending.city
+      && typeof pending.zone === "string" && pending.zone
+      && typeof pending.material === "string" && pending.material
+      && typeof pending.mapId === "string" && pending.mapId === saved?.activeMapId
+      ? pending : null;
+    environmentalEventRef.current = valid;
+    environmentalEventLockRef.current = false;
+    keysRef.current = {};
+    setEnvironmentalEvent(valid);
+  }, [adventureSaveKey]);
+
   // Lato d'ingresso inizializzato dal checkpoint, così il primo autosave non scrive il default errato.
   const [cityEntryDirection, setCityEntryDirection] = useState(() => {
     const saved = readAdventureSave();
@@ -1265,11 +1282,12 @@ const [message, setMessage] = useState("");
         expeditionLog,
         expeditionMaterials,
         expeditionKits,
+        pendingEnvironmentalEvent: environmentalEventRef.current,
       }));
     } catch (error) {
       console.warn("Impossibile salvare i progressi dell'Avventura:", error);
     }
-  }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog, expeditionMaterials, expeditionKits]);
+  }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog, expeditionMaterials, expeditionKits, environmentalEvent]);
   const [activeMapId, setActiveMapId] = useState(() => { const saved = readAdventureSave(); return availableCities.some((city) => city.id === saved?.activeMapId) ? saved.activeMapId : "natura"; });
   
   // Ripristina il checkpoint spaziale dell'ultima spedizione, senza toccare i salvataggi legacy.
@@ -1298,6 +1316,7 @@ const [message, setMessage] = useState("");
     cityEntryDirection,
     expeditionActions,
     expeditionTurn,
+    pendingEnvironmentalEvent: environmentalEventRef.current,
   };
 
   // Flush immediato quando la pagina viene chiusa o messa in background.
@@ -1320,6 +1339,7 @@ const [message, setMessage] = useState("");
           expeditionDiscoveries: expeditionDiscoveriesRef.current,
           expeditionMaterials: expeditionMaterialsRef.current,
           expeditionKits: expeditionKitsRef.current,
+          pendingEnvironmentalEvent: environmentalEventRef.current,
         }));
       } catch (error) {
         console.warn("Impossibile salvare il checkpoint alla sospensione:", error);
@@ -1354,6 +1374,7 @@ const [message, setMessage] = useState("");
           expeditionDiscoveries: expeditionDiscoveriesRef.current,
           expeditionMaterials: expeditionMaterialsRef.current,
           expeditionKits: expeditionKitsRef.current,
+          pendingEnvironmentalEvent: environmentalEventRef.current,
         }));
       } catch (error) {
         console.warn("Impossibile salvare il checkpoint della spedizione:", error);
@@ -2552,6 +2573,7 @@ const [message, setMessage] = useState("");
         city: activeCity.city,
         zone: zone.name,
         material,
+        mapId: activeMapId,
         turn: expeditionTurn,
       });
     }
@@ -3183,6 +3205,9 @@ const [message, setMessage] = useState("");
           setExpeditionTurn(1);
           turnAdvanceLockRef.current = false;
           setTurnAdvancePending(false);
+          environmentalEventRef.current = null;
+          environmentalEventLockRef.current = false;
+          setEnvironmentalEvent(null);
           setExpeditionJournalOpen(false);
           setDialogue(null);
           setInterior(null);
