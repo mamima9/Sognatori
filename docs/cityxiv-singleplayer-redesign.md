@@ -62,4 +62,4 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - The overworld now shows a proximity-aware interaction panel instead of a generic prompt. It names the nearest NPC, point of interest, house resident, wild Sognatore, environmental object or door, and displays the matching action (talk, enter, challenge, observe, etc.).
 - The mobile interaction button reflects the nearby action. The target resolver follows the interaction priority used by the E-key handler so door/NPC/object overlap is less confusing.
 - This is still a UX increment: the three-action expedition economy and deeper discovery outcomes remain the next gameplay milestone.
-- Build/runtime verification is pending.
+- GitHub Actions build passed for the implementation commit; live gameplay/runtime playtesting remains pending.
