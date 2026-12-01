@@ -1302,8 +1302,11 @@ const [message, setMessage] = useState("");
           playerPosition: { x: currentPosition.x, y: currentPosition.y },
           expeditionTime: snapshot.expeditionTime,
           cityEntryDirection: snapshot.cityEntryDirection,
-          expeditionActions: snapshot.expeditionActions,
+          expeditionActions: expeditionActionsRef.current,
           expeditionTurn: snapshot.expeditionTurn,
+          expeditionDiscoveries: expeditionDiscoveriesRef.current,
+          expeditionMaterials: expeditionMaterialsRef.current,
+          expeditionKits: expeditionKitsRef.current,
         }));
       } catch (error) {
         console.warn("Impossibile salvare il checkpoint alla sospensione:", error);
@@ -1333,8 +1336,11 @@ const [message, setMessage] = useState("");
           playerPosition: { x: currentPosition.x, y: currentPosition.y },
           expeditionTime: time,
           cityEntryDirection,
-          expeditionActions,
+          expeditionActions: expeditionActionsRef.current,
           expeditionTurn,
+          expeditionDiscoveries: expeditionDiscoveriesRef.current,
+          expeditionMaterials: expeditionMaterialsRef.current,
+          expeditionKits: expeditionKitsRef.current,
         }));
       } catch (error) {
         console.warn("Impossibile salvare il checkpoint della spedizione:", error);
