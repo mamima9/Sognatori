@@ -144,3 +144,10 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - The checkpoint and page-background/exit flush now also write the synchronized discovery, material and field-kit refs, along with the action count, rather than relying solely on a later React save effect.
 - This closes a narrow unload/background timing window in which a just-earned clue or resource could be missing from the last checkpoint snapshot.
 - Source assertions confirmed both checkpoint writers include the synchronized resource snapshots. Browser reload/background testing remains pending.
+
+
+## Turn-transition input guard — 1 December 2026
+
+- Expedition actions now refuse input during the synchronous end-turn commit window, preventing a newly replenished action from being spent against the previous turn's context before React finishes committing the transition.
+- The turn counter is mirrored synchronously and the checkpoint exit flush reads that ref, reducing the chance of saving a stale turn number when the page is suspended immediately after ending a turn.
+- Static source checks cover the guard, synchronous counter update, restart reset and checkpoint ref. Browser-level rapid-input/background testing remains outstanding.
