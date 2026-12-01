@@ -113,3 +113,12 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - The next catalogued clue automatically consumes a kit for a bonus +1 material, giving the collected resources a practical use without changing clue caps.
 - The expedition journal presents the recipe, stock and unavailable states for insufficient materials, actions or inventory capacity.
 - GitHub Actions build #513 passed for this iteration; live browser playtesting remains required.
+
+
+## Expedition input consistency follow-up — 1 December 2026
+
+- Action points are reserved synchronously through a ref before React state commits, preventing rapid taps from spending against stale action counts; end-turn and restart reset the reservation.
+- Zone discovery reads and writes a synchronous discovery snapshot so rapid consecutive exploration records the next clue rather than overwriting the same clue entry.
+- Field-kit consumption reads a synchronized kit count; crafting uses a short commit lock to prevent duplicate taps converting the same three materials into multiple kits.
+- Material inventory updates use a synchronized snapshot for exploration and crafting, reducing lost updates when reward and crafting inputs arrive close together.
+- Source-level checks are being run against the updated PR head; browser gameplay and real-device input timing remain untested.
