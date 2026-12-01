@@ -1223,6 +1223,11 @@ const [message, setMessage] = useState("");
   expeditionKitsRef.current = expeditionKits;
   const craftingKitRef = useRef(false);
   const [craftingKit, setCraftingKit] = useState(false);
+  useEffect(() => {
+    if (!craftingKitRef.current) return;
+    craftingKitRef.current = false;
+    setCraftingKit(false);
+  }, [expeditionMaterials, expeditionKits]);
 
   useEffect(() => {
     try {
