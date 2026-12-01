@@ -96,3 +96,11 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Material totals persist in the existing expedition save; the HUD shows a compact total, while the journal lists the individual material counts.
 - This establishes a tangible reward loop for exploration; material spending/crafting and encounter-based reward choices remain future work.
 - Source change committed on a focused branch; build/runtime validation is pending.
+
+
+## Material reward UX and save hardening — 1 December 2026
+
+- The expedition material inventory now normalizes saved entries to non-negative integer counts and ignores invalid array/object shapes, avoiding malformed legacy values affecting the HUD or reward arithmetic.
+- Collecting a clue displays a short, faction-material reward badge in the overworld with the amount and location; the feedback is announced accessibly and clears on a timer, with the timer cleaned up on unmount.
+- The inventory remains compact in the HUD and fully itemized in the expedition journal.
+- Validation for this follow-up is pending CI; live gameplay testing is still required.
