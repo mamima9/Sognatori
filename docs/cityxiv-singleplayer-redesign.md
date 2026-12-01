@@ -105,3 +105,11 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - The inventory remains compact in the HUD and fully itemized in the expedition journal.
 - Reward feedback is anchored in the lower-left of the world frame, away from the top HUD and journal control, with the time panel on the opposite side.
 - Validation for this follow-up is pending CI; live gameplay testing is still required.
+
+
+## Material crafting — field kits
+
+- A saved field-kit inventory (maximum three) converts any three collected material units into one kit; crafting costs one expedition action.
+- The next catalogued clue automatically consumes a kit for a bonus +1 material, giving the collected resources a practical use without changing clue caps.
+- The expedition journal presents the recipe, stock and unavailable states for insufficient materials, actions or inventory capacity.
+- Build validation and browser playtesting remain pending.
