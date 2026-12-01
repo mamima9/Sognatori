@@ -129,3 +129,11 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - The end-turn control now reserves the transition synchronously and disables itself while the turn update commits, preventing duplicate turn/hour/action resets from rapid repeated taps.
 - The lock is released on the committed turn change and explicitly cleared by the new-trip reset path; the control gives a compact pending visual state and an accessible label.
 - This is a targeted input guard, not a browser gameplay test; the latest commit must pass CI before validation is considered complete.
+
+
+## Crafting clarity — 1 December 2026
+
+- The expedition journal now previews the exact three material units that the field-kit recipe will consume, following the same deterministic inventory-order rule used by crafting.
+- The preview reports shortages instead of implying a complete recipe when fewer than three units are available, making the resource trade-off visible before the action is spent.
+- The crafting operation and journal preview share the same consumption helper so the displayed recipe cannot drift from the actual deduction logic.
+- GitHub Actions build #521 passed for the preceding PR head; this preview change is pending CI and preview validation.
