@@ -53,6 +53,21 @@ const PLAYER_START = {
   y: 1100,
 };
 
+const EXPEDITION_DISCOVERY_CLUES = {
+  Demone: ["Le braci seguono una linea che sembra indicare un sentiero secondario.", "Una pietra annerita conserva un simbolo lasciato da viandanti.", "Il calore cambia vicino a una fenditura: il terreno racconta un passaggio."],
+  Robot: ["Un segnale intermittente proviene da un circuito sepolto.", "Le incisioni seguono una sequenza che non coincide con i normali tracciati.", "Un residuo metallico suggerisce che qualcuno abbia riparato qui un dispositivo."],
+  Natura: ["Le radici convergono verso una piccola radura nascosta.", "Un seme raro è caduto vicino a una traccia di animali.", "Il muschio forma una freccia naturale verso un passaggio poco battuto."],
+  Nuvola: ["Le correnti lasciano una scia che indica un punto più alto.", "Una piuma sospesa sembra provenire da un nido lontano.", "Il vento porta un suono breve: qualcuno ha attraversato questa zona."],
+  Umano: ["Un vecchio cartello riporta una nota lasciata da un viandante.", "Piccole impronte conducono verso una strada dimenticata.", "Un oggetto smarrito racconta che qualcuno si è fermato qui di recente."],
+  Luce: ["Una rifrazione illumina un segno nascosto sulla pietra.", "La polvere brillante forma un breve percorso da seguire.", "Un riflesso rivela una nicchia che prima sembrava vuota."],
+  Dolce: ["Un aroma conduce a una pianta dai frutti insoliti.", "Piccole tracce di zucchero indicano una sosta recente.", "Un petalo candito è rimasto incastrato tra due pietre."],
+  Marino: ["Una conchiglia indica il livello raggiunto da una marea passata.", "La corrente ha depositato un frammento di corallo insolito.", "Le increspature mostrano un varco tra le rocce."],
+  Orso: ["Graffi antichi sulla corteccia segnano un confine del branco.", "Una pietra spostata rivela tracce di una tana non lontana.", "Un sentiero di impronte attraversa il terreno senza interrompersi."],
+  Mago: ["Una runa incompleta suggerisce una formula da ricostruire.", "La polvere arcana si concentra intorno a un punto preciso.", "Un frammento di pergamena contiene un simbolo ancora leggibile."],
+  Salato: ["I cristalli si depositano secondo una forma insolita.", "Una vena di salgemma cambia colore vicino a una cavità.", "Un piccolo fossile è affiorato dopo il passaggio del vento."],
+  Amaro: ["Una traccia dorata emerge tra le crepe della pavimentazione.", "Un vecchio condotto pulsa con un ritmo quasi impercettibile.", "Un frammento di mappa indica una struttura sotto il quartiere."],
+};
+
 // Ogni specie compare una sola volta nella città della propria fazione.
 const WILD_CORNER_ANCHORS = [
   { x: 430, y: 390, corner: "NO" },
@@ -1159,6 +1174,24 @@ const [message, setMessage] = useState("");
     return Array.isArray(saved?.adventureRecruitedIds) ? saved.adventureRecruitedIds : [];
   });
 
+  const [expeditionActions, setExpeditionActions] = useState(() => {
+    const saved = readAdventureSave();
+    return Number.isInteger(saved?.expeditionActions) ? clamp(saved.expeditionActions, 0, 3) : 3;
+  });
+  const [expeditionTurn, setExpeditionTurn] = useState(() => {
+    const saved = readAdventureSave();
+    return Number.isInteger(saved?.expeditionTurn) && saved.expeditionTurn > 0 ? saved.expeditionTurn : 1;
+  });
+  const [expeditionDiscoveries, setExpeditionDiscoveries] = useState(() => {
+    const saved = readAdventureSave();
+    return saved?.expeditionDiscoveries && typeof saved.expeditionDiscoveries === "object" ? saved.expeditionDiscoveries : {};
+  });
+  const [expeditionLog, setExpeditionLog] = useState(() => {
+    const saved = readAdventureSave();
+    return Array.isArray(saved?.expeditionLog) ? saved.expeditionLog : [];
+  });
+  const [expeditionJournalOpen, setExpeditionJournalOpen] = useState(false);
+
   useEffect(() => {
     try {
       localStorage.setItem(adventureSaveKey, JSON.stringify({
@@ -1167,11 +1200,15 @@ const [message, setMessage] = useState("");
         adventureRecruitedIds: recruitedAdventureIds,
         discoveredWildClues,
         completedWildTasks,
+        expeditionActions,
+        expeditionTurn,
+        expeditionDiscoveries,
+        expeditionLog,
       }));
     } catch (error) {
       console.warn("Impossibile salvare i progressi dell'Avventura:", error);
     }
-  }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks]);
+  }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog]);
   const [activeMapId, setActiveMapId] = useState("natura");
   const activeCityBase = (canEnterAmargenta && activeMapId === "amaro" ? ADVENTURE_CITIES.find((city) => city.id === "amaro") : availableCities.find((city) => city.id === activeMapId)) || availableCities.find((city) => city.id === "natura") || ADVENTURE_CITIES[0];
   const activeLore = ADVENTURE_FACTION_LORE[activeMapId] || {};
@@ -1402,7 +1439,7 @@ const [message, setMessage] = useState("");
 
       last = now;
 
-      if (battleOpenRef.current || encounterOpenRef.current || challengerEncounterOpenRef.current || interior) {
+      if (battleOpenRef.current || encounterOpenRef.current || challengerEncounterOpenRef.current || interior || expeditionJournalOpen) {
         animation = requestAnimationFrame(loop);
         return;
       }
@@ -1610,7 +1647,7 @@ const [message, setMessage] = useState("");
       cancelAnimationFrame(
         animation
       );
-  }, [interior]);
+  }, [interior, expeditionJournalOpen]);
 
   /*
     ============================
@@ -2259,6 +2296,57 @@ const [message, setMessage] = useState("");
     ============================
   */
 
+  const spendExpeditionAction = (actionName, detail = "") => {
+    if (expeditionActions <= 0) {
+      setMessage("Hai esaurito le 3 azioni. Premi Fine turno per ripartire.");
+      setTimeout(() => setMessage(""), 2400);
+      return false;
+    }
+    setExpeditionActions((remaining) => Math.max(0, remaining - 1));
+    setExpeditionLog((entries) => [{
+      turn: expeditionTurn,
+      city: activeCity.city,
+      zone: zone.name,
+      action: actionName,
+      detail,
+      createdAt: Date.now(),
+    }, ...entries].slice(0, 24));
+    return true;
+  };
+
+  const endExpeditionTurn = () => {
+    const nextTurn = expeditionTurn + 1;
+    setExpeditionTurn(nextTurn);
+    setExpeditionActions(3);
+    setTime((current) => (current + 1) % 24);
+    keysRef.current = {};
+    setMessage("Turno " + nextTurn + " iniziato · 3 azioni disponibili · un'ora è passata.");
+    setTimeout(() => setMessage(""), 2400);
+  };
+
+  const exploreCurrentZone = () => {
+    const key = activeMapId + ":" + zone.name;
+    const existing = expeditionDiscoveries[key] || { clues: [] };
+    const pool = EXPEDITION_DISCOVERY_CLUES[activeCity.faction] || EXPEDITION_DISCOVERY_CLUES.Natura;
+    const clues = Array.isArray(existing.clues) ? existing.clues : [];
+    if (clues.length >= pool.length) {
+      setMessage("Hai già catalogato questa zona. Cerca un abitante, un punto d'interesse o un Sognatore.");
+      setTimeout(() => setMessage(""), 2600);
+      return;
+    }
+    const clue = pool[clues.length];
+    if (!spendExpeditionAction("Esplora", clue)) return;
+    const updated = {
+      city: activeCity.city,
+      zone: zone.name,
+      clues: [...clues, clue],
+      lastTurn: expeditionTurn,
+    };
+    setExpeditionDiscoveries((old) => ({ ...old, [key]: updated }));
+    setMessage("✦ Scoperta · " + zone.name + ": " + clue);
+    setTimeout(() => setMessage(""), 3200);
+  };
+
   const interact = () => {
     if (dialogue || encounter || challengerEncounter || interior || battleOpenRef.current) return;
 
@@ -2268,6 +2356,7 @@ const [message, setMessage] = useState("");
     // Porta segreta occidentale: accesso e ritorno sono gestiti prima delle altre interazioni.
     const amargentaDoorDistance = Math.hypot(currentPosition.x - AMARGENTA_DOOR.x, currentPosition.y - AMARGENTA_DOOR.y);
     if ((activeMapId === "natura" || activeMapId === "amaro") && amargentaDoorDistance < 136) {
+      if (!spendExpeditionAction("Porta", "Amargenta")) return;
       if (activeMapId === "natura") {
         if (!canEnterAmargenta) {
           setMessage("Il sigillo riconosce soltanto Bibito. La porta resta chiusa.");
@@ -2293,6 +2382,7 @@ const [message, setMessage] = useState("");
 
     // Le porte hanno priorità sugli NPC: un personaggio vicino non deve intercettare l'interazione.
     if (Math.hypot(currentPosition.x - MAP_DOOR.x, currentPosition.y - MAP_DOOR.y) < MAP_DOOR.radius + 42) {
+      if (!spendExpeditionAction("Porta", "Passaggio verso " + nextCityName(activeMapId, availableCities))) return;
       if (!personalAllDoorsUnlocked && !defeatedLeaders.has(activeMapId)) {
         const leader = CHALLENGERS.find((challenger) => challenger.id === activeMapId);
         setMessage("La strada è sbarrata da " + (leader?.name || "il Capo fazione") + ". Sconfiggilo per proseguire.");
@@ -2312,6 +2402,7 @@ const [message, setMessage] = useState("");
     }
 
     if (Math.hypot(currentPosition.x - MAP_NORTH_DOOR.x, currentPosition.y - MAP_NORTH_DOOR.y) < MAP_NORTH_DOOR.radius + 42) {
+      if (!spendExpeditionAction("Porta nord", previousCityName(activeMapId, availableCities))) return;
       if (personalAllDoorsUnlocked) {
         const currentIndex = availableCities.findIndex((city) => city.id === activeMapId);
         const previousCity = availableCities[(currentIndex - 1 + availableCities.length) % availableCities.length];
@@ -2335,6 +2426,7 @@ const [message, setMessage] = useState("");
       .sort((a, b) => a.interactionDistance - b.interactionDistance)[0];
 
     if (nearestNpc) {
+      if (!spendExpeditionAction("Parla", nearestNpc.name)) return;
       setDialogue(nearestNpc);
       return;
     }
@@ -2352,12 +2444,14 @@ const [message, setMessage] = useState("");
       .sort((a, b) => a.interactionDistance - b.interactionDistance)[0];
 
     if (nearestSpecial) {
+      if (!spendExpeditionAction("Esamina", nearestSpecial.name)) return;
       setDialogue({ name: nearestSpecial.name, dialogue: nearestSpecial.dialogue });
       return;
     }
 
     // Il Grande Seme è il cuore narrativo di Verdelume: si può consultare senza avviare un combattimento.
     if (activeMapId === "natura" && Math.hypot(currentPosition.x - 1800, currentPosition.y - 1200) < 105) {
+      if (!spendExpeditionAction("Ascolta", "Il Grande Seme")) return;
       setDialogue({
         name: "Il Grande Seme",
         dialogue: "Le radici di Verdelume custodiscono i ricordi di ogni creatura nata nella foresta. Non chiede di essere protetto con la forza: vuole che tu ascolti, curi ciò che si è spezzato e lasci spazio a una nuova crescita. Quando la città sarà in armonia, anche i suoi sentieri riveleranno segreti.",
@@ -2372,6 +2466,7 @@ const [message, setMessage] = useState("");
       .sort((a, b) => a.interactionDistance - b.interactionDistance)[0];
 
     if (nearestHouse) {
+      if (!spendExpeditionAction("Entra", nearestHouse.resident)) return;
       setInterior(nearestHouse);
       return;
     }
@@ -2387,6 +2482,7 @@ const [message, setMessage] = useState("");
       .sort((a, b) => a.interactionDistance - b.interactionDistance)[0];
 
     if (nearestChallenger) {
+      if (!spendExpeditionAction("Sfida", nearestChallenger.name)) return;
       challengerEncounterOpenRef.current = true;
       setChallengerEncounter(nearestChallenger);
       return;
@@ -2403,6 +2499,7 @@ const [message, setMessage] = useState("");
       .sort((a, b) => a.interactionDistance - b.interactionDistance)[0];
 
     if (nearestWild) {
+      if (!spendExpeditionAction("Incontra", nearestWild.name)) return;
       encounterOpenRef.current = true;
       setEncounter({ ...nearestWild, taskCompleted: true });
       return;
@@ -2423,6 +2520,7 @@ const [message, setMessage] = useState("");
 
     if (natureObject) {
       const isTree = natureObject.id.startsWith("tree-");
+      if (!spendExpeditionAction("Osserva", isTree ? "Albero" : "Roccia")) return;
       const observations = {
         Demone: isTree ? "La corteccia è annerita dal calore. Tra le radici brillano braci ancora vive." : "La roccia è vulcanica: è calda e attraversata da sottili venature rosse.",
         Robot: isTree ? "Un albero-metallico vibra a intervalli regolari. Sembra alimentato da un nucleo interno." : "La superficie minerale contiene filamenti conduttivi. Potrebbe essere un componente naturale.",
@@ -2441,8 +2539,7 @@ const [message, setMessage] = useState("");
       return;
     }
 
-    setMessage("Avvicinati a un abitante, a un Sognatore, a un albero, a una roccia, al Capo fazione o alla porta e premi E.");
-    setTimeout(() => setMessage(""), 1800);
+    exploreCurrentZone();
   };
 
   interactRef.current = interact;
@@ -2514,6 +2611,14 @@ const [message, setMessage] = useState("");
             </div>
             <div className="mt-1 text-sm font-black text-white">{activeCity.city}</div>
             <div className="text-[10px] text-white/65">{activeCity.faction} · {zone.name}</div>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold text-amber-100/85">Turno {expeditionTurn}</span>
+              <div className="flex gap-1" aria-label={expeditionActions + " azioni disponibili su 3"}>
+                {[0,1,2].map((slot) => <span key={slot} className={"h-2.5 w-2.5 rounded-sm border " + (slot < expeditionActions ? "border-emerald-200 bg-emerald-300" : "border-white/20 bg-white/10")} />)}
+              </div>
+              <span className="text-[10px] font-bold text-emerald-100">{expeditionActions}/3</span>
+            </div>
+            <div className="text-[10px] text-white/60">{Object.values(expeditionDiscoveries).reduce((sum, record) => sum + (Array.isArray(record?.clues) ? record.clues.length : 0), 0)} scoperte</div>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/75 px-3 py-2 shadow-lg backdrop-blur-sm">
             {contextualInteraction ? (
@@ -2532,6 +2637,7 @@ const [message, setMessage] = useState("");
           </div>
         </div>
 
+        <button type="button" onClick={() => setExpeditionJournalOpen(true)} className="pointer-events-auto absolute right-3 top-3 z-20 rounded-lg border border-emerald-200/30 bg-black/75 px-3 py-2 text-[10px] font-black text-emerald-100 shadow-lg">DIARIO</button>
         <div className="pointer-events-none absolute bottom-3 right-3 z-10 rounded-xl border border-white/10 bg-black/70 px-3 py-2 text-right shadow-lg backdrop-blur-sm">
           <div className="text-[9px] font-black uppercase tracking-[.15em] text-white/50">Ora locale</div>
           <div className="font-mono text-sm font-bold text-amber-100">{String(Math.floor(time)).padStart(2, "0")}:{String(Math.floor((time % 1) * 60)).padStart(2, "0")}</div>
@@ -2547,12 +2653,54 @@ const [message, setMessage] = useState("");
           {["arrowleft","arrowdown","arrowright"].map((key) => <button key={key} aria-label={key} onPointerDown={(e) => { e.preventDefault(); keysRef.current[key] = true; }} onPointerUp={() => { keysRef.current[key] = false; }} onPointerLeave={() => { keysRef.current[key] = false; }} className="h-11 w-11 rounded-lg border border-white/15 bg-[#263629] text-xl font-black active:bg-emerald-700">{key === "arrowleft" ? "◀" : key === "arrowdown" ? "▼" : "▶"}</button>)}
         </div>
         <div className="hidden text-center text-[10px] font-bold leading-5 text-white/45 sm:block">WASD / FRECCE<br/>PER MUOVERTI</div>
-        <button type="button" onClick={interact} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-5 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95">{contextualInteraction ? "E · " + contextualInteraction.action.toUpperCase() : "E · INTERAGISCI"}</button>
+        <div className="flex items-center gap-1.5">
+          <button type="button" onClick={endExpeditionTurn} className="rounded-lg border border-white/15 bg-[#29372e] px-2.5 py-3 text-[10px] font-black text-white/80 active:scale-95">FINE TURNO</button>
+          <button type="button" onClick={interact} disabled={expeditionActions === 0} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-3 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">{expeditionActions === 0 ? "0 AP" : contextualInteraction ? "E · " + contextualInteraction.action.toUpperCase() : "E · ESPLORA"}</button>
+        </div>
       </div>
 
       {message && (
         <div className="fixed bottom-24 left-1/2 z-[65] -translate-x-1/2 rounded-full border border-white/15 bg-black/85 px-5 py-3 text-center text-xs font-bold shadow-2xl">
           {message}
+        </div>
+      )}
+      {expeditionJournalOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-3">
+          <div className="max-h-[82dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-emerald-200/20 bg-[#111b15] p-4 shadow-2xl">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-black uppercase tracking-[.2em] text-emerald-100/70">Diario della spedizione</div>
+                <div className="mt-1 text-lg font-black">Turno {expeditionTurn} · {expeditionActions}/3 azioni</div>
+              </div>
+              <button type="button" onClick={() => setExpeditionJournalOpen(false)} className="rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold">Chiudi</button>
+            </div>
+            <div className="mt-4 space-y-3">
+              {Object.entries(expeditionDiscoveries).reverse().map(([key, record]) => (
+                <div key={key} className="rounded-xl border border-white/10 bg-black/25 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="font-black text-amber-100">{record.city || key.split(":")[0]} · {record.zone || key.split(":").slice(1).join(":")}</div>
+                    <div className="text-[10px] font-bold text-emerald-100/70">{Array.isArray(record.clues) ? record.clues.length : 0}/3</div>
+                  </div>
+                  <ul className="mt-2 space-y-1.5 text-sm text-white/80">
+                    {(record.clues || []).map((clue, index) => <li key={index}>✦ {clue}</li>)}
+                  </ul>
+                </div>
+              ))}
+              {Object.keys(expeditionDiscoveries).length === 0 && <div className="rounded-xl border border-white/10 bg-black/25 p-4 text-sm text-white/65">Nessuna scoperta ancora. Usa E senza un bersaglio vicino per esplorare la zona.</div>}
+            </div>
+            {expeditionLog.length > 0 && (
+              <div className="mt-5">
+                <div className="text-xs font-black uppercase tracking-[.2em] text-white/55">Ultime azioni</div>
+                <div className="mt-2 space-y-2">
+                  {expeditionLog.slice(0,10).map((entry,index) => <div key={entry.createdAt || index} className="rounded-lg border border-white/10 bg-black/20 px-3 py-2">
+                    <div className="text-[10px] font-bold text-emerald-100/70">Turno {entry.turn} · {entry.city} · {entry.zone}</div>
+                    <div className="text-sm font-bold">{entry.action}</div>
+                    {entry.detail && <div className="mt-1 text-xs text-white/65">{entry.detail}</div>}
+                  </div>)}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
       {/* =====================================
@@ -2683,6 +2831,9 @@ const [message, setMessage] = useState("");
           setPlayer({ ...PLAYER_START });
           setActiveMapId("natura");
           setTime(9);
+          setExpeditionActions(3);
+          setExpeditionTurn(1);
+          setExpeditionJournalOpen(false);
           setDialogue(null);
           setInterior(null);
           setEncounter(null);
