@@ -93,6 +93,6 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 ## Major gameplay iteration — exploration materials
 
 - Zone exploration now grants faction-themed materials (e.g. Germogli, Braci, Circuiti, Cristalli, Rune) when a clue is catalogued, with a small variable reward per discovery.
-- Material totals persist in the existing expedition save and appear in the compact HUD and expedition journal inventory.
+- Material totals persist in the existing expedition save; the HUD shows a compact total, while the journal lists the individual material counts.
 - This establishes a tangible reward loop for exploration; material spending/crafting and encounter-based reward choices remain future work.
 - Source change committed on a focused branch; build/runtime validation is pending.
