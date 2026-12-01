@@ -103,4 +103,5 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - The expedition material inventory now normalizes saved entries to non-negative integer counts and ignores invalid array/object shapes, avoiding malformed legacy values affecting the HUD or reward arithmetic.
 - Collecting a clue displays a short, faction-material reward badge in the overworld with the amount and location; the feedback is announced accessibly and clears on a timer, with the timer cleaned up on unmount.
 - The inventory remains compact in the HUD and fully itemized in the expedition journal.
+- Reward feedback is anchored in the lower-left of the world frame, away from the top HUD and journal control, with the time panel on the opposite side.
 - Validation for this follow-up is pending CI; live gameplay testing is still required.
