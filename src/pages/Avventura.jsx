@@ -2726,7 +2726,7 @@ const [message, setMessage] = useState("");
               <span className="text-[10px] font-bold text-emerald-100">{expeditionActions}/3</span>
             </div>
             <div className="text-[10px] text-white/60">{Object.values(expeditionDiscoveries).reduce((sum, record) => sum + (Array.isArray(record?.clues) ? record.clues.length : 0), 0)} scoperte</div>
-            <div className="text-[10px] font-bold text-amber-100/85">Materiali · {Object.entries(expeditionMaterials).map(([name, count]) => name + " " + count).join(" · ") || "nessuno"}</div>
+            <div className="max-w-[220px] truncate text-[10px] font-bold text-amber-100/85">🧺 {Object.values(expeditionMaterials).reduce((total, count) => total + (Number(count) || 0), 0)} materiali raccolti</div>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/75 px-3 py-2 shadow-lg backdrop-blur-sm">
             {contextualInteraction ? (
