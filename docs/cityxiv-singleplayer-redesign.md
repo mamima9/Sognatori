@@ -55,4 +55,11 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Do not modify or apply multiplayer migrations as part of the single-player redesign.
 - Preserve existing persistence and character data.
 - Build/test after each focused iteration; avoid sweeping rewrites.
-\n\n## Progress update — 1 December 2026\n\n- The overworld now shows a proximity-aware interaction panel instead of a generic prompt. It names the nearest NPC, point of interest, house resident, wild Sognatore, environmental object or door, and displays the matching action (talk, enter, challenge, observe, etc.).\n- The mobile interaction button reflects the nearby action. The target resolver follows the interaction priority used by the E-key handler so door/NPC/object overlap is less confusing.\n- This is still a UX increment: the three-action expedition economy and deeper discovery outcomes remain the next gameplay milestone.\n- Runtime/build verification has not yet been performed for this commit.\n
+
+
+## Progress update — 1 December 2026
+
+- The overworld now shows a proximity-aware interaction panel instead of a generic prompt. It names the nearest NPC, point of interest, house resident, wild Sognatore, environmental object or door, and displays the matching action (talk, enter, challenge, observe, etc.).
+- The mobile interaction button reflects the nearby action. The target resolver follows the interaction priority used by the E-key handler so door/NPC/object overlap is less confusing.
+- This is still a UX increment: the three-action expedition economy and deeper discovery outcomes remain the next gameplay milestone.
+- Build/runtime verification is pending.
