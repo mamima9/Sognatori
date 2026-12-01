@@ -53,6 +53,8 @@ const PLAYER_START = {
   y: 1100,
 };
 
+const FIELD_KIT_BONUS = 3;
+
 const EXPEDITION_DISCOVERY_CLUES = {
   Demone: ["Le braci seguono una linea che sembra indicare un sentiero secondario.", "Una pietra annerita conserva un simbolo lasciato da viandanti.", "Il calore cambia vicino a una fenditura: il terreno racconta un passaggio."],
   Robot: ["Un segnale intermittente proviene da un circuito sepolto.", "Le incisioni seguono una sequenza che non coincide con i normali tracciati.", "Un residuo metallico suggerisce che qualcuno abbia riparato qui un dispositivo."],
@@ -2505,7 +2507,8 @@ const [message, setMessage] = useState("");
     };
     const material = materialByFaction[activeCity.faction] || "Frammenti";
     const kitUsed = expeditionKitsRef.current > 0;
-    const reward = 1 + (clues.length % 2) + (kitUsed ? 1 : 0);
+    const kitBonus = kitUsed ? FIELD_KIT_BONUS : 0;
+    const reward = 1 + (clues.length % 2) + kitBonus;
     if (kitUsed) {
       expeditionKitsRef.current = Math.max(0, expeditionKitsRef.current - 1);
       setExpeditionKits(expeditionKitsRef.current);
@@ -2515,7 +2518,7 @@ const [message, setMessage] = useState("");
     const nextBag = { ...currentBag, [material]: current + reward };
     expeditionMaterialsRef.current = nextBag;
     setExpeditionMaterials(nextBag);
-    setMaterialRewardToast({ material, amount: reward, city: activeCity.city, kitUsed });
+    setMaterialRewardToast({ material, amount: reward, city: activeCity.city, kitUsed, kitBonus });
     if (materialRewardTimerRef.current) window.clearTimeout(materialRewardTimerRef.current);
     materialRewardTimerRef.current = window.setTimeout(() => setMaterialRewardToast(null), 2600);
     const updated = {
@@ -2527,7 +2530,7 @@ const [message, setMessage] = useState("");
     const nextDiscoveries = { ...expeditionDiscoveriesRef.current, [key]: updated };
     expeditionDiscoveriesRef.current = nextDiscoveries;
     setExpeditionDiscoveries(nextDiscoveries);
-    setMessage("✦ Scoperta · " + zone.name + ": " + clue + " · +" + reward + " " + material + (kitUsed ? " · Kit +1" : ""));
+    setMessage("✦ Scoperta · " + zone.name + ": " + clue + " · +" + reward + " " + material + (kitUsed ? " · Kit +" + kitBonus : ""));
     setTimeout(() => setMessage(""), 3200);
   };
 
@@ -2576,7 +2579,7 @@ const [message, setMessage] = useState("");
     setExpeditionMaterials(nextBag);
     expeditionKitsRef.current = Math.min(3, expeditionKitsRef.current + 1);
     setExpeditionKits(expeditionKitsRef.current);
-    setMessage("Kit da campo preparato · 3 materiali spesi · +1 al prossimo bottino");
+    setMessage("Kit da campo preparato · 3 materiali spesi · +" + FIELD_KIT_BONUS + " al prossimo bottino");
     setTimeout(() => setMessage(""), 2600);
   };
 
@@ -2874,7 +2877,7 @@ const [message, setMessage] = useState("");
         {materialRewardToast && (
           <div role="status" aria-live="polite" className="pointer-events-none absolute left-3 bottom-3 z-10 max-w-[min(72%,260px)] animate-pulse rounded-xl border border-amber-200/50 bg-[#241b0c]/95 px-3 py-2 shadow-[0_0_24px_rgba(251,191,36,.18)] backdrop-blur-sm">
             <div className="text-[9px] font-black uppercase tracking-[.16em] text-amber-200/70">Bottino raccolto · {materialRewardToast.city}</div>
-            <div className="mt-1 flex items-center gap-2"><span className="text-lg">🧺</span><span className="text-sm font-black text-amber-50">+{materialRewardToast.amount} {materialRewardToast.material}{materialRewardToast.kitUsed && <span className="ml-2 text-[10px] text-emerald-200">KIT +1</span>}</span></div>
+            <div className="mt-1 flex items-center gap-2"><span className="text-lg">🧺</span><span className="text-sm font-black text-amber-50">+{materialRewardToast.amount} {materialRewardToast.material}{materialRewardToast.kitUsed && <span className="ml-2 text-[10px] text-emerald-200">KIT +{materialRewardToast.kitBonus}</span>}</span></div>
           </div>
         )}
         <button type="button" onClick={() => setExpeditionJournalOpen(true)} className="pointer-events-auto absolute right-3 top-3 z-20 rounded-lg border border-emerald-200/30 bg-black/75 px-3 py-2 text-[10px] font-black text-emerald-100 shadow-lg">DIARIO</button>
@@ -2920,7 +2923,7 @@ const [message, setMessage] = useState("");
                 <div className="mt-2 flex flex-wrap gap-2">{Object.entries(expeditionMaterials).map(([name,count]) => <span key={name} className="rounded-full border border-amber-200/20 bg-black/25 px-3 py-1 text-xs font-bold text-amber-50">{name} · {count}</span>)}{Object.keys(expeditionMaterials).length===0 && <span className="text-xs text-white/55">Esplora le zone per raccogliere materiali.</span>}</div>
                 <div className="mt-3 rounded-lg border border-emerald-200/20 bg-emerald-900/20 p-3">
                   <div className="flex items-center justify-between gap-2"><div className="text-xs font-black uppercase tracking-wider text-emerald-100">Kit da campo</div><span className="rounded-full bg-black/30 px-2 py-1 text-xs font-bold text-emerald-100">{expeditionKits}/3</span></div>
-                  <div className="mt-1 text-xs leading-relaxed text-white/65">Consuma 3 materiali e 1 azione per preparare un kit. Il kit si usa alla prossima scoperta e aggiunge +1 materiale al bottino.</div>
+                  <div className="mt-1 text-xs leading-relaxed text-white/65">Consuma 3 materiali e 1 azione per preparare un kit. Il kit si usa alla prossima scoperta e aggiunge +{FIELD_KIT_BONUS} materiali al bottino.</div>
                   <div className="mt-2 rounded-lg border border-white/10 bg-black/25 p-2">
                     <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">Ingredienti previsti</div>
                     <div className="mt-1 flex flex-wrap gap-1.5">{getKitRecipe(expeditionMaterials).consumed.map((item) => <span key={item.name} className="rounded-md border border-amber-200/20 bg-amber-900/20 px-2 py-1 text-[11px] font-bold text-amber-100">{item.name} × {item.amount}</span>)}{getKitRecipe(expeditionMaterials).consumed.length === 0 && <span className="text-[11px] text-white/50">Nessun materiale</span>}{getKitRecipe(expeditionMaterials).remaining > 0 && <span className="text-[11px] font-bold text-rose-200">Mancano {getKitRecipe(expeditionMaterials).remaining}</span>}</div>
