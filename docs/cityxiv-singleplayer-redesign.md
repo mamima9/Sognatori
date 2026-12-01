@@ -166,3 +166,10 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - The player can take a safe sample for **+1 faction material without an extra action**, invest one additional expedition action to dig deeper for **+3**, or leave the vein untouched.
 - The event reward updates the synchronized material inventory and the reward toast; the deeper option is logged as an action and is disabled when action points are unavailable.
 - The choice is transient and does not change the existing clue cap or checkpoint/save schema. Static source checks were performed for the trigger, synchronized reward update, action gate, event lock and modal wiring; browser playtesting remains required.
+
+
+## Environmental event input isolation — 1 December 2026
+
+- The overworld loop pauses movement while the Hidden Vein choice is open; keyboard inputs are ignored and interaction is gated until the event is resolved.
+- Held movement keys are cleared when the panel opens and closes, preventing movement from carrying through a modal choice.
+- Static source checks passed for the game-loop pause, keyboard suppression, interaction gate and held-key reset. Runtime playtesting remains required.
