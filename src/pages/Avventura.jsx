@@ -1193,6 +1193,8 @@ const [message, setMessage] = useState("");
     const saved = readAdventureSave();
     return Number.isInteger(saved?.expeditionTurn) && saved.expeditionTurn > 0 ? saved.expeditionTurn : 1;
   });
+  const expeditionTurnRef = useRef(expeditionTurn);
+  expeditionTurnRef.current = expeditionTurn;
   const [expeditionDiscoveries, setExpeditionDiscoveries] = useState(() => {
     const saved = readAdventureSave();
     return saved?.expeditionDiscoveries && typeof saved.expeditionDiscoveries === "object" ? saved.expeditionDiscoveries : {};
@@ -1303,7 +1305,7 @@ const [message, setMessage] = useState("");
           expeditionTime: snapshot.expeditionTime,
           cityEntryDirection: snapshot.cityEntryDirection,
           expeditionActions: expeditionActionsRef.current,
-          expeditionTurn: snapshot.expeditionTurn,
+          expeditionTurn: expeditionTurnRef.current,
           expeditionDiscoveries: expeditionDiscoveriesRef.current,
           expeditionMaterials: expeditionMaterialsRef.current,
           expeditionKits: expeditionKitsRef.current,
@@ -2441,6 +2443,12 @@ const [message, setMessage] = useState("");
   */
 
   const spendExpeditionAction = (actionName, detail = "") => {
+    // Reject actions during the synchronous turn-transition window, before React commits.
+    if (turnAdvanceLockRef.current) {
+      setMessage("Il turno sta cambiando. Attendi un istante.");
+      setTimeout(() => setMessage(""), 1600);
+      return false;
+    }
     const remaining = expeditionActionsRef.current;
     if (remaining <= 0) {
       setMessage("Hai esaurito le 3 azioni. Premi Fine turno per ripartire.");
@@ -2465,7 +2473,8 @@ const [message, setMessage] = useState("");
     if (turnAdvanceLockRef.current) return;
     turnAdvanceLockRef.current = true;
     setTurnAdvancePending(true);
-    const nextTurn = expeditionTurn + 1;
+    const nextTurn = expeditionTurnRef.current + 1;
+    expeditionTurnRef.current = nextTurn;
     setExpeditionTurn(nextTurn);
     expeditionActionsRef.current = 3;
     setExpeditionActions(3);
@@ -3077,6 +3086,7 @@ const [message, setMessage] = useState("");
           setTime(9);
           expeditionActionsRef.current = 3;
           setExpeditionActions(3);
+          expeditionTurnRef.current = 1;
           setExpeditionTurn(1);
           turnAdvanceLockRef.current = false;
           setTurnAdvancePending(false);
