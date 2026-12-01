@@ -82,3 +82,9 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 
 
 - Checkpoint follow-up: initialize the entry direction from the save before the checkpoint writer's first run, preventing the first autosave from briefly writing the default north direction over a saved south entry.
+
+
+## Checkpoint reliability follow-up — 1 December 2026
+
+- Added an immediate checkpoint flush on page suspension/exit and when the browser tab becomes hidden, supplementing the periodic movement checkpoint and idle debounce. The listener reads the current movement ref and the latest expedition snapshot, so a mobile backgrounding or browser exit is less likely to lose the last few seconds of progress.
+- Build validation is pending for this follow-up; browser-level close/background playtesting remains required.
