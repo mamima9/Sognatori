@@ -1221,6 +1221,8 @@ const [message, setMessage] = useState("");
   expeditionDiscoveriesRef.current = expeditionDiscoveries;
   const expeditionKitsRef = useRef(expeditionKits);
   expeditionKitsRef.current = expeditionKits;
+  const expeditionMaterialsRef = useRef(expeditionMaterials);
+  expeditionMaterialsRef.current = expeditionMaterials;
   const craftingKitRef = useRef(false);
   const [craftingKit, setCraftingKit] = useState(false);
   useEffect(() => {
@@ -2483,10 +2485,11 @@ const [message, setMessage] = useState("");
       expeditionKitsRef.current = Math.max(0, expeditionKitsRef.current - 1);
       setExpeditionKits(expeditionKitsRef.current);
     }
-    setExpeditionMaterials((old) => {
-      const current = Math.max(0, Math.floor(Number(old?.[material]) || 0));
-      return { ...old, [material]: current + reward };
-    });
+    const currentBag = expeditionMaterialsRef.current;
+    const current = Math.max(0, Math.floor(Number(currentBag?.[material]) || 0));
+    const nextBag = { ...currentBag, [material]: current + reward };
+    expeditionMaterialsRef.current = nextBag;
+    setExpeditionMaterials(nextBag);
     setMaterialRewardToast({ material, amount: reward, city: activeCity.city, kitUsed });
     if (materialRewardTimerRef.current) window.clearTimeout(materialRewardTimerRef.current);
     materialRewardTimerRef.current = window.setTimeout(() => setMaterialRewardToast(null), 2600);
@@ -2507,7 +2510,8 @@ const [message, setMessage] = useState("");
     if (craftingKitRef.current) return;
     craftingKitRef.current = true;
     setCraftingKit(true);
-    const total = Object.values(expeditionMaterials).reduce((sum, count) => sum + Math.max(0, Math.floor(Number(count) || 0)), 0);
+    const bag = expeditionMaterialsRef.current;
+    const total = Object.values(bag).reduce((sum, count) => sum + Math.max(0, Math.floor(Number(count) || 0)), 0);
     if (expeditionKitsRef.current >= 3) {
       craftingKitRef.current = false;
       setCraftingKit(false);
@@ -2529,13 +2533,14 @@ const [message, setMessage] = useState("");
     }
     let remainingToSpend = 3;
     const nextBag = {};
-    for (const [name, count] of Object.entries(expeditionMaterials)) {
+    for (const [name, count] of Object.entries(bag)) {
       const normalized = Math.max(0, Math.floor(Number(count) || 0));
       const spent = Math.min(normalized, remainingToSpend);
       const remaining = normalized - spent;
       if (remaining > 0) nextBag[name] = remaining;
       remainingToSpend -= spent;
     }
+    expeditionMaterialsRef.current = nextBag;
     setExpeditionMaterials(nextBag);
     expeditionKitsRef.current = Math.min(3, expeditionKitsRef.current + 1);
     setExpeditionKits(expeditionKitsRef.current);
