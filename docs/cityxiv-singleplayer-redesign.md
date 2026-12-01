@@ -137,3 +137,10 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - The preview reports shortages instead of implying a complete recipe when fewer than three units are available, making the resource trade-off visible before the action is spent.
 - The crafting operation and journal preview share the same consumption helper so the displayed recipe cannot drift from the actual deduction logic.
 - GitHub Actions build #521 passed for the preceding PR head; this preview change is pending CI and preview validation.
+
+
+## Checkpoint persistence for exploration rewards — 1 December 2026
+
+- The checkpoint and page-background/exit flush now also write the synchronized discovery, material and field-kit refs, along with the action count, rather than relying solely on a later React save effect.
+- This closes a narrow unload/background timing window in which a just-earned clue or resource could be missing from the last checkpoint snapshot.
+- Source assertions confirmed both checkpoint writers include the synchronized resource snapshots. Browser reload/background testing remains pending.
