@@ -1122,8 +1122,7 @@ export default function Avventura() {
   const [player, setPlayer] = useState(
     playerRef.current
   );
-  // Lato da cui il personaggio è appena entrato nella città corrente.
-  const [cityEntryDirection, setCityEntryDirection] = useState("north");
+  
 
 const [message, setMessage] = useState("");
 
@@ -1146,6 +1145,12 @@ const [message, setMessage] = useState("");
     }
   };
 
+  // Lato d'ingresso inizializzato dal checkpoint, così il primo autosave non scrive il default errato.
+  const [cityEntryDirection, setCityEntryDirection] = useState(() => {
+    const saved = readAdventureSave();
+    return saved?.cityEntryDirection === "south" ? "south" : "north";
+  });
+
   const [discoveredWildClues, setDiscoveredWildClues] = useState(() => {
     const saved = readAdventureSave();
     return saved?.discoveredWildClues && typeof saved.discoveredWildClues === "object"
@@ -1159,7 +1164,7 @@ const [message, setMessage] = useState("");
       : {};
   });
 
-  const [time, setTime] = useState(9);
+  const [time, setTime] = useState(() => { const saved = readAdventureSave(); return Number.isFinite(saved?.expeditionTime) ? Math.max(0, Math.min(23.99, saved.expeditionTime)) : 9; });
   const [defeatedLeaders, setDefeatedLeaders] = useState(() => {
     const saved = readAdventureSave();
     const conquered = Array.isArray(saved?.conqueredLeaders) ? saved.conqueredLeaders : [];
@@ -1209,7 +1214,97 @@ const [message, setMessage] = useState("");
       console.warn("Impossibile salvare i progressi dell'Avventura:", error);
     }
   }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog]);
-  const [activeMapId, setActiveMapId] = useState("natura");
+  const [activeMapId, setActiveMapId] = useState(() => { const saved = readAdventureSave(); return availableCities.some((city) => city.id === saved?.activeMapId) ? saved.activeMapId : "natura"; });
+  
+  // Ripristina il checkpoint spaziale dell'ultima spedizione, senza toccare i salvataggi legacy.
+  useEffect(() => {
+    const saved = readAdventureSave();
+    setCityEntryDirection(saved?.cityEntryDirection === "south" ? "south" : "north");
+    const position = saved?.playerPosition;
+    if (position && Number.isFinite(position.x) && Number.isFinite(position.y)) {
+      const restored = {
+        x: Math.max(PLAYER.size, Math.min(WORLD.width - PLAYER.size, position.x)),
+        y: Math.max(PLAYER.size, Math.min(WORLD.height - PLAYER.size, position.y)),
+      };
+      playerRef.current = restored;
+      cameraRef.current = { ...restored };
+      setPlayer(restored);
+    }
+  }, [adventureSaveKey]);
+
+  const lastExpeditionCheckpointRef = useRef(0);
+
+  // Snapshot aggiornato da React, usato anche dai listener di uscita/background.
+  const expeditionCheckpointSnapshotRef = useRef(null);
+  expeditionCheckpointSnapshotRef.current = {
+    activeMapId,
+    expeditionTime: time,
+    cityEntryDirection,
+    expeditionActions,
+    expeditionTurn,
+  };
+
+  // Flush immediato quando la pagina viene chiusa o messa in background.
+  // La posizione resta letta dal ref autoritativo del game loop.
+  useEffect(() => {
+    if (activeMapId === "amaro") return;
+    const flushCheckpoint = () => {
+      const snapshot = expeditionCheckpointSnapshotRef.current;
+      if (!snapshot || snapshot.activeMapId === "amaro") return;
+      try {
+        const currentPosition = playerRef.current;
+        localStorage.setItem(adventureSaveKey, JSON.stringify({
+          ...readAdventureSave(),
+          activeMapId: snapshot.activeMapId,
+          playerPosition: { x: currentPosition.x, y: currentPosition.y },
+          expeditionTime: snapshot.expeditionTime,
+          cityEntryDirection: snapshot.cityEntryDirection,
+          expeditionActions: snapshot.expeditionActions,
+          expeditionTurn: snapshot.expeditionTurn,
+        }));
+      } catch (error) {
+        console.warn("Impossibile salvare il checkpoint alla sospensione:", error);
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flushCheckpoint();
+    };
+    window.addEventListener("pagehide", flushCheckpoint);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", flushCheckpoint);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [adventureSaveKey, activeMapId]);
+
+  // Checkpoint periodico durante il movimento + debounce quando ci si ferma.
+  useEffect(() => {
+    if (activeMapId === "amaro") return;
+    const writeCheckpoint = () => {
+      lastExpeditionCheckpointRef.current = Date.now();
+      try {
+        const currentPosition = playerRef.current;
+        localStorage.setItem(adventureSaveKey, JSON.stringify({
+          ...readAdventureSave(),
+          activeMapId,
+          playerPosition: { x: currentPosition.x, y: currentPosition.y },
+          expeditionTime: time,
+          cityEntryDirection,
+          expeditionActions,
+          expeditionTurn,
+        }));
+      } catch (error) {
+        console.warn("Impossibile salvare il checkpoint della spedizione:", error);
+      }
+    };
+
+    // Il ref è aggiornato dal game loop: salva anche se React continua a renderizzare
+    // durante il movimento e il debounce non raggiunge mai il timeout.
+    if (Date.now() - lastExpeditionCheckpointRef.current >= 2000) writeCheckpoint();
+    const checkpointTimer = window.setTimeout(writeCheckpoint, 750);
+    return () => window.clearTimeout(checkpointTimer);
+  }, [adventureSaveKey, player, activeMapId, time, cityEntryDirection, expeditionActions, expeditionTurn]);
+
   const activeCityBase = (canEnterAmargenta && activeMapId === "amaro" ? ADVENTURE_CITIES.find((city) => city.id === "amaro") : availableCities.find((city) => city.id === activeMapId)) || availableCities.find((city) => city.id === "natura") || ADVENTURE_CITIES[0];
   const activeLore = ADVENTURE_FACTION_LORE[activeMapId] || {};
   const activeCity = { ...activeCityBase, ...activeLore, x: 1800, y: 1200 };

@@ -71,3 +71,20 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - When no contextual target is nearby, **E · Explore** reveals up to three distinct faction-flavoured clues per zone and records them in the expedition journal.
 - Added action-point HUD, discovery count, a journal panel with saved clues and recent actions, and a **Fine turno** control that restores 3 actions and advances the in-game clock by one hour.
 - Save data includes turn/action state, discoveries and log entries. GitHub Actions build validation passed for the implementation and documentation commits; runtime gameplay testing remains pending.
+
+
+## Progress update — 1 December 2026 (expedition checkpoints)
+
+- City XIV now restores the last saved city, player coordinates, in-game time and entry direction for standard expedition maps, so a reload resumes near the last checkpoint rather than restarting at Verdelume's initial spawn.
+- Checkpoints are written at most every two seconds during continuous movement and after a 750 ms idle debounce, so walking does not prevent checkpoint updates; the saved position is read from the authoritative movement ref.
+- The private Amargenta laboratory is intentionally excluded from this checkpoint path. Legacy saves are merged rather than replaced.
+- GitHub Actions build validation passed for the checkpoint implementation; live browser playtesting remains pending.
+
+
+- Checkpoint follow-up: initialize the entry direction from the save before the checkpoint writer's first run, preventing the first autosave from briefly writing the default north direction over a saved south entry.
+
+
+## Checkpoint reliability follow-up — 1 December 2026
+
+- Added an immediate checkpoint flush on page suspension/exit and when the browser tab becomes hidden, supplementing the periodic movement checkpoint and idle debounce. The listener reads the current movement ref and the latest expedition snapshot, so a mobile backgrounding or browser exit is less likely to lose the last few seconds of progress.
+- Build validation is pending for this follow-up; browser-level close/background playtesting remains required.
