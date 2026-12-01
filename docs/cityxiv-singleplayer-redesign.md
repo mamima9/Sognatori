@@ -122,3 +122,10 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Field-kit consumption reads a synchronized kit count; crafting uses a short commit lock to prevent duplicate taps converting the same three materials into multiple kits.
 - Material inventory updates use a synchronized snapshot for exploration and crafting, reducing lost updates when reward and crafting inputs arrive close together.
 - Static source assertions passed and GitHub Actions build #518 passed for this follow-up; the latest Vercel Preview is READY. Browser gameplay and real-device input timing remain untested.
+
+
+## Turn transition safety — 1 December 2026
+
+- The end-turn control now reserves the transition synchronously and disables itself while the turn update commits, preventing duplicate turn/hour/action resets from rapid repeated taps.
+- The lock is released on the committed turn change and explicitly cleared by the new-trip reset path; the control gives a compact pending visual state and an accessible label.
+- This is a targeted input guard, not a browser gameplay test; the latest commit must pass CI before validation is considered complete.
