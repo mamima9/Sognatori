@@ -2516,6 +2516,21 @@ const [message, setMessage] = useState("");
     setTimeout(() => setMessage(""), 3200);
   };
 
+  const getKitRecipe = (bag) => {
+    let remaining = 3;
+    const nextBag = {};
+    const consumed = [];
+    for (const [name, count] of Object.entries(bag || {})) {
+      const value = Number(count);
+      const normalized = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+      const spent = Math.min(normalized, remaining);
+      if (spent > 0) consumed.push({ name, amount: spent });
+      if (normalized - spent > 0) nextBag[name] = normalized - spent;
+      remaining = Math.max(0, remaining - spent);
+    }
+    return { nextBag, consumed, remaining };
+  };
+
   const craftExpeditionKit = () => {
     if (craftingKitRef.current) return;
     craftingKitRef.current = true;
@@ -2541,15 +2556,7 @@ const [message, setMessage] = useState("");
       setCraftingKit(false);
       return;
     }
-    let remainingToSpend = 3;
-    const nextBag = {};
-    for (const [name, count] of Object.entries(bag)) {
-      const normalized = Math.max(0, Math.floor(Number(count) || 0));
-      const spent = Math.min(normalized, remainingToSpend);
-      const remaining = normalized - spent;
-      if (remaining > 0) nextBag[name] = remaining;
-      remainingToSpend -= spent;
-    }
+    const { nextBag } = getKitRecipe(bag);
     expeditionMaterialsRef.current = nextBag;
     setExpeditionMaterials(nextBag);
     expeditionKitsRef.current = Math.min(3, expeditionKitsRef.current + 1);
@@ -2899,6 +2906,10 @@ const [message, setMessage] = useState("");
                 <div className="mt-3 rounded-lg border border-emerald-200/20 bg-emerald-900/20 p-3">
                   <div className="flex items-center justify-between gap-2"><div className="text-xs font-black uppercase tracking-wider text-emerald-100">Kit da campo</div><span className="rounded-full bg-black/30 px-2 py-1 text-xs font-bold text-emerald-100">{expeditionKits}/3</span></div>
                   <div className="mt-1 text-xs leading-relaxed text-white/65">Consuma 3 materiali e 1 azione per preparare un kit. Il kit si usa alla prossima scoperta e aggiunge +1 materiale al bottino.</div>
+                  <div className="mt-2 rounded-lg border border-white/10 bg-black/25 p-2">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">Ingredienti previsti</div>
+                    <div className="mt-1 flex flex-wrap gap-1.5">{getKitRecipe(expeditionMaterials).consumed.map((item) => <span key={item.name} className="rounded-md border border-amber-200/20 bg-amber-900/20 px-2 py-1 text-[11px] font-bold text-amber-100">{item.name} × {item.amount}</span>)}{getKitRecipe(expeditionMaterials).consumed.length === 0 && <span className="text-[11px] text-white/50">Nessun materiale</span>}{getKitRecipe(expeditionMaterials).remaining > 0 && <span className="text-[11px] font-bold text-rose-200">Mancano {getKitRecipe(expeditionMaterials).remaining}</span>}</div>
+                  </div>
                   <button type="button" onClick={craftExpeditionKit} disabled={craftingKit || expeditionActions <= 0 || Object.values(expeditionMaterials).reduce((sum, count) => sum + Math.max(0, Math.floor(Number(count) || 0)), 0) < 3 || expeditionKits >= 3} className="mt-3 w-full rounded-lg border border-emerald-200/25 bg-emerald-300 px-3 py-2 text-xs font-black text-[#142116] disabled:cursor-not-allowed disabled:opacity-40">Prepara kit · 3 materiali · 1 azione</button>
                 </div>
               </div>
