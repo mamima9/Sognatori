@@ -1210,6 +1210,10 @@ const [message, setMessage] = useState("");
       .filter(([, count]) => Number.isFinite(Number(count)) && Number(count) >= 0)
       .map(([name, count]) => [name, Math.floor(Number(count))]));
   });
+  const [expeditionKits, setExpeditionKits] = useState(() => {
+    const saved = readAdventureSave();
+    return Number.isInteger(saved?.expeditionKits) ? Math.max(0, Math.min(3, saved.expeditionKits)) : 0;
+  });
 
   useEffect(() => {
     try {
@@ -1224,11 +1228,12 @@ const [message, setMessage] = useState("");
         expeditionDiscoveries,
         expeditionLog,
         expeditionMaterials,
+        expeditionKits,
       }));
     } catch (error) {
       console.warn("Impossibile salvare i progressi dell'Avventura:", error);
     }
-  }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog, expeditionMaterials]);
+  }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog, expeditionMaterials, expeditionKits]);
   const [activeMapId, setActiveMapId] = useState(() => { const saved = readAdventureSave(); return availableCities.some((city) => city.id === saved?.activeMapId) ? saved.activeMapId : "natura"; });
   
   // Ripristina il checkpoint spaziale dell'ultima spedizione, senza toccare i salvataggi legacy.
@@ -2454,12 +2459,14 @@ const [message, setMessage] = useState("");
       Orso: "Pelli", Mago: "Rune", Salato: "Sale",
     };
     const material = materialByFaction[activeCity.faction] || "Frammenti";
-    const reward = 1 + (clues.length % 2);
+    const kitUsed = expeditionKits > 0;
+    const reward = 1 + (clues.length % 2) + (kitUsed ? 1 : 0);
+    if (kitUsed) setExpeditionKits((current) => Math.max(0, current - 1));
     setExpeditionMaterials((old) => {
       const current = Math.max(0, Math.floor(Number(old?.[material]) || 0));
       return { ...old, [material]: current + reward };
     });
-    setMaterialRewardToast({ material, amount: reward, city: activeCity.city });
+    setMaterialRewardToast({ material, amount: reward, city: activeCity.city, kitUsed });
     if (materialRewardTimerRef.current) window.clearTimeout(materialRewardTimerRef.current);
     materialRewardTimerRef.current = window.setTimeout(() => setMaterialRewardToast(null), 2600);
     const updated = {
@@ -2469,8 +2476,36 @@ const [message, setMessage] = useState("");
       lastTurn: expeditionTurn,
     };
     setExpeditionDiscoveries((old) => ({ ...old, [key]: updated }));
-    setMessage("✦ Scoperta · " + zone.name + ": " + clue + " · +" + reward + " " + material);
+    setMessage("✦ Scoperta · " + zone.name + ": " + clue + " · +" + reward + " " + material + (kitUsed ? " · Kit +1" : ""));
     setTimeout(() => setMessage(""), 3200);
+  };
+
+  const craftExpeditionKit = () => {
+    const total = Object.values(expeditionMaterials).reduce((sum, count) => sum + Math.max(0, Math.floor(Number(count) || 0)), 0);
+    if (expeditionKits >= 3) {
+      setMessage("Puoi conservare al massimo 3 kit da campo.");
+      setTimeout(() => setMessage(""), 2400);
+      return;
+    }
+    if (total < 3) {
+      setMessage("Servono 3 materiali per preparare un kit da campo.");
+      setTimeout(() => setMessage(""), 2400);
+      return;
+    }
+    if (!spendExpeditionAction("Prepara kit da campo", "3 materiali convertiti in un kit")) return;
+    let remainingToSpend = 3;
+    const nextBag = {};
+    for (const [name, count] of Object.entries(expeditionMaterials)) {
+      const normalized = Math.max(0, Math.floor(Number(count) || 0));
+      const spent = Math.min(normalized, remainingToSpend);
+      const remaining = normalized - spent;
+      if (remaining > 0) nextBag[name] = remaining;
+      remainingToSpend -= spent;
+    }
+    setExpeditionMaterials(nextBag);
+    setExpeditionKits((current) => Math.min(3, current + 1));
+    setMessage("Kit da campo preparato · 3 materiali spesi · +1 al prossimo bottino");
+    setTimeout(() => setMessage(""), 2600);
   };
 
   const interact = () => {
@@ -2767,7 +2802,7 @@ const [message, setMessage] = useState("");
         {materialRewardToast && (
           <div role="status" aria-live="polite" className="pointer-events-none absolute left-3 bottom-3 z-10 max-w-[min(72%,260px)] animate-pulse rounded-xl border border-amber-200/50 bg-[#241b0c]/95 px-3 py-2 shadow-[0_0_24px_rgba(251,191,36,.18)] backdrop-blur-sm">
             <div className="text-[9px] font-black uppercase tracking-[.16em] text-amber-200/70">Bottino raccolto · {materialRewardToast.city}</div>
-            <div className="mt-1 flex items-center gap-2"><span className="text-lg">🧺</span><span className="text-sm font-black text-amber-50">+{materialRewardToast.amount} {materialRewardToast.material}</span></div>
+            <div className="mt-1 flex items-center gap-2"><span className="text-lg">🧺</span><span className="text-sm font-black text-amber-50">+{materialRewardToast.amount} {materialRewardToast.material}{materialRewardToast.kitUsed && <span className="ml-2 text-[10px] text-emerald-200">KIT +1</span>}</span></div>
           </div>
         )}
         <button type="button" onClick={() => setExpeditionJournalOpen(true)} className="pointer-events-auto absolute right-3 top-3 z-20 rounded-lg border border-emerald-200/30 bg-black/75 px-3 py-2 text-[10px] font-black text-emerald-100 shadow-lg">DIARIO</button>
@@ -2808,7 +2843,15 @@ const [message, setMessage] = useState("");
               <button type="button" onClick={() => setExpeditionJournalOpen(false)} className="rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold">Chiudi</button>
             </div>
             <div className="mt-4 space-y-3">
-              <div className="rounded-xl border border-amber-200/20 bg-amber-900/15 p-3"><div className="text-xs font-black uppercase tracking-wider text-amber-100">Borsa materiali</div><div className="mt-2 flex flex-wrap gap-2">{Object.entries(expeditionMaterials).map(([name,count]) => <span key={name} className="rounded-full border border-amber-200/20 bg-black/25 px-3 py-1 text-xs font-bold text-amber-50">{name} · {count}</span>)}{Object.keys(expeditionMaterials).length===0 && <span className="text-xs text-white/55">Esplora le zone per raccogliere materiali.</span>}</div></div>
+              <div className="rounded-xl border border-amber-200/20 bg-amber-900/15 p-3">
+                <div className="text-xs font-black uppercase tracking-wider text-amber-100">Borsa materiali</div>
+                <div className="mt-2 flex flex-wrap gap-2">{Object.entries(expeditionMaterials).map(([name,count]) => <span key={name} className="rounded-full border border-amber-200/20 bg-black/25 px-3 py-1 text-xs font-bold text-amber-50">{name} · {count}</span>)}{Object.keys(expeditionMaterials).length===0 && <span className="text-xs text-white/55">Esplora le zone per raccogliere materiali.</span>}</div>
+                <div className="mt-3 rounded-lg border border-emerald-200/20 bg-emerald-900/20 p-3">
+                  <div className="flex items-center justify-between gap-2"><div className="text-xs font-black uppercase tracking-wider text-emerald-100">Kit da campo</div><span className="rounded-full bg-black/30 px-2 py-1 text-xs font-bold text-emerald-100">{expeditionKits}/3</span></div>
+                  <div className="mt-1 text-xs leading-relaxed text-white/65">Consuma 3 materiali e 1 azione per preparare un kit. Il kit si usa alla prossima scoperta e aggiunge +1 materiale al bottino.</div>
+                  <button type="button" onClick={craftExpeditionKit} disabled={expeditionActions <= 0 || Object.values(expeditionMaterials).reduce((sum, count) => sum + Math.max(0, Math.floor(Number(count) || 0)), 0) < 3 || expeditionKits >= 3} className="mt-3 w-full rounded-lg border border-emerald-200/25 bg-emerald-300 px-3 py-2 text-xs font-black text-[#142116] disabled:cursor-not-allowed disabled:opacity-40">Prepara kit · 3 materiali · 1 azione</button>
+                </div>
+              </div>
               {Object.entries(expeditionDiscoveries).reverse().map(([key, record]) => (
                 <div key={key} className="rounded-xl border border-white/10 bg-black/25 p-3">
                   <div className="flex items-center justify-between gap-2">
