@@ -79,3 +79,6 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Checkpoints are written at most every two seconds during continuous movement and after a 750 ms idle debounce, so walking does not prevent checkpoint updates; the saved position is read from the authoritative movement ref.
 - The private Amargenta laboratory is intentionally excluded from this checkpoint path. Legacy saves are merged rather than replaced.
 - GitHub Actions build validation passed for the checkpoint implementation; live browser playtesting remains pending.
+
+
+- Checkpoint follow-up: initialize the entry direction from the save before the checkpoint writer's first run, preventing the first autosave from briefly writing the default north direction over a saved south entry.
