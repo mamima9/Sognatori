@@ -121,4 +121,4 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Zone discovery reads and writes a synchronous discovery snapshot so rapid consecutive exploration records the next clue rather than overwriting the same clue entry.
 - Field-kit consumption reads a synchronized kit count; crafting uses a short commit lock to prevent duplicate taps converting the same three materials into multiple kits.
 - Material inventory updates use a synchronized snapshot for exploration and crafting, reducing lost updates when reward and crafting inputs arrive close together.
-- Source-level checks are being run against the updated PR head; browser gameplay and real-device input timing remain untested.
+- Static source assertions passed and GitHub Actions build #518 passed for this follow-up; the latest Vercel Preview is READY. Browser gameplay and real-device input timing remain untested.
