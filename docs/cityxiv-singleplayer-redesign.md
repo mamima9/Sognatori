@@ -173,3 +173,11 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - The overworld loop pauses movement while the Hidden Vein choice is open; keyboard inputs are ignored and interaction is gated until the event is resolved.
 - Held movement keys are cleared when the panel opens and closes, preventing movement from carrying through a modal choice.
 - Static source checks passed for the game-loop pause, keyboard suppression, interaction gate and held-key reset. Runtime playtesting remains required.
+
+
+## Hidden Vein persistence follow-up — 2 December 2026
+
+- An unresolved Hidden Vein choice is now saved with the expedition snapshot and restored on reload, so the second clue cannot permanently consume its reward decision if the browser is closed or backgrounded before the modal is answered.
+- The saved choice is validated against the active map and its city/zone/material fields; stale or malformed pending-event data is discarded.
+- Page-hide, periodic checkpoint and normal save writers include the pending event snapshot. Starting a new expedition clears the pending event.
+- Source-level checks cover persistence in all four snapshot paths, restore validation, map matching and reset behavior. Browser reload/background testing remains a runtime validation step.
