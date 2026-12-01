@@ -110,7 +110,7 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 ## Material crafting — field kits
 
 - A saved field-kit inventory (maximum three) converts any three collected material units into one kit; crafting costs one expedition action.
-- The next catalogued clue automatically consumes a kit for a bonus +1 material, giving the collected resources a practical use without changing clue caps.
+- The next catalogued clue automatically consumes a kit for a bonus +3 faction materials, making the kit a deliberate conversion of mixed inventory without changing clue caps.
 - The expedition journal presents the recipe, stock and unavailable states for insufficient materials, actions or inventory capacity.
 - GitHub Actions build #513 passed for this iteration; live browser playtesting remains required.
 
