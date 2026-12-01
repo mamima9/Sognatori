@@ -88,3 +88,11 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 
 - Added an immediate checkpoint flush on page suspension/exit and when the browser tab becomes hidden, supplementing the periodic movement checkpoint and idle debounce. The listener reads the current movement ref and the latest expedition snapshot, so a mobile backgrounding or browser exit is less likely to lose the last few seconds of progress.
 - Build validation is pending for this follow-up; browser-level close/background playtesting remains required.
+
+
+## Major gameplay iteration — exploration materials
+
+- Zone exploration now grants faction-themed materials (e.g. Germogli, Braci, Circuiti, Cristalli, Rune) when a clue is catalogued, with a small variable reward per discovery.
+- Material totals persist in the existing expedition save and appear in the compact HUD and expedition journal inventory.
+- This establishes a tangible reward loop for exploration; material spending/crafting and encounter-based reward choices remain future work.
+- Source change committed on a focused branch; build/runtime validation is pending.
