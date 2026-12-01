@@ -1123,7 +1123,7 @@ export default function Avventura() {
     playerRef.current
   );
   // Lato da cui il personaggio è appena entrato nella città corrente.
-  const [cityEntryDirection, setCityEntryDirection] = useState("north");
+  const [cityEntryDirection, setCityEntryDirection] = useState(() => { const saved = readAdventureSave(); return saved?.cityEntryDirection === "south" ? "south" : "north"; });
 
 const [message, setMessage] = useState("");
 
@@ -1159,7 +1159,7 @@ const [message, setMessage] = useState("");
       : {};
   });
 
-  const [time, setTime] = useState(9);
+  const [time, setTime] = useState(() => { const saved = readAdventureSave(); return Number.isFinite(saved?.expeditionTime) ? Math.max(0, Math.min(23.99, saved.expeditionTime)) : 9; });
   const [defeatedLeaders, setDefeatedLeaders] = useState(() => {
     const saved = readAdventureSave();
     const conquered = Array.isArray(saved?.conqueredLeaders) ? saved.conqueredLeaders : [];
@@ -1209,7 +1209,44 @@ const [message, setMessage] = useState("");
       console.warn("Impossibile salvare i progressi dell'Avventura:", error);
     }
   }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog]);
-  const [activeMapId, setActiveMapId] = useState("natura");
+  const [activeMapId, setActiveMapId] = useState(() => { const saved = readAdventureSave(); return availableCities.some((city) => city.id === saved?.activeMapId) ? saved.activeMapId : "natura"; });
+  
+  // Ripristina il checkpoint spaziale dell'ultima spedizione, senza toccare i salvataggi legacy.
+  useEffect(() => {
+    const saved = readAdventureSave();
+    const position = saved?.playerPosition;
+    if (position && Number.isFinite(position.x) && Number.isFinite(position.y)) {
+      const restored = {
+        x: Math.max(PLAYER.size, Math.min(WORLD.width - PLAYER.size, position.x)),
+        y: Math.max(PLAYER.size, Math.min(WORLD.height - PLAYER.size, position.y)),
+      };
+      playerRef.current = restored;
+      cameraRef.current = { ...restored };
+      setPlayer(restored);
+    }
+  }, [adventureSaveKey]);
+
+  // Salva un checkpoint dopo un breve periodo di quiete: evita scritture continue mentre si cammina.
+  useEffect(() => {
+    if (activeMapId === "amaro") return;
+    const checkpointTimer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(adventureSaveKey, JSON.stringify({
+          ...readAdventureSave(),
+          activeMapId,
+          playerPosition: { x: player.x, y: player.y },
+          expeditionTime: time,
+          cityEntryDirection,
+          expeditionActions,
+          expeditionTurn,
+        }));
+      } catch (error) {
+        console.warn("Impossibile salvare il checkpoint della spedizione:", error);
+      }
+    }, 750);
+    return () => window.clearTimeout(checkpointTimer);
+  }, [adventureSaveKey, player, activeMapId, time, cityEntryDirection, expeditionActions, expeditionTurn]);
+
   const activeCityBase = (canEnterAmargenta && activeMapId === "amaro" ? ADVENTURE_CITIES.find((city) => city.id === "amaro") : availableCities.find((city) => city.id === activeMapId)) || availableCities.find((city) => city.id === "natura") || ADVENTURE_CITIES[0];
   const activeLore = ADVENTURE_FACTION_LORE[activeMapId] || {};
   const activeCity = { ...activeCityBase, ...activeLore, x: 1800, y: 1200 };
