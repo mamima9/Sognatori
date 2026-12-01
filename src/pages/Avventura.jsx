@@ -1227,15 +1227,19 @@ const [message, setMessage] = useState("");
     }
   }, [adventureSaveKey]);
 
-  // Salva un checkpoint dopo un breve periodo di quiete: evita scritture continue mentre si cammina.
+  const lastExpeditionCheckpointRef = useRef(0);
+
+  // Checkpoint periodico durante il movimento + debounce quando ci si ferma.
   useEffect(() => {
     if (activeMapId === "amaro") return;
-    const checkpointTimer = window.setTimeout(() => {
+    const writeCheckpoint = () => {
+      lastExpeditionCheckpointRef.current = Date.now();
       try {
+        const currentPosition = playerRef.current;
         localStorage.setItem(adventureSaveKey, JSON.stringify({
           ...readAdventureSave(),
           activeMapId,
-          playerPosition: { x: player.x, y: player.y },
+          playerPosition: { x: currentPosition.x, y: currentPosition.y },
           expeditionTime: time,
           cityEntryDirection,
           expeditionActions,
@@ -1244,7 +1248,12 @@ const [message, setMessage] = useState("");
       } catch (error) {
         console.warn("Impossibile salvare il checkpoint della spedizione:", error);
       }
-    }, 750);
+    };
+
+    // Il ref è aggiornato dal game loop: salva anche se React continua a renderizzare
+    // durante il movimento e il debounce non raggiunge mai il timeout.
+    if (Date.now() - lastExpeditionCheckpointRef.current >= 2000) writeCheckpoint();
+    const checkpointTimer = window.setTimeout(writeCheckpoint, 750);
     return () => window.clearTimeout(checkpointTimer);
   }, [adventureSaveKey, player, activeMapId, time, cityEntryDirection, expeditionActions, expeditionTurn]);
 
