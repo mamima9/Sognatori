@@ -63,3 +63,11 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - The mobile interaction button reflects the nearby action. The target resolver follows the interaction priority used by the E-key handler so door/NPC/object overlap is less confusing.
 - This is still a UX increment: the three-action expedition economy and deeper discovery outcomes remain the next gameplay milestone.
 - GitHub Actions build passed for the implementation commit; live gameplay/runtime playtesting remains pending.
+
+
+## Progress update — 1 December 2026 (core expedition loop)
+
+- Implemented a persisted **three-action expedition turn** in the overworld. Movement stays free; deliberate interactions (doors, NPCs, points of interest, homes, challengers, wild Sognatori and environmental observation) use one action.
+- When no contextual target is nearby, **E · Explore** reveals up to three distinct faction-flavoured clues per zone and records them in the expedition journal.
+- Added action-point HUD, discovery count, a journal panel with saved clues and recent actions, and a **Fine turno** control that restores 3 actions and advances the in-game clock by one hour.
+- Save data includes turn/action state, discoveries and log entries. Runtime gameplay testing is still pending; the build check for this latest commit has not yet been confirmed.
