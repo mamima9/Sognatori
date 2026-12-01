@@ -1122,8 +1122,7 @@ export default function Avventura() {
   const [player, setPlayer] = useState(
     playerRef.current
   );
-  // Lato da cui il personaggio è appena entrato nella città corrente.
-  const [cityEntryDirection, setCityEntryDirection] = useState("north");
+  
 
 const [message, setMessage] = useState("");
 
@@ -1145,6 +1144,12 @@ const [message, setMessage] = useState("");
       return {};
     }
   };
+
+  // Lato d'ingresso inizializzato dal checkpoint, così il primo autosave non scrive il default errato.
+  const [cityEntryDirection, setCityEntryDirection] = useState(() => {
+    const saved = readAdventureSave();
+    return saved?.cityEntryDirection === "south" ? "south" : "north";
+  });
 
   const [discoveredWildClues, setDiscoveredWildClues] = useState(() => {
     const saved = readAdventureSave();
