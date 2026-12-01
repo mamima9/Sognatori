@@ -1128,6 +1128,14 @@ export default function Avventura() {
 
 const [message, setMessage] = useState("");
   const [materialRewardToast, setMaterialRewardToast] = useState(null);
+  const [environmentalEvent, setEnvironmentalEvent] = useState(null);
+  const environmentalEventRef = useRef(null);
+  const environmentalEventLockRef = useRef(false);
+  const setActiveEnvironmentalEvent = (event) => {
+    environmentalEventRef.current = event;
+    environmentalEventLockRef.current = false;
+    setEnvironmentalEvent(event);
+  };
   const materialRewardTimerRef = useRef(null);
 
   useEffect(() => () => {
@@ -2530,8 +2538,58 @@ const [message, setMessage] = useState("");
     const nextDiscoveries = { ...expeditionDiscoveriesRef.current, [key]: updated };
     expeditionDiscoveriesRef.current = nextDiscoveries;
     setExpeditionDiscoveries(nextDiscoveries);
+    // La seconda traccia della zona apre un evento ambientale con una scelta
+    // concreta: un campione gratuito oppure una raccolta più ricca che costa AP.
+    if (clues.length === 1) {
+      setActiveEnvironmentalEvent({
+        city: activeCity.city,
+        zone: zone.name,
+        material,
+        turn: expeditionTurn,
+      });
+    }
     setMessage("✦ Scoperta · " + zone.name + ": " + clue + " · +" + reward + " " + material + (kitUsed ? " · Kit +" + kitBonus : ""));
     setTimeout(() => setMessage(""), 3200);
+  };
+
+  const chooseEnvironmentalEvent = (choice) => {
+    if (environmentalEventLockRef.current) return;
+    const event = environmentalEventRef.current;
+    if (!event) return;
+    if (choice === "deep" && (expeditionActionsRef.current <= 0 || turnAdvanceLockRef.current)) {
+      setMessage("Non hai un'azione disponibile per approfondire.");
+      setTimeout(() => setMessage(""), 1800);
+      return;
+    }
+    environmentalEventLockRef.current = true;
+    environmentalEventRef.current = null;
+    setEnvironmentalEvent(null);
+    if (choice === "deep" && !spendExpeditionAction("Approfondisci", "Vena nascosta · " + event.zone)) {
+      environmentalEventLockRef.current = false;
+      environmentalEventRef.current = event;
+      setEnvironmentalEvent(event);
+      return;
+    }
+    if (choice === "skip") {
+      environmentalEventLockRef.current = false;
+      setMessage("Hai lasciato la vena nascosta intatta.");
+      setTimeout(() => setMessage(""), 1800);
+      return;
+    }
+    const bonus = choice === "deep" ? 3 : 1;
+    const bag = expeditionMaterialsRef.current;
+    const current = Math.max(0, Math.floor(Number(bag?.[event.material]) || 0));
+    const nextBag = { ...bag, [event.material]: current + bonus };
+    expeditionMaterialsRef.current = nextBag;
+    setExpeditionMaterials(nextBag);
+    setMaterialRewardToast({ material: event.material, amount: bonus, city: event.city, kitUsed: false, kitBonus: 0 });
+    if (materialRewardTimerRef.current) window.clearTimeout(materialRewardTimerRef.current);
+    materialRewardTimerRef.current = window.setTimeout(() => setMaterialRewardToast(null), 2600);
+    setMessage(choice === "deep"
+      ? "Vena approfondita · +" + bonus + " " + event.material + " · 1 azione spesa"
+      : "Campione raccolto · +" + bonus + " " + event.material);
+    setTimeout(() => setMessage(""), 2400);
+    environmentalEventLockRef.current = false;
   };
 
   const getKitRecipe = (bag) => {
@@ -2902,6 +2960,30 @@ const [message, setMessage] = useState("");
         </div>
       </div>
 
+      {environmentalEvent && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#07110c]/85 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="cityxiv-event-title">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-amber-200/30 bg-gradient-to-b from-[#263a2c] to-[#111b15] shadow-[0_24px_80px_rgba(0,0,0,.65)]">
+            <div className="border-b border-amber-100/15 bg-amber-900/20 px-5 py-4">
+              <div className="text-[10px] font-black uppercase tracking-[.22em] text-amber-200/65">Evento ambientale · {environmentalEvent.city}</div>
+              <h2 id="cityxiv-event-title" className="mt-1 text-xl font-black text-amber-50">✦ Vena nascosta</h2>
+            </div>
+            <div className="px-5 py-4">
+              <p className="text-sm leading-6 text-white/80">La seconda traccia rivela una vena di <span className="font-bold text-amber-100">{environmentalEvent.material}</span> sotto il terreno. Puoi raccogliere un piccolo campione oppure dedicare un'altra azione alla ricerca.</p>
+              <div className="mt-4 grid gap-2">
+                <button type="button" onClick={() => chooseEnvironmentalEvent("safe")} className="rounded-xl border border-emerald-200/25 bg-emerald-800/35 px-4 py-3 text-left transition hover:bg-emerald-700/45 active:scale-[.99]">
+                  <div className="font-black text-emerald-50">Raccogli un campione</div>
+                  <div className="mt-1 text-xs text-emerald-100/70">+1 {environmentalEvent.material} · Nessuna azione extra</div>
+                </button>
+                <button type="button" disabled={expeditionActions <= 0 || turnAdvancePending} onClick={() => chooseEnvironmentalEvent("deep")} className="rounded-xl border border-amber-200/30 bg-amber-900/30 px-4 py-3 text-left transition hover:bg-amber-800/45 active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-40">
+                  <div className="font-black text-amber-50">Scava a fondo</div>
+                  <div className="mt-1 text-xs text-amber-100/70">+3 {environmentalEvent.material} · 1 azione extra</div>
+                </button>
+                <button type="button" onClick={() => chooseEnvironmentalEvent("skip")} className="rounded-lg px-4 py-2 text-xs font-bold text-white/55 transition hover:text-white/80">Lascia la vena</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {message && (
         <div className="fixed bottom-24 left-1/2 z-[65] -translate-x-1/2 rounded-full border border-white/15 bg-black/85 px-5 py-3 text-center text-xs font-bold shadow-2xl">
           {message}
