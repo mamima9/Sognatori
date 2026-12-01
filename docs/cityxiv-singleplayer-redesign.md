@@ -1,0 +1,73 @@
+# City XIV — single-player redesign
+
+## Product goal
+Make the expedition fun and legible in solo play before resuming multiplayer work. Preserve the existing world, art, save data and mechanics while redesigning the play loop and presentation.
+
+## Player loop
+1. **Explore freely** — movement remains continuous; interactions are contextual.
+2. **Discover** — each exploration action reveals an event, clue, place, resource, or encounter; avoid generic action filler.
+3. **Choose** — decisions should have trade-offs or a clear purpose.
+4. **Resolve** — combat/event screens present clear feedback and satisfying animation.
+5. **Reward** — XP, loot, currency, recruitments and/or story progress.
+6. **Plan the next move** — the HUD surfaces one primary objective and optional discoveries.
+
+## UI priorities
+- Keep the overworld immersive and nearly full-screen.
+- Replace dense status text with a compact HUD: party health, resources, action/turn state and one clear objective.
+- Use contextual interaction prompts rather than a broad menu of unrelated actions.
+- Put secondary systems (team, inventory, journal, map, settings) in separate panels, opened only when needed.
+- Add a readable event/quest log with concise entries and meaningful feedback.
+- Make mobile controls consistent and avoid blocking the world.
+
+## Gameplay priorities
+- First make the 3-action loop meaningful: actions should have distinct purposes, visible consequences and a clear end-of-round transition.
+- Exploration should not be an action that merely increments a counter. Introduce encounter/discovery variety and meaningful outcomes.
+- Minor fights should offer tactical decisions and readable feedback.
+- NPC interactions should have specific purpose, story or rewards, not repetitive generic dialogue.
+- Zone advancement should be surfaced as a clear milestone with objective tracking.
+- Keep party and character progression central: XP, HP, equipment, abilities, synergies and recruitments.
+
+## Work sequence
+### Iteration 1 — UX and clarity
+- Audit the current single-player City XIV entry, HUD, action controls and action feedback.
+- Define and implement the new compact HUD and contextual interaction layer.
+- Establish a consistent visual hierarchy and objective tracker.
+
+### Iteration 2 — Core loop
+- Rework the three actions and end-of-round flow.
+- Add meaningful discovery and event outcomes.
+- Improve feedback, reward presentation and log.
+
+### Iteration 3 — combat
+- Improve battle presentation, turn clarity, ability choices and enemy feedback.
+- Tune pacing and difficulty.
+
+### Iteration 4 — progression and zone flow
+- Add clear quest milestones, rewards and zone transitions.
+- Improve party progression and preparation.
+
+### Iteration 5 — playtest
+- Run the expedition solo from start through each zone and the boss.
+- Fix blockers and balance before multiplayer work resumes.
+
+## Guardrails
+- Keep this work on a dedicated branch.
+- Do not modify or apply multiplayer migrations as part of the single-player redesign.
+- Preserve existing persistence and character data.
+- Build/test after each focused iteration; avoid sweeping rewrites.
+
+
+## Progress update — 1 December 2026
+
+- The overworld now shows a proximity-aware interaction panel instead of a generic prompt. It names the nearest NPC, point of interest, house resident, wild Sognatore, environmental object or door, and displays the matching action (talk, enter, challenge, observe, etc.).
+- The mobile interaction button reflects the nearby action. The target resolver follows the interaction priority used by the E-key handler so door/NPC/object overlap is less confusing.
+- This is still a UX increment: the three-action expedition economy and deeper discovery outcomes remain the next gameplay milestone.
+- GitHub Actions build passed for the implementation commit; live gameplay/runtime playtesting remains pending.
+
+
+## Progress update — 1 December 2026 (core expedition loop)
+
+- Implemented a persisted **three-action expedition turn** in the overworld. Movement stays free; deliberate interactions (doors, NPCs, points of interest, homes, challengers, wild Sognatori and environmental observation) use one action.
+- When no contextual target is nearby, **E · Explore** reveals up to three distinct faction-flavoured clues per zone and records them in the expedition journal.
+- Added action-point HUD, discovery count, a journal panel with saved clues and recent actions, and a **Fine turno** control that restores 3 actions and advances the in-game clock by one hour.
+- Save data includes turn/action state, discoveries and log entries. GitHub Actions build validation passed for the implementation and documentation commits; runtime gameplay testing remains pending.
