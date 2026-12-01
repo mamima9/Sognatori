@@ -1171,7 +1171,7 @@ const [message, setMessage] = useState("");
       && typeof pending.city === "string" && pending.city
       && typeof pending.zone === "string" && pending.zone
       && typeof pending.material === "string" && pending.material
-      && typeof pending.mapId === "string" && pending.mapId === saved?.activeMapId
+      && typeof pending.mapId === "string" && availableCities.some((city) => city.id === pending.mapId)
       ? pending : null;
     environmentalEventRef.current = valid;
     environmentalEventLockRef.current = false;
@@ -1288,13 +1288,22 @@ const [message, setMessage] = useState("");
       console.warn("Impossibile salvare i progressi dell'Avventura:", error);
     }
   }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog, expeditionMaterials, expeditionKits, environmentalEvent]);
-  const [activeMapId, setActiveMapId] = useState(() => { const saved = readAdventureSave(); return availableCities.some((city) => city.id === saved?.activeMapId) ? saved.activeMapId : "natura"; });
+  const [activeMapId, setActiveMapId] = useState(() => {
+    const saved = readAdventureSave();
+    const pendingMapId = saved?.pendingEnvironmentalEvent?.mapId;
+    if (availableCities.some((city) => city.id === pendingMapId)) return pendingMapId;
+    return availableCities.some((city) => city.id === saved?.activeMapId) ? saved.activeMapId : "natura";
+  });
   
   // Ripristina il checkpoint spaziale dell'ultima spedizione, senza toccare i salvataggi legacy.
   useEffect(() => {
     const saved = readAdventureSave();
     setCityEntryDirection(saved?.cityEntryDirection === "south" ? "south" : "north");
-    const position = saved?.playerPosition;
+    const pendingPosition = saved?.pendingEnvironmentalEvent?.mapId === activeMapId
+      ? saved.pendingEnvironmentalEvent?.playerPosition
+      : null;
+    const position = pendingPosition && Number.isFinite(pendingPosition.x) && Number.isFinite(pendingPosition.y)
+      ? pendingPosition : saved?.playerPosition;
     if (position && Number.isFinite(position.x) && Number.isFinite(position.y)) {
       const restored = {
         x: Math.max(PLAYER.size, Math.min(WORLD.width - PLAYER.size, position.x)),
@@ -2568,12 +2577,13 @@ const [message, setMessage] = useState("");
     setExpeditionDiscoveries(nextDiscoveries);
     // La seconda traccia della zona apre un evento ambientale con una scelta
     // concreta: un campione gratuito oppure una raccolta più ricca che costa AP.
-    if (clues.length === 1) {
+    if (clues.length === 1 && activeMapId !== "amaro") {
       setActiveEnvironmentalEvent({
         city: activeCity.city,
         zone: zone.name,
         material,
         mapId: activeMapId,
+        playerPosition: { x: playerRef.current.x, y: playerRef.current.y },
         turn: expeditionTurn,
       });
     }
