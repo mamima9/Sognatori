@@ -1234,6 +1234,49 @@ const [message, setMessage] = useState("");
 
   const lastExpeditionCheckpointRef = useRef(0);
 
+  // Snapshot aggiornato da React, usato anche dai listener di uscita/background.
+  const expeditionCheckpointSnapshotRef = useRef(null);
+  expeditionCheckpointSnapshotRef.current = {
+    activeMapId,
+    expeditionTime: time,
+    cityEntryDirection,
+    expeditionActions,
+    expeditionTurn,
+  };
+
+  // Flush immediato quando la pagina viene chiusa o messa in background.
+  // La posizione resta letta dal ref autoritativo del game loop.
+  useEffect(() => {
+    if (activeMapId === "amaro") return;
+    const flushCheckpoint = () => {
+      const snapshot = expeditionCheckpointSnapshotRef.current;
+      if (!snapshot || snapshot.activeMapId === "amaro") return;
+      try {
+        const currentPosition = playerRef.current;
+        localStorage.setItem(adventureSaveKey, JSON.stringify({
+          ...readAdventureSave(),
+          activeMapId: snapshot.activeMapId,
+          playerPosition: { x: currentPosition.x, y: currentPosition.y },
+          expeditionTime: snapshot.expeditionTime,
+          cityEntryDirection: snapshot.cityEntryDirection,
+          expeditionActions: snapshot.expeditionActions,
+          expeditionTurn: snapshot.expeditionTurn,
+        }));
+      } catch (error) {
+        console.warn("Impossibile salvare il checkpoint alla sospensione:", error);
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flushCheckpoint();
+    };
+    window.addEventListener("pagehide", flushCheckpoint);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", flushCheckpoint);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [adventureSaveKey, activeMapId]);
+
   // Checkpoint periodico durante il movimento + debounce quando ci si ferma.
   useEffect(() => {
     if (activeMapId === "amaro") return;
