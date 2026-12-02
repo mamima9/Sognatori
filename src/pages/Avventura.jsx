@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
+import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent } from "@/lib/cityxiv/expeditionResources";
 
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import Amargenta3D from "@/pages/Amargenta3D";
@@ -52,23 +53,6 @@ const PLAYER_START = {
   x: 1450,
   y: 1100,
 };
-
-const FIELD_KIT_BONUS = 3;
-
-// Keep exploration rewards and pending-event restore validation on one source of truth.
-const EXPEDITION_MATERIAL_BY_FACTION = Object.freeze({
-  Natura: "Germogli",
-  Demone: "Braci",
-  Robot: "Circuiti",
-  Nuvola: "Filamenti",
-  Umano: "Relitti",
-  Luce: "Cristalli",
-  Dolce: "Zuccheri",
-  Marino: "Conchiglie",
-  Orso: "Pelli",
-  Mago: "Rune",
-  Salato: "Sale",
-});
 
 const EXPEDITION_DISCOVERY_CLUES = {
   Demone: ["Le braci seguono una linea che sembra indicare un sentiero secondario.", "Una pietra annerita conserva un simbolo lasciato da viandanti.", "Il calore cambia vicino a una fenditura: il terreno racconta un passaggio."],
@@ -1221,58 +1205,14 @@ const [message, setMessage] = useState("");
     }
   };
 
-  const getValidPendingEnvironmentalEvent = (saved) => {
-    const pending = saved?.pendingEnvironmentalEvent;
-    if (!pending || typeof pending !== "object" || Array.isArray(pending)) return null;
-
-    const map = availableCities.find((city) => city.id === pending.mapId);
-    const expectedMaterial = map ? EXPEDITION_MATERIAL_BY_FACTION[map.faction] : null;
-    const cluePool = map ? EXPEDITION_DISCOVERY_CLUES[map.faction] : null;
-    const position = pending.playerPosition;
-    const validPosition = position
-      && Number.isFinite(position.x) && Number.isFinite(position.y)
-      && position.x >= PLAYER.size && position.x <= WORLD.width - PLAYER.size
-      && position.y >= PLAYER.size && position.y <= WORLD.height - PLAYER.size;
-
-    // A pending choice must be backed by the second clue that actually opened it.
-    // This rejects stale or hand-edited snapshots that could otherwise mint a reward
-    // without a matching exploration discovery.
-    const discoveryKey = map && typeof pending.zone === "string"
-      ? map.id + ":" + pending.zone
-      : "";
-    const discovery = discoveryKey ? saved?.expeditionDiscoveries?.[discoveryKey] : null;
-    const validZone = ZONES.some((zone) => zone.name === pending.zone);
-    const expectedClues = Array.isArray(cluePool) ? cluePool.slice(0, 2) : [];
-    const validDiscovery = discovery
-      && discovery.city === map?.city
-      && discovery.zone === pending.zone
-      && validZone
-      && Array.isArray(discovery.clues)
-      // A pending Hidden Vein exists only immediately after the second clue.
-      // Require the exact authored clue prefix, not merely two non-empty strings.
-      && discovery.clues.length === 2
-      && expectedClues.length === 2
-      && discovery.clues.every((clue, index) => clue === expectedClues[index])
-      && discovery.lastTurn === pending.turn;
-
-    if (!map || !expectedMaterial || !Array.isArray(cluePool)
-      || pending.city !== map.city
-      || typeof pending.zone !== "string" || !pending.zone.trim()
-      || pending.material !== expectedMaterial
-      || !validPosition
-      || !Number.isInteger(pending.turn) || pending.turn < 1
-      || !Number.isInteger(saved?.expeditionTurn) || saved.expeditionTurn !== pending.turn
-      || !validDiscovery) return null;
-
-    return {
-      city: map.city,
-      zone: pending.zone,
-      material: expectedMaterial,
-      mapId: map.id,
-      playerPosition: { x: position.x, y: position.y },
-      turn: pending.turn,
-    };
-  };
+  const getValidPendingEnvironmentalEvent = (saved) => validatePendingEnvironmentalEvent(saved, {
+    availableCities,
+    discoveryClues: EXPEDITION_DISCOVERY_CLUES,
+    zones: ZONES,
+    playerSize: PLAYER.size,
+    worldWidth: WORLD.width,
+    worldHeight: WORLD.height,
+  });
 
   // Restore an unresolved environmental choice before the save effect runs.
   // This prevents a reload/backgrounding after the second clue from losing the choice.
@@ -2650,7 +2590,13 @@ const [message, setMessage] = useState("");
   const exploreCurrentZone = () => {
     const key = activeMapId + ":" + zone.name;
     const existing = expeditionDiscoveriesRef.current[key] || { clues: [] };
-    const pool = EXPEDITION_DISCOVERY_CLUES[activeCity.faction] || EXPEDITION_DISCOVERY_CLUES.Natura;
+    const pool = EXPEDITION_DISCOVERY_CLUES[activeCity.faction];
+    const material = EXPEDITION_MATERIAL_BY_FACTION[activeCity.faction];
+    if (!Array.isArray(pool) || pool.length === 0 || !material) {
+      setMessage("Questa fazione non ha ancora una tabella di esplorazione configurata.");
+      setTimeout(() => setMessage(""), 2400);
+      return;
+    }
     const clues = Array.isArray(existing.clues) ? existing.clues : [];
     if (clues.length >= pool.length) {
       setMessage("Hai già catalogato questa zona. Cerca un abitante, un punto d'interesse o un Sognatore.");
@@ -2661,7 +2607,6 @@ const [message, setMessage] = useState("");
     if (!spendExpeditionAction("Esplora", clue)) return;
     // Esplorare produce materiali di zona: la prima scoperta e le successive
     // catalogazioni premiano con un bottino tematico, salvato nel diario.
-    const material = EXPEDITION_MATERIAL_BY_FACTION[activeCity.faction] || "Frammenti";
     const kitUsed = expeditionKitsRef.current > 0;
     const kitBonus = kitUsed ? FIELD_KIT_BONUS : 0;
     const reward = 1 + (clues.length % 2) + kitBonus;
@@ -2706,7 +2651,9 @@ const [message, setMessage] = useState("");
     if (environmentalEventLockRef.current) return;
     const event = environmentalEventRef.current;
     if (!event) return;
-    if (choice === "deep" && (expeditionActionsRef.current <= 0 || turnAdvanceLockRef.current)) {
+    const choiceConfig = getHiddenVeinChoice(choice);
+    if (!choiceConfig) return;
+    if (choiceConfig.actionCost > 0 && (expeditionActionsRef.current <= 0 || turnAdvanceLockRef.current)) {
       setMessage("Non hai un'azione disponibile per approfondire.");
       setTimeout(() => setMessage(""), 1800);
       return;
@@ -2715,7 +2662,7 @@ const [message, setMessage] = useState("");
     environmentalEventRef.current = null;
     keysRef.current = {};
     setEnvironmentalEvent(null);
-    if (choice === "deep" && !spendExpeditionAction("Approfondisci", "Vena nascosta · +3 " + event.material)) {
+    if (choiceConfig.actionCost > 0 && !spendExpeditionAction("Approfondisci", "Vena nascosta · +" + choiceConfig.bonus + " " + event.material)) {
       environmentalEventLockRef.current = false;
       environmentalEventRef.current = event;
       setEnvironmentalEvent(event);
@@ -2735,7 +2682,7 @@ const [message, setMessage] = useState("");
       setTimeout(() => setMessage(""), 1800);
       return;
     }
-    const bonus = choice === "deep" ? 3 : 1;
+    const bonus = choiceConfig.bonus;
     if (choice === "safe") {
       setExpeditionLog((entries) => [{
         turn: event.turn || expeditionTurnRef.current,
@@ -2759,21 +2706,6 @@ const [message, setMessage] = useState("");
       : "Campione raccolto · +" + bonus + " " + event.material);
     setTimeout(() => setMessage(""), 2400);
     environmentalEventLockRef.current = false;
-  };
-
-  const getKitRecipe = (bag) => {
-    let remaining = 3;
-    const nextBag = {};
-    const consumed = [];
-    for (const [name, count] of Object.entries(bag || {})) {
-      const value = Number(count);
-      const normalized = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
-      const spent = Math.min(normalized, remaining);
-      if (spent > 0) consumed.push({ name, amount: spent });
-      if (normalized - spent > 0) nextBag[name] = normalized - spent;
-      remaining = Math.max(0, remaining - spent);
-    }
-    return { nextBag, consumed, remaining };
   };
 
   const craftExpeditionKit = () => {
