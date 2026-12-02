@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
+import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getExpeditionClueReward, getHiddenVeinChoice, getHiddenVeinPresentation, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, normalizeExpeditionDiscoveries, normalizeExpeditionLog, prependExpeditionLog, advanceExpeditionClock, hasExpeditionClockMinuteChanged } from "@/lib/cityxiv/expeditionResources";
 
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import Amargenta3D from "@/pages/Amargenta3D";
@@ -1125,6 +1126,65 @@ export default function Avventura() {
   
 
 const [message, setMessage] = useState("");
+  const [materialRewardToast, setMaterialRewardToast] = useState(null);
+  const [environmentalEvent, setEnvironmentalEvent] = useState(null);
+  const environmentalEventRef = useRef(null);
+  const environmentalEventLockRef = useRef(false);
+  const environmentalEventDialogRef = useRef(null);
+  const environmentalEventFirstActionRef = useRef(null);
+  const setActiveEnvironmentalEvent = (event) => {
+    environmentalEventRef.current = event;
+    environmentalEventLockRef.current = false;
+    keysRef.current = {};
+    setEnvironmentalEvent(event);
+  };
+  const materialRewardTimerRef = useRef(null);
+
+  useEffect(() => () => {
+    if (materialRewardTimerRef.current) window.clearTimeout(materialRewardTimerRef.current);
+  }, []);
+
+  // Keep the required environmental choice keyboard-operable without allowing
+  // focus to escape to the overworld controls behind the modal.
+  useEffect(() => {
+    if (!environmentalEvent) return undefined;
+    const previousFocus = document.activeElement;
+    const dialog = environmentalEventDialogRef.current;
+    environmentalEventFirstActionRef.current?.focus();
+
+    const handleDialogKeyDown = (event) => {
+      if (event.key === "Escape") {
+        // The choice is a required expedition decision; Escape must not discard it.
+        event.preventDefault();
+        return;
+      }
+      if (event.key !== "Tab" || !dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      ));
+      if (!focusable.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const activeElement = document.activeElement;
+      const focusEscapedDialog = !dialog.contains(activeElement);
+      if (event.shiftKey && (focusEscapedDialog || activeElement === first)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (focusEscapedDialog || activeElement === last)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleDialogKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleDialogKeyDown);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+  }, [environmentalEvent]);
 
   const [dialogue, setDialogue] = useState(null);
   const [interior, setInterior] = useState(null);
@@ -1144,6 +1204,26 @@ const [message, setMessage] = useState("");
       return {};
     }
   };
+
+  const getValidPendingEnvironmentalEvent = (saved) => validatePendingEnvironmentalEvent(saved, {
+    availableCities,
+    discoveryClues: EXPEDITION_DISCOVERY_CLUES,
+    zones: ZONES,
+    playerSize: PLAYER.size,
+    worldWidth: WORLD.width,
+    worldHeight: WORLD.height,
+  });
+
+  // Restore an unresolved environmental choice before the save effect runs.
+  // This prevents a reload/backgrounding after the second clue from losing the choice.
+  useEffect(() => {
+    const saved = readAdventureSave();
+    const valid = getValidPendingEnvironmentalEvent(saved);
+    environmentalEventRef.current = valid;
+    environmentalEventLockRef.current = false;
+    keysRef.current = {};
+    setEnvironmentalEvent(valid);
+  }, [adventureSaveKey]);
 
   // Lato d'ingresso inizializzato dal checkpoint, così il primo autosave non scrive il default errato.
   const [cityEntryDirection, setCityEntryDirection] = useState(() => {
@@ -1165,6 +1245,7 @@ const [message, setMessage] = useState("");
   });
 
   const [time, setTime] = useState(() => { const saved = readAdventureSave(); return Number.isFinite(saved?.expeditionTime) ? Math.max(0, Math.min(23.99, saved.expeditionTime)) : 9; });
+  const expeditionTimeRef = useRef(time);
   const [defeatedLeaders, setDefeatedLeaders] = useState(() => {
     const saved = readAdventureSave();
     const conquered = Array.isArray(saved?.conqueredLeaders) ? saved.conqueredLeaders : [];
@@ -1187,15 +1268,62 @@ const [message, setMessage] = useState("");
     const saved = readAdventureSave();
     return Number.isInteger(saved?.expeditionTurn) && saved.expeditionTurn > 0 ? saved.expeditionTurn : 1;
   });
+  const expeditionTurnRef = useRef(expeditionTurn);
+  expeditionTurnRef.current = expeditionTurn;
   const [expeditionDiscoveries, setExpeditionDiscoveries] = useState(() => {
     const saved = readAdventureSave();
-    return saved?.expeditionDiscoveries && typeof saved.expeditionDiscoveries === "object" ? saved.expeditionDiscoveries : {};
+    return normalizeExpeditionDiscoveries(saved?.expeditionDiscoveries, {
+      availableCities,
+      discoveryClues: EXPEDITION_DISCOVERY_CLUES,
+      zones: ZONES,
+      currentTurn: Number.isInteger(saved?.expeditionTurn) ? saved.expeditionTurn : 1,
+    });
   });
   const [expeditionLog, setExpeditionLog] = useState(() => {
     const saved = readAdventureSave();
-    return Array.isArray(saved?.expeditionLog) ? saved.expeditionLog : [];
+    return normalizeExpeditionLog(saved?.expeditionLog);
   });
+  const expeditionLogRef = useRef(expeditionLog);
+  const appendExpeditionLog = (entry) => {
+    const nextLog = prependExpeditionLog(expeditionLogRef.current, entry);
+    // Keep the checkpoint snapshot synchronous with the visible journal state.
+    expeditionLogRef.current = nextLog;
+    setExpeditionLog(nextLog);
+  };
   const [expeditionJournalOpen, setExpeditionJournalOpen] = useState(false);
+  const [expeditionMaterials, setExpeditionMaterials] = useState(() => {
+    const saved = readAdventureSave();
+    const bag = saved?.expeditionMaterials;
+    return normalizeExpeditionMaterials(bag);
+  });
+  const [expeditionKits, setExpeditionKits] = useState(() => {
+    const saved = readAdventureSave();
+    return Number.isInteger(saved?.expeditionKits) ? Math.max(0, Math.min(3, saved.expeditionKits)) : 0;
+  });
+  const expeditionKitRecipe = getKitRecipe(expeditionMaterials);
+  // Refs make action spending and zone discovery synchronous across rapid taps.
+  const expeditionActionsRef = useRef(expeditionActions);
+  expeditionActionsRef.current = expeditionActions;
+  const expeditionDiscoveriesRef = useRef(expeditionDiscoveries);
+  expeditionDiscoveriesRef.current = expeditionDiscoveries;
+  const expeditionKitsRef = useRef(expeditionKits);
+  expeditionKitsRef.current = expeditionKits;
+  const expeditionMaterialsRef = useRef(expeditionMaterials);
+  expeditionMaterialsRef.current = expeditionMaterials;
+  const craftingKitRef = useRef(false);
+  const [craftingKit, setCraftingKit] = useState(false);
+  const turnAdvanceLockRef = useRef(false);
+  const [turnAdvancePending, setTurnAdvancePending] = useState(false);
+  useEffect(() => {
+    if (!turnAdvanceLockRef.current) return;
+    turnAdvanceLockRef.current = false;
+    setTurnAdvancePending(false);
+  }, [expeditionTurn]);
+  useEffect(() => {
+    if (!craftingKitRef.current) return;
+    craftingKitRef.current = false;
+    setCraftingKit(false);
+  }, [expeditionMaterials, expeditionKits]);
 
   useEffect(() => {
     try {
@@ -1209,18 +1337,31 @@ const [message, setMessage] = useState("");
         expeditionTurn,
         expeditionDiscoveries,
         expeditionLog,
+        expeditionMaterials,
+        expeditionKits,
+        pendingEnvironmentalEvent: environmentalEventRef.current,
       }));
     } catch (error) {
       console.warn("Impossibile salvare i progressi dell'Avventura:", error);
     }
-  }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog]);
-  const [activeMapId, setActiveMapId] = useState(() => { const saved = readAdventureSave(); return availableCities.some((city) => city.id === saved?.activeMapId) ? saved.activeMapId : "natura"; });
+  }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog, expeditionMaterials, expeditionKits, environmentalEvent]);
+  const [activeMapId, setActiveMapId] = useState(() => {
+    const saved = readAdventureSave();
+    const pendingEvent = getValidPendingEnvironmentalEvent(saved);
+    if (pendingEvent) return pendingEvent.mapId;
+    return availableCities.some((city) => city.id === saved?.activeMapId) ? saved.activeMapId : "natura";
+  });
   
   // Ripristina il checkpoint spaziale dell'ultima spedizione, senza toccare i salvataggi legacy.
   useEffect(() => {
     const saved = readAdventureSave();
     setCityEntryDirection(saved?.cityEntryDirection === "south" ? "south" : "north");
-    const position = saved?.playerPosition;
+    const pendingEvent = getValidPendingEnvironmentalEvent(saved);
+    const pendingPosition = pendingEvent?.mapId === activeMapId
+      ? pendingEvent.playerPosition
+      : null;
+    const position = pendingPosition && Number.isFinite(pendingPosition.x) && Number.isFinite(pendingPosition.y)
+      ? pendingPosition : saved?.playerPosition;
     if (position && Number.isFinite(position.x) && Number.isFinite(position.y)) {
       const restored = {
         x: Math.max(PLAYER.size, Math.min(WORLD.width - PLAYER.size, position.x)),
@@ -1238,10 +1379,11 @@ const [message, setMessage] = useState("");
   const expeditionCheckpointSnapshotRef = useRef(null);
   expeditionCheckpointSnapshotRef.current = {
     activeMapId,
-    expeditionTime: time,
+    expeditionTime: expeditionTimeRef.current,
     cityEntryDirection,
     expeditionActions,
     expeditionTurn,
+    pendingEnvironmentalEvent: environmentalEventRef.current,
   };
 
   // Flush immediato quando la pagina viene chiusa o messa in background.
@@ -1257,10 +1399,15 @@ const [message, setMessage] = useState("");
           ...readAdventureSave(),
           activeMapId: snapshot.activeMapId,
           playerPosition: { x: currentPosition.x, y: currentPosition.y },
-          expeditionTime: snapshot.expeditionTime,
+          expeditionTime: expeditionTimeRef.current,
           cityEntryDirection: snapshot.cityEntryDirection,
-          expeditionActions: snapshot.expeditionActions,
-          expeditionTurn: snapshot.expeditionTurn,
+          expeditionActions: expeditionActionsRef.current,
+          expeditionTurn: expeditionTurnRef.current,
+          expeditionDiscoveries: expeditionDiscoveriesRef.current,
+          expeditionMaterials: expeditionMaterialsRef.current,
+          expeditionKits: expeditionKitsRef.current,
+          expeditionLog: expeditionLogRef.current,
+          pendingEnvironmentalEvent: environmentalEventRef.current,
         }));
       } catch (error) {
         console.warn("Impossibile salvare il checkpoint alla sospensione:", error);
@@ -1288,10 +1435,15 @@ const [message, setMessage] = useState("");
           ...readAdventureSave(),
           activeMapId,
           playerPosition: { x: currentPosition.x, y: currentPosition.y },
-          expeditionTime: time,
+          expeditionTime: expeditionTimeRef.current,
           cityEntryDirection,
-          expeditionActions,
-          expeditionTurn,
+          expeditionActions: expeditionActionsRef.current,
+          expeditionTurn: expeditionTurnRef.current,
+          expeditionDiscoveries: expeditionDiscoveriesRef.current,
+          expeditionMaterials: expeditionMaterialsRef.current,
+          expeditionKits: expeditionKitsRef.current,
+          expeditionLog: expeditionLogRef.current,
+          pendingEnvironmentalEvent: environmentalEventRef.current,
         }));
       } catch (error) {
         console.warn("Impossibile salvare il checkpoint della spedizione:", error);
@@ -1303,12 +1455,14 @@ const [message, setMessage] = useState("");
     if (Date.now() - lastExpeditionCheckpointRef.current >= 2000) writeCheckpoint();
     const checkpointTimer = window.setTimeout(writeCheckpoint, 750);
     return () => window.clearTimeout(checkpointTimer);
-  }, [adventureSaveKey, player, activeMapId, time, cityEntryDirection, expeditionActions, expeditionTurn]);
+  }, [adventureSaveKey, player, activeMapId, cityEntryDirection, expeditionActions, expeditionTurn]);
 
   const activeCityBase = (canEnterAmargenta && activeMapId === "amaro" ? ADVENTURE_CITIES.find((city) => city.id === "amaro") : availableCities.find((city) => city.id === activeMapId)) || availableCities.find((city) => city.id === "natura") || ADVENTURE_CITIES[0];
   const activeLore = ADVENTURE_FACTION_LORE[activeMapId] || {};
   const activeCity = { ...activeCityBase, ...activeLore, x: 1800, y: 1200 };
   const cityNpcCharacters = buildOutdoorNPCs(activeCityBase, activeLore, time);
+  const cityNpcCharactersRef = useRef(cityNpcCharacters);
+  cityNpcCharactersRef.current = cityNpcCharacters;
   const activeWildAreaBase = ADVENTURE_WILD_AREAS.find((area) => area.faction === activeCity.faction) || ADVENTURE_WILD_AREAS[0];
   const activeWildArea = { ...activeWildAreaBase, x: 1800, y: 760 };
 
@@ -1356,6 +1510,8 @@ const [message, setMessage] = useState("");
       ) || ZONES[0]
     );
   }, [player, activeMapId]);
+  const zoneRef = useRef(zone);
+  zoneRef.current = zone;
 
   // Bersaglio contestuale: usa la stessa priorità dell'interazione con E.
   // Il pannello e il pulsante mobile mostrano così cosa verrà attivato davvero.
@@ -1476,6 +1632,16 @@ const [message, setMessage] = useState("");
     const down = (e) => {
       const key = e.key.toLowerCase();
       const code = e.code.toLowerCase();
+      if (environmentalEventRef.current) {
+        // Freeze gameplay movement/interact keys, but leave Tab/Enter/Space available
+        // so the environmental choice can be completed with a keyboard.
+        if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "e"].includes(key)) {
+          keysRef.current[key] = false;
+          keysRef.current[code] = false;
+          e.preventDefault();
+        }
+        return;
+      }
 
       keysRef.current[key] = true;
       keysRef.current[code] = true;
@@ -1534,7 +1700,7 @@ const [message, setMessage] = useState("");
 
       last = now;
 
-      if (battleOpenRef.current || encounterOpenRef.current || challengerEncounterOpenRef.current || interior || expeditionJournalOpen) {
+      if (battleOpenRef.current || encounterOpenRef.current || challengerEncounterOpenRef.current || interior || expeditionJournalOpen || environmentalEventRef.current) {
         animation = requestAnimationFrame(loop);
         return;
       }
@@ -1726,10 +1892,16 @@ const [message, setMessage] = useState("");
         ============================
       */
 
-      setTime(
-        (t) =>
-          (t + dt * 0.03) % 24
-      );
+      const currentTime = expeditionTimeRef.current;
+      const nextTime = advanceExpeditionClock(currentTime, dt * 0.03);
+      if (nextTime !== null) {
+        expeditionTimeRef.current = nextTime;
+        // The HUD only displays HH:MM; avoid a React render and canvas-loop
+        // teardown/restart on every animation frame.
+        if (hasExpeditionClockMinuteChanged(currentTime, nextTime)) {
+          setTime(nextTime);
+        }
+      }
 
       animation =
         requestAnimationFrame(loop);
@@ -1970,7 +2142,7 @@ const [message, setMessage] = useState("");
         drawAdventureFactionCityLife(ctx, activeCity);
         ctx.save();
         ctx.translate(1800, 1200);
-        drawAdventureCitySpecials(ctx, activeCity.faction, time);
+        drawAdventureCitySpecials(ctx, activeCity.faction, expeditionTimeRef.current);
         ctx.restore();
         drawWildArea(ctx, activeWildArea);
       }
@@ -2151,7 +2323,7 @@ const [message, setMessage] = useState("");
           }));
         }
 
-        for (const npc of cityNpcCharacters) {
+        for (const npc of cityNpcCharactersRef.current) {
           enqueue(npc.x,npc.y,()=>drawUprightAt(npc.x,npc.y,()=>drawNpc(ctx,{...npc,x:0,y:0})));
         }
 
@@ -2177,7 +2349,7 @@ const [message, setMessage] = useState("");
           ctx.fillStyle="rgba(0,0,0,.35)";
           ctx.beginPath();ctx.roundRect(-180,-120,360,50,20);ctx.fill();
           ctx.fillStyle="#fff";ctx.font="700 27px system-ui";ctx.textAlign="center";
-          ctx.fillText(zone.name,0,-88);
+          ctx.fillText(zoneRef.current.name,0,-88);
         });
       } else {
       /*
@@ -2259,7 +2431,7 @@ const [message, setMessage] = useState("");
         NPC
       */
 
-      for (const npc of cityNpcCharacters) {
+      for (const npc of cityNpcCharactersRef.current) {
         drawNpc(ctx, npc);
       }
 
@@ -2315,7 +2487,7 @@ const [message, setMessage] = useState("");
           "center";
   
         ctx.fillText(
-          zone.name,
+          zoneRef.current.name,
           playerRef.current.x,
           playerRef.current.y -
             88
@@ -2330,12 +2502,13 @@ const [message, setMessage] = useState("");
         NOTTE
       */
 
+      const currentTime = expeditionTimeRef.current;
       const night =
-        time > 20 ||
-        time < 6
+        currentTime > 20 ||
+        currentTime < 6
           ? 0.46
-          : time > 18
-          ? ((time - 18) /
+          : currentTime > 18
+          ? ((currentTime - 18) /
               2) *
             0.46
           : 0;
@@ -2375,9 +2548,6 @@ const [message, setMessage] = useState("");
       resizeObserver?.disconnect();
     };
   }, [
-    player,
-    zone,
-    time,
     activeMapId,
     discoveredWildClues,
     completedWildTasks,
@@ -2392,37 +2562,76 @@ const [message, setMessage] = useState("");
   */
 
   const spendExpeditionAction = (actionName, detail = "") => {
-    if (expeditionActions <= 0) {
+    // Reject actions during the synchronous turn-transition window, before React commits.
+    if (turnAdvanceLockRef.current) {
+      setMessage("Il turno sta cambiando. Attendi un istante.");
+      setTimeout(() => setMessage(""), 1600);
+      return false;
+    }
+    const remaining = expeditionActionsRef.current;
+    if (remaining <= 0) {
       setMessage("Hai esaurito le 3 azioni. Premi Fine turno per ripartire.");
       setTimeout(() => setMessage(""), 2400);
       return false;
     }
-    setExpeditionActions((remaining) => Math.max(0, remaining - 1));
-    setExpeditionLog((entries) => [{
-      turn: expeditionTurn,
+    // Reserve the action immediately so rapid input cannot spend from stale state.
+    expeditionActionsRef.current = remaining - 1;
+    setExpeditionActions(remaining - 1);
+    appendExpeditionLog({
+      turn: expeditionTurnRef.current,
       city: activeCity.city,
       zone: zone.name,
       action: actionName,
       detail,
+      actionsRemaining: remaining - 1,
       createdAt: Date.now(),
-    }, ...entries].slice(0, 24));
+    });
     return true;
   };
 
   const endExpeditionTurn = () => {
-    const nextTurn = expeditionTurn + 1;
+    if (environmentalEventRef.current) {
+      setMessage("Prima risolvi l'evento ambientale.");
+      setTimeout(() => setMessage(""), 1600);
+      return;
+    }
+    if (turnAdvanceLockRef.current) return;
+    turnAdvanceLockRef.current = true;
+    setTurnAdvancePending(true);
+    const nextTurn = expeditionTurnRef.current + 1;
+    expeditionTurnRef.current = nextTurn;
     setExpeditionTurn(nextTurn);
+    expeditionActionsRef.current = 3;
     setExpeditionActions(3);
-    setTime((current) => (current + 1) % 24);
+    const nextTime = advanceExpeditionClock(expeditionTimeRef.current, 1);
+    if (nextTime !== null) {
+      expeditionTimeRef.current = nextTime;
+      setTime(nextTime);
+    }
     keysRef.current = {};
+    appendExpeditionLog({
+      turn: nextTurn,
+      city: activeCity.city,
+      zone: zone.name,
+      action: "Inizio turno",
+      detail: "3 azioni disponibili · +1 ora",
+      actionsRemaining: 3,
+      createdAt: Date.now(),
+    });
     setMessage("Turno " + nextTurn + " iniziato · 3 azioni disponibili · un'ora è passata.");
     setTimeout(() => setMessage(""), 2400);
   };
 
   const exploreCurrentZone = () => {
     const key = activeMapId + ":" + zone.name;
-    const existing = expeditionDiscoveries[key] || { clues: [] };
-    const pool = EXPEDITION_DISCOVERY_CLUES[activeCity.faction] || EXPEDITION_DISCOVERY_CLUES.Natura;
+    const existing = expeditionDiscoveriesRef.current[key] || { clues: [] };
+    const pool = EXPEDITION_DISCOVERY_CLUES[activeCity.faction];
+    const material = EXPEDITION_MATERIAL_BY_FACTION[activeCity.faction];
+    if (!Array.isArray(pool) || pool.length === 0 || !material) {
+      setMessage("Questa fazione non ha ancora una tabella di esplorazione configurata.");
+      setTimeout(() => setMessage(""), 2400);
+      return;
+    }
     const clues = Array.isArray(existing.clues) ? existing.clues : [];
     if (clues.length >= pool.length) {
       setMessage("Hai già catalogato questa zona. Cerca un abitante, un punto d'interesse o un Sognatore.");
@@ -2430,20 +2639,155 @@ const [message, setMessage] = useState("");
       return;
     }
     const clue = pool[clues.length];
-    if (!spendExpeditionAction("Esplora", clue)) return;
+    // Preview, inventario e Diario condividono la stessa regola di ricompensa.
+    const rewardPlan = getExpeditionClueReward(clues.length, expeditionKitsRef.current);
+    if (!rewardPlan) {
+      setMessage("Impossibile calcolare il bottino di questa scoperta.");
+      setTimeout(() => setMessage(""), 2000);
+      return;
+    }
+    const { amount: reward, kitUsed, kitBonus } = rewardPlan;
+    const rewardDetail = clue + " · +" + reward + " " + material + (kitUsed ? " · Kit +" + kitBonus : "");
+    if (!spendExpeditionAction("Esplora", rewardDetail)) return;
+    // Esplorare produce materiali di zona: la prima scoperta e le successive
+    // catalogazioni premiano con un bottino tematico, salvato nel diario.
+    if (kitUsed) {
+      expeditionKitsRef.current = Math.max(0, expeditionKitsRef.current - 1);
+      setExpeditionKits(expeditionKitsRef.current);
+    }
+    const currentBag = expeditionMaterialsRef.current;
+    const current = Math.max(0, Math.floor(Number(currentBag?.[material]) || 0));
+    const nextBag = { ...currentBag, [material]: current + reward };
+    expeditionMaterialsRef.current = nextBag;
+    setExpeditionMaterials(nextBag);
+    setMaterialRewardToast({ material, amount: reward, city: activeCity.city, kitUsed, kitBonus });
+    if (materialRewardTimerRef.current) window.clearTimeout(materialRewardTimerRef.current);
+    materialRewardTimerRef.current = window.setTimeout(() => setMaterialRewardToast(null), 2600);
     const updated = {
       city: activeCity.city,
       zone: zone.name,
       clues: [...clues, clue],
       lastTurn: expeditionTurn,
     };
-    setExpeditionDiscoveries((old) => ({ ...old, [key]: updated }));
-    setMessage("✦ Scoperta · " + zone.name + ": " + clue);
+    const nextDiscoveries = { ...expeditionDiscoveriesRef.current, [key]: updated };
+    expeditionDiscoveriesRef.current = nextDiscoveries;
+    setExpeditionDiscoveries(nextDiscoveries);
+    // La seconda traccia della zona apre un evento ambientale con una scelta
+    // concreta: un campione gratuito oppure una raccolta più ricca che costa AP.
+    if (clues.length === 1 && activeMapId !== "amaro") {
+      setActiveEnvironmentalEvent({
+        city: activeCity.city,
+        faction: activeCity.faction,
+        zone: zone.name,
+        material,
+        mapId: activeMapId,
+        playerPosition: { x: playerRef.current.x, y: playerRef.current.y },
+        turn: expeditionTurn,
+      });
+    }
+    setMessage("✦ Scoperta · " + zone.name + ": " + clue + " · +" + reward + " " + material + (kitUsed ? " · Kit +" + kitBonus : ""));
     setTimeout(() => setMessage(""), 3200);
   };
 
+  const chooseEnvironmentalEvent = (choice) => {
+    if (environmentalEventLockRef.current) return;
+    const event = environmentalEventRef.current;
+    if (!event) return;
+    const choiceConfig = getHiddenVeinChoice(choice);
+    if (!choiceConfig) return;
+    if (choiceConfig.actionCost > 0 && (expeditionActionsRef.current <= 0 || turnAdvanceLockRef.current)) {
+      setMessage("Non hai un'azione disponibile per approfondire.");
+      setTimeout(() => setMessage(""), 1800);
+      return;
+    }
+    environmentalEventLockRef.current = true;
+    environmentalEventRef.current = null;
+    keysRef.current = {};
+    setEnvironmentalEvent(null);
+    if (choiceConfig.actionCost > 0 && !spendExpeditionAction("Approfondisci", "Vena nascosta · +" + choiceConfig.bonus + " " + event.material)) {
+      environmentalEventLockRef.current = false;
+      environmentalEventRef.current = event;
+      setEnvironmentalEvent(event);
+      return;
+    }
+    if (choice === "skip") {
+      appendExpeditionLog({
+        turn: event.turn || expeditionTurnRef.current,
+        city: event.city,
+        zone: event.zone,
+        action: "Lascia la vena",
+        detail: "La risorsa resta intatta",
+        actionsRemaining: expeditionActionsRef.current,
+        createdAt: Date.now(),
+      });
+      environmentalEventLockRef.current = false;
+      setMessage("Hai lasciato la vena nascosta intatta.");
+      setTimeout(() => setMessage(""), 1800);
+      return;
+    }
+    const bonus = choiceConfig.bonus;
+    if (choice === "safe") {
+      appendExpeditionLog({
+        turn: event.turn || expeditionTurnRef.current,
+        city: event.city,
+        zone: event.zone,
+        action: "Raccogli campione",
+        detail: "+" + bonus + " " + event.material,
+        actionsRemaining: expeditionActionsRef.current,
+        createdAt: Date.now(),
+      });
+    }
+    const bag = expeditionMaterialsRef.current;
+    const current = Math.max(0, Math.floor(Number(bag?.[event.material]) || 0));
+    const nextBag = { ...bag, [event.material]: current + bonus };
+    expeditionMaterialsRef.current = nextBag;
+    setExpeditionMaterials(nextBag);
+    setMaterialRewardToast({ material: event.material, amount: bonus, city: event.city, kitUsed: false, kitBonus: 0 });
+    if (materialRewardTimerRef.current) window.clearTimeout(materialRewardTimerRef.current);
+    materialRewardTimerRef.current = window.setTimeout(() => setMaterialRewardToast(null), 2600);
+    setMessage(choice === "deep"
+      ? "Vena approfondita · +" + bonus + " " + event.material + " · 1 azione spesa"
+      : "Campione raccolto · +" + bonus + " " + event.material);
+    setTimeout(() => setMessage(""), 2400);
+    environmentalEventLockRef.current = false;
+  };
+
+  const craftExpeditionKit = () => {
+    if (craftingKitRef.current) return;
+    craftingKitRef.current = true;
+    setCraftingKit(true);
+    const bag = expeditionMaterialsRef.current;
+    const recipe = getKitRecipe(bag);
+    if (expeditionKitsRef.current >= 3) {
+      craftingKitRef.current = false;
+      setCraftingKit(false);
+      setMessage("Puoi conservare al massimo 3 kit da campo.");
+      setTimeout(() => setMessage(""), 2400);
+      return;
+    }
+    if (recipe.remaining > 0) {
+      craftingKitRef.current = false;
+      setCraftingKit(false);
+      setMessage("Servono 3 materiali di fazione validi per preparare un kit da campo.");
+      setTimeout(() => setMessage(""), 2400);
+      return;
+    }
+    if (!spendExpeditionAction("Prepara kit da campo", "3 materiali convertiti in un kit")) {
+      craftingKitRef.current = false;
+      setCraftingKit(false);
+      return;
+    }
+    const { nextBag } = recipe;
+    expeditionMaterialsRef.current = nextBag;
+    setExpeditionMaterials(nextBag);
+    expeditionKitsRef.current = Math.min(3, expeditionKitsRef.current + 1);
+    setExpeditionKits(expeditionKitsRef.current);
+    setMessage("Kit da campo preparato · 3 materiali spesi · +" + FIELD_KIT_BONUS + " al prossimo bottino");
+    setTimeout(() => setMessage(""), 2600);
+  };
+
   const interact = () => {
-    if (dialogue || encounter || challengerEncounter || interior || battleOpenRef.current) return;
+    if (environmentalEventRef.current || expeditionJournalOpen || dialogue || encounter || challengerEncounter || interior || battleOpenRef.current) return;
 
     const currentPosition = playerRef.current;
     const interactionRadius = 105;
@@ -2658,6 +3002,11 @@ const [message, setMessage] = useState("");
     );
   }
 
+  const environmentalEventPresentation = environmentalEvent
+    ? getHiddenVeinPresentation(environmentalEvent.faction, environmentalEvent.material)
+    : null;
+  const environmentalEventAccent = environmentalEventPresentation?.accent || "#d6b66f";
+
   if (!user) {
     return (
       <Navigate
@@ -2714,6 +3063,7 @@ const [message, setMessage] = useState("");
               <span className="text-[10px] font-bold text-emerald-100">{expeditionActions}/3</span>
             </div>
             <div className="text-[10px] text-white/60">{Object.values(expeditionDiscoveries).reduce((sum, record) => sum + (Array.isArray(record?.clues) ? record.clues.length : 0), 0)} scoperte</div>
+            <div className="max-w-[220px] truncate text-[10px] font-bold text-amber-100/85">🧺 {Object.values(expeditionMaterials).reduce((total, count) => total + Math.max(0, Math.floor(Number(count) || 0)), 0)} materiali raccolti</div>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/75 px-3 py-2 shadow-lg backdrop-blur-sm">
             {contextualInteraction ? (
@@ -2732,6 +3082,12 @@ const [message, setMessage] = useState("");
           </div>
         </div>
 
+        {materialRewardToast && (
+          <div role="status" aria-live="polite" className="pointer-events-none absolute left-3 bottom-3 z-10 max-w-[min(72%,260px)] animate-pulse rounded-xl border border-amber-200/50 bg-[#241b0c]/95 px-3 py-2 shadow-[0_0_24px_rgba(251,191,36,.18)] backdrop-blur-sm">
+            <div className="text-[9px] font-black uppercase tracking-[.16em] text-amber-200/70">Bottino raccolto · {materialRewardToast.city}</div>
+            <div className="mt-1 flex items-center gap-2"><span className="text-lg">🧺</span><span className="text-sm font-black text-amber-50">+{materialRewardToast.amount} {materialRewardToast.material}{materialRewardToast.kitUsed && <span className="ml-2 text-[10px] text-emerald-200">KIT +{materialRewardToast.kitBonus}</span>}</span></div>
+          </div>
+        )}
         <button type="button" onClick={() => setExpeditionJournalOpen(true)} className="pointer-events-auto absolute right-3 top-3 z-20 rounded-lg border border-emerald-200/30 bg-black/75 px-3 py-2 text-[10px] font-black text-emerald-100 shadow-lg">DIARIO</button>
         <div className="pointer-events-none absolute bottom-3 right-3 z-10 rounded-xl border border-white/10 bg-black/70 px-3 py-2 text-right shadow-lg backdrop-blur-sm">
           <div className="text-[9px] font-black uppercase tracking-[.15em] text-white/50">Ora locale</div>
@@ -2743,17 +3099,44 @@ const [message, setMessage] = useState("");
       <div className="flex w-full max-w-[1100px] shrink-0 items-center justify-between gap-3 px-2 pb-0.5 pt-0.5">
         <div className="grid grid-cols-3 gap-1 touch-none">
           <span />
-          <button aria-label="Su" onPointerDown={(e) => { e.preventDefault(); keysRef.current.arrowup = true; }} onPointerUp={() => { keysRef.current.arrowup = false; }} onPointerLeave={() => { keysRef.current.arrowup = false; }} className="h-11 w-11 rounded-lg border border-white/15 bg-[#263629] text-xl font-black active:bg-emerald-700">▲</button>
+          <button aria-label="Su" disabled={!!environmentalEvent} onPointerDown={(e) => { e.preventDefault(); keysRef.current.arrowup = true; }} onPointerUp={() => { keysRef.current.arrowup = false; }} onPointerLeave={() => { keysRef.current.arrowup = false; }} className="h-11 w-11 rounded-lg border border-white/15 bg-[#263629] text-xl font-black active:bg-emerald-700 disabled:opacity-40">▲</button>
           <span />
-          {["arrowleft","arrowdown","arrowright"].map((key) => <button key={key} aria-label={key} onPointerDown={(e) => { e.preventDefault(); keysRef.current[key] = true; }} onPointerUp={() => { keysRef.current[key] = false; }} onPointerLeave={() => { keysRef.current[key] = false; }} className="h-11 w-11 rounded-lg border border-white/15 bg-[#263629] text-xl font-black active:bg-emerald-700">{key === "arrowleft" ? "◀" : key === "arrowdown" ? "▼" : "▶"}</button>)}
+          {["arrowleft","arrowdown","arrowright"].map((key) => <button key={key} aria-label={key} disabled={!!environmentalEvent} onPointerDown={(e) => { e.preventDefault(); keysRef.current[key] = true; }} onPointerUp={() => { keysRef.current[key] = false; }} onPointerLeave={() => { keysRef.current[key] = false; }} className="h-11 w-11 rounded-lg border border-white/15 bg-[#263629] text-xl font-black active:bg-emerald-700 disabled:opacity-40">{key === "arrowleft" ? "◀" : key === "arrowdown" ? "▼" : "▶"}</button>)}
         </div>
         <div className="hidden text-center text-[10px] font-bold leading-5 text-white/45 sm:block">WASD / FRECCE<br/>PER MUOVERTI</div>
         <div className="flex items-center gap-1.5">
-          <button type="button" onClick={endExpeditionTurn} className="rounded-lg border border-white/15 bg-[#29372e] px-2.5 py-3 text-[10px] font-black text-white/80 active:scale-95">FINE TURNO</button>
-          <button type="button" onClick={interact} disabled={expeditionActions === 0} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-3 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">{expeditionActions === 0 ? "0 AP" : contextualInteraction ? "E · " + contextualInteraction.action.toUpperCase() : "E · ESPLORA"}</button>
+          <button type="button" onClick={endExpeditionTurn} disabled={turnAdvancePending || !!environmentalEvent} aria-label="Termina il turno e ripristina le tre azioni" className="rounded-lg border border-white/15 bg-[#29372e] px-2.5 py-3 text-[10px] font-black text-white/80 active:scale-95 disabled:cursor-wait disabled:opacity-50">{turnAdvancePending ? "..." : "FINE TURNO"}</button>
+          <button type="button" onClick={interact} disabled={expeditionActions === 0 || !!environmentalEvent} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-3 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">{expeditionActions === 0 ? "0 AP" : contextualInteraction ? "E · " + contextualInteraction.action.toUpperCase() : "E · ESPLORA"}</button>
         </div>
       </div>
 
+      {environmentalEvent && (
+        <div ref={environmentalEventDialogRef} className="fixed inset-0 z-[80] flex items-center justify-center bg-[#07110c]/85 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="cityxiv-event-title" aria-describedby="cityxiv-event-description">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border bg-gradient-to-b from-[#263a2c] to-[#111b15] shadow-[0_24px_80px_rgba(0,0,0,.65)]" style={{ borderColor: environmentalEventAccent }}>
+            <div className="flex items-center gap-3 border-b px-5 py-4" style={{ borderColor: environmentalEventAccent + "55", backgroundColor: environmentalEventAccent + "18" }}>
+              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border bg-black/20 font-mono text-2xl" style={{ color: environmentalEventAccent, borderColor: environmentalEventAccent + "77" }}>{environmentalEventPresentation?.sigil || "✦"}</span>
+              <div className="min-w-0">
+                <div className="text-[10px] font-black uppercase tracking-[.22em] text-amber-200/65">Evento ambientale · {environmentalEvent.city} · {environmentalEvent.faction || "Fazione"}</div>
+                <h2 id="cityxiv-event-title" className="mt-1 text-xl font-black text-amber-50">{environmentalEventPresentation?.title || "Vena nascosta"}</h2>
+              </div>
+            </div>
+            <div className="px-5 py-4">
+              <p id="cityxiv-event-description" className="text-sm leading-6 text-white/80">{environmentalEventPresentation?.description || ("La seconda traccia rivela una vena di " + environmentalEvent.material + " sotto il terreno. Puoi raccogliere un piccolo campione oppure dedicare un'altra azione alla ricerca.")}</p>
+              <div className="mt-4 grid gap-2">
+                <button ref={environmentalEventFirstActionRef} type="button" onClick={() => chooseEnvironmentalEvent("safe")} className="rounded-xl border border-emerald-200/25 bg-emerald-800/35 px-4 py-3 text-left transition hover:bg-emerald-700/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200 active:scale-[.99]">
+                  <div className="font-black text-emerald-50">Raccogli un campione</div>
+                  <div className="mt-1 text-xs text-emerald-100/70">+1 {environmentalEvent.material} · Nessuna azione extra</div>
+                </button>
+                <button type="button" disabled={expeditionActions <= 0 || turnAdvancePending} onClick={() => chooseEnvironmentalEvent("deep")} className="rounded-xl border border-amber-200/30 bg-amber-900/30 px-4 py-3 text-left transition hover:bg-amber-800/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-40">
+                  <div className="font-black text-amber-50">Scava a fondo</div>
+                  <div className="mt-1 text-xs text-amber-100/70">+3 {environmentalEvent.material} · 1 azione extra</div>
+                </button>
+                <button type="button" onClick={() => chooseEnvironmentalEvent("skip")} className="rounded-lg px-4 py-2 text-xs font-bold text-white/55 transition hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">Lascia la vena</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {message && (
         <div className="fixed bottom-24 left-1/2 z-[65] -translate-x-1/2 rounded-full border border-white/15 bg-black/85 px-5 py-3 text-center text-xs font-bold shadow-2xl">
           {message}
@@ -2770,17 +3153,38 @@ const [message, setMessage] = useState("");
               <button type="button" onClick={() => setExpeditionJournalOpen(false)} className="rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold">Chiudi</button>
             </div>
             <div className="mt-4 space-y-3">
-              {Object.entries(expeditionDiscoveries).reverse().map(([key, record]) => (
-                <div key={key} className="rounded-xl border border-white/10 bg-black/25 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="font-black text-amber-100">{record.city || key.split(":")[0]} · {record.zone || key.split(":").slice(1).join(":")}</div>
-                    <div className="text-[10px] font-bold text-emerald-100/70">{Array.isArray(record.clues) ? record.clues.length : 0}/3</div>
+              <div className="rounded-xl border border-amber-200/20 bg-amber-900/15 p-3">
+                <div className="text-xs font-black uppercase tracking-wider text-amber-100">Borsa materiali</div>
+                <div className="mt-2 flex flex-wrap gap-2">{Object.entries(expeditionMaterials).map(([name,count]) => <span key={name} className="rounded-full border border-amber-200/20 bg-black/25 px-3 py-1 text-xs font-bold text-amber-50">{name} · {count}</span>)}{Object.keys(expeditionMaterials).length===0 && <span className="text-xs text-white/55">Esplora le zone per raccogliere materiali.</span>}</div>
+                <div className="mt-3 rounded-lg border border-emerald-200/20 bg-emerald-900/20 p-3">
+                  <div className="flex items-center justify-between gap-2"><div className="text-xs font-black uppercase tracking-wider text-emerald-100">Kit da campo</div><span className="rounded-full bg-black/30 px-2 py-1 text-xs font-bold text-emerald-100">{expeditionKits}/3</span></div>
+                  <div className="mt-1 text-xs leading-relaxed text-white/65">Consuma 3 materiali e 1 azione per preparare un kit. Il kit si usa alla prossima scoperta e aggiunge +{FIELD_KIT_BONUS} materiali al bottino.</div>
+                  <div className="mt-2 rounded-lg border border-white/10 bg-black/25 p-2">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">Ingredienti previsti</div>
+                    <div className="mt-1 flex flex-wrap gap-1.5">{expeditionKitRecipe.consumed.map((item) => <span key={item.name} className="rounded-md border border-amber-200/20 bg-amber-900/20 px-2 py-1 text-[11px] font-bold text-amber-100">{item.name} × {item.amount}</span>)}{expeditionKitRecipe.consumed.length === 0 && <span className="text-[11px] text-white/50">Nessun materiale valido</span>}{expeditionKitRecipe.remaining > 0 && <span className="text-[11px] font-bold text-rose-200">Mancano {expeditionKitRecipe.remaining}</span>}</div>
                   </div>
-                  <ul className="mt-2 space-y-1.5 text-sm text-white/80">
-                    {(record.clues || []).map((clue, index) => <li key={index}>✦ {clue}</li>)}
-                  </ul>
+                  <button type="button" onClick={craftExpeditionKit} disabled={craftingKit || expeditionActions <= 0 || expeditionKitRecipe.remaining > 0 || expeditionKits >= 3} className="mt-3 w-full rounded-lg border border-emerald-200/25 bg-emerald-300 px-3 py-2 text-xs font-black text-[#142116] disabled:cursor-not-allowed disabled:opacity-40">Prepara kit · 3 materiali · 1 azione</button>
                 </div>
-              ))}
+              </div>
+              {Object.entries(expeditionDiscoveries)
+                .filter(([, record]) => record && typeof record === "object" && !Array.isArray(record))
+                .reverse()
+                .map(([key, record]) => {
+                  const clues = Array.isArray(record.clues) ? record.clues : [];
+                  const cityName = typeof record.city === "string" ? record.city : key.split(":")[0];
+                  const zoneName = typeof record.zone === "string" ? record.zone : key.split(":").slice(1).join(":");
+                  return (
+                    <div key={key} className="rounded-xl border border-white/10 bg-black/25 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="font-black text-amber-100">{cityName} · {zoneName}</div>
+                        <div className="text-[10px] font-bold text-emerald-100/70">{clues.length}/3</div>
+                      </div>
+                      <ul className="mt-2 space-y-1.5 text-sm text-white/80">
+                        {clues.map((clue, index) => <li key={index}>✦ {clue}</li>)}
+                      </ul>
+                    </div>
+                  );
+                })}
               {Object.keys(expeditionDiscoveries).length === 0 && <div className="rounded-xl border border-white/10 bg-black/25 p-4 text-sm text-white/65">Nessuna scoperta ancora. Usa E senza un bersaglio vicino per esplorare la zona.</div>}
             </div>
             {expeditionLog.length > 0 && (
@@ -2788,7 +3192,7 @@ const [message, setMessage] = useState("");
                 <div className="text-xs font-black uppercase tracking-[.2em] text-white/55">Ultime azioni</div>
                 <div className="mt-2 space-y-2">
                   {expeditionLog.slice(0,10).map((entry,index) => <div key={entry.createdAt || index} className="rounded-lg border border-white/10 bg-black/20 px-3 py-2">
-                    <div className="text-[10px] font-bold text-emerald-100/70">Turno {entry.turn} · {entry.city} · {entry.zone}</div>
+                    <div className="text-[10px] font-bold text-emerald-100/70">Turno {entry.turn} · {entry.city} · {entry.zone}{Number.isInteger(entry.actionsRemaining) ? " · " + entry.actionsRemaining + "/3 AP" : ""}</div>
                     <div className="text-sm font-bold">{entry.action}</div>
                     {entry.detail && <div className="mt-1 text-xs text-white/65">{entry.detail}</div>}
                   </div>)}
@@ -2925,9 +3329,17 @@ const [message, setMessage] = useState("");
           cameraRef.current = { ...PLAYER_START };
           setPlayer({ ...PLAYER_START });
           setActiveMapId("natura");
+          expeditionTimeRef.current = 9;
           setTime(9);
+          expeditionActionsRef.current = 3;
           setExpeditionActions(3);
+          expeditionTurnRef.current = 1;
           setExpeditionTurn(1);
+          turnAdvanceLockRef.current = false;
+          setTurnAdvancePending(false);
+          environmentalEventRef.current = null;
+          environmentalEventLockRef.current = false;
+          setEnvironmentalEvent(null);
           setExpeditionJournalOpen(false);
           setDialogue(null);
           setInterior(null);
