@@ -1,3 +1,6 @@
+import { ADVENTURE_CITY_SPECIALS } from "./adventureCitySpecials.js";
+import { ROSTER_AVVENTURA } from "./sognatoriData.js";
+
 export const ADVENTURE_WORLD_CITY_IDS = Object.freeze([
   "lumequieto",
   "demone",
@@ -31,6 +34,27 @@ export const ADVENTURE_WORLD_CITY_OPTIONS = Object.freeze([
   { id: "arabnite", city: "Arabnite", faction: "Arabnite", theme: "desert-bazaar", biome: "desert", landmark: "arabnite-bazaar", areaA: "Bazar delle Caramelle", areaB: "Giardini delle Monete", sky: "#e2a35d", fog: "#d99b69", ground: "#9b613d", path: "#e4c18b", accent: "#ffcf7a", district: "Il bazar dei Sognatori: barattoli, caramelle, mercanti e ricompense da raccogliere." },
   { id: "amargenta", city: "Amargenta", faction: "Amaro", theme: "coffee-garden", biome: "coffee", landmark: "coffee-heart", areaA: "Piazza del Retrogusto", areaB: "Giardino del Retrogusto", sky: "#718d7c", fog: "#9eb5a5", ground: "#3d693d", path: "#c18a58", accent: "#d6a36a", district: "Borgo montano terrazzato, torrefazione, fontana-tazzina, serre e giardini segreti." },
 ]);
+
+const EXTRA_CITY_SPECIALS = {
+  lumequieto: [
+    { id:"lumequieto-lantern-trail", name:"Viale delle Lanterne", x:-520, y:-360, type:"lanterns", dialogue:"Le lanterne segnano il primo viaggio di ogni Sognatore. Quando una si spegne, qualcuno deve riaccenderla." },
+    { id:"lumequieto-wish-fountain", name:"Fontana dei Desideri", x:560, y:-360, type:"fountain", dialogue:"L'acqua riflette il desiderio più sincero di chi si ferma ad ascoltarla." },
+    { id:"lumequieto-whisper-grove", name:"Bosco dei Sussurri", x:-560, y:390, type:"oak", dialogue:"Gli alberi ripetono soltanto le promesse che vale la pena mantenere." },
+    { id:"lumequieto-rune-gate", name:"Porta delle Rune", x:560, y:390, type:"runes", dialogue:"Le rune si accendono quando la squadra ha raccolto gli indizi necessari." },
+  ],
+  arabnite: [
+    { id:"arabnite-candy-bazaar", name:"Bazar delle Caramelle", x:-540, y:-390, type:"stall", dialogue:"Il bazar scambia caramelle, monete e bustine Default. Ogni mercante custodisce una piccola sorpresa." },
+    { id:"arabnite-jar-gallery", name:"Galleria dei Barattoli", x:560, y:-390, type:"candy", dialogue:"Colpisci i barattoli con le caramelle di Gunvallo: ogni bersaglio centrato può restituire una moneta." },
+    { id:"arabnite-coin-garden", name:"Giardino delle Monete", x:-560, y:390, type:"prism", dialogue:"Le monete raccolte qui alimentano gli scambi del bazar. Non lasciare indietro nessuna scintilla." },
+    { id:"arabnite-secret-portal", name:"Portale del Bazar", x:560, y:390, type:"runes", dialogue:"Il portale conduce ai passaggi più nascosti di Arabnite." },
+  ],
+  amargenta: [
+    { id:"amargenta-roastery", name:"Torrefazione del Retrogusto", x:-540, y:-390, type:"forge", dialogue:"Il caffè viene tostato lentamente. Ogni miscela custodisce un aroma diverso delle serre." },
+    { id:"amargenta-cup-fountain", name:"Fontana a Tazzina", x:560, y:-390, type:"fountain", dialogue:"L'acqua scorre nella grande tazzina di pietra e rinfresca i giardini terrazzati." },
+    { id:"amargenta-coffee-garden", name:"Giardino del Caffè", x:-560, y:390, type:"oak", dialogue:"Gli alberi del caffè crescono tra le serre e i sentieri sopra il fiume." },
+    { id:"amargenta-hidden-lab", name:"Laboratorio Segreto", x:560, y:390, type:"crystal", dialogue:"Qui Bibito custodisce esperimenti e strumenti che non compaiono sulle mappe." },
+  ],
+};
 
 const EXTRA_NPCS = {
   lumequieto: [
@@ -80,6 +104,18 @@ export function createAdventureWorldCityCatalog(cities = [], lore = {}) {
       leaderTitle: factionLore.title || "",
       lore: factionLore.lore || option.district || "",
       npcs: Object.freeze(npcs),
+      specials: Object.freeze((ADVENTURE_CITY_SPECIALS[option.id] || EXTRA_CITY_SPECIALS[option.id] || []).map((item) => Object.freeze({ ...item }))),
+      wildRoster: Object.freeze(ROSTER_AVVENTURA.filter((sognatore) => (sognatore.tipo || sognatore.fazione) === option.faction)),
+      leaderTeam: Object.freeze((() => {
+        const factionRoster = ROSTER_AVVENTURA.filter((sognatore) => (sognatore.tipo || sognatore.fazione) === option.faction);
+        const teamSize = option.faction === "Nuvola" ? 5 : 4;
+        return factionRoster.length
+          ? Array.from({ length: teamSize }, (_, index) => {
+              const base = factionRoster[index % factionRoster.length];
+              return { ...base, nome: base.nome, id: base.id + "-traveler-" + option.id + "-" + index, originalId: base.id };
+            })
+          : [];
+      })()),
     });
   });
 }
