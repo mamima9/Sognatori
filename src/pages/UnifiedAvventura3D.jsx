@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import Lumequieto3D from "@/components/Lumequieto3D";
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import AdventureHouseInterior from "@/components/game/AdventureHouseInterior";
+import ArabniteCollectionPanel from "@/components/game/ArabniteCollectionPanel";
 import { ROSTER } from "@/lib/sognatoriData";
 import { ADVENTURE_WORLD_CITY_OPTIONS, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
 import {
@@ -95,6 +96,7 @@ export default function UnifiedAvventura3D() {
   const [wildEncounter, setWildEncounter] = useState(null);
   const [campaignPaused, setCampaignPaused] = useState(false);
   const [houseInterior, setHouseInterior] = useState(null);
+  const [arabniteAlbumOpen, setArabniteAlbumOpen] = useState(false);
   const hydratedSessionRef = useRef(null);
   const citySessionRef = useRef(null);
   const lastCityRef = useRef(null);
@@ -285,6 +287,19 @@ export default function UnifiedAvventura3D() {
     if (event.type === "house" && event.house) {
       setHouseInterior(event.house);
     }
+    if (event.type === "arabnite-album") {
+      setArabniteAlbumOpen(true);
+      return;
+    }
+    if (event.type === "arabnite-pack" && event.pickupId) {
+      supabase.rpc("sognatore_arabnite_collect_pack", {
+        p_pickup_id: event.pickupId,
+      }).then(({ data, error: packError }) => {
+        if (packError) setError(packError.message || "Bustina non disponibile.");
+        else setAbilityToast("Bustina Default raccolta! Bustine disponibili: " + (data?.default_packs ?? "—") + ".");
+      }).catch((packError) => setError(packError?.message || "Bustina non disponibile."));
+      return;
+    }
     if (event.type === "fish-caught") {
       setAbilityToast("Ripple ha aggiunto un pesce al tuo inventario.");
       return;
@@ -394,7 +409,7 @@ export default function UnifiedAvventura3D() {
             avatarCharacter={activeCharacter}
             worldAbilityCharacterId={activeCharacter?.id}
             onWorldAbilityFeedback={setAbilityToast}
-             controlsHidden={campaignPaused || !!challengerEncounter || !!wildEncounter || !!houseInterior}
+             controlsHidden={campaignPaused || !!challengerEncounter || !!wildEncounter || !!houseInterior || arabniteAlbumOpen}
              onAdventureEvent={handleAdventureEvent}
             remotePlayers={remotePlayers}
             realtimeSync
@@ -430,6 +445,7 @@ export default function UnifiedAvventura3D() {
           grantAllFactionGems={isPersonalTester}
         />
         {houseInterior && <AdventureHouseInterior house={houseInterior} onExit={() => setHouseInterior(null)} />}
+        {arabniteAlbumOpen && <ArabniteCollectionPanel onClose={() => setArabniteAlbumOpen(false)} />}
         <div style={{ position: "absolute", bottom: 10, left: 12, background: "#17241fe8", border: "1px solid #d6b77a66", borderRadius: 12, padding: "8px 11px", color: MUTED, fontSize: 11, pointerEvents: "none" }}>
           MOVIMENTO LIBERO · NESSUN TURNO · {activeCharacter?.nome || "Sognatore"}
         </div>
