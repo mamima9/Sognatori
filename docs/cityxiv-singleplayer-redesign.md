@@ -210,3 +210,10 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Static source assertions: **6/6 PASS** for unknown-faction rejection, second-clue evidence, city/zone matching, turn consistency, clue-entry validation and coordinate bounds.
 - GitHub Actions build and Vercel Preview for the new code commit are pending. Browser reload, tampered-save and mobile interaction testing remain outstanding.
 - PR #61 remains a draft and unmerged; no production deployment.
+
+
+## Expedition journal input isolation — 2 December 2026
+
+- The shared overworld interaction handler now ignores keyboard/touch interaction requests while the expedition journal is open, so pressing E behind the inventory/log panel cannot spend an action or trigger an unseen NPC/door interaction.
+- The guard is in the common interaction handler used by the keyboard ref, preserving the journal's own crafting controls.
+- Static source assertion: **1/1 PASS**. Build and Preview validation for this follow-up are pending; browser interaction testing remains outstanding.
