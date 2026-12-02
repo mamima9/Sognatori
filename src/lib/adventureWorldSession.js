@@ -1,4 +1,5 @@
 import { ROSTER } from "./sognatoriData.js";
+import { ADVENTURE_WORLD_CITY_IDS, normalizeAdventureWorldCityId } from "./adventureWorldCities.js";
 
 const ROSTER_BY_ID = new Map(ROSTER.map((character) => [character.id, character]));
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -172,6 +173,14 @@ export function createAdventureWorldSessionClient(supabase) {
     leaveSession(sessionId) {
       assertSessionId(sessionId);
       return rpc("adventure_world_leave_session", { p_session_id: sessionId });
+    },
+
+    setCity(sessionId, cityId) {
+      assertSessionId(sessionId);
+      if (typeof cityId !== "string" || normalizeAdventureWorldCityId(cityId) !== cityId || !ADVENTURE_WORLD_CITY_IDS.includes(cityId)) {
+        throw new TypeError("Scegli una città valida.");
+      }
+      return rpc("adventure_world_set_city", { p_session_id: sessionId, p_city_id: cityId });
     },
 
     updatePosition(sessionId, position) {
