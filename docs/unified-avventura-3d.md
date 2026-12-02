@@ -160,3 +160,11 @@ Sono stati collegati alla nuova scena 3D:
 - La build Production non è stata aggiornata con gli ultimi commit: Vercel ha rifiutato la creazione di un nuovo deployment per il limite API giornaliero del team (oltre 100 deployment, finestra di 24 ore). Non dichiarare questi ultimi cambiamenti pubblicati finché un deployment non risulta READY.
 
 **Stato del porting:** la nuova Avventura ora recupera i principali contenuti interattivi delle 13 città storiche, più Arabnite come quattordicesima destinazione. Non va ancora considerata una migrazione completa né un rilascio verificato: restano la rifinitura visuale, l'integrazione multiplayer della progressione e i test reali sopra elencati.
+
+## Incarichi residenti realtime e ripristino città — 2 dicembre 2026
+
+La PR Draft #62 è stata portata nel mondo 3D senza unirla e senza reintrodurre l'esplorazione a turni. Il primo residente delle undici città fazione apre il dialogo quest; tre nodi per città aggiornano una progressione condivisa in world_state.progression. La RPC valida membership, sessione attiva, città corrente, azione e nodo consentito sotto lock della riga sessione. I kit da campo hanno un limite di tre; oltre il limite la ricompensa diventa tre materiali della fazione.
+
+La migration 202612020004_adventure_world_resident_quests.sql è nel repository ma deve ancora essere applicata a Supabase prima dell'utilizzo remoto. I test Node verificano dati authored, nodi, reward, wrapper RPC e guardrail statici SQL; non sostituiscono il test contro Supabase reale.
+
+La checklist per le 13 città originali più Arabnite è in docs/adventure-city-restoration-checklist.md. La base 3D non viene considerata prova di ripristino completo dei contenuti storici.

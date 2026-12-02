@@ -4,6 +4,8 @@ import test from "node:test";
 
 import { ADVENTURE_CITY_SPECIALS } from "../src/lib/adventureCitySpecials.js";
 import {
+  ADVENTURE_WORLD_CITY_BOUNDS,
+  ADVENTURE_WORLD_CITY_HOUSE_SPOTS,
   ADVENTURE_WORLD_CITY_IDS,
   ADVENTURE_WORLD_CITY_OPTIONS,
   createAdventureWorldCityCatalog,
@@ -158,4 +160,19 @@ test("the shared city RPC migration is host-only, allowlisted and resets the who
   assert.match(migration, /update public\.adventure_world_players[\s\S]*where session_id = p_session_id/i);
   assert.match(migration, /'city_id', p_city_id/i);
   assert.match(migration, /grant execute on function public\.adventure_world_set_city\(uuid, text\) to authenticated/i);
+});
+
+
+test("all six city houses and the shared spawn are reachable within the 3D city movement bounds",()=>{
+  assert.equal(ADVENTURE_WORLD_CITY_HOUSE_SPOTS.length,6);
+  for(const [x,z] of ADVENTURE_WORLD_CITY_HOUSE_SPOTS){
+    assert.ok(x>=ADVENTURE_WORLD_CITY_BOUNDS.minX&&x<=ADVENTURE_WORLD_CITY_BOUNDS.maxX);
+    assert.ok(z>=ADVENTURE_WORLD_CITY_BOUNDS.minZ&&z<=ADVENTURE_WORLD_CITY_BOUNDS.maxZ);
+  }
+  const spawn=getAdventureWorldCitySpawn("lumequieto");
+  assert.ok(spawn.z>=ADVENTURE_WORLD_CITY_BOUNDS.minZ&&spawn.z<=ADVENTURE_WORLD_CITY_BOUNDS.maxZ);
+  assert.ok(ADVENTURE_WORLD_CITY_BOUNDS.maxZ>ADVENTURE_WORLD_CITY_BOUNDS.legacyMaxZ);
+  const renderer=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
+  assert.match(renderer,/const maxCityZ=cityMode\\?ADVENTURE_WORLD_CITY_BOUNDS\\.maxZ:ADVENTURE_WORLD_CITY_BOUNDS\\.legacyMaxZ/);
+  assert.match(renderer,/ADVENTURE_WORLD_CITY_HOUSE_SPOTS/);
 });

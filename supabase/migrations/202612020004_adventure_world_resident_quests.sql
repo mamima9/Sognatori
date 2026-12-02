@@ -1,0 +1,92 @@
+-- Shared, server-authoritative resident quests for the unified 3D Avventura.
+-- Additive JSONB progression only: no legacy saves, profiles, cards or ownership are changed.
+create or replace function public.adventure_world_apply_progression(
+ p_session_id uuid,p_action text,p_city_id text,p_node_id text default null
+) returns jsonb language plpgsql security definer set search_path=public,pg_temp
+as $$
+declare
+ v_user uuid:=auth.uid();v_status text;v_world_state jsonb;v_progression jsonb;
+ v_quests jsonb;v_nodes jsonb;v_materials jsonb;v_quest jsonb;v_material text;v_active_city text;
+ v_kit_text text;v_kit_count integer:=0;v_progress_text text;v_progress integer:=0;
+ v_material_text text;v_material_count integer:=0;v_revision_text text;v_revision integer:=0;
+ v_reward jsonb:=null;v_next_state jsonb;
+begin
+ if v_user is null then raise exception 'AUTH_REQUIRED';end if;
+ if p_action is null or p_action<>all(array['accept_quest','collect_resource','complete_quest']::text[]) then raise exception 'INVALID_PROGRESSION_ACTION';end if;
+ if p_city_id is null or not(p_city_id=any(array['demone','robot','natura','nuvola','umano','luce','dolce','marino','orso','mago','salato']::text[])) then raise exception 'INVALID_RESIDENT_QUEST_CITY';end if;
+ v_material:=case p_city_id
+  when 'demone' then 'Braci' when 'robot' then 'Circuiti' when 'natura' then 'Germogli'
+  when 'nuvola' then 'Filamenti' when 'umano' then 'Relitti' when 'luce' then 'Cristalli'
+  when 'dolce' then 'Zuccheri' when 'marino' then 'Conchiglie' when 'orso' then 'Pelli'
+  when 'mago' then 'Rune' when 'salato' then 'Sale' end;
+ select status,world_state into v_status,v_world_state from public.adventure_world_sessions where id=p_session_id for update;
+ if not found then raise exception 'SESSION_NOT_FOUND';end if;
+ if v_status is distinct from 'playing' then raise exception 'SESSION_NOT_ACTIVE';end if;
+ if not exists(select 1 from public.adventure_world_players where session_id=p_session_id and user_id=v_user) then raise exception 'NOT_A_SESSION_MEMBER';end if;
+ v_active_city:=coalesce(v_world_state->>'city_id','lumequieto');
+ if v_active_city is distinct from p_city_id then raise exception 'AVVENTURA_CITY_MISMATCH';end if;
+ v_progression:=v_world_state->'progression';
+ if v_progression is null or v_progression='null'::jsonb then v_progression:='{}'::jsonb;end if;
+ if jsonb_typeof(v_progression) is distinct from 'object' then raise exception 'INVALID_PROGRESSION_STATE';end if;
+ v_quests:=v_progression->'resident_quests';if v_quests is null or v_quests='null'::jsonb then v_quests:='{}'::jsonb;end if;
+ v_nodes:=v_progression->'collected_nodes';if v_nodes is null or v_nodes='null'::jsonb then v_nodes:='{}'::jsonb;end if;
+ v_materials:=v_progression->'materials';if v_materials is null or v_materials='null'::jsonb then v_materials:='{}'::jsonb;end if;
+ if jsonb_typeof(v_quests) is distinct from 'object' or jsonb_typeof(v_nodes) is distinct from 'object' or jsonb_typeof(v_materials) is distinct from 'object' then raise exception 'INVALID_PROGRESSION_COLLECTION';end if;
+ v_kit_text:=v_progression->>'field_kits';
+ if v_kit_text is null then v_kit_count:=0;elsif v_kit_text !~ '^[0-3]$' then raise exception 'INVALID_FIELD_KIT_COUNT';else v_kit_count:=v_kit_text::integer;end if;
+ if p_action='accept_quest' then
+  if p_node_id is not null then raise exception 'UNEXPECTED_RESOURCE_NODE';end if;
+  if v_quests ? p_city_id then
+   v_quest:=v_quests->p_city_id;
+   if jsonb_typeof(v_quest)='object' and v_quest->>'status' in ('accepted','completed') then
+    return jsonb_build_object('ok',true,'already_exists',true,'city_id',p_city_id,'quest',v_quest,'progress',coalesce((v_quest->>'progress')::integer,0));
+   end if;
+   raise exception 'INVALID_EXISTING_RESIDENT_QUEST';
+  end if;
+  v_quest:=jsonb_build_object('status','accepted','progress',0,'material',v_material);
+  v_quests:=jsonb_set(v_quests,array[p_city_id],v_quest,true);
+ elsif p_action='collect_resource' then
+  if p_node_id is null or not(p_node_id=any(array[p_city_id||'-resource-01',p_city_id||'-resource-02',p_city_id||'-resource-03']::text[])) then raise exception 'INVALID_RESIDENT_RESOURCE_NODE';end if;
+  v_quest:=v_quests->p_city_id;
+  if jsonb_typeof(v_quest) is distinct from 'object' or v_quest->>'status' is distinct from 'accepted' or v_quest->>'material' is distinct from v_material then raise exception 'RESIDENT_QUEST_NOT_ACCEPTED';end if;
+  v_progress_text:=v_quest->>'progress';
+  if v_progress_text is null or v_progress_text !~ '^[0-3]$' then raise exception 'INVALID_RESIDENT_QUEST_PROGRESS';end if;
+  v_progress:=v_progress_text::integer;
+  if v_nodes ? p_node_id then return jsonb_build_object('ok',true,'already_collected',true,'city_id',p_city_id,'material',v_material,'quest',v_quest,'progress',v_progress);end if;
+  if v_progress>=3 then raise exception 'RESIDENT_QUEST_READY';end if;
+  v_nodes:=jsonb_set(v_nodes,array[p_node_id],jsonb_build_object('city_id',p_city_id,'collected_at',clock_timestamp()),true);
+  v_progress:=least(3,v_progress+1);v_quest:=jsonb_set(v_quest,'{progress}',to_jsonb(v_progress),true);v_quests:=jsonb_set(v_quests,array[p_city_id],v_quest,true);
+ elsif p_action='complete_quest' then
+  if p_node_id is not null then raise exception 'UNEXPECTED_RESOURCE_NODE';end if;
+  v_quest:=v_quests->p_city_id;
+  if jsonb_typeof(v_quest) is distinct from 'object' then raise exception 'RESIDENT_QUEST_NOT_ACCEPTED';end if;
+  if v_quest->>'status'='completed' then return jsonb_build_object('ok',true,'already_completed',true,'city_id',p_city_id,'quest',v_quest,'reward',v_quest->'reward','progress',3);end if;
+  if v_quest->>'status' is distinct from 'accepted' or v_quest->>'material' is distinct from v_material then raise exception 'RESIDENT_QUEST_NOT_ACCEPTED';end if;
+  v_progress_text:=v_quest->>'progress';
+  if v_progress_text is null or v_progress_text !~ '^[0-3]$' then raise exception 'INVALID_RESIDENT_QUEST_PROGRESS';end if;
+  v_progress:=v_progress_text::integer;if v_progress<3 then raise exception 'RESIDENT_QUEST_NOT_READY';end if;
+  if v_kit_count<3 then
+   v_kit_count:=v_kit_count+1;v_reward:=jsonb_build_object('type','field-kit','field_kits',v_kit_count,'material_bonus',0);
+  else
+   v_material_text:=v_materials->>v_material;
+   if v_material_text is null then v_material_count:=0;elsif v_material_text !~ '^[0-9]{1,6}$' then raise exception 'INVALID_RESIDENT_MATERIAL_COUNT';else v_material_count:=v_material_text::integer;end if;
+   if v_material_count>999996 then raise exception 'RESIDENT_MATERIAL_CAP_REACHED';end if;
+   v_materials:=jsonb_set(v_materials,array[v_material],to_jsonb(v_material_count+3),true);
+   v_reward:=jsonb_build_object('type','materials','material',v_material,'amount',3,'field_kits',v_kit_count);
+  end if;
+  v_quest:=v_quest||jsonb_build_object('status','completed','progress',3,'reward',v_reward);v_quests:=jsonb_set(v_quests,array[p_city_id],v_quest,true);
+ end if;
+ v_progression:=jsonb_set(v_progression,'{resident_quests}',v_quests,true);
+ v_progression:=jsonb_set(v_progression,'{collected_nodes}',v_nodes,true);
+ v_progression:=jsonb_set(v_progression,'{field_kits}',to_jsonb(v_kit_count),true);
+ v_progression:=jsonb_set(v_progression,'{materials}',v_materials,true);
+ v_revision_text:=v_world_state->>'revision';
+ if v_revision_text is not null and v_revision_text~'^[0-9]{1,9}$' then v_revision:=v_revision_text::integer;end if;
+ v_next_state:=jsonb_set(v_world_state,'{progression}',v_progression,true);
+ v_next_state:=jsonb_set(v_next_state,'{revision}',to_jsonb(v_revision+1),true);
+ update public.adventure_world_sessions set world_state=v_next_state,updated_at=clock_timestamp() where id=p_session_id;
+ return jsonb_build_object('ok',true,'action',p_action,'city_id',p_city_id,'material',v_material,'quest',v_quest,'progress',coalesce((v_quest->>'progress')::integer,0),'reward',v_reward,'progression',v_progression,'world_state',v_next_state);
+end;
+$$;
+revoke all on function public.adventure_world_apply_progression(uuid,text,text,text) from public,anon;
+grant execute on function public.adventure_world_apply_progression(uuid,text,text,text) to authenticated;

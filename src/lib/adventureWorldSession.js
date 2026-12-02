@@ -1,5 +1,6 @@
 import { ROSTER } from "./sognatoriData.js";
 import { ADVENTURE_WORLD_CITY_IDS, normalizeAdventureWorldCityId } from "./adventureWorldCities.js";
+import { RESIDENT_QUEST_CITY_IDS } from "./cityxiv/residentQuests.js";
 
 const ROSTER_BY_ID = new Map(ROSTER.map((character) => [character.id, character]));
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -195,7 +196,18 @@ export function createAdventureWorldSessionClient(supabase) {
       });
     },
 
-    subscribe(sessionId, {
+    updateProgression(sessionId,{action,cityId,nodeId=null}={}){
+      assertSessionId(sessionId);
+      if(!["accept_quest","collect_resource","complete_quest"].includes(action))throw new TypeError("Azione di progressione non valida.");
+      if(!RESIDENT_QUEST_CITY_IDS.includes(cityId))throw new TypeError("Città senza incarichi residenti.");
+      if(action==="collect_resource"){
+        const validNodes=[1,2,3].map(index=>cityId+"-resource-"+String(index).padStart(2,"0"));
+        if(!validNodes.includes(nodeId))throw new TypeError("Nodo di raccolta non valido.");
+      }else if(nodeId!==null)throw new TypeError("Un nodo è richiesto soltanto per la raccolta.");
+      return rpc("adventure_world_apply_progression",{p_session_id:sessionId,p_action:action,p_city_id:cityId,p_node_id:nodeId});
+    },
+
+    subscribe(sessionId,{
       onSessionChange = () => {},
       onPlayersChange = () => {},
       onStatus = () => {},

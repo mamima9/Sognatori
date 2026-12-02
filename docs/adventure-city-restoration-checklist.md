@@ -1,0 +1,47 @@
+# Avventura 3D — checklist di ripristino delle 13 città originali
+
+Ultimo audit: 2 dicembre 2026. La presenza di una palette, un bioma o una scena 3D non certifica il ripristino dei contenuti storici.
+
+Legenda: **Base 3D presente** indica solo catalogo e renderer. **Portato nel codice** indica trasferimento e test automatici. **Da verificare/recuperare** resta aperto finché contenuti e comportamento non sono confrontati con le fonti storiche e provati.
+
+## Città originali (13)
+
+| Città | Base 3D | Incarico residente | NPC/dialoghi storici | Landmark e interni | Aree selvagge/roster | Vene/risorse | Dungeon/enigmi/minigiochi | Tesori/negozi/economia | Musica/ambience | Abilità/progressione |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Lumequieto | Presente | N/A | Da verificare | Da recuperare | Da verificare | Da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Braciombra | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Ferrovia | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Verdelume | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Altacielo | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Crocevia | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Auroria | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Zuccherìa | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da verificare | Da verificare |
+| Marequieto | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Zannaforte | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Arcania | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Salmastra | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Amargenta | Presente, accesso privato invariato | N/A | Da verificare | Da verificare | Da verificare | Da recuperare | Da verificare | Da verificare | Da recuperare | Da verificare |
+
+## Destinazione aggiuntiva (14ª)
+
+| Destinazione | Stato |
+|---|---|
+| Arabnite | Base 3D, roster, NPC, barattoli, bustine, album e mercato sono collegati nel codice. Restano da verificare i flussi autenticati e da completare l'audit di dungeon, segreti, musica e interazioni storiche. L'accesso privato resta invariato. |
+
+## Incarichi residenti — incremento del 2 dicembre 2026
+
+- [x] Recuperati testi e regole originali degli undici incarichi dalla PR Draft #62 senza unirla.
+- [x] Portati nel modulo condiviso i testi, il target di tre materiali e le regole pure di accettazione, avanzamento, normalizzazione e completamento.
+- [x] Collegato il primo residente delle undici città a un dialogo quest 3D e aggiunti tre nodi di raccolta per città (33 ID univoci per sessione).
+- [x] Aggiunto il wrapper RPC con allowlist locale per città, azione e nodo.
+- [x] Aggiunta la RPC SQL server-authoritative: autentica il membro, verifica sessione attiva/città corrente/nodo consentito e serializza gli aggiornamenti sulla riga sessione.
+- [x] Progressione condivisa in adventure_world_sessions.world_state.progression; raccolta idempotente per nodo e contatore quest indipendente dalla spesa materiali.
+- [x] Ricompensa: kit fino al limite di tre; oltre il limite, tre materiali della fazione.
+- [ ] Applicare migration 202612020004_adventure_world_resident_quests.sql a Supabase.
+- [ ] Verificare su due account accettazione, raccolta concorrente, realtime, riconnessione e consegna.
+- [ ] Verificare il consumo dei kit quando le vene nascoste saranno portate nel mondo 3D.
+- [ ] Eseguire playtest browser autenticato e controllo touch su dispositivo reale.
+
+## Prossimo audit storico
+
+Confrontare per ogni città Avventura.jsx, Amargenta3D.jsx, CooperativeCity14.jsx, dati/lore/asset e PR aperte. Portare prima contenuti authored (NPC, dialoghi, quest, landmark, roster, dungeon e minigiochi); non sostituirli con geometrie o testi procedurali se esistono definizioni canoniche.

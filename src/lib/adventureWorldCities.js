@@ -18,6 +18,11 @@ export const ADVENTURE_WORLD_CITY_IDS = Object.freeze([
   "amargenta",
 ]);
 
+export const ADVENTURE_WORLD_CITY_BOUNDS=Object.freeze({minX:-18,maxX:18,minZ:-39,maxZ:18,legacyMaxZ:2});
+export const ADVENTURE_WORLD_CITY_HOUSE_SPOTS=Object.freeze([
+  Object.freeze([-10,-8]),Object.freeze([0,-11]),Object.freeze([10,-8]),
+  Object.freeze([-10,1]),Object.freeze([10,1]),Object.freeze([0,9]),
+]);
 export const ADVENTURE_WORLD_CITY_OPTIONS = Object.freeze([
   { id: "lumequieto", city: "Lumequieto", faction: "Lumequieto", theme: "lantern-forest", biome: "forest", landmark: "lantern-square", areaA: "Piazza delle Lanterne", areaB: "Sentiero delle Lanterne", sky: "#91bde0", fog: "#91bde0", ground: "#5d914d", path: "#c7a779", accent: "#f6d58e", district: "Una piazza di lanterne, case di legno e sentieri che conducono al Bosco dei Sussurri." },
   { id: "demone", city: "Braciombra", faction: "Demone", theme: "ember-forge", biome: "lava", landmark: "first-spark-forge", areaA: "Piazza della Prima Scintilla", areaB: "Fornaci Rituali", sky: "#321f2a", fog: "#60333a", ground: "#382b31", path: "#9b5948", accent: "#ff9b59" },

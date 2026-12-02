@@ -7,6 +7,7 @@ import AdventureCampaign from "@/components/game/AdventureCampaign";
 import AdventureHouseInterior from "@/components/game/AdventureHouseInterior";
 import ArabniteCollectionPanel from "@/components/game/ArabniteCollectionPanel";
 import { ROSTER } from "@/lib/sognatoriData";
+import { getResidentQuestCopy, getResidentQuestView } from "@/lib/cityxiv/residentQuests";
 import { ADVENTURE_WORLD_CITY_OPTIONS, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
 import {
   applyWorldPlayerChange,
@@ -97,6 +98,7 @@ export default function UnifiedAvventura3D() {
   const [campaignPaused, setCampaignPaused] = useState(false);
   const [houseInterior, setHouseInterior] = useState(null);
   const [arabniteAlbumOpen, setArabniteAlbumOpen] = useState(false);
+  const [residentQuestDialog, setResidentQuestDialog] = useState(null);
   const hydratedSessionRef = useRef(null);
   const citySessionRef = useRef(null);
   const lastCityRef = useRef(null);
@@ -202,6 +204,18 @@ export default function UnifiedAvventura3D() {
   const isPlaying = session?.status === "playing";
   const activeCityId = normalizeAdventureWorldCityId(session?.world_state?.city_id);
   const activeCity = ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === activeCityId) || ADVENTURE_WORLD_CITY_OPTIONS[0];
+  const progression=session?.world_state?.progression&&typeof session.world_state.progression==="object"&&!Array.isArray(session.world_state.progression)?session.world_state.progression:{};
+  const residentQuestRecords=progression.resident_quests||{};
+  const residentQuestView=getResidentQuestView(residentQuestRecords,activeCityId,activeCity.faction);
+  const residentQuestCopy=getResidentQuestCopy(activeCity.faction);
+  const collectedResourceNodeIds=useMemo(()=>{
+    const collected=progression.collected_nodes;
+    if(!collected||typeof collected!=="object"||Array.isArray(collected))return [];
+    return Object.keys(collected).filter(nodeId=>nodeId.startsWith(activeCityId+"-resource-"));
+  },[progression.collected_nodes,activeCityId]);
+  const fieldKits=Number.isInteger(progression.field_kits)?Math.max(0,Math.min(3,progression.field_kits)):0;
+  const residentQuestDialogView=residentQuestDialog?getResidentQuestView(residentQuestRecords,residentQuestDialog.cityId,residentQuestDialog.faction):null;
+  const residentQuestDialogCopy=residentQuestDialog?getResidentQuestCopy(residentQuestDialog.faction):null;
 
   useEffect(() => {
     if (!sessionId) {
@@ -222,6 +236,7 @@ export default function UnifiedAvventura3D() {
       const nextCity = ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === nextCityId);
       setZone(nextCity?.areaA || "Piazza delle Lanterne");
       setAbilityToast("Benvenuti a " + (nextCity?.city || "Lumequieto") + "!");
+      setResidentQuestDialog(null);
     }
   }, [sessionId, session?.world_state?.city_id]);
 
@@ -259,6 +274,7 @@ export default function UnifiedAvventura3D() {
     setSessionId(null);
     setSession(null);
     setPlayers([]);
+    setResidentQuestDialog(null);
     setPosition({ x: 0, z: 3 });
     hydratedSessionRef.current = null;
     return false;
@@ -271,6 +287,14 @@ export default function UnifiedAvventura3D() {
 
   const handleAdventureEvent = useCallback((event) => {
     if (!event || typeof event !== "object") return;
+    if(event.type==="resident-quest"&&event.cityId===activeCityId&&event.faction){setResidentQuestDialog(event);return;}
+    if(event.type==="resident-resource"&&event.cityId===activeCityId&&event.nodeId){
+      if(!sessionId){setError("La raccolta richiede una sessione Avventura attiva.");return;}
+      worldSession.updateProgression(sessionId,{action:"collect_resource",cityId:event.cityId,nodeId:event.nodeId})
+        .then(async result=>{await refreshSession();setAbilityToast(result?.already_collected?"Questo nodo è già stato raccolto dalla squadra.":(result?.material||event.material||"Materiale")+" raccolto · "+(result?.progress??0)+"/3");})
+        .catch(progressError=>setError(progressError?.message||"Accetta prima l'incarico del residente per raccogliere i materiali."));
+      return;
+    }
     if (event.type === "boss" && event.cityId) {
       setChallengerEncounter({
         ...event,
@@ -314,7 +338,22 @@ export default function UnifiedAvventura3D() {
       }).catch((jarError) => setError(jarError?.message || "Ricompensa del barattolo non disponibile."));
       return;
     }
-  }, []);
+  }, [sessionId, activeCityId, refreshSession]);
+
+  const handleResidentQuestAction=useCallback(async(action)=>{
+    if(!residentQuestDialog||!sessionId||busy)return;
+    setBusy(true);setError("");
+    try{
+      const result=await worldSession.updateProgression(sessionId,{action,cityId:residentQuestDialog.cityId});
+      await refreshSession();
+      if(action==="accept_quest")setAbilityToast(result?.already_exists?"L'incarico del residente è già stato accettato dalla squadra.":"Incarico accettato: raccogli 3 materiali nei nodi della città.");
+      else if(result?.already_completed)setAbilityToast("Questo incarico è già stato completato.");
+      else if(result?.reward?.type==="field-kit")setAbilityToast("Kit da campo ottenuto · "+result.reward.field_kits+"/3.");
+      else if(result?.reward?.type==="materials")setAbilityToast("+3 "+result.reward.material+" · inventario dei materiali condiviso.");
+      setResidentQuestDialog(null);
+    }catch(actionError){setError(actionError?.message||"Operazione sull'incarico non riuscita.");}
+    finally{setBusy(false);}
+  },[residentQuestDialog,sessionId,busy,refreshSession]);
 
   const handleLeaderDefeated = useCallback(async (leaderId) => {
     setAbilityToast("Capo fazione sconfitto! Sto assegnando la carta Default…");
@@ -409,9 +448,10 @@ export default function UnifiedAvventura3D() {
             avatarCharacter={activeCharacter}
             worldAbilityCharacterId={activeCharacter?.id}
             onWorldAbilityFeedback={setAbilityToast}
-             controlsHidden={campaignPaused || !!challengerEncounter || !!wildEncounter || !!houseInterior || arabniteAlbumOpen}
+             controlsHidden={campaignPaused || !!challengerEncounter || !!wildEncounter || !!houseInterior || arabniteAlbumOpen || !!residentQuestDialog}
              onAdventureEvent={handleAdventureEvent}
             remotePlayers={remotePlayers}
+            collectedResourceNodeIds={collectedResourceNodeIds}
             realtimeSync
             onPositionChange={handlePositionChange}
             onLocationChange={setZone}
@@ -422,6 +462,10 @@ export default function UnifiedAvventura3D() {
             <div style={{ color: GOLD, fontSize: 11, fontWeight: 900, letterSpacing: 1 }}>SOGNATORI · AVVENTURA</div>
             <div style={{ fontWeight: 850 }}>{zone}</div>
             <div style={{ color: MUTED, fontSize: 11 }}>{onlinePlayers.length}/{session.max_players} GIOCATORI · {connection}</div>
+            {residentQuestCopy && <div style={{color:"#d8e6c9",fontSize:10,marginTop:4}}>
+              {residentQuestView.status==="completed"?"INCARICO COMPLETATO":residentQuestView.status==="available"?"INCARICO DISPONIBILE · PARLA CON IL RESIDENTE":"INCARICO "+residentQuestView.progress+"/3 · "+residentQuestView.material}
+              {" · KIT "+fieldKits+"/3"}
+            </div>}
           </div>
           <div style={{ display: "flex", gap: 7, pointerEvents: "auto", alignItems: "center" }}>
             {isHost && <select aria-label="Cambia città per tutto il gruppo" value={activeCityId} onChange={(event) => changeCity(event.target.value)} disabled={busy} style={{ maxWidth: 150, border: "1px solid #d6b77a88", borderRadius: 12, padding: "9px 8px", background: "#17241f", color: TEXT, fontWeight: 850, fontSize: 11 }}>
@@ -446,6 +490,24 @@ export default function UnifiedAvventura3D() {
         />
         {houseInterior && <AdventureHouseInterior house={houseInterior} onExit={() => setHouseInterior(null)} />}
         {arabniteAlbumOpen && <ArabniteCollectionPanel onClose={() => setArabniteAlbumOpen(false)} />}
+        {residentQuestDialog&&residentQuestDialogCopy&&(
+          <div role="dialog" aria-modal="true" aria-labelledby="resident-quest-title" style={{position:"absolute",inset:0,zIndex:30,display:"grid",placeItems:"center",padding:18,background:"rgba(4,9,7,.68)"}}>
+            <section style={{...panelStyle,width:"min(100%,520px)",color:TEXT}}>
+              <div style={{color:GOLD,fontSize:10,fontWeight:950,letterSpacing:2}}>INCARICO DEL RESIDENTE · {residentQuestDialog.city||activeCity.city}</div>
+              <h2 id="resident-quest-title" style={{color:GOLD,fontSize:24,margin:"10px 0"}}>{residentQuestDialogCopy.title}</h2>
+              <p style={{color:TEXT,lineHeight:1.65}}>{residentQuestDialogCopy.request}</p>
+              {residentQuestDialogView?.status==="accepted"&&<p style={{color:"#cfe5c5"}}>Materiali raccolti dalla squadra: {residentQuestDialogView.progress}/3 {residentQuestDialogView.material}. I progressi restano validi anche se i materiali vengono spesi.</p>}
+              {residentQuestDialogView?.status==="ready"&&<p style={{color:"#cfe5c5"}}>La squadra ha raccolto tutto il necessario. Torna dal residente per ricevere la ricompensa.</p>}
+              {residentQuestDialogView?.status==="completed"&&<p style={{color:"#cfe5c5"}}>{residentQuestDialogCopy.completion}</p>}
+              <p style={{color:MUTED,fontSize:12}}>Kit da campo condivisi: {fieldKits}/3. Se l'inventario è pieno, la ricompensa diventa +3 {residentQuestDialogView?.material||"materiali"}.</p>
+              <div style={{display:"flex",flexWrap:"wrap",gap:9,marginTop:18}}>
+                {residentQuestDialogView?.status==="available"&&<button style={buttonStyle} onClick={()=>handleResidentQuestAction("accept_quest")} disabled={busy}>{busy?"SALVO…":"ACCETTA INCARICO"}</button>}
+                {residentQuestDialogView?.status==="ready"&&<button style={buttonStyle} onClick={()=>handleResidentQuestAction("complete_quest")} disabled={busy}>{busy?"CONSEGNO…":"CONSEGNA E RITIRA"}</button>}
+                <button style={{...buttonStyle,background:"#45594c",color:TEXT}} onClick={()=>setResidentQuestDialog(null)}>CHIUDI</button>
+              </div>
+            </section>
+          </div>
+        )}
         <div style={{ position: "absolute", bottom: 10, left: 12, background: "#17241fe8", border: "1px solid #d6b77a66", borderRadius: 12, padding: "8px 11px", color: MUTED, fontSize: 11, pointerEvents: "none" }}>
           MOVIMENTO LIBERO · NESSUN TURNO · {activeCharacter?.nome || "Sognatore"}
         </div>
