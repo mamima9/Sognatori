@@ -141,11 +141,13 @@ Sono stati collegati alla nuova scena 3D:
 
 - Tutti i 44 punti di interesse speciali già definiti per le undici città di fazione (ADVENTURE_CITY_SPECIALS), con oggetti 3D tematici e interazione contestuale.
 - Sei edifici visitabili per ciascuna città di fazione. L'interazione apre il componente originale AdventureHouseInterior, con i sei layout, i residenti, i dialoghi e i libri di lore. Aggiunti temi e racconti specifici anche per Lumequieto, Amargenta e Arabnite.
+- Lumequieto usa ora lo stesso renderer cittadino 3D, con sei residenti, sei case, piazza-fontana, otto lanterne, i quattro punti di interesse speciali e il sentiero del Bosco dei Sussurri; la vecchia scena lineare non è più l’unico contenuto del punto di partenza.
 - Le aree selvagge originali (ADVENTURE_WILD_AREAS) e i roster di Sognatori selvatici per le città di fazione; i roster speciali di Amargenta e Arabnite sono collegati ai rispettivi ambienti.
 - I Capi Fazione e le loro squadre: l'interazione con il capo apre AdventureCampaign, riutilizzando il combattimento a turni, le prove di legame/reclutamento e i salvataggi storici per utente. Gli incontri selvatici aprono lo stesso flusso di legame.
 - Le sette abilità in-world già verificate nel prototipo: Scavo di Talpitrippa, Pesca di Ripple, Arrampicata di Moci-Moci, Volo di Piocino, Scatto delle Dune di Cervio, Sparo di caramelle di Gunvallo e Pattinata di Rullino.
 - Arabnite: cinque pickup delle bustine Default, cinque bersagli per Gunvallo, interazione con Brama/Trix/Adli, album dei 64 artwork, apertura/acquisto bustine, vendita doppioni, premio di Adli e mercato delle carte numerate. Le azioni usano gli RPC e le API Supabase già esistenti.
 - Vittoria sui Capi Fazione: nuova migration 202612020003_adventure_boss_card_rewards.sql per assegnare una carta Default fisica unica per utente e per capo, idempotente, scegliendo dal pool di carte COMUNI o RARE non assegnate. La migration deve essere applicata a Supabase prima che il premio sia riscattabile.
+- I salvataggi storici che hanno già sconfitto un capo possono richiedere la carta mancante riaprendo l’incontro con quel capo: il riscatto server è idempotente per utente/città.
 
 ### Cosa resta da completare e verificare
 
