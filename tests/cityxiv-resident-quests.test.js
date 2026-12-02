@@ -207,6 +207,7 @@ test("the progression RPC client validates actions and exact resource-node IDs b
 });
 test("the session progression migration is member-only, city-bound, idempotent and non-destructive",()=>{
   const migration=readFileSync(new URL("../supabase/migrations/202612020004_adventure_world_resident_quests.sql",import.meta.url),"utf8");
+  const expeditionMigration=readFileSync(new URL("../supabase/migrations/202612020005_adventure_world_expedition_inventory.sql",import.meta.url),"utf8");
   assert.ok(migration.includes("create or replace function public.adventure_world_apply_progression"));
   assert.ok(migration.includes("security definer"));
   assert.ok(migration.includes("auth.uid()"));
@@ -214,13 +215,16 @@ test("the session progression migration is member-only, city-bound, idempotent a
   assert.ok(migration.includes("for update"));
   assert.ok(migration.includes("resident_quests"));
   assert.ok(migration.includes("collected_nodes"));
-  assert.ok(migration.includes("field_kits"));
-  assert.ok(migration.includes("discovery_counts"));
-  assert.ok(migration.includes("craft_field_kit"));
-  assert.ok(migration.includes("kit_bonus"));
-  assert.ok(migration.includes("already_collected"));
-  assert.ok(migration.includes("already_completed"));
   assert.ok(migration.includes("grant execute on function public.adventure_world_apply_progression(uuid, text, text, text) to authenticated"));
+  assert.ok(expeditionMigration.includes("craft_field_kit"));
+  assert.ok(expeditionMigration.includes("discovery_counts"));
+  assert.ok(expeditionMigration.includes("v_reward_amount:=1+(v_discovery_count%2)"));
+  assert.ok(expeditionMigration.includes("v_kit_bonus:=3"));
+  assert.ok(expeditionMigration.includes("already_collected"));
+  assert.ok(expeditionMigration.includes("already_completed"));
+  assert.ok(expeditionMigration.includes("grant execute on function public.adventure_world_apply_progression(uuid, text, text, text) to authenticated"));
   assert.ok(!migration.includes("delete from public.sognatore_card_instances"));
   assert.ok(!migration.includes("update public.sognatore_card_instances"));
+  assert.ok(!expeditionMigration.includes("delete from public.sognatore_card_instances"));
+  assert.ok(!expeditionMigration.includes("update public.sognatore_card_instances"));
 });

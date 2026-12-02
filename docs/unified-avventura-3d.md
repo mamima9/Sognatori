@@ -165,7 +165,7 @@ Sono stati collegati alla nuova scena 3D:
 
 La PR Draft #62 è stata portata nel mondo 3D senza unirla e senza reintrodurre l'esplorazione a turni. Il primo residente delle undici città fazione apre il dialogo quest; tre nodi per città aggiornano una progressione condivisa in world_state.progression. La RPC valida membership, sessione attiva, città corrente, azione e nodo consentito sotto lock della riga sessione. I kit da campo hanno un limite di tre; oltre il limite la ricompensa diventa tre materiali della fazione.
 
-La migration 202612020004_adventure_world_resident_quests.sql è nel repository ma deve ancora essere applicata a Supabase prima dell'utilizzo remoto. I test Node verificano dati authored, nodi, reward, wrapper RPC e guardrail statici SQL; non sostituiscono il test contro Supabase reale.
+Le migration 202612020004_adventure_world_resident_quests.sql e 202612020005_adventure_world_expedition_inventory.sql sono nel repository ma devono essere applicate a Supabase in ordine prima dell'utilizzo remoto; se 004 è già stata applicata, applicare 005. I test Node verificano dati authored, nodi, reward, wrapper RPC e guardrail statici SQL; non sostituiscono il test contro Supabase reale.
 
 La checklist per le 13 città originali più Arabnite è in docs/adventure-city-restoration-checklist.md. La base 3D non viene considerata prova di ripristino completo dei contenuti storici.
 

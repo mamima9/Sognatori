@@ -217,7 +217,10 @@ export default function UnifiedAvventura3D() {
   const fieldKits=Number.isInteger(progression.field_kits)?Math.max(0,Math.min(3,progression.field_kits)):0;
   const expeditionMaterials=progression.materials&&typeof progression.materials==="object"&&!Array.isArray(progression.materials)?progression.materials:{};
   const kitRecipe=useMemo(()=>getKitRecipe(expeditionMaterials),[progression.materials]);
-  const materialCount=Object.entries(expeditionMaterials).reduce((total,[name,count])=>total+(Object.values(EXPEDITION_MATERIAL_BY_FACTION).includes(name)&&Number.isFinite(count)?Math.max(0,Math.floor(count)):0),0);
+  const materialCount=Object.entries(expeditionMaterials).reduce((total,[name,count])=>{
+    const amount=Number(count);
+    return total+(Object.values(EXPEDITION_MATERIAL_BY_FACTION).includes(name)&&Number.isFinite(amount)?Math.max(0,Math.floor(amount)):0);
+  },0);
   const canCraftFieldKit=fieldKits<3&&kitRecipe.remaining===0;
   const residentQuestDialogView=residentQuestDialog?getResidentQuestView(residentQuestRecords,residentQuestDialog.cityId,residentQuestDialog.faction):null;
   const residentQuestDialogCopy=residentQuestDialog?getResidentQuestCopy(residentQuestDialog.faction):null;
@@ -357,7 +360,7 @@ export default function UnifiedAvventura3D() {
     try{
       const result=await worldSession.updateProgression(sessionId,{action,cityId:residentQuestDialog.cityId});
       await refreshSession();
-      if(action==="accept_quest")setAbilityToast(result?.already_exists?"L'incarico del residente è già stato accettato dalla squadra.":"Incarico accettato: raccogli 3 materiali nei nodi della città.");
+      if(action==="accept_quest")setAbilityToast(result?.already_exists?"L'incarico del residente è già stato accettato dalla squadra.":"Incarico accettato: raccogli materiali dai nodi della città.");
       else if(result?.already_completed)setAbilityToast("Questo incarico è già stato completato.");
       else if(result?.reward?.type==="field-kit")setAbilityToast("Kit da campo ottenuto · "+result.reward.field_kits+"/3.");
       else if(result?.reward?.type==="materials")setAbilityToast("+3 "+result.reward.material+" · inventario dei materiali condiviso.");
@@ -383,7 +386,7 @@ export default function UnifiedAvventura3D() {
       p_leader_id: leaderId,
     });
     if (rewardError) {
-      setError("Vittoria registrata. Per ricevere la carta Default applica la migration 202612020003_adventure_boss_card_rewards.sql in Supabase.");
+      setError("Vittoria registrata, ma la carta Default non è stata assegnata. Verifica la RPC e i permessi Supabase della migration 202612020003_adventure_boss_card_rewards.sql; non ripetere il combattimento finché non è stato controllato.");
       return;
     }
     if (data?.awarded) {
@@ -488,7 +491,7 @@ export default function UnifiedAvventura3D() {
               {residentQuestView.status==="completed"?"INCARICO COMPLETATO":residentQuestView.status==="available"?"INCARICO DISPONIBILE · PARLA CON IL RESIDENTE":"INCARICO "+residentQuestView.progress+"/3 · "+residentQuestView.material}
               {" · KIT "+fieldKits+"/3"}
             </div>}
-            <div style={{color:MUTED,fontSize:10,marginTop:4}}>MATERIALI DI FAZIONE · {materialCount}</div>
+            <div style={{color:MUTED,fontSize:10,marginTop:4}}>MATERIALI DI FAZIONE · {materialCount} · KIT {fieldKits}/3</div>
             {canCraftFieldKit&&<button style={{...buttonStyle,padding:"6px 9px",fontSize:10,marginTop:7}} onClick={handleCraftFieldKit} disabled={busy}>CREA KIT DA CAMPO · 3 MATERIALI</button>}
           </div>
           <div style={{ display: "flex", gap: 7, pointerEvents: "auto", alignItems: "center" }}>

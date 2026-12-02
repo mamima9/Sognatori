@@ -9,17 +9,17 @@ Legenda: **Base 3D presente** indica solo catalogo e renderer. **Portato nel cod
 | Città | Base 3D | Incarico residente | NPC/dialoghi storici | Landmark e interni | Aree selvagge/roster | Vene/risorse | Dungeon/enigmi/minigiochi | Tesori/negozi/economia | Musica/ambience | Abilità/progressione |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Lumequieto | Presente | N/A | Da verificare | Da recuperare | Da verificare | Da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Braciombra | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Ferrovia | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Verdelume | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Altacielo | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Crocevia | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Auroria | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Zuccherìa | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da verificare | Da verificare |
-| Marequieto | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Zannaforte | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Arcania | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Salmastra | Presente | Portato nel codice; migration 004 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Braciombra | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Ferrovia | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Verdelume | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Altacielo | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Crocevia | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Auroria | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Zuccherìa | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da verificare | Da verificare |
+| Marequieto | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Zannaforte | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Arcania | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Salmastra | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
 | Amargenta | Presente, accesso privato invariato | N/A | Da verificare | Da verificare | Da verificare | Da recuperare | Da verificare | Da verificare | Da recuperare | Da verificare |
 
 ## Destinazione aggiuntiva (14ª)
@@ -39,7 +39,7 @@ Legenda: **Base 3D presente** indica solo catalogo e renderer. **Portato nel cod
 - [x] I nodi usano il payout originale 1/2 per scoperta e consumano un kit per il bonus +3; la quest avanza sulla quantità guadagnata, anche se i materiali vengono poi spesi.
 - [x] Il crafting condiviso converte tre materiali validi in un kit, con cap di tre; le chiavi legacy sconosciute restano intatte.
 - [x] Ricompensa incarico: kit fino al limite di tre; oltre il limite, tre materiali della fazione.
-- [ ] Applicare migration 202612020004_adventure_world_resident_quests.sql a Supabase.
+- [ ] Applicare in ordine migration 202612020004_adventure_world_resident_quests.sql e 202612020005_adventure_world_expedition_inventory.sql; se 004 è già stata applicata, applicare solo 005.
 - [ ] Verificare su due account accettazione, raccolta concorrente, realtime, riconnessione e consegna.
 - [ ] Portare le scelte e le presentazioni authored delle vene nascoste e la progressione per zona; i nodi quest attuali usano un contatore di scoperta per città.
 - [ ] Verificare su Supabase remoto consumo kit, crafting concorrente, inventario condiviso e progressione quest.
