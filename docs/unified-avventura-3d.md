@@ -103,3 +103,11 @@ Aggiunta la route Preview `/avventura-3d`, senza sostituire ancora le route esis
 - Riconnessione tramite sessione precedente, heartbeat e passaggio host dopo assenza prolungata. L'uscita rimuove soltanto la membership temporanea della sessione; non tocca profili, salvataggi o carte. La scena usa un aggiornamento posizione a 4 Hz in modalità realtime (il vecchio utilizzo di Lumequieto3D conserva il proprio intervallo più lento).
 
 La route è un prototipo Preview e non sostituisce ancora `/avventura`. La migrazione SQL deve essere applicata al progetto Supabase prima di provare lobby e sincronizzazione reale. In assenza della migrazione la UI mostra l'errore del backend, senza creare fallback locali che simulino un multiplayer funzionante. La sincronizzazione multi-client e il playtest touch reale restano da verificare.
+
+
+## Correzione migrazione e sincronizzazione verticale — 2 dicembre 2026
+
+- La revisione SQL della prima sessione realtime ha individuato un delimitatore dollar-quoted non chiuso nella funzione `adventure_world_leave_session`. È stato corretto prima di applicare la migrazione al progetto remoto; il test Node ora controlla apertura e chiusura del corpo di tutte le dieci funzioni della migrazione.
+- La scena 3D trasmette ora tutte le coordinate della posizione (`x/y/z`) e l'orientamento (`yaw`) invece di azzerare quota e direzione. Gli avatar remoti riproducono quota e rotazione, così il movimento aereo può essere condiviso.
+- Piocino usa nella nuova area la stessa logica riconoscibile del prototipo: F avvia il salto/volo e tenere premuto Spazio mantiene la quota; il pulsante touch dedicato consente di mantenere il volo su mobile. In quota può superare gli ostacoli e si muove più rapidamente.
+- La migrazione resta non applicata al database remoto. Questi cambiamenti sono verificati tramite test/build automatizzati; il test con due account/browser separati e il test touch su dispositivo reale restano necessari.
