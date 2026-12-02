@@ -26,24 +26,41 @@ export function getHiddenVeinChoice(choice) {
     : null;
 }
 
+const EXPEDITION_MATERIALS = new Set(Object.values(EXPEDITION_MATERIAL_BY_FACTION));
+
+export function normalizeExpeditionMaterials(bag) {
+  if (!bag || typeof bag !== "object" || Array.isArray(bag)) return {};
+
+  const entries = [];
+  for (const [name, count] of Object.entries(bag)) {
+    const hasNumericValue = typeof count === "number"
+      || (typeof count === "string" && count.trim() !== "");
+    const value = hasNumericValue ? Number(count) : Number.NaN;
+    if (!Number.isFinite(value) || value < 0) continue;
+    entries.push([name, Math.floor(value)]);
+  }
+
+  // Object.fromEntries safely preserves legacy keys such as "__proto__" as data.
+  return Object.fromEntries(entries);
+}
+
 export function getKitRecipe(bag) {
   let remaining = 3;
-  const nextBag = {};
+  const nextEntries = [];
   const consumed = [];
-  const entries = bag && typeof bag === "object" && !Array.isArray(bag)
-    ? Object.entries(bag)
-    : [];
+  const normalizedBag = normalizeExpeditionMaterials(bag);
 
-  for (const [name, count] of entries) {
-    const value = Number(count);
-    const normalized = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
-    const spent = Math.min(normalized, remaining);
+  for (const [name, count] of Object.entries(normalizedBag)) {
+    // Only the eleven authored faction materials are valid crafting ingredients.
+    // Unknown legacy inventory entries are preserved but never silently consumed.
+    const spendable = EXPEDITION_MATERIALS.has(name);
+    const spent = spendable ? Math.min(count, remaining) : 0;
     if (spent > 0) consumed.push({ name, amount: spent });
-    if (normalized - spent > 0) nextBag[name] = normalized - spent;
+    if (count - spent > 0) nextEntries.push([name, count - spent]);
     remaining = Math.max(0, remaining - spent);
   }
 
-  return { nextBag, consumed, remaining };
+  return { nextBag: Object.fromEntries(nextEntries), consumed, remaining };
 }
 
 export function getValidPendingEnvironmentalEvent(saved, config) {
