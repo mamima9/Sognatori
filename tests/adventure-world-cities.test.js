@@ -81,6 +81,8 @@ test("the shared city RPC migration is host-only, allowlisted and resets the who
     assert.ok(migration.includes("'" + cityId + "'"), "SQL must allow " + cityId);
   }
   assert.match(migration, /v_host is distinct from v_user/i);
+  assert.match(migration, /p_city_id in \('arabnite', 'amargenta'\)/i);
+  assert.match(migration, /v_user_email is distinct from 'bibitoeuro@gmail.com'/i);
   assert.match(migration, /v_status is distinct from 'playing'/i);
   assert.match(migration, /update public\.adventure_world_players[\s\S]*where session_id = p_session_id/i);
   assert.match(migration, /'city_id', p_city_id/i);
