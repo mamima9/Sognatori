@@ -295,3 +295,14 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Build validation is pending for this commit sequence; browser rendering against a deliberately edited localStorage save remains a manual follow-up.
 
 Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deployment.
+
+
+### Validation result — latest journal safety revision
+
+- GitHub Actions run **#46836392804** for head `235c858cf4683c4b4ef55f757ccb84aa8b306639`: **PASS**.
+- Node regression suite: **20/20 passed**, 0 failed; Vite production build completed successfully (2,137 modules transformed).
+- The failing first pass exposed a test expectation that still treated a malformed row without a valid action label as a retained journal entry. The normalizer now discards such rows, and the corrected suite verifies both safe fallbacks on retained rows and rejection of invalid action labels.
+- Vercel Preview for this head: **SUCCESS**.
+- Manual browser verification using a deliberately edited localStorage journal and real-device mobile testing remain outstanding.
+
+Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deployment.
