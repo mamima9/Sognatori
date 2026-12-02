@@ -4,6 +4,7 @@ import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
 import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getExpeditionClueReward, getHiddenVeinChoice, getHiddenVeinPresentation, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, normalizeExpeditionDiscoveries, normalizeExpeditionLog, prependExpeditionLog, advanceExpeditionClock, hasExpeditionClockMinuteChanged } from "@/lib/cityxiv/expeditionResources";
+import { RESIDENT_QUEST_TARGET, acceptResidentQuest, advanceResidentQuest, completeResidentQuest, getResidentQuestCopy, getResidentQuestView, normalizeResidentQuests } from "@/lib/cityxiv/residentQuests";
 
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import Amargenta3D from "@/pages/Amargenta3D";
@@ -1300,6 +1301,7 @@ const [message, setMessage] = useState("");
     const saved = readAdventureSave();
     return Number.isInteger(saved?.expeditionKits) ? Math.max(0, Math.min(3, saved.expeditionKits)) : 0;
   });
+  const [residentQuests, setResidentQuests] = useState(() => normalizeResidentQuests(readAdventureSave().residentQuests, availableCities));
   const expeditionKitRecipe = getKitRecipe(expeditionMaterials);
   // Refs make action spending and zone discovery synchronous across rapid taps.
   const expeditionActionsRef = useRef(expeditionActions);
@@ -1310,6 +1312,29 @@ const [message, setMessage] = useState("");
   expeditionKitsRef.current = expeditionKits;
   const expeditionMaterialsRef = useRef(expeditionMaterials);
   expeditionMaterialsRef.current = expeditionMaterials;
+  const residentQuestsRef = useRef(residentQuests);
+  residentQuestsRef.current = residentQuests;
+  const commitResidentQuests = (nextQuests) => {
+    residentQuestsRef.current = nextQuests;
+    setResidentQuests(nextQuests);
+  };
+  const grantExpeditionMaterial = (material, amount, cityId) => {
+    const city = availableCities.find((candidate) => candidate.id === cityId);
+    if (!city || EXPEDITION_MATERIAL_BY_FACTION[city.faction] !== material
+      || !Number.isInteger(amount) || amount <= 0) return expeditionMaterialsRef.current;
+
+    const currentBag = expeditionMaterialsRef.current;
+    const current = Math.max(0, Math.floor(Number(currentBag?.[material]) || 0));
+    const nextBag = { ...currentBag, [material]: current + amount };
+    expeditionMaterialsRef.current = nextBag;
+    setExpeditionMaterials(nextBag);
+
+    const questProgress = advanceResidentQuest(
+      residentQuestsRef.current, cityId, city.faction, material, amount, availableCities
+    );
+    if (questProgress) commitResidentQuests(questProgress.quests);
+    return nextBag;
+  };
   const craftingKitRef = useRef(false);
   const [craftingKit, setCraftingKit] = useState(false);
   const turnAdvanceLockRef = useRef(false);
@@ -1339,6 +1364,7 @@ const [message, setMessage] = useState("");
         expeditionLog,
         expeditionMaterials,
         expeditionKits,
+        residentQuests,
         pendingEnvironmentalEvent: environmentalEventRef.current,
       }));
     } catch (error) {
@@ -1407,6 +1433,7 @@ const [message, setMessage] = useState("");
           expeditionMaterials: expeditionMaterialsRef.current,
           expeditionKits: expeditionKitsRef.current,
           expeditionLog: expeditionLogRef.current,
+          residentQuests: residentQuestsRef.current,
           pendingEnvironmentalEvent: environmentalEventRef.current,
         }));
       } catch (error) {
@@ -1443,6 +1470,7 @@ const [message, setMessage] = useState("");
           expeditionMaterials: expeditionMaterialsRef.current,
           expeditionKits: expeditionKitsRef.current,
           expeditionLog: expeditionLogRef.current,
+          residentQuests: residentQuestsRef.current,
           pendingEnvironmentalEvent: environmentalEventRef.current,
         }));
       } catch (error) {
@@ -1460,7 +1488,13 @@ const [message, setMessage] = useState("");
   const activeCityBase = (canEnterAmargenta && activeMapId === "amaro" ? ADVENTURE_CITIES.find((city) => city.id === "amaro") : availableCities.find((city) => city.id === activeMapId)) || availableCities.find((city) => city.id === "natura") || ADVENTURE_CITIES[0];
   const activeLore = ADVENTURE_FACTION_LORE[activeMapId] || {};
   const activeCity = { ...activeCityBase, ...activeLore, x: 1800, y: 1200 };
-  const cityNpcCharacters = buildOutdoorNPCs(activeCityBase, activeLore, time);
+  const residentQuestView = getResidentQuestView(residentQuests, activeMapId, activeCityBase.faction);
+  const cityNpcCharacters = buildOutdoorNPCs(activeCityBase, activeLore, time).map((npc) => ({
+    ...npc,
+    questState: npc.index === 0 ? residentQuestView.status : null,
+    questProgress: npc.index === 0 ? residentQuestView.progress : 0,
+  }));
+  const residentQuestGiver = cityNpcCharacters.find((npc) => npc.index === 0);
   const cityNpcCharactersRef = useRef(cityNpcCharacters);
   cityNpcCharactersRef.current = cityNpcCharacters;
   const activeWildAreaBase = ADVENTURE_WILD_AREAS.find((area) => area.faction === activeCity.faction) || ADVENTURE_WILD_AREAS[0];
@@ -1555,11 +1589,21 @@ const [message, setMessage] = useState("");
     };
 
     const nearestNpc = findClosest(cityNpcCharacters, 105);
-    if (nearestNpc) return {
-      name: nearestNpc.item.name,
-      action: "Parla",
-      detail: nearestNpc.item.activity || "Abitante · " + activeCity.faction,
-    };
+    if (nearestNpc) {
+      const isQuestGiver = nearestNpc.item.index === 0 && residentQuestView.status !== "unavailable";
+      const questAction = residentQuestView.status === "available" ? "Incarico"
+        : residentQuestView.status === "ready" ? "Consegna" : "Parla";
+      const questDetail = residentQuestView.status === "accepted"
+        ? residentQuestView.progress + "/" + residentQuestView.target + " " + residentQuestView.material + " raccolti"
+        : residentQuestView.status === "ready" ? "Richiesta pronta per la consegna"
+        : residentQuestView.status === "completed" ? "Richiesta completata"
+        : "Una richiesta per il quartiere";
+      return {
+        name: nearestNpc.item.name,
+        action: isQuestGiver ? questAction : "Parla",
+        detail: isQuestGiver ? questDetail : (nearestNpc.item.activity || "Abitante · " + activeCity.faction),
+      };
+    }
 
     const citySpecials = ADVENTURE_CITY_SPECIALS[activeMapId] || [];
     const nearestSpecial = findClosest(citySpecials, 88, (item) => ({
@@ -1620,7 +1664,7 @@ const [message, setMessage] = useState("");
     };
 
     return null;
-  }, [player, activeMapId, cityNpcCharacters, time, defeatedLeaders, personalAllDoorsUnlocked, canEnterAmargenta, availableCities]);
+  }, [player, activeMapId, cityNpcCharacters, time, defeatedLeaders, personalAllDoorsUnlocked, canEnterAmargenta, availableCities, residentQuestView.status, residentQuestView.progress, residentQuestView.material]);
 
   /*
     ============================
@@ -2657,9 +2701,7 @@ const [message, setMessage] = useState("");
     }
     const currentBag = expeditionMaterialsRef.current;
     const current = Math.max(0, Math.floor(Number(currentBag?.[material]) || 0));
-    const nextBag = { ...currentBag, [material]: current + reward };
-    expeditionMaterialsRef.current = nextBag;
-    setExpeditionMaterials(nextBag);
+    grantExpeditionMaterial(material, reward, activeMapId);
     setMaterialRewardToast({ material, amount: reward, city: activeCity.city, kitUsed, kitBonus });
     if (materialRewardTimerRef.current) window.clearTimeout(materialRewardTimerRef.current);
     materialRewardTimerRef.current = window.setTimeout(() => setMaterialRewardToast(null), 2600);
@@ -2737,11 +2779,7 @@ const [message, setMessage] = useState("");
         createdAt: Date.now(),
       });
     }
-    const bag = expeditionMaterialsRef.current;
-    const current = Math.max(0, Math.floor(Number(bag?.[event.material]) || 0));
-    const nextBag = { ...bag, [event.material]: current + bonus };
-    expeditionMaterialsRef.current = nextBag;
-    setExpeditionMaterials(nextBag);
+    grantExpeditionMaterial(event.material, bonus, event.mapId);
     setMaterialRewardToast({ material: event.material, amount: bonus, city: event.city, kitUsed: false, kitBonus: 0 });
     if (materialRewardTimerRef.current) window.clearTimeout(materialRewardTimerRef.current);
     materialRewardTimerRef.current = window.setTimeout(() => setMaterialRewardToast(null), 2600);
@@ -2783,6 +2821,31 @@ const [message, setMessage] = useState("");
     expeditionKitsRef.current = Math.min(3, expeditionKitsRef.current + 1);
     setExpeditionKits(expeditionKitsRef.current);
     setMessage("Kit da campo preparato · 3 materiali spesi · +" + FIELD_KIT_BONUS + " al prossimo bottino");
+    setTimeout(() => setMessage(""), 2600);
+  };
+
+  const acceptResidentQuestForCity = (cityId, faction, npcName) => {
+    const nextQuests = acceptResidentQuest(residentQuestsRef.current, cityId, faction, availableCities);
+    if (!nextQuests) {
+      setDialogue(null);
+      setMessage("Questa richiesta è già stata accettata o non è disponibile.");
+      setTimeout(() => setMessage(""), 2200);
+      return;
+    }
+    commitResidentQuests(nextQuests);
+    const city = availableCities.find((candidate) => candidate.id === cityId);
+    const material = EXPEDITION_MATERIAL_BY_FACTION[faction];
+    appendExpeditionLog({
+      turn: expeditionTurnRef.current,
+      city: city?.city || activeCity.city,
+      zone: zone.name,
+      action: "Incarico accettato",
+      detail: "Raccogli " + RESIDENT_QUEST_TARGET + " " + material + " per " + npcName,
+      actionsRemaining: expeditionActionsRef.current,
+      createdAt: Date.now(),
+    });
+    setDialogue(null);
+    setMessage("Incarico accettato · " + RESIDENT_QUEST_TARGET + " " + material + " per " + npcName);
     setTimeout(() => setMessage(""), 2600);
   };
 
@@ -2865,6 +2928,75 @@ const [message, setMessage] = useState("");
       .sort((a, b) => a.interactionDistance - b.interactionDistance)[0];
 
     if (nearestNpc) {
+      const questView = getResidentQuestView(residentQuestsRef.current, activeMapId, activeCityBase.faction);
+      const isQuestGiver = nearestNpc.index === 0 && questView.status !== "unavailable";
+      const questCopy = isQuestGiver ? getResidentQuestCopy(activeCityBase.faction) : null;
+
+      if (isQuestGiver && questView.status === "ready") {
+        if (!spendExpeditionAction("Consegna incarico", nearestNpc.name)) return;
+        const completedQuests = completeResidentQuest(residentQuestsRef.current, activeMapId, availableCities);
+        if (!completedQuests) {
+          setMessage("La richiesta non risulta ancora completa.");
+          setTimeout(() => setMessage(""), 1800);
+          return;
+        }
+        commitResidentQuests(completedQuests);
+
+        let rewardDetail = "1 kit da campo";
+        if (expeditionKitsRef.current < 3) {
+          expeditionKitsRef.current = Math.min(3, expeditionKitsRef.current + 1);
+          setExpeditionKits(expeditionKitsRef.current);
+        } else {
+          grantExpeditionMaterial(questView.material, 3, activeMapId);
+          rewardDetail = "+3 " + questView.material;
+          setMaterialRewardToast({ material: questView.material, amount: 3, city: activeCity.city, kitUsed: false, kitBonus: 0 });
+          if (materialRewardTimerRef.current) window.clearTimeout(materialRewardTimerRef.current);
+          materialRewardTimerRef.current = window.setTimeout(() => setMaterialRewardToast(null), 2600);
+        }
+        appendExpeditionLog({
+          turn: expeditionTurnRef.current,
+          city: activeCity.city,
+          zone: zone.name,
+          action: "Incarico completato",
+          detail: rewardDetail,
+          actionsRemaining: expeditionActionsRef.current,
+          createdAt: Date.now(),
+        });
+        setDialogue({
+          type: "residentQuestComplete",
+          name: nearestNpc.name,
+          dialogue: questCopy?.completion || "La richiesta è stata completata. Grazie per il tuo aiuto.",
+        });
+        return;
+      }
+
+      if (isQuestGiver) {
+        if (!spendExpeditionAction("Parla", nearestNpc.name)) return;
+        if (questView.status === "available") {
+          setDialogue({
+            type: "residentQuestOffer",
+            name: nearestNpc.name,
+            cityId: activeMapId,
+            faction: activeCityBase.faction,
+            material: questView.material,
+            title: questCopy?.title || "Richiesta del quartiere",
+            request: questCopy?.request || ("Raccogli " + RESIDENT_QUEST_TARGET + " " + questView.material + " per aiutare il quartiere."),
+          });
+        } else if (questView.status === "accepted") {
+          setDialogue({
+            type: "residentQuestProgress",
+            name: nearestNpc.name,
+            progress: questView.progress,
+            target: questView.target,
+            material: questView.material,
+            dialogue: "Hai raccolto " + questView.progress + " su " + questView.target + " " + questView.material + ". Torna da me quando avrai completato la raccolta.",
+          });
+        } else {
+          setDialogue({ name: nearestNpc.name, dialogue: questCopy?.completion || nearestNpc.dialogue });
+        }
+        return;
+      }
+
       if (!spendExpeditionAction("Parla", nearestNpc.name)) return;
       setDialogue(nearestNpc);
       return;
@@ -3064,6 +3196,17 @@ const [message, setMessage] = useState("");
             </div>
             <div className="text-[10px] text-white/60">{Object.values(expeditionDiscoveries).reduce((sum, record) => sum + (Array.isArray(record?.clues) ? record.clues.length : 0), 0)} scoperte</div>
             <div className="max-w-[220px] truncate text-[10px] font-bold text-amber-100/85">🧺 {Object.values(expeditionMaterials).reduce((total, count) => total + Math.max(0, Math.floor(Number(count) || 0)), 0)} materiali raccolti</div>
+            {(residentQuestView.status === "accepted" || residentQuestView.status === "ready") && (
+              <div className="mt-2 border-t border-emerald-100/10 pt-2">
+                <div className="flex items-center justify-between gap-2 text-[9px] font-black uppercase tracking-[.15em] text-emerald-100/75">
+                  <span>Incarico · {residentQuestGiver?.name || "Abitante"}</span>
+                  <span>{residentQuestView.progress}/{residentQuestView.target}</span>
+                </div>
+                <div className="mt-1 text-[10px] font-semibold text-white/75">{residentQuestView.status === "ready" ? "Torna dal residente per consegnare" : "Raccogli " + residentQuestView.target + " " + residentQuestView.material}</div>
+                <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-black/45"><div className="h-full rounded-full bg-emerald-300 transition-[width]" style={{ width: ((residentQuestView.progress / residentQuestView.target) * 100) + "%" }} /></div>
+              </div>
+            )}
+            {residentQuestView.status === "available" && <div className="mt-1 text-[9px] font-semibold text-emerald-100/65">? Parla con {residentQuestGiver?.name || "un residente"} per una richiesta del quartiere</div>}
           </div>
           <div className="rounded-xl border border-white/10 bg-black/75 px-3 py-2 shadow-lg backdrop-blur-sm">
             {contextualInteraction ? (
@@ -3153,6 +3296,24 @@ const [message, setMessage] = useState("");
               <button type="button" onClick={() => setExpeditionJournalOpen(false)} className="rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold">Chiudi</button>
             </div>
             <div className="mt-4 space-y-3">
+              {residentQuestView.status !== "unavailable" && (
+                <div className="rounded-xl border border-emerald-200/20 bg-emerald-900/15 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-black uppercase tracking-wider text-emerald-100">Incarico del quartiere</div>
+                    <span className="rounded-full bg-black/25 px-2 py-1 text-[10px] font-bold text-emerald-100">{residentQuestView.status === "completed" ? "Completato" : residentQuestView.status === "ready" ? "Da consegnare" : residentQuestView.status === "accepted" ? "In corso" : "Disponibile"}</span>
+                  </div>
+                  <div className="mt-1 text-sm font-bold text-white">{residentQuestGiver?.name || "Residente"} · {activeCity.city}</div>
+                  {residentQuestView.status === "available" ? (
+                    <div className="mt-1 text-xs leading-5 text-white/65">Parla con {residentQuestGiver?.name || "il residente"} nell'overworld per ricevere una richiesta.</div>
+                  ) : (
+                    <>
+                      <div className="mt-1 text-xs leading-5 text-white/70">{residentQuestView.status === "completed" ? "Hai aiutato questo quartiere. La richiesta non può essere ripetuta." : residentQuestView.status === "ready" ? "Raccolta completata: torna dal residente per ricevere la ricompensa." : "Raccogli " + residentQuestView.target + " " + residentQuestView.material + " in questa città e torna dal residente."}</div>
+                      <div className="mt-2 flex items-center justify-between text-[10px] font-bold text-emerald-100/75"><span>{residentQuestView.material}</span><span>{residentQuestView.progress}/{residentQuestView.target}</span></div>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-black/40"><div className="h-full rounded-full bg-emerald-300" style={{ width: ((residentQuestView.progress / residentQuestView.target) * 100) + "%" }} /></div>
+                    </>
+                  )}
+                </div>
+              )}
               <div className="rounded-xl border border-amber-200/20 bg-amber-900/15 p-3">
                 <div className="text-xs font-black uppercase tracking-wider text-amber-100">Borsa materiali</div>
                 <div className="mt-2 flex flex-wrap gap-2">{Object.entries(expeditionMaterials).map(([name,count]) => <span key={name} className="rounded-full border border-amber-200/20 bg-black/25 px-3 py-1 text-xs font-bold text-amber-50">{name} · {count}</span>)}{Object.keys(expeditionMaterials).length===0 && <span className="text-xs text-white/55">Esplora le zone per raccogliere materiali.</span>}</div>
@@ -3211,24 +3372,45 @@ const [message, setMessage] = useState("");
 
 
       {dialogue && (
-        <div className="fixed inset-x-4 bottom-24 z-[60] mx-auto max-w-3xl rounded-3xl border border-white/15 bg-black/85 p-6 shadow-2xl backdrop-blur-xl">
-          <div className="mb-2 text-sm font-black uppercase tracking-widest text-yellow-200">
-            {dialogue.name}
+        <div role="dialog" aria-modal="true" aria-labelledby="cityxiv-dialogue-title" className="fixed inset-x-3 bottom-20 z-[60] mx-auto max-w-xl rounded-3xl border border-white/15 bg-gradient-to-b from-[#1c2a20]/98 to-[#080e0b]/98 p-5 shadow-[0_24px_80px_rgba(0,0,0,.7)] backdrop-blur-xl sm:inset-x-4 sm:bottom-24 sm:p-6">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="text-[10px] font-black uppercase tracking-[.2em] text-yellow-200/75">{dialogue.type === "residentQuestOffer" ? "Richiesta del quartiere" : dialogue.type === "residentQuestComplete" ? "Legame rafforzato" : "Incontro"}</div>
+            <span className="rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[9px] font-bold text-white/45">AZIONE · PARLA</span>
           </div>
-
-          <div className="text-base leading-7 text-white/85">
-            {dialogue.dialogue}
-          </div>
-
-          <button
-            type="button"
-            onClick={() =>
-              setDialogue(null)
-            }
-            className="mt-5 rounded-xl bg-white px-5 py-2 text-sm font-black text-black"
-          >
-            Continua
-          </button>
+          <div id="cityxiv-dialogue-title" className="mb-2 text-lg font-black tracking-wide text-yellow-100">{dialogue.name}</div>
+          {dialogue.type === "residentQuestOffer" ? (
+            <>
+              <div className="rounded-2xl border border-emerald-200/20 bg-emerald-900/20 p-4">
+                <div className="text-[9px] font-black uppercase tracking-[.18em] text-emerald-100/70">Incarico · {dialogue.faction}</div>
+                <div className="mt-1 text-base font-black text-emerald-50">{dialogue.title}</div>
+                <p className="mt-2 text-sm leading-6 text-white/80">{dialogue.request}</p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs">
+                  <span className="font-bold text-amber-100">Obiettivo: {RESIDENT_QUEST_TARGET} {dialogue.material}</span>
+                  <span className="font-bold text-emerald-100">Ricompensa: 1 kit da campo*</span>
+                </div>
+                <div className="mt-1 text-[9px] text-white/45">* Se possiedi già 3 kit, ricevi 3 {dialogue.material}.</div>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => acceptResidentQuestForCity(dialogue.cityId, dialogue.faction, dialogue.name)} className="rounded-xl border border-emerald-100/30 bg-emerald-300 px-3 py-3 text-xs font-black text-[#102016] transition hover:bg-emerald-200">ACCETTA INCARICO</button>
+                <button type="button" onClick={() => setDialogue(null)} className="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-xs font-bold text-white/65 transition hover:bg-white/10">NON ORA</button>
+              </div>
+              <div className="mt-2 text-center text-[9px] text-white/40">Il dialogo ha già consumato 1 delle 3 azioni del turno.</div>
+            </>
+          ) : dialogue.type === "residentQuestProgress" ? (
+            <>
+              <p className="text-sm leading-6 text-white/80">{dialogue.dialogue}</p>
+              <div className="mt-3 rounded-xl border border-emerald-200/15 bg-emerald-900/15 p-3">
+                <div className="flex items-center justify-between text-xs font-bold text-emerald-100"><span>{dialogue.material}</span><span>{dialogue.progress}/{dialogue.target}</span></div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/40"><div className="h-full rounded-full bg-emerald-300" style={{ width: ((dialogue.progress / dialogue.target) * 100) + "%" }} /></div>
+              </div>
+              <button type="button" onClick={() => setDialogue(null)} className="mt-4 rounded-xl bg-white px-5 py-2 text-sm font-black text-black">Continua</button>
+            </>
+          ) : (
+            <>
+              <div className="text-sm leading-7 text-white/85">{dialogue.dialogue}</div>
+              <button type="button" onClick={() => setDialogue(null)} className="mt-5 rounded-xl bg-white px-5 py-2 text-sm font-black text-black">Continua</button>
+            </>
+          )}
         </div>
       )}
 
@@ -3903,6 +4085,12 @@ function drawNpc(ctx, npc) {
     ctx.fillText(npc.name, 0, 39, 108);
     ctx.fillStyle = "#c5df83"; ctx.font = "bold 8px monospace";
     ctx.fillText(npc.activity || "IN PAESE", 0, 51, 108);
+    if (npc.questState === "available" || npc.questState === "ready") {
+      ctx.fillStyle = npc.questState === "ready" ? "#f4d36f" : "#c4ed9a";
+      ctx.fillRect(-7, -66, 14, 14);
+      ctx.fillStyle = "#18241a"; ctx.font = "bold 10px monospace"; ctx.textAlign = "center";
+      ctx.fillText(npc.questState === "ready" ? "!" : "?", 0, -55);
+    }
     ctx.restore();
     return;
   }
@@ -4008,6 +4196,12 @@ function drawNpc(ctx, npc) {
   ctx.font = "bold 13px monospace";
   ctx.textAlign = "center";
   ctx.fillText(npc.name, 0, 42, 78);
+  if (npc.questState === "available" || npc.questState === "ready") {
+    ctx.fillStyle = npc.questState === "ready" ? "#f4d36f" : "#c4ed9a";
+    ctx.fillRect(-7, -64, 14, 14);
+    ctx.fillStyle = "#18241a"; ctx.font = "bold 10px monospace"; ctx.textAlign = "center";
+    ctx.fillText(npc.questState === "ready" ? "!" : "?", 0, -53);
+  }
   ctx.restore();
 }
 
