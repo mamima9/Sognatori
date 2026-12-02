@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabase";
 import Lumequieto3D from "@/components/Lumequieto3D";
+import AdventureCampaign from "@/components/game/AdventureCampaign";
 import { ROSTER } from "@/lib/sognatoriData";
 import { ADVENTURE_WORLD_CITY_OPTIONS, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
 import {
@@ -89,6 +90,9 @@ export default function UnifiedAvventura3D() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [abilityToast, setAbilityToast] = useState("");
+  const [challengerEncounter, setChallengerEncounter] = useState(null);
+  const [wildEncounter, setWildEncounter] = useState(null);
+  const [campaignPaused, setCampaignPaused] = useState(false);
   const hydratedSessionRef = useRef(null);
   const citySessionRef = useRef(null);
   const lastCityRef = useRef(null);
@@ -261,6 +265,32 @@ export default function UnifiedAvventura3D() {
     return runSessionAction(() => worldSession.setCity(sessionId, nextCityId));
   }, [isHost, sessionId, busy, activeCityId, runSessionAction]);
 
+  const handleAdventureEvent = useCallback((event) => {
+    if (!event || typeof event !== "object") return;
+    if (event.type === "boss" && event.cityId) {
+      setChallengerEncounter({
+        ...event,
+        id: event.cityId,
+        name: event.traveler || event.name,
+        traveler: event.traveler || event.name,
+        city: event.city || event.cityId,
+      });
+      return;
+    }
+    if (event.type === "wild-sognatore" && event.rosterId) {
+      setWildEncounter({ ...event, recruitable: event.recruitable !== false });
+    }
+  }, []);
+
+  const handleLeaderDefeated = useCallback((leaderId) => {
+    setAbilityToast("Capo fazione sconfitto! Hai conquistato la gemma di " + leaderId + ".");
+  }, []);
+
+  const handleWildClose = useCallback((recruited) => {
+    if (recruited) setAbilityToast("Nuovo legame stretto! Il Sognatore è stato aggiunto alla tua collezione.");
+    setWildEncounter(null);
+  }, []);
+
   const handlePositionChange = useCallback((nextPosition) => {
     if (!sessionId) return;
     worldSession.updatePosition(sessionId, nextPosition)
@@ -355,6 +385,17 @@ export default function UnifiedAvventura3D() {
         </header>
         {error && <div role="alert" style={{ position: "absolute", left: 12, right: 12, top: 74, background: "#632f2b", color: "#fff1e9", borderRadius: 10, padding: 9, fontSize: 12 }}>{error}</div>}
         {abilityToast && <div role="status" style={{ position: "absolute", left: "50%", bottom: 76, transform: "translateX(-50%)", background: "#17241fee", border: "1px solid #d6b77a", borderRadius: 12, padding: "10px 14px", color: TEXT, fontWeight: 850, fontSize: 13, boxShadow: "0 8px 24px #0008", whiteSpace: "nowrap", maxWidth: "calc(100vw - 24px)", overflow: "hidden", textOverflow: "ellipsis", pointerEvents: "none" }}>{abilityToast}</div>}
+        <AdventureCampaign
+          userKey={user?.id || user?.email}
+          player={{ x: position.x || 0, y: position.z || 0 }}
+          encounter={challengerEncounter}
+          wildEncounter={wildEncounter}
+          onClose={() => setChallengerEncounter(null)}
+          onWildClose={handleWildClose}
+          onPauseChange={setCampaignPaused}
+          onLeaderDefeated={handleLeaderDefeated}
+          grantAllFactionGems={isPersonalTester}
+        />
         <div style={{ position: "absolute", bottom: 10, left: 12, background: "#17241fe8", border: "1px solid #d6b77a66", borderRadius: 12, padding: "8px 11px", color: MUTED, fontSize: 11, pointerEvents: "none" }}>
           MOVIMENTO LIBERO · NESSUN TURNO · {activeCharacter?.nome || "Sognatore"}
         </div>
