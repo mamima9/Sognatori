@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
-import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, prependExpeditionLog } from "@/lib/cityxiv/expeditionResources";
+import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, prependExpeditionLog, advanceExpeditionClock } from "@/lib/cityxiv/expeditionResources";
 
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import Amargenta3D from "@/pages/Amargenta3D";
@@ -1245,6 +1245,7 @@ const [message, setMessage] = useState("");
   });
 
   const [time, setTime] = useState(() => { const saved = readAdventureSave(); return Number.isFinite(saved?.expeditionTime) ? Math.max(0, Math.min(23.99, saved.expeditionTime)) : 9; });
+  const expeditionTimeRef = useRef(time);
   const [defeatedLeaders, setDefeatedLeaders] = useState(() => {
     const saved = readAdventureSave();
     const conquered = Array.isArray(saved?.conqueredLeaders) ? saved.conqueredLeaders : [];
@@ -1373,7 +1374,7 @@ const [message, setMessage] = useState("");
   const expeditionCheckpointSnapshotRef = useRef(null);
   expeditionCheckpointSnapshotRef.current = {
     activeMapId,
-    expeditionTime: time,
+    expeditionTime: expeditionTimeRef.current,
     cityEntryDirection,
     expeditionActions,
     expeditionTurn,
@@ -1429,10 +1430,10 @@ const [message, setMessage] = useState("");
           ...readAdventureSave(),
           activeMapId,
           playerPosition: { x: currentPosition.x, y: currentPosition.y },
-          expeditionTime: time,
+          expeditionTime: expeditionTimeRef.current,
           cityEntryDirection,
           expeditionActions: expeditionActionsRef.current,
-          expeditionTurn,
+          expeditionTurn: expeditionTurnRef.current,
           expeditionDiscoveries: expeditionDiscoveriesRef.current,
           expeditionMaterials: expeditionMaterialsRef.current,
           expeditionKits: expeditionKitsRef.current,
@@ -1882,10 +1883,11 @@ const [message, setMessage] = useState("");
         ============================
       */
 
-      setTime(
-        (t) =>
-          (t + dt * 0.03) % 24
-      );
+      const nextTime = advanceExpeditionClock(expeditionTimeRef.current, dt * 0.03);
+      if (nextTime !== null) {
+        expeditionTimeRef.current = nextTime;
+        setTime(nextTime);
+      }
 
       animation =
         requestAnimationFrame(loop);
@@ -2588,7 +2590,11 @@ const [message, setMessage] = useState("");
     setExpeditionTurn(nextTurn);
     expeditionActionsRef.current = 3;
     setExpeditionActions(3);
-    setTime((current) => (current + 1) % 24);
+    const nextTime = advanceExpeditionClock(expeditionTimeRef.current, 1);
+    if (nextTime !== null) {
+      expeditionTimeRef.current = nextTime;
+      setTime(nextTime);
+    }
     keysRef.current = {};
     setMessage("Turno " + nextTurn + " iniziato · 3 azioni disponibili · un'ora è passata.");
     setTimeout(() => setMessage(""), 2400);
@@ -3276,6 +3282,7 @@ const [message, setMessage] = useState("");
           cameraRef.current = { ...PLAYER_START };
           setPlayer({ ...PLAYER_START });
           setActiveMapId("natura");
+          expeditionTimeRef.current = 9;
           setTime(9);
           expeditionActionsRef.current = 3;
           setExpeditionActions(3);
