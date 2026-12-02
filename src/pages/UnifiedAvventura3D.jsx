@@ -66,6 +66,15 @@ export default function UnifiedAvventura3D() {
   const location = useLocation();
   const returnTo = `${location.pathname}${location.search}${location.hash}`;
   const { user, isLoadingAuth } = useAuth();
+  const accountEmails = [
+    user?.email,
+    user?.user_metadata?.email,
+    user?.app_metadata?.email,
+    ...(Array.isArray(user?.identities) ? user.identities.map((identity) => identity?.identity_data?.email) : []),
+  ].filter(Boolean).map((email) => String(email).trim().toLowerCase());
+  const isPersonalTester = accountEmails.includes("bibitoeuro@gmail.com");
+  const isManguAccount = accountEmails.includes("manuelylari@gmail.com");
+  const testerAllowed = user?.user_metadata?.sognatori_arcade_completed === true || isPersonalTester || isManguAccount;
   const [selectedCharacter, setSelectedCharacter] = useState(ROSTER[0]?.id || "");
   const [maxPlayers, setMaxPlayers] = useState(5);
   const [roomCode, setRoomCode] = useState("");
@@ -275,6 +284,18 @@ export default function UnifiedAvventura3D() {
     );
   }
 
+  if (user && !testerAllowed) {
+    return (
+      <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: BACKGROUND, color: TEXT, padding: 20 }}>
+        <section style={{ ...panelStyle, maxWidth: 460, textAlign: "center" }}>
+          <div style={{ fontSize: 42 }}>✦</div>
+          <h1 style={{ color: GOLD, fontSize: 26, fontWeight: 950 }}>AVVENTURA SIGILLATA</h1>
+          <p style={{ color: MUTED, lineHeight: 1.6 }}>Completa la campagna Arcade per sbloccare l'Avventura. Gli accessi speciali già autorizzati restano validi.</p>
+        </section>
+      </main>
+    );
+  }
+
   if (sessionId && !session) {
     return (
       <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: BACKGROUND, color: TEXT, padding: 20 }}>
@@ -326,7 +347,7 @@ export default function UnifiedAvventura3D() {
           </div>
           <div style={{ display: "flex", gap: 7, pointerEvents: "auto", alignItems: "center" }}>
             {isHost && <select aria-label="Cambia città per tutto il gruppo" value={activeCityId} onChange={(event) => changeCity(event.target.value)} disabled={busy} style={{ maxWidth: 150, border: "1px solid #d6b77a88", borderRadius: 12, padding: "9px 8px", background: "#17241f", color: TEXT, fontWeight: 850, fontSize: 11 }}>
-              {ADVENTURE_WORLD_CITY_OPTIONS.map((city) => <option key={city.id} value={city.id}>{city.city}</option>)}
+              {ADVENTURE_WORLD_CITY_OPTIONS.map((city) => <option key={city.id} value={city.id} disabled={["arabnite", "amargenta"].includes(city.id) && !isPersonalTester}>{city.city}{["arabnite", "amargenta"].includes(city.id) && !isPersonalTester ? " · SIGILLATA" : ""}</option>)}
             </select>}
             <div style={{ background: "#17241fe8", border: "1px solid #d6b77a88", borderRadius: 13, padding: "9px 12px", fontWeight: 900, letterSpacing: 2 }}>{session.room_code}</div>
             <button style={{ ...buttonStyle, padding: "9px 12px" }} onClick={leaveSession} disabled={busy}>ESCI</button>
