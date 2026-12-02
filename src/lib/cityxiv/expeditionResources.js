@@ -139,10 +139,47 @@ export function getValidPendingEnvironmentalEvent(saved, config) {
   };
 }
 
-export function prependExpeditionLog(entries, entry, limit = 24) {
-  const previous = Array.isArray(entries) ? entries : [];
+function normalizeJournalText(value, fallback, maxLength) {
+  return typeof value === "string" && value.trim()
+    ? value.slice(0, maxLength)
+    : fallback;
+}
+
+/**
+ * Convert legacy or malformed saved journal rows into render-safe plain records.
+ * The journal renders these fields directly, so object/array values must never
+ * be allowed through as React children.
+ */
+export function normalizeExpeditionLog(entries, limit = 24) {
   const safeLimit = Number.isInteger(limit) && limit >= 0 ? limit : 24;
-  return [entry, ...previous].slice(0, safeLimit);
+  if (!Array.isArray(entries) || safeLimit === 0) return [];
+
+  return entries
+    .filter((entry) => entry && typeof entry === "object" && !Array.isArray(entry))
+    .slice(0, safeLimit)
+    .map((entry) => ({
+      turn: Number.isInteger(entry.turn) && entry.turn > 0 ? entry.turn : 1,
+      city: normalizeJournalText(entry.city, "Luogo sconosciuto", 48),
+      zone: normalizeJournalText(entry.zone, "Zona sconosciuta", 64),
+      action: normalizeJournalText(entry.action, "Azione registrata", 64),
+      detail: typeof entry.detail === "string" ? entry.detail.slice(0, 240) : "",
+      ...(Number.isInteger(entry.actionsRemaining)
+        && entry.actionsRemaining >= 0
+        && entry.actionsRemaining <= 3
+        ? { actionsRemaining: entry.actionsRemaining }
+        : {}),
+      ...(Number.isFinite(entry.createdAt) && entry.createdAt > 0
+        ? { createdAt: entry.createdAt }
+        : {}),
+    }));
+}
+
+export function prependExpeditionLog(entries, entry, limit = 24) {
+  const safeLimit = Number.isInteger(limit) && limit >= 0 ? limit : 24;
+  if (safeLimit === 0) return [];
+  const previous = normalizeExpeditionLog(entries, safeLimit);
+  const safeEntry = normalizeExpeditionLog([entry], 1)[0];
+  return safeEntry ? [safeEntry, ...previous].slice(0, safeLimit) : previous;
 }
 
 
