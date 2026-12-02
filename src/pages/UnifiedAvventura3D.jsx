@@ -67,7 +67,14 @@ export default function UnifiedAvventura3D() {
   const [zone, setZone] = useState("Piazza delle Lanterne");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [abilityToast, setAbilityToast] = useState("");
   const hydratedSessionRef = useRef(null);
+
+  useEffect(() => {
+    if (!abilityToast) return undefined;
+    const timeout = window.setTimeout(() => setAbilityToast(""), 2600);
+    return () => window.clearTimeout(timeout);
+  }, [abilityToast]);
 
   const refreshSession = useCallback(async () => {
     if (!sessionId || !user?.id) return;
@@ -192,7 +199,7 @@ export default function UnifiedAvventura3D() {
 
   const handlePositionChange = useCallback((nextPosition) => {
     if (!sessionId) return;
-    worldSession.updatePosition(sessionId, { ...nextPosition, y: 0, yaw: 0 })
+    worldSession.updatePosition(sessionId, nextPosition)
       .catch((positionError) => setError(positionError?.message || "Sincronizzazione posizione non riuscita."));
   }, [sessionId]);
 
@@ -247,6 +254,8 @@ export default function UnifiedAvventura3D() {
             restorePosition={position}
             restoreKey={restoreKey}
             avatarCharacter={activeCharacter}
+            worldAbilityCharacterId={activeCharacter?.id}
+            onWorldAbilityFeedback={setAbilityToast}
             remotePlayers={remotePlayers}
             realtimeSync
             onPositionChange={handlePositionChange}
@@ -265,6 +274,7 @@ export default function UnifiedAvventura3D() {
           </div>
         </header>
         {error && <div role="alert" style={{ position: "absolute", left: 12, right: 12, top: 74, background: "#632f2b", color: "#fff1e9", borderRadius: 10, padding: 9, fontSize: 12 }}>{error}</div>}
+        {abilityToast && <div role="status" style={{ position: "absolute", left: "50%", bottom: 76, transform: "translateX(-50%)", background: "#17241fee", border: "1px solid #d6b77a", borderRadius: 12, padding: "10px 14px", color: TEXT, fontWeight: 850, fontSize: 13, boxShadow: "0 8px 24px #0008", whiteSpace: "nowrap", maxWidth: "calc(100vw - 24px)", overflow: "hidden", textOverflow: "ellipsis", pointerEvents: "none" }}>{abilityToast}</div>}
         <div style={{ position: "absolute", bottom: 10, left: 12, background: "#17241fe8", border: "1px solid #d6b77a66", borderRadius: 12, padding: "8px 11px", color: MUTED, fontSize: 11, pointerEvents: "none" }}>
           MOVIMENTO LIBERO · NESSUN TURNO · {activeCharacter?.nome || "Sognatore"}
         </div>
