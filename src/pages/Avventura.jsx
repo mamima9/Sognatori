@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
-import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent } from "@/lib/cityxiv/expeditionResources";
+import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials } from "@/lib/cityxiv/expeditionResources";
 
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import Amargenta3D from "@/pages/Amargenta3D";
@@ -1281,15 +1281,13 @@ const [message, setMessage] = useState("");
   const [expeditionMaterials, setExpeditionMaterials] = useState(() => {
     const saved = readAdventureSave();
     const bag = saved?.expeditionMaterials;
-    if (!bag || typeof bag !== "object" || Array.isArray(bag)) return {};
-    return Object.fromEntries(Object.entries(bag)
-      .filter(([, count]) => Number.isFinite(Number(count)) && Number(count) >= 0)
-      .map(([name, count]) => [name, Math.floor(Number(count))]));
+    return normalizeExpeditionMaterials(bag);
   });
   const [expeditionKits, setExpeditionKits] = useState(() => {
     const saved = readAdventureSave();
     return Number.isInteger(saved?.expeditionKits) ? Math.max(0, Math.min(3, saved.expeditionKits)) : 0;
   });
+  const expeditionKitRecipe = getKitRecipe(expeditionMaterials);
   // Refs make action spending and zone discovery synchronous across rapid taps.
   const expeditionActionsRef = useRef(expeditionActions);
   expeditionActionsRef.current = expeditionActions;
@@ -2713,7 +2711,7 @@ const [message, setMessage] = useState("");
     craftingKitRef.current = true;
     setCraftingKit(true);
     const bag = expeditionMaterialsRef.current;
-    const total = Object.values(bag).reduce((sum, count) => sum + Math.max(0, Math.floor(Number(count) || 0)), 0);
+    const recipe = getKitRecipe(bag);
     if (expeditionKitsRef.current >= 3) {
       craftingKitRef.current = false;
       setCraftingKit(false);
@@ -2721,10 +2719,10 @@ const [message, setMessage] = useState("");
       setTimeout(() => setMessage(""), 2400);
       return;
     }
-    if (total < 3) {
+    if (recipe.remaining > 0) {
       craftingKitRef.current = false;
       setCraftingKit(false);
-      setMessage("Servono 3 materiali per preparare un kit da campo.");
+      setMessage("Servono 3 materiali di fazione validi per preparare un kit da campo.");
       setTimeout(() => setMessage(""), 2400);
       return;
     }
@@ -2733,7 +2731,7 @@ const [message, setMessage] = useState("");
       setCraftingKit(false);
       return;
     }
-    const { nextBag } = getKitRecipe(bag);
+    const { nextBag } = recipe;
     expeditionMaterialsRef.current = nextBag;
     setExpeditionMaterials(nextBag);
     expeditionKitsRef.current = Math.min(3, expeditionKitsRef.current + 1);
@@ -3109,9 +3107,9 @@ const [message, setMessage] = useState("");
                   <div className="mt-1 text-xs leading-relaxed text-white/65">Consuma 3 materiali e 1 azione per preparare un kit. Il kit si usa alla prossima scoperta e aggiunge +{FIELD_KIT_BONUS} materiali al bottino.</div>
                   <div className="mt-2 rounded-lg border border-white/10 bg-black/25 p-2">
                     <div className="text-[10px] font-bold uppercase tracking-wider text-white/50">Ingredienti previsti</div>
-                    <div className="mt-1 flex flex-wrap gap-1.5">{getKitRecipe(expeditionMaterials).consumed.map((item) => <span key={item.name} className="rounded-md border border-amber-200/20 bg-amber-900/20 px-2 py-1 text-[11px] font-bold text-amber-100">{item.name} × {item.amount}</span>)}{getKitRecipe(expeditionMaterials).consumed.length === 0 && <span className="text-[11px] text-white/50">Nessun materiale</span>}{getKitRecipe(expeditionMaterials).remaining > 0 && <span className="text-[11px] font-bold text-rose-200">Mancano {getKitRecipe(expeditionMaterials).remaining}</span>}</div>
+                    <div className="mt-1 flex flex-wrap gap-1.5">{expeditionKitRecipe.consumed.map((item) => <span key={item.name} className="rounded-md border border-amber-200/20 bg-amber-900/20 px-2 py-1 text-[11px] font-bold text-amber-100">{item.name} × {item.amount}</span>)}{expeditionKitRecipe.consumed.length === 0 && <span className="text-[11px] text-white/50">Nessun materiale valido</span>}{expeditionKitRecipe.remaining > 0 && <span className="text-[11px] font-bold text-rose-200">Mancano {expeditionKitRecipe.remaining}</span>}</div>
                   </div>
-                  <button type="button" onClick={craftExpeditionKit} disabled={craftingKit || expeditionActions <= 0 || Object.values(expeditionMaterials).reduce((sum, count) => sum + Math.max(0, Math.floor(Number(count) || 0)), 0) < 3 || expeditionKits >= 3} className="mt-3 w-full rounded-lg border border-emerald-200/25 bg-emerald-300 px-3 py-2 text-xs font-black text-[#142116] disabled:cursor-not-allowed disabled:opacity-40">Prepara kit · 3 materiali · 1 azione</button>
+                  <button type="button" onClick={craftExpeditionKit} disabled={craftingKit || expeditionActions <= 0 || expeditionKitRecipe.remaining > 0 || expeditionKits >= 3} className="mt-3 w-full rounded-lg border border-emerald-200/25 bg-emerald-300 px-3 py-2 text-xs font-black text-[#142116] disabled:cursor-not-allowed disabled:opacity-40">Prepara kit · 3 materiali · 1 azione</button>
                 </div>
               </div>
               {Object.entries(expeditionDiscoveries).reverse().map(([key, record]) => (
