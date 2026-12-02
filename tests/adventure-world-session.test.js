@@ -185,11 +185,11 @@ test("every SQL function in the world-session migration has a balanced dollar-qu
     new URL("../supabase/migrations/202612020001_unified_avventura_world_sessions.sql", import.meta.url),
     "utf8",
   );
-  const declarations = migration.split(/(?=create or replace function public\\.adventure_world_)/i).slice(1);
+  const declarations = migration.split("create or replace function public.adventure_world_").slice(1);
   assert.ok(declarations.length >= 10, "migration should declare the complete world-session RPC set");
   for (const declaration of declarations) {
-    const functionName = declaration.match(/create or replace function\\s+public\\.(\\w+)/i)?.[1] || "unknown";
-    assert.match(declaration, /\\bas\\s+\\$\\$/i, `${functionName} must open a $$ function body`);
-    assert.match(declaration, /\\n\\$\\$;/, `${functionName} must close its $$ function body`);
+    const functionName = declaration.split("(")[0].trim();
+    assert.ok(declaration.includes("as $$"), `${functionName} must open a $$ function body`);
+    assert.ok(declaration.includes("\\n$$;"), `${functionName} must close its $$ function body`);
   }
 });
