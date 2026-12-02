@@ -317,3 +317,14 @@ Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deplo
 - Browser testing with deliberately edited localStorage and mobile touch playtesting remain outstanding.
 
 Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deployment.
+
+
+## Faction-authored environmental discovery presentation — 2 December 2026
+
+- The second-clue event now has a distinct authored identity for each of the eleven standard factions: title, sigil, accent color and narrative description. The safe sample, deeper extraction and leave choices keep the same tested action/reward economy, while the event panel takes its visual accent from the active faction.
+- Pending-event snapshots now carry the faction explicitly. Older valid saves without that field remain compatible; if a saved faction is present but disagrees with the validated map, the event is rejected.
+- Saved discovery records are now checked against the four authored expedition zones as well as the faction clue catalog, so arbitrary zone names cannot appear as restored progress in the journal.
+- Added regression coverage for all eleven distinct event presentations, faction mismatch rejection and unknown-zone discovery records. CI/Preview validation for this update is pending.
+- Browser playtesting, edited-localStorage reload checks and real-device mobile/touch verification remain outstanding.
+
+Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deployment.
