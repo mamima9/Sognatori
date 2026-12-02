@@ -62,6 +62,56 @@ export function normalizeExpeditionMaterials(bag) {
   return Object.fromEntries(entries);
 }
 
+
+/**
+ * Restore only authored, structurally valid discovery progress from local saves.
+ * A clue list must be a contiguous prefix of the active faction's authored pool;
+ * malformed rows are omitted before the journal or exploration logic can read them.
+ */
+export function normalizeExpeditionDiscoveries(discoveries, config = {}) {
+  const {
+    availableCities = [],
+    discoveryClues = {},
+    currentTurn,
+  } = config;
+
+  if (!discoveries || typeof discoveries !== "object" || Array.isArray(discoveries)) return {};
+
+  const normalizedEntries = [];
+  for (const [key, record] of Object.entries(discoveries)) {
+    const separator = key.indexOf(":");
+    if (separator <= 0 || !record || typeof record !== "object" || Array.isArray(record)) continue;
+
+    const mapId = key.slice(0, separator);
+    const city = availableCities.find((candidate) => candidate?.id === mapId);
+    if (!city || typeof city.city !== "string" || !EXPEDITION_MATERIAL_BY_FACTION[city.faction]) continue;
+
+    const zone = typeof record.zone === "string" ? record.zone.trim() : "";
+    if (!zone || zone.length > 64 || key !== mapId + ":" + zone || record.city !== city.city) continue;
+
+    const cluePool = discoveryClues[city.faction];
+    if (!Array.isArray(cluePool) || cluePool.length === 0 || !Array.isArray(record.clues)) continue;
+
+    const clues = [];
+    const count = Math.min(record.clues.length, cluePool.length);
+    for (let index = 0; index < count; index += 1) {
+      if (record.clues[index] !== cluePool[index]) break;
+      clues.push(cluePool[index]);
+    }
+    if (clues.length === 0) continue;
+
+    const normalized = { city: city.city, zone, clues };
+    if (Number.isInteger(record.lastTurn)
+      && record.lastTurn > 0
+      && (!Number.isInteger(currentTurn) || record.lastTurn <= currentTurn)) {
+      normalized.lastTurn = record.lastTurn;
+    }
+    normalizedEntries.push([key, normalized]);
+  }
+
+  return Object.fromEntries(normalizedEntries);
+}
+
 export function getKitRecipe(bag) {
   let remaining = 3;
   const nextEntries = [];
