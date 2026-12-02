@@ -154,6 +154,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const paving= new THREE.Mesh(new THREE.CircleGeometry(10.8,48),pathMat);paving.rotation.x=-Math.PI/2;paving.position.set(0,.3,-15);scene.add(paving);
    const road=new THREE.Mesh(new THREE.PlaneGeometry(8,60),pathMat);road.rotation.x=-Math.PI/2;road.position.set(0,.035,-16);scene.add(road);
    const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
+   const residents=activeCity.npcs||[];
    const houseSpots=[[-10,-8],[0,-11],[10,-8],[-10,1],[10,1],[0,9]];
    houseSpots.forEach(([x,z],i)=>{
     building(x,z);
@@ -165,7 +166,6 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    addCityLandmark(activeCity);
    const legacySpecials=activeCity.specials||ADVENTURE_CITY_SPECIALS[activeCity.id]||[];
    legacySpecials.forEach((item,index)=>addLegacyCitySpecial(activeCity,item,index));
-   const residents=activeCity.npcs||[];
    residents.slice(0,6).forEach((resident,index)=>{const angle=index*Math.PI/3-Math.PI/2;const radius=index%2?10:7.8;addNpc(resident.id,resident.name,Math.cos(angle)*radius,-15+Math.sin(angle)*radius,activeCity.accent,index%2?"#654b78":"#80583d",resident.dialogue);});
    if(activeCity.leader&&!["lumequieto","arabnite","amargenta"].includes(activeCity.id)){addNpc("leader-"+activeCity.id,activeCity.leader,0,-27,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" La squadra del capo attende una sfida.", "boss",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,title:activeCity.leaderTitle,lore:activeCity.lore,district:activeCity.district,color:activeCity.accent,team:activeCity.leaderTeam});}
    (activeCity.wildRoster||[]).forEach((sognatore,index,total)=>addWildSognatore(sognatore,index,total));
