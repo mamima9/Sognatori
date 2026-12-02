@@ -74,6 +74,7 @@ const AuthenticatedApp = () => {
           <Route path="/test-random" element={<TestRandom />} />
            <Route path="/profilo" element={<Profile />} />
         </Route>
+        <Route path="/avventuraprova" element={<UnifiedAvventura3D />} />
         <Route path="/avventura-3d" element={<UnifiedAvventura3D />} />
         <Route path="/avventura" element={<Avventura />} />
         <Route path="/avventura-coop" element={<CooperativeCity14 />} />
