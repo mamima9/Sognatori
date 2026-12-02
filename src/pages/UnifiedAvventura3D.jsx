@@ -514,7 +514,8 @@ export default function UnifiedAvventura3D() {
 
   if (isPlaying) {
     return (
-      <main style={{ position: "fixed", inset: 0, overflow: "hidden", background: BACKGROUND, color: TEXT }}>
+      <main className="adventure-play-screen" style={{ position: "fixed", inset: 0, overflow: "hidden", background: BACKGROUND, color: TEXT }}>
+        <style>{`\n          .adventure-play-screen { min-height: 100dvh; isolation: isolate; }\n          .adventure-hud { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none; z-index: 20; }\n          .adventure-status { min-width: 0; max-width: min(42vw, 330px); padding: 9px 12px; overflow-wrap: anywhere; }\n          .adventure-actions { min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; pointer-events: auto; align-items: center; }\n          .adventure-status-title { font-size: 11px; }\n          .adventure-status-zone { font-size: 16px; line-height: 1.25; }\n          .adventure-status-meta { font-size: 11px; }\n          .adventure-status-detail { font-size: 10px; }\n          .adventure-room-code { padding: 9px 12px; letter-spacing: 2px; white-space: nowrap; }\n          .adventure-exit { padding: 9px 12px !important; white-space: nowrap; }\n          .adventure-bottom-status { bottom: max(10px, env(safe-area-inset-bottom)); left: 12px; max-width: calc(100vw - 24px); }\n          @media (max-width: 640px) {\n            .adventure-hud { top: max(7px, env(safe-area-inset-top)); left: 7px; right: 7px; gap: 6px; align-items: flex-start; }\n            .adventure-status { width: auto; max-width: 46%; padding: 7px 9px; border-radius: 11px; }\n            .adventure-status-title { font-size: 9px; letter-spacing: .7px !important; }\n            .adventure-status-zone { font-size: 13px; line-height: 1.2; overflow-wrap: anywhere; }\n            .adventure-status-meta { font-size: 9px; line-height: 1.35; }\n            .adventure-status-detail { font-size: 9px !important; line-height: 1.3; }\n            .adventure-actions { max-width: 52%; gap: 5px; }\n            .adventure-city-select { max-width: 100% !important; width: 100%; font-size: 10px !important; padding: 8px 7px !important; }\n            .adventure-room-code { font-size: 10px; padding: 8px 9px; letter-spacing: 1px; }\n            .adventure-exit { font-size: 10px; padding: 8px 9px !important; }\n            .adventure-bottom-status { bottom: max(8px, env(safe-area-inset-bottom)); left: 8px; padding: 7px 9px !important; font-size: 9px !important; max-width: calc(100vw - 16px); }\n          }\n        `}</style>
         <div style={{ position: "absolute", inset: 0 }}>
           <Lumequieto3D
             cityId={activeCityId}
@@ -534,24 +535,24 @@ export default function UnifiedAvventura3D() {
             onLocationChange={setZone}
           />
         </div>
-        <header style={{ position: "absolute", top: 12, left: 12, right: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, pointerEvents: "none" }}>
-          <div style={{ background: "#17241fe8", border: "1px solid #d6b77a88", borderRadius: 13, padding: "9px 12px", pointerEvents: "auto" }}>
-            <div style={{ color: GOLD, fontSize: 11, fontWeight: 900, letterSpacing: 1 }}>SOGNATORI · AVVENTURA</div>
-            <div style={{ fontWeight: 850 }}>{zone}</div>
-            <div style={{ color: MUTED, fontSize: 11 }}>{onlinePlayers.length}/{session.max_players} GIOCATORI · {connection}</div>
-            {residentQuestCopy && <div style={{color:"#d8e6c9",fontSize:10,marginTop:4}}>
+        <header className="adventure-hud">
+          <div className="adventure-status" style={{ background: "#17241fe8", border: "1px solid #d6b77a88", borderRadius: 13, pointerEvents: "auto" }}>
+            <div className="adventure-status-title" style={{ color: GOLD, fontWeight: 900, letterSpacing: 1 }}>SOGNATORI · AVVENTURA</div>
+            <div className="adventure-status-zone" style={{ fontWeight: 850 }}>{zone}</div>
+            <div className="adventure-status-meta" style={{ color: MUTED }}>{onlinePlayers.length}/{session.max_players} GIOCATORI · {connection}</div>
+            {residentQuestCopy && <div className="adventure-status-detail" style={{color:"#d8e6c9",marginTop:4}}>
               {residentQuestView.status==="completed"?"INCARICO COMPLETATO":residentQuestView.status==="available"?"INCARICO DISPONIBILE · PARLA CON IL RESIDENTE":"INCARICO "+residentQuestView.progress+"/3 · "+residentQuestView.material}
               {" · KIT "+fieldKits+"/3"}
             </div>}
-            <div style={{color:MUTED,fontSize:10,marginTop:4}}>MATERIALI DI FAZIONE · {materialCount} · KIT {fieldKits}/3</div>
+            <div className="adventure-status-detail" style={{color:MUTED,marginTop:4}}>MATERIALI DI FAZIONE · {materialCount} · KIT {fieldKits}/3</div>
             {canCraftFieldKit&&<button style={{...buttonStyle,padding:"6px 9px",fontSize:10,marginTop:7}} onClick={handleCraftFieldKit} disabled={busy}>CREA KIT DA CAMPO · 3 MATERIALI</button>}
           </div>
-          <div style={{ display: "flex", gap: 7, pointerEvents: "auto", alignItems: "center" }}>
-            {isHost && <select aria-label="Cambia città per tutto il gruppo" value={activeCityId} onChange={(event) => changeCity(event.target.value)} disabled={busy} style={{ maxWidth: 150, border: "1px solid #d6b77a88", borderRadius: 12, padding: "9px 8px", background: "#17241f", color: TEXT, fontWeight: 850, fontSize: 11 }}>
+          <div className="adventure-actions">
+            {isHost && <select aria-label="Cambia città per tutto il gruppo" value={activeCityId} onChange={(event) => changeCity(event.target.value)} disabled={busy} className="adventure-city-select" style={{ maxWidth: 150, border: "1px solid #d6b77a88", borderRadius: 12, padding: "9px 8px", background: "#17241f", color: TEXT, fontWeight: 850, fontSize: 11 }}>
               {ADVENTURE_WORLD_CITY_OPTIONS.map((city) => <option key={city.id} value={city.id} disabled={["arabnite", "amargenta"].includes(city.id) && !isPersonalTester}>{city.city}{["arabnite", "amargenta"].includes(city.id) && !isPersonalTester ? " · SIGILLATA" : ""}</option>)}
             </select>}
-            <div style={{ background: "#17241fe8", border: "1px solid #d6b77a88", borderRadius: 13, padding: "9px 12px", fontWeight: 900, letterSpacing: 2 }}>{session.room_code}</div>
-            <button style={{ ...buttonStyle, padding: "9px 12px" }} onClick={leaveSession} disabled={busy}>ESCI</button>
+            <div className="adventure-room-code" style={{ background: "#17241fe8", border: "1px solid #d6b77a88", borderRadius: 13, fontWeight: 900 }}>{session.room_code}</div>
+            <button className="adventure-exit" style={{ ...buttonStyle, padding: "9px 12px" }} onClick={leaveSession} disabled={busy}>ESCI</button>
           </div>
         </header>
         {error && <div role="alert" style={{ position: "absolute", left: 12, right: 12, top: 74, background: "#632f2b", color: "#fff1e9", borderRadius: 10, padding: 9, fontSize: 12 }}>{error}</div>}
@@ -603,7 +604,7 @@ export default function UnifiedAvventura3D() {
             </section>
           </div>
         )}
-        <div style={{ position: "absolute", bottom: 10, left: 12, background: "#17241fe8", border: "1px solid #d6b77a66", borderRadius: 12, padding: "8px 11px", color: MUTED, fontSize: 11, pointerEvents: "none" }}>
+        <div className="adventure-bottom-status" style={{ position: "absolute", background: "#17241fe8", border: "1px solid #d6b77a66", borderRadius: 12, padding: "8px 11px", color: MUTED, fontSize: 11, pointerEvents: "none" }}>
           MOVIMENTO LIBERO · NESSUN TURNO · {activeCharacter?.nome || "Sognatore"}
         </div>
       </main>
