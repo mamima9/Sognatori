@@ -285,3 +285,13 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - The canvas `requestAnimationFrame` chain therefore remains mounted while the player walks instead of being cancelled and recreated on every movement-state render. NPC snapshots and the clock are also read through refs, while React state continues to update the visible HUD/context at its normal cadence.
 - This is a structural performance correction to the overworld loop; real-device frame-time profiling and touch movement testing are still required.
 
+
+
+## Saved journal compatibility and render safety — 2 December 2026
+
+- The expedition journal now normalizes legacy rows before they enter React state. Nulls, primitives and arrays are discarded; object fields rendered as React children are constrained to bounded plain-text values with safe fallbacks.
+- Turn and remaining-action values are range-checked, timestamps are accepted only as positive finite numbers, and detail text is length-limited. Newest-first append also normalizes the existing history so malformed rows cannot remain in the visible 10-entry journal window.
+- Added regression coverage for malformed row shapes and object/array values in display fields. This protects older or manually edited local saves from a journal render crash without deleting valid historical entries.
+- Build validation is pending for this commit sequence; browser rendering against a deliberately edited localStorage save remains a manual follow-up.
+
+Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deployment.
