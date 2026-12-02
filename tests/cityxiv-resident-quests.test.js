@@ -121,12 +121,29 @@ test("unknown and prototype-like city keys stay inert", () => {
   assert.equal(acceptResidentQuest({}, "__proto__", "Natura", cities), null);
 });
 
-test("quest copy and view safely handle unsupported factions", () => {
+test("quest copy and view safely handle unsupported factions and malformed completion", () => {
   assert.deepEqual(getResidentQuestView({}, "amaro", "Amaro"), {
     status: "unavailable",
     progress: 0,
     target: 3,
     material: null,
   });
+  assert.deepEqual(getResidentQuestView({
+    natura: { status: "completed", progress: 2, material: "Germogli" },
+  }, "natura", "Natura"), {
+    status: "available",
+    progress: 0,
+    target: 3,
+    material: "Germogli",
+  });
+  assert.deepEqual(getResidentQuestView({}, "natura", "__proto__"), {
+    status: "unavailable",
+    progress: 0,
+    target: 3,
+    material: null,
+  });
   assert.equal(getResidentQuestCopy("__proto__"), null);
+  assert.equal(acceptResidentQuest({}, "fake", "__proto__", [
+    { id: "fake", faction: "__proto__" },
+  ]), null);
 });
