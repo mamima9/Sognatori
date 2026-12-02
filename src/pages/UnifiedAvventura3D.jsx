@@ -156,8 +156,8 @@ export default function UnifiedAvventura3D() {
     setError("");
     try {
       const id = await action();
-      if (id) setSessionId(id);
-      else await refreshSession();
+      if (typeof id === "string") setSessionId(id);
+      else if (id !== false) await refreshSession();
     } catch (actionError) {
       setError(actionError?.message || "Operazione non riuscita.");
     } finally {
@@ -187,7 +187,7 @@ export default function UnifiedAvventura3D() {
     setPlayers([]);
     setPosition({ x: 0, z: 3 });
     hydratedSessionRef.current = null;
-    return null;
+    return false;
   });
 
   const handlePositionChange = useCallback((nextPosition) => {
