@@ -28,6 +28,7 @@ const SognatoriStats = lazy(() => import('@/pages/SognatoriStats'))
 const TestRandom = lazy(() => import('@/pages/TestRandom'))
 const Profile = lazy(() => import('@/pages/Profile'))
 const Avventura = lazy(() => import('@/pages/Avventura'))
+const AvventuraClassica = lazy(() => import('@/pages/Avventura'))
 const CooperativeCity14 = lazy(() => import('@/pages/CooperativeCity14'))
 const Amargenta3D = lazy(() => import('@/pages/Amargenta3D'))
 const UnifiedAvventura3D = lazy(() => import('@/pages/UnifiedAvventura3D'))
@@ -76,7 +77,8 @@ const AuthenticatedApp = () => {
         </Route>
         <Route path="/avventuraprova" element={<UnifiedAvventura3D />} />
         <Route path="/avventura-3d" element={<UnifiedAvventura3D />} />
-        <Route path="/avventura" element={<Avventura />} />
+        <Route path="/avventura" element={<UnifiedAvventura3D />} />
+        <Route path="/avventura-classica" element={<AvventuraClassica />} />
         <Route path="/avventura-coop" element={<CooperativeCity14 />} />
         <Route path="/amargenta-3d" element={isArabnitePublicEntry || canAccessAmargenta3D ? <Amargenta3D /> : (
           <div className="min-h-screen flex items-center justify-center bg-[#18221e] text-[#f4ead8] p-6">
