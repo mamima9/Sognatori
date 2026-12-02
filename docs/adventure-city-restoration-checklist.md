@@ -38,7 +38,8 @@ Legenda: **Base 3D presente** indica solo catalogo e renderer. **Portato nel cod
 - [x] I nodi usano il payout originale 1/2 per scoperta e consumano un kit per il bonus +3; la quest avanza sulla quantità guadagnata, anche se i materiali vengono poi spesi.
 - [x] Il crafting condiviso converte tre materiali validi in un kit, con cap di tre; le chiavi legacy sconosciute restano intatte.
 - [x] Ricompensa incarico: kit fino al limite di tre; oltre il limite, tre materiali della fazione.
-- [ ] Applicare in ordine migration 202612020004_adventure_world_resident_quests.sql e 202612020005_adventure_world_expedition_inventory.sql; se 004 è già stata applicata, applicare solo 005.
+- [x] Migration 004 e 005 presenti su main e incluse nella sequenza di porting.
+- [ ] Verificare la cronologia migration del progetto Supabase remoto prima di applicare SQL; non presumere che i file presenti su GitHub siano già stati eseguiti. Se 004 manca, applicare 004 e poi 005; se 004 è già presente ma 005 manca, applicare solo 005.
 - [ ] Verificare su due account accettazione, raccolta concorrente, realtime, riconnessione e consegna.
 - [ ] Portare le scelte e le presentazioni authored delle vene nascoste e la progressione per zona; i nodi quest attuali usano un contatore di scoperta per città.
 - [ ] Verificare su Supabase remoto consumo kit, crafting concorrente, inventario condiviso e progressione quest.
@@ -51,7 +52,8 @@ Legenda: **Base 3D presente** indica solo catalogo e renderer. **Portato nel cod
 - [x] Ripristinato il payout originale 1/2 alternato, il consumo del kit con bonus +3 e la progressione della quest residente quando è attiva.
 - [x] Ripristinata la scelta safe/deep/skip al secondo indizio; l'estrazione profonda usa un'attesa realtime di due secondi al posto del vecchio costo in azioni/turni.
 - [x] Aggiunte RPC server-authoritative con lock di sessione, verifica membro/città, allowlist di città e zone, limiti inventario e scelta pendente condivisa.
-- [ ] Applicare migration 202612020006_adventure_world_hidden_veins.sql dopo le migration 004 e 005.
+- [x] Migration 006 presente su main e dipendente dall'inventario/progressione introdotti da 004 e 005.
+- [ ] Verificare la cronologia migration Supabase remota; applicare 006 solo dopo aver confermato 004 e 005.
 - [ ] Verificare su due account progressione concorrente, scelta condivisa, riconnessione, kit e aggiornamento della quest.
 - [ ] Eseguire playtest browser autenticato e controllo touch su dispositivo reale.
 
@@ -79,3 +81,13 @@ Limiti da non confondere con un ripristino completo:
 - I landmark storici esterni devono essere confrontati uno per uno con le fonti originali; le palette e i punti d'interesse non bastano a certificarli.
 
 Questa passata certifica il collegamento e la copertura del sistema casa/libro nel codice e nei test statici; non certifica un playtest browser, mobile o multiplayer reale.
+
+
+## Verifica repository e stato migration — 2 dicembre 2026, 21:44
+
+- [x] Verificato che `src/lib/cityxiv/residentQuests.js`, `src/lib/cityxiv/expeditionResources.js`, `src/lib/adventureWorldSession.js` e le migration SQL 004, 005 e 006 sono presenti su `main`.
+- [x] Verificato che la suite `tests/cityxiv-resident-quests.test.js` è presente su `main`.
+- [x] Verificato che PR #62 resta aperta e non merged; il suo branch non è stato unito.
+- [ ] Stato di applicazione remoto delle migration 004–006 non leggibile da GitHub Actions/repository: controllare `supabase_migrations.schema_migrations` nel progetto collegato prima di qualsiasi nuova applicazione.
+- [ ] Il componente `AdventureWorldSystems.jsx` è attualmente un placeholder disattivato; non segnare eventi, banchetti o attività cittadine come ripristinati finché non vengono implementati e testati.
+- [ ] La ricerca statica del repository non ha individuato moduli/file con nomi espliciti dungeon, puzzle, minigame o treasure. Questo non prova che i contenuti storici non esistano: proseguire l'audit nel vecchio `Avventura.jsx`, nei dati/asset e nella cronologia Git prima di creare contenuti sostitutivi.
