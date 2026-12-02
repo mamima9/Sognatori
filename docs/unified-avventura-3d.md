@@ -48,3 +48,33 @@ Non pubblicare finché non passano i test automatici e la build; le route nuove 
 ## Lavoro preesistente da rivalutare
 
 PR #62 (cityxiv-resident-quests) contiene incarichi residenti persistenti per undici città. I testi, gli obiettivi e le ricompense possono essere recuperati, ma l'implementazione va adattata al mondo realtime e non va integrato il vecchio loop a turni per l'esplorazione.
+
+## Audit delle abilità in-world esistenti — 2 dicembre 2026
+
+La ricognizione di `Amargenta3D.jsx` conferma che il prototipo 3D contiene già sette abilità attive, con comportamenti reali da riutilizzare e non reinventare:
+
+| Sognatore | Abilità verificata | Comportamento presente |
+|---|---|---|
+| Talpitrippa | Scava | Crea una buca nel terreno davanti al personaggio |
+| Ripple | Pesca | Vicino all'acqua aggiunge un pesce all'inventario |
+| Moci-Moci | Arrampicata | Si aggancia alle pareti scalabili e sale tenendo W |
+| Piocino | Volo | Mantiene una quota elevata tenendo Spazio e supera il fiume |
+| Cervio | Scatto delle Dune | Applica una spinta in avanti |
+| Gunvallo | Sparo di caramelle | Il proiettile colpisce i barattoli di Arabnite; il premio è +1 moneta tramite `sognatore_arabnite_claim_jar` |
+| Rullino | Pattinata | Accelera sul ghiaccio; altrove esegue un salto pattinato |
+
+Il nuovo modulo `src/lib/adventureWorldAbilities.js` rende queste sette abilità un catalogo esplicito, usato anche dalle etichette dei controlli 3D. Non assegna poteri inventati agli altri personaggi: il test di copertura mantiene visibile il numero di Sognatori ancora da mappare. La copertura attuale è quindi una base verificata, non ancora il completamento del requisito “un'abilità per ogni Sognatore”.
+
+### Vincoli trovati nel multiplayer esistente
+
+- `Lumequieto3D` ha già movimento libero, camera in terza persona, collisioni, joystick touch e avatar remoti, ma le sue quattro mappe sono ancora una progressione lineare a stage.
+- `CityXIVOnline` offre lobby, heartbeat, posizione remota e stanze fino a cinque giocatori, ma il suo stato condiviso e le RPC di gioco mantengono il vecchio loop a fasi/azioni: va separato il trasporto della sessione dal gameplay a turni.
+- La migrazione `202611270001_cityxiv_online_coop.sql` accetta soltanto 2–5 giocatori e `cityxiv_character_stats` riconosce i primi 29 ID. Le RPC di creazione/ingresso rifiutano quindi personaggi 30–64. Non basta riutilizzare quelle RPC per una nuova Avventura 1–5 con tutto il roster: servirà un percorso realtime dedicato o un'estensione SQL additiva e verificata.
+
+### Vincoli della collezione
+
+- `sognatore_arabnite_open_default_pack` sblocca artwork in `discovered_artwork_ids` e contabilizza i doppioni: non assegna carte fisiche.
+- `sognatore_adli_claim_reward` è distinto: richiede 64 artwork, assegna tre istanze fisiche non possedute, conserva seriali e registra le transazioni di tipo `PACK`.
+- Le ricompense dei Capi Fazione dovranno distinguere lo sblocco artwork dalla proprietà di un'istanza fisica; nessuna modifica alle proprietà esistenti è necessaria per il catalogo di abilità.
+
+Questa ricognizione è una verifica statica del codice. Non equivale a un playtest browser, multiplayer o mobile.
