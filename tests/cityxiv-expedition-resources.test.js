@@ -1,0 +1,168 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  EXPEDITION_MATERIAL_BY_FACTION,
+  FIELD_KIT_BONUS,
+  getHiddenVeinChoice,
+  getKitRecipe,
+  getValidPendingEnvironmentalEvent,
+} from "../src/lib/cityxiv/expeditionResources.js";
+
+const city = { id: "natura", city: "Verdelume", faction: "Natura" };
+const clues = {
+  Natura: [
+    "Le radici convergono verso una piccola radura nascosta.",
+    "Un seme raro è caduto vicino a una traccia di animali.",
+    "Il muschio forma una freccia naturale verso un passaggio poco battuto.",
+  ],
+};
+const zones = [{ name: "Prato dei Sogni" }, { name: "Bosco delle Ombre" }];
+
+const config = {
+  availableCities: [city],
+  discoveryClues: clues,
+  zones,
+  playerSize: 30,
+  worldWidth: 3600,
+  worldHeight: 2400,
+};
+
+function validSave() {
+  const turn = 4;
+  const zone = "Prato dei Sogni";
+  return {
+    expeditionTurn: turn,
+    expeditionDiscoveries: {
+      ["natura:" + zone]: {
+        city: city.city,
+        zone,
+        clues: clues.Natura.slice(0, 2),
+        lastTurn: turn,
+      },
+    },
+    pendingEnvironmentalEvent: {
+      city: city.city,
+      zone,
+      material: "Germogli",
+      mapId: city.id,
+      playerPosition: { x: 1450, y: 1100 },
+      turn,
+    },
+  };
+}
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+test("all standard factions have one explicit expedition material", () => {
+  assert.deepEqual(Object.keys(EXPEDITION_MATERIAL_BY_FACTION).sort(), [
+    "Demone", "Dolce", "Luce", "Mago", "Marino", "Natura",
+    "Nuvola", "Orso", "Robot", "Salato", "Umano",
+  ]);
+  assert.equal(FIELD_KIT_BONUS, 3);
+});
+
+test("restores a valid second-clue event as a normalized snapshot", () => {
+  assert.deepEqual(getValidPendingEnvironmentalEvent(validSave(), config), {
+    city: "Verdelume",
+    zone: "Prato dei Sogni",
+    material: "Germogli",
+    mapId: "natura",
+    playerPosition: { x: 1450, y: 1100 },
+    turn: 4,
+  });
+});
+
+test("rejects absent, malformed and non-standard map events", () => {
+  assert.equal(getValidPendingEnvironmentalEvent({}, config), null);
+  const malformed = validSave();
+  malformed.pendingEnvironmentalEvent = [];
+  assert.equal(getValidPendingEnvironmentalEvent(malformed, config), null);
+  const privateMap = validSave();
+  privateMap.pendingEnvironmentalEvent.mapId = "amaro";
+  assert.equal(getValidPendingEnvironmentalEvent(privateMap, config), null);
+});
+
+test("rejects city, faction-material, zone and turn mismatches", () => {
+  const cases = [
+    (save) => { save.pendingEnvironmentalEvent.city = "Altacielo"; },
+    (save) => { save.pendingEnvironmentalEvent.material = "Rune"; },
+    (save) => { save.pendingEnvironmentalEvent.zone = "Zona inventata"; },
+    (save) => { save.pendingEnvironmentalEvent.turn = 5; },
+    (save) => { save.expeditionTurn = 5; },
+    (save) => { save.expeditionDiscoveries["natura:Prato dei Sogni"].lastTurn = 3; },
+  ];
+  for (const mutate of cases) {
+    const save = validSave();
+    mutate(save);
+    assert.equal(getValidPendingEnvironmentalEvent(save, config), null);
+  }
+});
+
+test("rejects fabricated, duplicated, reordered, missing or extra clue evidence", () => {
+  const cases = [
+    (save) => { save.expeditionDiscoveries["natura:Prato dei Sogni"].clues[0] = "Indizio inventato"; },
+    (save) => { save.expeditionDiscoveries["natura:Prato dei Sogni"].clues.reverse(); },
+    (save) => { save.expeditionDiscoveries["natura:Prato dei Sogni"].clues[1] = clues.Natura[0]; },
+    (save) => { save.expeditionDiscoveries["natura:Prato dei Sogni"].clues.pop(); },
+    (save) => { save.expeditionDiscoveries["natura:Prato dei Sogni"].clues.push(clues.Natura[2]); },
+    (save) => { delete save.expeditionDiscoveries["natura:Prato dei Sogni"]; },
+  ];
+  for (const mutate of cases) {
+    const save = validSave();
+    mutate(save);
+    assert.equal(getValidPendingEnvironmentalEvent(save, config), null);
+  }
+});
+
+test("rejects invalid or out-of-bounds player coordinates", () => {
+  const cases = [
+    (position) => { position.x = 29; },
+    (position) => { position.x = 3570; },
+    (position) => { position.y = 0; },
+    (position) => { position.y = 2371; },
+    (position) => { position.x = Number.NaN; },
+  ];
+  for (const mutate of cases) {
+    const save = validSave();
+    mutate(save.pendingEnvironmentalEvent.playerPosition);
+    assert.equal(getValidPendingEnvironmentalEvent(save, config), null);
+  }
+});
+
+test("rejects unknown faction mappings instead of guessing a resource", () => {
+  const unknownFactionConfig = {
+    ...config,
+    availableCities: [{ id: "unknown", city: "Città ignota", faction: "Sconosciuta" }],
+  };
+  const save = validSave();
+  save.pendingEnvironmentalEvent.mapId = "unknown";
+  save.pendingEnvironmentalEvent.city = "Città ignota";
+  assert.equal(getValidPendingEnvironmentalEvent(save, unknownFactionConfig), null);
+});
+
+test("field-kit recipe consumes three units in stable inventory order", () => {
+  assert.deepEqual(getKitRecipe({ Germogli: 2, Braci: 2 }), {
+    nextBag: { Braci: 1 },
+    consumed: [{ name: "Germogli", amount: 2 }, { name: "Braci", amount: 1 }],
+    remaining: 0,
+  });
+});
+
+test("field-kit recipe reports shortages and ignores malformed counts", () => {
+  assert.deepEqual(getKitRecipe({ Germogli: 1.8, Braci: -2, Rune: "bad" }), {
+    nextBag: {},
+    consumed: [{ name: "Germogli", amount: 1 }],
+    remaining: 2,
+  });
+});
+
+test("Hidden Vein accepts only the three authored choices with explicit costs", () => {
+  assert.deepEqual(getHiddenVeinChoice("safe"), { bonus: 1, actionCost: 0 });
+  assert.deepEqual(getHiddenVeinChoice("deep"), { bonus: 3, actionCost: 1 });
+  assert.deepEqual(getHiddenVeinChoice("skip"), { bonus: 0, actionCost: 0 });
+  assert.equal(getHiddenVeinChoice("grant-999"), null);
+  assert.equal(getHiddenVeinChoice("__proto__"), null);
+});
