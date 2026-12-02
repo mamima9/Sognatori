@@ -1505,6 +1505,8 @@ const [message, setMessage] = useState("");
       ) || ZONES[0]
     );
   }, [player, activeMapId]);
+  const zoneRef = useRef(zone);
+  zoneRef.current = zone;
 
   // Bersaglio contestuale: usa la stessa priorità dell'interazione con E.
   // Il pannello e il pulsante mobile mostrano così cosa verrà attivato davvero.
@@ -2342,7 +2344,7 @@ const [message, setMessage] = useState("");
           ctx.fillStyle="rgba(0,0,0,.35)";
           ctx.beginPath();ctx.roundRect(-180,-120,360,50,20);ctx.fill();
           ctx.fillStyle="#fff";ctx.font="700 27px system-ui";ctx.textAlign="center";
-          ctx.fillText(zone.name,0,-88);
+          ctx.fillText(zoneRef.current.name,0,-88);
         });
       } else {
       /*
@@ -2480,7 +2482,7 @@ const [message, setMessage] = useState("");
           "center";
   
         ctx.fillText(
-          zone.name,
+          zoneRef.current.name,
           playerRef.current.x,
           playerRef.current.y -
             88
@@ -2541,8 +2543,6 @@ const [message, setMessage] = useState("");
       resizeObserver?.disconnect();
     };
   }, [
-    player,
-    zone,
     activeMapId,
     discoveredWildClues,
     completedWildTasks,
