@@ -105,10 +105,10 @@ export function createAdventureWorldCityCatalog(cities = [], lore = {}) {
       lore: factionLore.lore || option.district || "",
       npcs: Object.freeze(npcs),
       specials: Object.freeze((ADVENTURE_CITY_SPECIALS[option.id] || EXTRA_CITY_SPECIALS[option.id] || []).map((item) => Object.freeze({ ...item }))),
-      wildRoster: Object.freeze((option.id === "amargenta" ? ROSTER_AMARGENTA : option.id === "arabnite" ? ROSTER_ARABNITE : ROSTER_AVVENTURA).filter((sognatore) => (sognatore.tipo || sognatore.fazione) === option.faction)),
+      wildRoster: Object.freeze(option.id === "amargenta" ? ROSTER_AMARGENTA : option.id === "arabnite" ? ROSTER_ARABNITE : ROSTER_AVVENTURA.filter((sognatore) => (sognatore.tipo || sognatore.fazione) === option.faction)),
       leaderTeam: Object.freeze((() => {
         const roster = option.id === "amargenta" ? ROSTER_AMARGENTA : option.id === "arabnite" ? ROSTER_ARABNITE : ROSTER_AVVENTURA;
-        const factionRoster = roster.filter((sognatore) => (sognatore.tipo || sognatore.fazione) === option.faction);
+        const factionRoster = ["amargenta", "arabnite"].includes(option.id) ? roster : roster.filter((sognatore) => (sognatore.tipo || sognatore.fazione) === option.faction);
         const teamSize = option.faction === "Nuvola" ? 5 : 4;
         return factionRoster.length
           ? Array.from({ length: teamSize }, (_, index) => {
