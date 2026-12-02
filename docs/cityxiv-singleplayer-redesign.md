@@ -335,7 +335,8 @@ Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deplo
 - Accettare la richiesta usa una sola azione **Parla**. L'obiettivo è raccogliere 3 materiali della fazione nella città che ha assegnato l'incarico e tornare dallo stesso residente; esplorazione e scelte della Vena nascosta aggiornano il contatore, mentre crafting e consumo dei materiali non cancellano il progresso.
 - La richiesta è una tantum per città. Alla consegna si ottiene un kit da campo; se il limite di 3 kit è già raggiunto, la ricompensa alternativa è +3 materiali della città.
 - Stato e progresso sono normalizzati e salvati nel normale salvataggio, nei checkpoint periodici e nel flush page-hide. Il marker pixel-art sopra il residente distingue una richiesta disponibile (?) da una pronta per la consegna (!); HUD e Diario mostrano il progresso.
-- Il dialogo offre Accetta / Non ora, spiega obiettivo e ricompensa, e registra accettazione e completamento nel Diario.
+- Il dialogo offre Accetta / Non ora, spiega obiettivo e ricompensa, registra accettazione e completamento nel Diario e blocca movimento da tastiera/touch finché resta aperto.
 - Aggiunta una suite Node dedicata per le undici richieste, accettazione una tantum, progressione solo per città/materiale corretto, cap a 3, completamento, restore malformato e chiavi/fazioni prototype-like.
 - Il lavoro è su un branch separato da main; PR #61 è già stato unito in main con commit 06894b59aa884c4d298b42a6f0a0ee4a4cbb7948. Nessun merge o deploy di questo nuovo lavoro.
-- Verifica browser, salvataggio/ripristino reale e test touch su dispositivo restano da eseguire; i risultati CI/Preview saranno riportati separatamente quando disponibili.
+- Validazione: GitHub Actions run #577 PASS; Vercel Preview READY sul commit 1eeb0ee; 35/35 test Node superati e build Vite completata con 2.138 moduli trasformati. La route /avventura restituisce HTTP 200 e il bundle contiene i testi/UI dei nuovi incarichi.
+- Restano da eseguire il playtest interattivo in browser, la prova reale di salvataggio/ripristino e il test touch su dispositivo. La risposta HTTP 200 verifica l'app shell, non il flusso di gioco autenticato.
