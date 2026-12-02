@@ -282,8 +282,20 @@ export default function UnifiedAvventura3D() {
     }
   }, []);
 
-  const handleLeaderDefeated = useCallback((leaderId) => {
-    setAbilityToast("Capo fazione sconfitto! Hai conquistato la gemma di " + leaderId + ".");
+  const handleLeaderDefeated = useCallback(async (leaderId) => {
+    setAbilityToast("Capo fazione sconfitto! Sto assegnando la carta Default…");
+    const { data, error: rewardError } = await supabase.rpc("sognatore_adventure_boss_reward", {
+      p_leader_id: leaderId,
+    });
+    if (rewardError) {
+      setError("Vittoria registrata. Per ricevere la carta Default applica la migration 202612020003_adventure_boss_card_rewards.sql in Supabase.");
+      return;
+    }
+    if (data?.awarded) {
+      setAbilityToast("Carta Default ottenuta: " + String(data.card_id || "").toUpperCase() + " · #" + data.serial_number + ".");
+    } else {
+      setAbilityToast("Hai già riscosso la carta Default di questa fazione.");
+    }
   }, []);
 
   const handleWildClose = useCallback((recruited) => {
