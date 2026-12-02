@@ -260,3 +260,6 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Both checkpoint paths persist that ref; the periodic writer also reads the synchronized turn ref. This prevents a background/exit checkpoint from recording the previous hour or turn when suspension happens immediately after a turn transition.
 - Added regression coverage for fractional clock advancement, midnight rollover, reverse wrapping and invalid input.
 - Browser suspension timing remains a runtime playtest item; CI covers the pure clock arithmetic and application build.
+
+
+- Exit/background flush follow-up: the page-hide writer reads the authoritative clock ref at the instant of suspension, rather than a render-time snapshot, so a frame update immediately before suspension is retained even if React has not committed another render.
