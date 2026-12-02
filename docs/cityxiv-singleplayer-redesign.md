@@ -244,3 +244,11 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Prototype-like legacy keys such as `__proto__` and `constructor` are preserved as inert own properties rather than being treated as resources or changing the output object's prototype.
 - Added regression coverage for legacy resources, malformed counts, prototype-like keys and shared UI/handler eligibility.
 - CI and Preview validation for this follow-up are pending.
+
+
+## Checkpoint-safe expedition journal — 2 December 2026
+
+- Expedition action and Hidden Vein decision entries now update a synchronous journal ref before React schedules the visible state update.
+- Both the periodic movement checkpoint and page-hide/background flush persist that authoritative journal snapshot alongside action points, discoveries, materials, kits and any pending environmental choice. This closes a narrow exit window where the reward/action could be saved while its journal entry was still waiting for a React effect.
+- Added regression coverage for newest-first ordering, the 24-entry history cap, immutability of the previous history and recovery from malformed legacy log values.
+- Runtime browser reload/background testing remains outstanding; CI validates the pure journal helper and application build.
