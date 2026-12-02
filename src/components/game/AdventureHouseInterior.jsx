@@ -13,7 +13,10 @@ const THEMES={
   Marino:{wall:"#28576a",floor:"#91c1bb",trim:"#d4f2e9",dark:"#173d54",accent:"#49a6b5",light:"#e2f8ef"},
   Orso:{wall:"#514032",floor:"#b99669",trim:"#ecd6a6",dark:"#342820",accent:"#b88b55",light:"#f0dfbb"},
   Mago:{wall:"#423858",floor:"#a99bc0",trim:"#e8ddf7",dark:"#2b2440",accent:"#a48bd8",light:"#f2eaff"},
-  Salato:{wall:"#666d69",floor:"#d0cdbd",trim:"#f4ecd5",dark:"#424947",accent:"#aab6ae",light:"#f7f3e7"}
+  Salato:{wall:"#666d69",floor:"#d0cdbd",trim:"#f4ecd5",dark:"#424947",accent:"#aab6ae",light:"#f7f3e7"},
+  Lumequieto:{wall:"#263d32",floor:"#b6a77b",trim:"#f2d89d",dark:"#3d3027",accent:"#e6b95d",light:"#f6e8bd"},
+  Arabnite:{wall:"#5a3d55",floor:"#c49b67",trim:"#f4d18c",dark:"#33243a",accent:"#e68e5c",light:"#fff0c8"},
+  Amaro:{wall:"#3b4d3e",floor:"#b68a63",trim:"#f1d4a0",dark:"#302d28",accent:"#77b78b",light:"#f5e5c3"}
 };
 
 const HOUSE_BOOK_LORE = {
@@ -29,6 +32,10 @@ const HOUSE_BOOK_LORE = {
   mago: {title:"Le Lettere Mai Consegnate",description:"Lettere senza destinatario danno vita a uno scambio misterioso.",text:"L'archivista Ilyon trovò una stanza piena di lettere indirizzate a persone inesistenti. Ogni busta conteneva una domanda che qualcuno aveva avuto paura di formulare: come si riconosce un amico, quando finisce un'infanzia, perché si cambia idea, cosa resta di una promessa. Ilyon rispose a ogni lettera, pur sapendo che nessuno avrebbe letto le risposte. Molto tempo dopo comparvero nuove buste con domande nate proprio dalle sue parole. L'archivista capì che la corrispondenza non cercava destinatari: era un modo per mantenere vivo il pensiero."},
   salato: {title:"Il Manuale delle Pietre che Cantano",description:"Pietre diverse si uniscono per creare una musica unica.",text:"La mineralogista Saren raccolse pietre provenienti da deserti, grotte e fondali. Scoprì che alcune producevano note diverse se riscaldate, immerse o sfiorate dal vento. Compose così uno strumento enorme, ma il risultato era sempre dissonante quando suonava da sola. Chiese allora a viaggiatori di portare pietre dai propri luoghi d'origine: messe insieme, crearono una melodia impossibile da ottenere con un solo minerale. Il manuale non contiene una partitura finale, soltanto istruzioni per aggiungere nuove voci senza cancellare quelle già presenti."}
 };
+
+HOUSE_BOOK_LORE.lumequieto = {title:"Le Lanterne che Ricordano",description:"Un custode racconta come nacque il primo sentiero illuminato.",text:"Quando Lumequieto era ancora un piccolo gruppo di case, una lanterna veniva accesa ogni sera davanti alla porta di chi era rimasto solo. Col tempo, gli abitanti iniziarono a lasciare messaggi accanto alle luci: promesse, indicazioni e ricordi da condividere. Il custode comprese che le lanterne non servivano a scacciare il buio, ma a rendere visibile la strada verso gli altri. Ogni fiamma conserva ancora una voce di chi è passato."};
+HOUSE_BOOK_LORE.arabnite = {title:"Il Registro dei Cinque Barattoli",description:"Una storia sui mercanti che trasformarono i colpi precisi in monete condivise.",text:"Il primo bazar di Arabnite non aveva monete. I mercanti si scambiavano favori e dolci, finché cinque barattoli furono appesi all'ingresso per mettere alla prova la mira dei viaggiatori. Ogni bersaglio centrato valeva una moneta da spendere nel mercato comune. Gunvallo divenne famoso per la sua mira gentile: non sparava per rompere, ma per liberare le caramelle custodite nei vetri. Da allora i barattoli vengono riempiti di nuovo a ogni ciclo."};
+HOUSE_BOOK_LORE.amargenta = {title:"Il Giardino del Retrogusto",description:"Gli appunti di chi coltivò il primo albero del caffè sopra il fiume.",text:"La prima pianta di caffè di Amargenta crebbe in una serra costruita accanto all'acqua. La custode annotava ogni cambiamento del terreno e ogni aroma che il vento portava dalle terrazze. Scoprì che il raccolto migliore nasceva quando il giardino veniva curato insieme: qualcuno raccoglieva, qualcuno tostava e qualcuno preparava una tazza per chi arrivava stanco. Il retrogusto, scrisse, è il ricordo di un gesto condiviso."};
 
 const ROOM_VARIANTS = [
   {name:"Salotto", furniture:"sofa", accent:"rug"},
