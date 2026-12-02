@@ -64,7 +64,7 @@ test("legacy faction lore and residents are carried into the 3D city catalog", (
   });
   assert.ok(getAdventureWorldCity(catalog, "arabnite").npcs.length >= 4);
   assert.ok(getAdventureWorldCity(catalog, "amargenta").npcs.length >= 3);
-  assert.ok(getAdventureWorldCity(catalog, "lumequieto").npcs.length >= 2);
+  assert.ok(getAdventureWorldCity(catalog, "lumequieto").npcs.length >= 6);
 });
 
 test("all legacy city points of interest and faction teams are preserved in the 3D catalog", () => {
@@ -106,6 +106,7 @@ test("legacy city systems are connected to the unified 3D route", () => {
   const album = readFileSync(new URL("../src/components/game/ArabniteCollectionPanel.jsx", import.meta.url), "utf8");
   const houses = readFileSync(new URL("../src/components/game/AdventureHouseInterior.jsx", import.meta.url), "utf8");
   assert.match(world, /ADVENTURE_WILD_AREAS/);
+  assert.match(world, /const cityMode=Boolean\(city\)/);
   assert.match(world, /addLegacyCitySpecial/);
   assert.match(world, /addWildSognatore/);
   assert.match(world, /addArabnitePackPickup/);
