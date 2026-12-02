@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from "react";
 import * as THREE from "three";
+import { createLumequietoScenery } from "@/lib/lumequietoScenery";
 
 const MAPS=[
  {name:"Piazza delle Lanterne",areaA:"Piazza",areaB:"Sentiero delle Lanterne",sky:"#91bde0",fog:"#91bde0",ground:"#5d914d",path:"#c7a779"},
@@ -74,6 +75,43 @@ export default function Lumequieto3D({stage=0,restorePosition={x:0,z:3},restoreK
    const portalLight=new THREE.PointLight(stage===3?"#bd91ff":"#7cebd2",2.2,12);portalLight.position.set(x,2.7,z);scene.add(portalLight);
    interactables.push({type:"portal",id:"runeGate-"+stage,name:"Porta delle Rune",dialogue:"Le rune vibrano. Il sigillo risponde agli indizi raccolti dalla squadra.",position:new THREE.Vector3(x,0,z)});
   }
+  function addGroundDetails(){
+   const density=window.innerWidth<720?.45:1;
+   const scenery=createLumequietoScenery(stage,{density});
+   const dummy=new THREE.Object3D();
+   const grassGeometry=new THREE.ConeGeometry(.085,.38,4);
+   const grassColors=["#83aa63","#a1bd70","#6c9655"];
+   for(let tint=0;tint<grassColors.length;tint++){
+    const items=scenery.grass.filter(item=>item.tint===tint);
+    if(!items.length)continue;
+    const mesh=new THREE.InstancedMesh(grassGeometry,mat(grassColors[tint]),items.length);
+    items.forEach((item,index)=>{
+     dummy.position.set(item.x,.19*item.scale,item.z);
+     dummy.rotation.set(0,item.rotation,0);
+     dummy.scale.set(item.scale*.82,item.scale,item.scale*.82);
+     dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh);
+   }
+   if(scenery.flowers.length){
+    const stems=new THREE.InstancedMesh(new THREE.CylinderGeometry(.016,.024,.22,5),mat("#4d8c4c"),scenery.flowers.length);
+    const heads=new THREE.InstancedMesh(new THREE.SphereGeometry(.078,8,7),new THREE.MeshStandardMaterial({color:"#ffffff",roughness:.68}),scenery.flowers.length);
+    scenery.flowers.forEach((item,index)=>{
+     dummy.position.set(item.x,.11*item.scale,item.z);dummy.rotation.set(0,item.rotation,0);dummy.scale.set(item.scale,item.scale,item.scale);dummy.updateMatrix();stems.setMatrixAt(index,dummy.matrix);
+     dummy.position.set(item.x,.245*item.scale,item.z);dummy.scale.set(item.scale,item.scale*.9,item.scale);dummy.updateMatrix();heads.setMatrixAt(index,dummy.matrix);heads.setColorAt(index,new THREE.Color(item.color));
+    });
+    stems.instanceMatrix.needsUpdate=true;heads.instanceMatrix.needsUpdate=true;if(heads.instanceColor)heads.instanceColor.needsUpdate=true;
+    scene.add(stems,heads);
+   }
+   if(scenery.stones.length){
+    const stones=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.22,0),mat("#a69b85"),scenery.stones.length);
+    scenery.stones.forEach((item,index)=>{
+     dummy.position.set(item.x,.12*item.scale,item.z);dummy.rotation.set(item.rotation*.18,item.rotation,item.rotation*.12);
+     dummy.scale.set(item.scale*1.3,item.scale*.72,item.scale);dummy.updateMatrix();stones.setMatrixAt(index,dummy.matrix);
+    });
+    stones.instanceMatrix.needsUpdate=true;stones.castShadow=false;stones.receiveShadow=true;scene.add(stones);
+   }
+  }
   if(stage===0){
    for(let i=0;i<10;i++){
     const x=(i%2?-1:1)*(5.5+(i%3)*1.1),z=-4-i*3.2;
@@ -96,6 +134,7 @@ export default function Lumequieto3D({stage=0,restorePosition={x:0,z:3},restoreK
   if(stage===1){for(let i=0;i<64;i++){const x=((i*17)%49)-24,z=-((i*13)%52)-2;if(Math.abs(x)>4.2&&!(Math.abs(x-7)<3&&Math.abs(z+15)<4))tree(x,z,.75+((i%5)*.12))}const stream=new THREE.Mesh(new THREE.PlaneGeometry(4,48),mat("#579ab6"));stream.rotation.x=-Math.PI/2;stream.position.set(7,.04,-20);scene.add(stream);colliders.push({type:"rect",x:7,z:-5.5,hw:2,hd:7.5},{type:"rect",x:7,z:-28,hw:2,hd:11});const bridge=new THREE.Mesh(new THREE.BoxGeometry(5,.35,4),mat("#9b704a"));bridge.position.set(7,.25,-15);scene.add(bridge);for(let i=0;i<8;i++){const x=(i%2?9:5),z=-9-i*3;if(Math.abs(x-7)<3&&Math.abs(z+15)<3)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.45+(i%3)*.16,0),stone);rock.position.set(x,.3,z);scene.add(rock);colliders.push({x,z,r:.6})}addNpc("cartographer","Cartografa del Bosco",-3,-17,"#719a65","#8b5540","Le lanterne segnano il sentiero. Il sigillo si trova oltre le rovine.");addChest("forestChest","Scrigno del Bosco",10,-21,"Uno scrigno nascosto: una pozione e monete attendono chi lo trova.");addGate(0,-32)}
   if(stage===2){const tiles=mat("#8795a6");for(let i=0;i<8;i++){const slab=new THREE.Mesh(new THREE.BoxGeometry(8,.3,8),tiles);slab.position.set((i%2?4:-4),.05,-4-i*5);scene.add(slab)}for(let i=0;i<16;i++){const x=(i%2?1:-1)*(5+(i%4)),z=-5-i*2.1;const p=new THREE.Mesh(new THREE.CylinderGeometry(.4,.65,4.2,10),stone);p.position.set(x,2,z);p.castShadow=true;scene.add(p);colliders.push({x,z,r:.9})}addNpc("archivist","Archivista delle Rune",3,-12,"#8796b6","#473f70","Tre rune rispondono al sigillo. Non confondere il potere con la sua custodia.");addChest("archiveCache","Cassa dell'Archivio",-8,-20,"Una cassa sigillata tra le rovine.");addGate(0,-32)}
   if(stage===3){const arena=new THREE.Mesh(new THREE.CircleGeometry(15,48),mat("#40395f"));arena.rotation.x=-Math.PI/2;arena.position.y=.06;scene.add(arena);for(let r=4;r<=12;r+=4){const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.16,12,64),new THREE.MeshBasicMaterial({color:r===4?"#f1b4ff":"#a99bff"}));ring.rotation.x=Math.PI/2;ring.position.y=.35;scene.add(ring)}for(let i=0;i<8;i++){const a=i*Math.PI/4,x=Math.cos(a)*12,z=Math.sin(a)*12;const p=new THREE.Mesh(new THREE.CylinderGeometry(.55,.8,4,8),stone);p.position.set(x,2,z);scene.add(p);colliders.push({x,z,r:1.1})}addNpc("sealWatcher","Custode del Sigillo",0,-13,"#6f5d9d","#b7a5e8","Il Sigillo Vivente è l'ultima prova. La vostra squadra deve agire insieme.");addGate(0,-32)}
+  addGroundDetails();
   const avatar=new THREE.Group(),rig=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,4,8),mat("#3477a5"));body.position.y=1.1;body.castShadow=true;rig.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat("#e9c29b"));head.position.y=1.95;head.castShadow=true;rig.add(head);const cap=new THREE.Mesh(new THREE.ConeGeometry(.42,.55,8),mat("#6dbd72"));cap.position.y=2.28;cap.rotation.z=.2;rig.add(cap);const backpack=new THREE.Mesh(new THREE.BoxGeometry(.42,.55,.25),mat("#b88743"));backpack.position.set(0,1.15,-.36);rig.add(backpack);const armL=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.42,3,6),mat("#e9c29b")),armR=armL.clone();armL.position.set(-.52,1.12,0);armR.position.set(.52,1.12,0);rig.add(armL,armR);avatar.add(rig);const characterPlane=new THREE.Mesh(new THREE.PlaneGeometry(1.35,2.25),new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08}));characterPlane.position.set(0,1.15,.18);characterPlane.visible=false;avatar.add(characterPlane);characterPlaneRef.current=characterPlane;characterRigRef.current=rig;const initial=restorePositionRef.current||{x:0,y:0,z:3};avatar.position.set(THREE.MathUtils.clamp(Number(initial.x)||0,-18,18),THREE.MathUtils.clamp(Number(initial.y)||0,0,5.5),THREE.MathUtils.clamp(Number(initial.z??3),-39,2));scene.add(avatar);
   camera.position.set(0,5,9);camera.lookAt(avatar.position);let cameraAngle=0;
   let keys={},move={x:0,z:0},running=true,last=0,walk=0,interact=false,currentZone=map.areaA,lastPositionSync=0,lastPositionSyncY=avatar.position.y,wasMoving=false,lastRemoteSync=0,jumpHeight=avatar.position.y,jumpVelocity=0,jumpRequested=false;
