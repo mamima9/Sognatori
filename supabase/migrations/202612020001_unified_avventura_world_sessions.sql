@@ -379,6 +379,52 @@ begin
 end
 $$;
 
+
+create or replace function public.adventure_world_leave_session(p_session_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+declare
+  v_user uuid := auth.uid();
+  v_session public.adventure_world_sessions;
+  v_next_host uuid;
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+
+  select * into v_session
+  from public.adventure_world_sessions
+  where id = p_session_id
+  for update;
+  if not found then raise exception 'Session not found'; end if;
+
+  delete from public.adventure_world_players
+  where session_id = p_session_id and user_id = v_user;
+  if not found then raise exception 'Not a session member'; end if;
+
+  if v_session.host_id = v_user then
+    select user_id into v_next_host
+    from public.adventure_world_players
+    where session_id = p_session_id
+    order by (last_seen > now() - interval '90 seconds') desc, joined_at, user_id
+    limit 1;
+
+    if v_next_host is null then
+      update public.adventure_world_sessions
+      set status = 'closed', updated_at = now(), expires_at = now()
+      where id = p_session_id;
+    else
+      update public.adventure_world_sessions
+      set host_id = v_next_host, updated_at = now()
+      where id = p_session_id;
+    end if;
+  end if;
+
+  return true;
+end
+$;
+
 revoke all on function public.adventure_world_valid_character(text) from public, anon;
 revoke all on function public.adventure_world_is_member(uuid) from public, anon;
 revoke all on function public.adventure_world_create_session(text,text,integer) from public, anon;
@@ -388,6 +434,7 @@ revoke all on function public.adventure_world_start_session(uuid) from public, a
 revoke all on function public.adventure_world_ping(uuid) from public, anon;
 revoke all on function public.adventure_world_resume_session() from public, anon;
 revoke all on function public.adventure_world_update_position(uuid,double precision,double precision,double precision,double precision) from public, anon;
+revoke all on function public.adventure_world_leave_session(uuid) from public, anon;
 
 grant execute on function public.adventure_world_valid_character(text) to authenticated;
 grant execute on function public.adventure_world_is_member(uuid) to authenticated;
@@ -398,6 +445,7 @@ grant execute on function public.adventure_world_start_session(uuid) to authenti
 grant execute on function public.adventure_world_ping(uuid) to authenticated;
 grant execute on function public.adventure_world_resume_session() to authenticated;
 grant execute on function public.adventure_world_update_position(uuid,double precision,double precision,double precision,double precision) to authenticated;
+grant execute on function public.adventure_world_leave_session(uuid) to authenticated;
 
 -- Publish only the new world-session tables. Existing City XIV publication and data are untouched.
 do $$

@@ -152,6 +152,11 @@ export function createAdventureWorldSessionClient(supabase) {
       return rpc("adventure_world_resume_session");
     },
 
+    leaveSession(sessionId) {
+      assertSessionId(sessionId);
+      return rpc("adventure_world_leave_session", { p_session_id: sessionId });
+    },
+
     updatePosition(sessionId, position) {
       assertSessionId(sessionId);
       const safePosition = normalizeWorldPosition(position);

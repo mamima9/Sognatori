@@ -91,3 +91,15 @@ Il secondo incremento prepara un backend dedicato all'Avventura unificata, senza
 - Il client `src/lib/adventureWorldSession.js` normalizza richieste/coordinate, filtra avatar remoti scaduti e sottoscrive gli eventi Postgres Changes delle sole tabelle nuove.
 
 **Limiti di questo incremento:** la migrazione è aggiunta al repository ma non è stata applicata al progetto Supabase; quindi RPC e canale realtime non sono ancora verificabili contro il database remoto. La nuova UI lobby/mondo non è ancora collegata a questo adapter e non è stato eseguito un test multiplayer con più browser. Il prossimo passaggio è applicare/verificare la migrazione in Supabase e collegare il primo mondo 3D alla nuova sessione, senza dipendere dalle azioni a turni di City XIV.
+
+
+## Prima vertical slice giocabile — 2 dicembre 2026
+
+Aggiunta la route Preview `/avventura-3d`, senza sostituire ancora le route esistenti:
+
+- Lobby dedicata con scelta di tutti i 64 Sognatori, sessioni da 1 a 5, codice stanza, conferma dei partecipanti e avvio host.
+- Prima area 3D collegata a `Lumequieto3D`: Piazza delle Lanterne, movimento libero, camera in terza persona, collisioni, joystick touch, interazioni e avatar remoti.
+- La nuova UI usa esclusivamente le RPC `adventure_world_*` e Postgres Changes delle nuove tabelle; non chiama azioni, turni o statistiche del vecchio City XIV.
+- Riconnessione tramite sessione precedente, heartbeat e passaggio host dopo assenza prolungata. L'uscita rimuove soltanto la membership temporanea della sessione; non tocca profili, salvataggi o carte.
+
+La route è un prototipo Preview e non sostituisce ancora `/avventura`. La migrazione SQL deve essere applicata al progetto Supabase prima di provare lobby e sincronizzazione reale. In assenza della migrazione la UI mostra l'errore del backend, senza creare fallback locali che simulino un multiplayer funzionante. La sincronizzazione multi-client e il playtest touch reale restano da verificare.

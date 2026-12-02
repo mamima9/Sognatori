@@ -169,3 +169,13 @@ test("session RPCs support solo and five-player rooms without City XIV turn stat
   assert.equal(supabase.calls[0].args.p_max_players, 1);
   assert.equal(supabase.calls[0].args.p_character_id, "vudele");
 });
+
+test("leaving a session calls the dedicated membership-only RPC", async () => {
+  const supabase = createSupabaseMock();
+  const client = createAdventureWorldSessionClient(supabase);
+  await client.leaveSession(SESSION_ID);
+  assert.deepEqual(supabase.calls[0], {
+    name: "adventure_world_leave_session",
+    args: { p_session_id: SESSION_ID },
+  });
+});

@@ -30,6 +30,7 @@ const Profile = lazy(() => import('@/pages/Profile'))
 const Avventura = lazy(() => import('@/pages/Avventura'))
 const CooperativeCity14 = lazy(() => import('@/pages/CooperativeCity14'))
 const Amargenta3D = lazy(() => import('@/pages/Amargenta3D'))
+const UnifiedAvventura3D = lazy(() => import('@/pages/UnifiedAvventura3D'))
 
 const AuthenticatedApp = () => {
   const { user, isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
@@ -73,6 +74,7 @@ const AuthenticatedApp = () => {
           <Route path="/test-random" element={<TestRandom />} />
            <Route path="/profilo" element={<Profile />} />
         </Route>
+        <Route path="/avventura-3d" element={<UnifiedAvventura3D />} />
         <Route path="/avventura" element={<Avventura />} />
         <Route path="/avventura-coop" element={<CooperativeCity14 />} />
         <Route path="/amargenta-3d" element={isArabnitePublicEntry || canAccessAmargenta3D ? <Amargenta3D /> : (
