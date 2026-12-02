@@ -104,6 +104,7 @@ test("remote players are filtered by identity, freshness and the 64-character ro
   assert.equal(remote[0].id, "remote");
   assert.equal(remote[0].character_id, "gunvallo");
   assert.equal(remote[0].position.y, 1);
+  assert.equal(remote[0].position.yaw, 0.5);
   assert.ok(ROSTER.some((character) => character.id === remote[0].character_id));
 });
 
