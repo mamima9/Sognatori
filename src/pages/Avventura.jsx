@@ -1188,6 +1188,12 @@ const [message, setMessage] = useState("");
   }, [environmentalEvent]);
 
   const [dialogue, setDialogue] = useState(null);
+  const dialogueOpenRef = useRef(false);
+  dialogueOpenRef.current = !!dialogue;
+  useEffect(() => {
+    if (!dialogue) return;
+    Object.keys(keysRef.current).forEach((key) => { keysRef.current[key] = false; });
+  }, [dialogue]);
   const [interior, setInterior] = useState(null);
 
   const [encounter, setEncounter] =
@@ -1676,9 +1682,9 @@ const [message, setMessage] = useState("");
     const down = (e) => {
       const key = e.key.toLowerCase();
       const code = e.code.toLowerCase();
-      if (environmentalEventRef.current) {
-        // Freeze gameplay movement/interact keys, but leave Tab/Enter/Space available
-        // so the environmental choice can be completed with a keyboard.
+      if (environmentalEventRef.current || dialogueOpenRef.current) {
+        // Freeze movement and world interaction during environmental choices or NPC dialogue;
+        // Tab/Enter/Space remain available for the modal's keyboard controls.
         if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "e"].includes(key)) {
           keysRef.current[key] = false;
           keysRef.current[code] = false;
@@ -1744,7 +1750,7 @@ const [message, setMessage] = useState("");
 
       last = now;
 
-      if (battleOpenRef.current || encounterOpenRef.current || challengerEncounterOpenRef.current || interior || expeditionJournalOpen || environmentalEventRef.current) {
+      if (battleOpenRef.current || encounterOpenRef.current || challengerEncounterOpenRef.current || interior || expeditionJournalOpen || environmentalEventRef.current || dialogueOpenRef.current) {
         animation = requestAnimationFrame(loop);
         return;
       }
@@ -3230,7 +3236,7 @@ const [message, setMessage] = useState("");
             <div className="mt-1 flex items-center gap-2"><span className="text-lg">🧺</span><span className="text-sm font-black text-amber-50">+{materialRewardToast.amount} {materialRewardToast.material}{materialRewardToast.kitUsed && <span className="ml-2 text-[10px] text-emerald-200">KIT +{materialRewardToast.kitBonus}</span>}</span></div>
           </div>
         )}
-        <button type="button" onClick={() => setExpeditionJournalOpen(true)} className="pointer-events-auto absolute right-3 top-3 z-20 rounded-lg border border-emerald-200/30 bg-black/75 px-3 py-2 text-[10px] font-black text-emerald-100 shadow-lg">DIARIO</button>
+        <button type="button" disabled={!!dialogue || !!environmentalEvent} onClick={() => setExpeditionJournalOpen(true)} className="pointer-events-auto absolute right-3 top-3 z-20 rounded-lg border border-emerald-200/30 disabled:opacity-40 bg-black/75 px-3 py-2 text-[10px] font-black text-emerald-100 shadow-lg">DIARIO</button>
         <div className="pointer-events-none absolute bottom-3 right-3 z-10 rounded-xl border border-white/10 bg-black/70 px-3 py-2 text-right shadow-lg backdrop-blur-sm">
           <div className="text-[9px] font-black uppercase tracking-[.15em] text-white/50">Ora locale</div>
           <div className="font-mono text-sm font-bold text-amber-100">{String(Math.floor(time)).padStart(2, "0")}:{String(Math.floor((time % 1) * 60)).padStart(2, "0")}</div>
@@ -3241,14 +3247,14 @@ const [message, setMessage] = useState("");
       <div className="flex w-full max-w-[1100px] shrink-0 items-center justify-between gap-3 px-2 pb-0.5 pt-0.5">
         <div className="grid grid-cols-3 gap-1 touch-none">
           <span />
-          <button aria-label="Su" disabled={!!environmentalEvent} onPointerDown={(e) => { e.preventDefault(); keysRef.current.arrowup = true; }} onPointerUp={() => { keysRef.current.arrowup = false; }} onPointerLeave={() => { keysRef.current.arrowup = false; }} className="h-11 w-11 rounded-lg border border-white/15 bg-[#263629] text-xl font-black active:bg-emerald-700 disabled:opacity-40">▲</button>
+          <button aria-label="Su" disabled={!!environmentalEvent || !!dialogue} onPointerDown={(e) => { e.preventDefault(); keysRef.current.arrowup = true; }} onPointerUp={() => { keysRef.current.arrowup = false; }} onPointerLeave={() => { keysRef.current.arrowup = false; }} className="h-11 w-11 rounded-lg border border-white/15 bg-[#263629] text-xl font-black active:bg-emerald-700 disabled:opacity-40">▲</button>
           <span />
-          {["arrowleft","arrowdown","arrowright"].map((key) => <button key={key} aria-label={key} disabled={!!environmentalEvent} onPointerDown={(e) => { e.preventDefault(); keysRef.current[key] = true; }} onPointerUp={() => { keysRef.current[key] = false; }} onPointerLeave={() => { keysRef.current[key] = false; }} className="h-11 w-11 rounded-lg border border-white/15 bg-[#263629] text-xl font-black active:bg-emerald-700 disabled:opacity-40">{key === "arrowleft" ? "◀" : key === "arrowdown" ? "▼" : "▶"}</button>)}
+          {["arrowleft","arrowdown","arrowright"].map((key) => <button key={key} aria-label={key} disabled={!!environmentalEvent || !!dialogue} onPointerDown={(e) => { e.preventDefault(); keysRef.current[key] = true; }} onPointerUp={() => { keysRef.current[key] = false; }} onPointerLeave={() => { keysRef.current[key] = false; }} className="h-11 w-11 rounded-lg border border-white/15 bg-[#263629] text-xl font-black active:bg-emerald-700 disabled:opacity-40">{key === "arrowleft" ? "◀" : key === "arrowdown" ? "▼" : "▶"}</button>)}
         </div>
         <div className="hidden text-center text-[10px] font-bold leading-5 text-white/45 sm:block">WASD / FRECCE<br/>PER MUOVERTI</div>
         <div className="flex items-center gap-1.5">
-          <button type="button" onClick={endExpeditionTurn} disabled={turnAdvancePending || !!environmentalEvent} aria-label="Termina il turno e ripristina le tre azioni" className="rounded-lg border border-white/15 bg-[#29372e] px-2.5 py-3 text-[10px] font-black text-white/80 active:scale-95 disabled:cursor-wait disabled:opacity-50">{turnAdvancePending ? "..." : "FINE TURNO"}</button>
-          <button type="button" onClick={interact} disabled={expeditionActions === 0 || !!environmentalEvent} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-3 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">{expeditionActions === 0 ? "0 AP" : contextualInteraction ? "E · " + contextualInteraction.action.toUpperCase() : "E · ESPLORA"}</button>
+          <button type="button" onClick={endExpeditionTurn} disabled={turnAdvancePending || !!environmentalEvent || !!dialogue} aria-label="Termina il turno e ripristina le tre azioni" className="rounded-lg border border-white/15 bg-[#29372e] px-2.5 py-3 text-[10px] font-black text-white/80 active:scale-95 disabled:cursor-wait disabled:opacity-50">{turnAdvancePending ? "..." : "FINE TURNO"}</button>
+          <button type="button" onClick={interact} disabled={expeditionActions === 0 || !!environmentalEvent || !!dialogue} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-3 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">{expeditionActions === 0 ? "0 AP" : contextualInteraction ? "E · " + contextualInteraction.action.toUpperCase() : "E · ESPLORA"}</button>
         </div>
       </div>
 
