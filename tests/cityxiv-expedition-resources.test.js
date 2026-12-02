@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   EXPEDITION_MATERIAL_BY_FACTION,
   FIELD_KIT_BONUS,
+  getExpeditionClueReward,
   getHiddenVeinChoice,
   getKitRecipe,
   getValidPendingEnvironmentalEvent,
@@ -237,4 +238,18 @@ test("expedition clock wraps across midnight without losing fractional time", ()
   assert.equal(advanceExpeditionClock(8.25, 0.5), 8.75);
   assert.equal(advanceExpeditionClock(0.25, -0.5), 23.75);
   assert.equal(advanceExpeditionClock(Number.NaN, 1), null);
+});
+test("clue rewards alternate by discovery and include the exact field-kit bonus", () => {
+  assert.deepEqual(getExpeditionClueReward(0, 0), { amount: 1, kitUsed: false, kitBonus: 0 });
+  assert.deepEqual(getExpeditionClueReward(1, 0), { amount: 2, kitUsed: false, kitBonus: 0 });
+  assert.deepEqual(getExpeditionClueReward(2, 0), { amount: 1, kitUsed: false, kitBonus: 0 });
+  assert.deepEqual(getExpeditionClueReward(0, 1), { amount: 4, kitUsed: true, kitBonus: 3 });
+  assert.deepEqual(getExpeditionClueReward(1, 2), { amount: 5, kitUsed: true, kitBonus: 3 });
+});
+
+test("clue reward calculation rejects invalid discovery indices and never invents a kit", () => {
+  assert.equal(getExpeditionClueReward(-1, 1), null);
+  assert.equal(getExpeditionClueReward(1.5, 1), null);
+  assert.deepEqual(getExpeditionClueReward(0, -2), { amount: 1, kitUsed: false, kitBonus: 0 });
+  assert.deepEqual(getExpeditionClueReward(0, "1"), { amount: 1, kitUsed: false, kitBonus: 0 });
 });
