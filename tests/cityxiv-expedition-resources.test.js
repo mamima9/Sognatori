@@ -11,6 +11,7 @@ import {
   normalizeExpeditionMaterials,
   prependExpeditionLog,
   advanceExpeditionClock,
+  hasExpeditionClockMinuteChanged,
 } from "../src/lib/cityxiv/expeditionResources.js";
 
 const city = { id: "natura", city: "Verdelume", faction: "Natura" };
@@ -252,4 +253,10 @@ test("clue reward calculation rejects invalid discovery indices and never invent
   assert.equal(getExpeditionClueReward(1.5, 1), null);
   assert.deepEqual(getExpeditionClueReward(0, -2), { amount: 1, kitUsed: false, kitBonus: 0 });
   assert.deepEqual(getExpeditionClueReward(0, "1"), { amount: 1, kitUsed: false, kitBonus: 0 });
+});
+test("clock display updates only when the visible minute changes, including midnight", () => {
+  assert.equal(hasExpeditionClockMinuteChanged(9.001, 9.015), false);
+  assert.equal(hasExpeditionClockMinuteChanged(9.015, 9.017), true);
+  assert.equal(hasExpeditionClockMinuteChanged(23.999, 0.001), true);
+  assert.equal(hasExpeditionClockMinuteChanged(Number.NaN, 10), false);
 });
