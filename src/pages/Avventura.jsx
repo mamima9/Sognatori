@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
-import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getExpeditionClueReward, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, normalizeExpeditionDiscoveries, normalizeExpeditionLog, prependExpeditionLog, advanceExpeditionClock, hasExpeditionClockMinuteChanged } from "@/lib/cityxiv/expeditionResources";
+import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getExpeditionClueReward, getHiddenVeinChoice, getHiddenVeinPresentation, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, normalizeExpeditionDiscoveries, normalizeExpeditionLog, prependExpeditionLog, advanceExpeditionClock, hasExpeditionClockMinuteChanged } from "@/lib/cityxiv/expeditionResources";
 
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import Amargenta3D from "@/pages/Amargenta3D";
@@ -1275,6 +1275,7 @@ const [message, setMessage] = useState("");
     return normalizeExpeditionDiscoveries(saved?.expeditionDiscoveries, {
       availableCities,
       discoveryClues: EXPEDITION_DISCOVERY_CLUES,
+      zones: ZONES,
       currentTurn: Number.isInteger(saved?.expeditionTurn) ? saved.expeditionTurn : 1,
     });
   });
@@ -2676,6 +2677,7 @@ const [message, setMessage] = useState("");
     if (clues.length === 1 && activeMapId !== "amaro") {
       setActiveEnvironmentalEvent({
         city: activeCity.city,
+        faction: activeCity.faction,
         zone: zone.name,
         material,
         mapId: activeMapId,
@@ -3000,6 +3002,11 @@ const [message, setMessage] = useState("");
     );
   }
 
+  const environmentalEventPresentation = environmentalEvent
+    ? getHiddenVeinPresentation(environmentalEvent.faction, environmentalEvent.material)
+    : null;
+  const environmentalEventAccent = environmentalEventPresentation?.accent || "#d6b66f";
+
   if (!user) {
     return (
       <Navigate
@@ -3105,13 +3112,16 @@ const [message, setMessage] = useState("");
 
       {environmentalEvent && (
         <div ref={environmentalEventDialogRef} className="fixed inset-0 z-[80] flex items-center justify-center bg-[#07110c]/85 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="cityxiv-event-title" aria-describedby="cityxiv-event-description">
-          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-amber-200/30 bg-gradient-to-b from-[#263a2c] to-[#111b15] shadow-[0_24px_80px_rgba(0,0,0,.65)]">
-            <div className="border-b border-amber-100/15 bg-amber-900/20 px-5 py-4">
-              <div className="text-[10px] font-black uppercase tracking-[.22em] text-amber-200/65">Evento ambientale · {environmentalEvent.city}</div>
-              <h2 id="cityxiv-event-title" className="mt-1 text-xl font-black text-amber-50">✦ Vena nascosta</h2>
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border bg-gradient-to-b from-[#263a2c] to-[#111b15] shadow-[0_24px_80px_rgba(0,0,0,.65)]" style={{ borderColor: environmentalEventAccent }}>
+            <div className="flex items-center gap-3 border-b px-5 py-4" style={{ borderColor: environmentalEventAccent + "55", backgroundColor: environmentalEventAccent + "18" }}>
+              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border bg-black/20 font-mono text-2xl" style={{ color: environmentalEventAccent, borderColor: environmentalEventAccent + "77" }}>{environmentalEventPresentation?.sigil || "✦"}</span>
+              <div className="min-w-0">
+                <div className="text-[10px] font-black uppercase tracking-[.22em] text-amber-200/65">Evento ambientale · {environmentalEvent.city} · {environmentalEvent.faction || "Fazione"}</div>
+                <h2 id="cityxiv-event-title" className="mt-1 text-xl font-black text-amber-50">{environmentalEventPresentation?.title || "Vena nascosta"}</h2>
+              </div>
             </div>
             <div className="px-5 py-4">
-              <p id="cityxiv-event-description" className="text-sm leading-6 text-white/80">La seconda traccia rivela una vena di <span className="font-bold text-amber-100">{environmentalEvent.material}</span> sotto il terreno. Puoi raccogliere un piccolo campione oppure dedicare un'altra azione alla ricerca.</p>
+              <p id="cityxiv-event-description" className="text-sm leading-6 text-white/80">{environmentalEventPresentation?.description || ("La seconda traccia rivela una vena di " + environmentalEvent.material + " sotto il terreno. Puoi raccogliere un piccolo campione oppure dedicare un'altra azione alla ricerca.")}</p>
               <div className="mt-4 grid gap-2">
                 <button ref={environmentalEventFirstActionRef} type="button" onClick={() => chooseEnvironmentalEvent("safe")} className="rounded-xl border border-emerald-200/25 bg-emerald-800/35 px-4 py-3 text-left transition hover:bg-emerald-700/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200 active:scale-[.99]">
                   <div className="font-black text-emerald-50">Raccogli un campione</div>
