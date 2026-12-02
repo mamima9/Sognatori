@@ -8,6 +8,7 @@ import {
   getKitRecipe,
   getValidPendingEnvironmentalEvent,
   normalizeExpeditionMaterials,
+  prependExpeditionLog,
 } from "../src/lib/cityxiv/expeditionResources.js";
 
 const city = { id: "natura", city: "Verdelume", faction: "Natura" };
@@ -208,4 +209,23 @@ test("prototype-like legacy keys stay inert data and cannot fund a field kit", (
   assert.equal(recipe.nextBag.__proto__, 4);
   assert.equal(Object.prototype.hasOwnProperty.call(recipe.nextBag, "constructor"), true);
   assert.equal(recipe.nextBag.constructor, 2);
+});
+
+
+test("expedition log appends newest decisions immediately and keeps a bounded history", () => {
+  const previous = Array.from({ length: 24 }, (_, index) => ({ action: "azione " + index }));
+  const newest = { action: "Raccogli campione", turn: 7 };
+  const next = prependExpeditionLog(previous, newest);
+
+  assert.equal(next.length, 24);
+  assert.equal(next[0], newest);
+  assert.equal(next[23], previous[22]);
+  assert.equal(previous.length, 24);
+  assert.equal(previous[0].action, "azione 0");
+});
+
+test("expedition log safely recovers from malformed saved history", () => {
+  const newest = { action: "Esplora" };
+  assert.deepEqual(prependExpeditionLog(null, newest), [newest]);
+  assert.deepEqual(prependExpeditionLog({ invalid: true }, newest), [newest]);
 });
