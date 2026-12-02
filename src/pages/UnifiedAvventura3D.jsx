@@ -285,6 +285,20 @@ export default function UnifiedAvventura3D() {
     if (event.type === "house" && event.house) {
       setHouseInterior(event.house);
     }
+    if (event.type === "fish-caught") {
+      setAbilityToast("Ripple ha aggiunto un pesce al tuo inventario.");
+      return;
+    }
+    if (event.type === "arabnite-jar") {
+      supabase.rpc("sognatore_arabnite_claim_jar", {
+        p_cycle_index: event.cycleIndex,
+        p_jar_slot: event.jarSlot,
+      }).then(({ error: jarError }) => {
+        if (jarError) setError(jarError.message || "Ricompensa del barattolo non disponibile.");
+        else setAbilityToast("Barattolo colpito! +1 moneta del bazar.");
+      }).catch((jarError) => setError(jarError?.message || "Ricompensa del barattolo non disponibile."));
+      return;
+    }
   }, []);
 
   const handleLeaderDefeated = useCallback(async (leaderId) => {
