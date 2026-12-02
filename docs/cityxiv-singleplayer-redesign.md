@@ -252,3 +252,11 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Both the periodic movement checkpoint and page-hide/background flush persist that authoritative journal snapshot alongside action points, discoveries, materials, kits and any pending environmental choice. This closes a narrow exit window where the reward/action could be saved while its journal entry was still waiting for a React effect.
 - Added regression coverage for newest-first ordering, the 24-entry history cap, immutability of the previous history and recovery from malformed legacy log values.
 - Runtime browser reload/background testing remains outstanding; CI validates the pure journal helper and application build.
+
+
+## Synchronous expedition clock checkpoints — 2 December 2026
+
+- The in-game clock now has an authoritative ref updated by the animation loop, end-turn action and new-trip reset before React commits the visible time state.
+- Both checkpoint paths persist that ref; the periodic writer also reads the synchronized turn ref. This prevents a background/exit checkpoint from recording the previous hour or turn when suspension happens immediately after a turn transition.
+- Added regression coverage for fractional clock advancement, midnight rollover, reverse wrapping and invalid input.
+- Browser suspension timing remains a runtime playtest item; CI covers the pure clock arithmetic and application build.
