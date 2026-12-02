@@ -1370,7 +1370,7 @@ const [message, setMessage] = useState("");
     } catch (error) {
       console.warn("Impossibile salvare i progressi dell'Avventura:", error);
     }
-  }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog, expeditionMaterials, expeditionKits, environmentalEvent]);
+  }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog, expeditionMaterials, expeditionKits, residentQuests, environmentalEvent]);
   const [activeMapId, setActiveMapId] = useState(() => {
     const saved = readAdventureSave();
     const pendingEvent = getValidPendingEnvironmentalEvent(saved);
@@ -1483,7 +1483,7 @@ const [message, setMessage] = useState("");
     if (Date.now() - lastExpeditionCheckpointRef.current >= 2000) writeCheckpoint();
     const checkpointTimer = window.setTimeout(writeCheckpoint, 750);
     return () => window.clearTimeout(checkpointTimer);
-  }, [adventureSaveKey, player, activeMapId, cityEntryDirection, expeditionActions, expeditionTurn]);
+  }, [adventureSaveKey, player, activeMapId, cityEntryDirection, expeditionActions, expeditionTurn, residentQuests]);
 
   const activeCityBase = (canEnterAmargenta && activeMapId === "amaro" ? ADVENTURE_CITIES.find((city) => city.id === "amaro") : availableCities.find((city) => city.id === activeMapId)) || availableCities.find((city) => city.id === "natura") || ADVENTURE_CITIES[0];
   const activeLore = ADVENTURE_FACTION_LORE[activeMapId] || {};
@@ -2699,8 +2699,6 @@ const [message, setMessage] = useState("");
       expeditionKitsRef.current = Math.max(0, expeditionKitsRef.current - 1);
       setExpeditionKits(expeditionKitsRef.current);
     }
-    const currentBag = expeditionMaterialsRef.current;
-    const current = Math.max(0, Math.floor(Number(currentBag?.[material]) || 0));
     grantExpeditionMaterial(material, reward, activeMapId);
     setMaterialRewardToast({ material, amount: reward, city: activeCity.city, kitUsed, kitBonus });
     if (materialRewardTimerRef.current) window.clearTimeout(materialRewardTimerRef.current);
@@ -2965,7 +2963,8 @@ const [message, setMessage] = useState("");
         setDialogue({
           type: "residentQuestComplete",
           name: nearestNpc.name,
-          dialogue: questCopy?.completion || "La richiesta è stata completata. Grazie per il tuo aiuto.",
+          dialogue: (questCopy?.completion || "La richiesta è stata completata. Grazie per il tuo aiuto.")
+            + " Ricompensa: " + rewardDetail + ".",
         });
         return;
       }
