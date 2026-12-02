@@ -88,7 +88,9 @@ test("all legacy city points of interest and faction teams are preserved in the 
   for (const cityId of ["lumequieto", "arabnite", "amargenta"]) {
     const city = ADVENTURE_WORLD_CITY_OPTIONS.find((entry) => entry.id === cityId);
     const catalog = createAdventureWorldCityCatalog([], {});
-    assert.equal(catalog.find((entry) => entry.id === cityId).specials.length, 4, cityId + " must have four authored points of interest");
+    const restored = catalog.find((entry) => entry.id === cityId);
+    assert.equal(restored.specials.length, 4, cityId + " must have four authored points of interest");
+    if (cityId !== "lumequieto") assert.ok(restored.wildRoster.length > 0, cityId + " must retain its unique roster");
   }
 });
 
