@@ -100,6 +100,26 @@ test("city IDs normalize safely and every city uses a stable shared spawn", () =
   assert.deepEqual(getAdventureWorldCitySpawn("amargenta"), { x: 0, y: 0, z: 3, yaw: 0 });
 });
 
+test("faction boss victories award one idempotent Default card per user and city", () => {
+  const migration = readFileSync(
+    new URL("../supabase/migrations/202612020003_adventure_boss_card_rewards.sql", import.meta.url),
+    "utf8",
+  );
+  for (const leaderId of ["demone", "robot", "natura", "nuvola", "umano", "luce", "dolce", "marino", "orso", "mago", "salato"]) {
+    assert.ok(migration.includes("'" + leaderId + "'"), "boss reward must allow " + leaderId);
+  }
+  assert.match(migration, /unique \(user_id, leader_id\)/i);
+  assert.match(migration, /owner_id is null/i);
+  assert.match(migration, /'ADVENTURE_BOSS'/i);
+  assert.match(migration, /already_claimed/i);
+  assert.match(migration, /grant execute on function public\.sognatore_adventure_boss_reward\(text\) to authenticated/i);
+
+  const campaign = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
+  assert.match(campaign, /AdventureCampaign/);
+  assert.match(campaign, /onAdventureEvent=\{handleAdventureEvent\}/);
+  assert.match(campaign, /sognatore_adventure_boss_reward/);
+});
+
 test("the shared city RPC migration is host-only, allowlisted and resets the whole party", () => {
   const migration = readFileSync(
     new URL("../supabase/migrations/202612020002_adventure_world_city_travel.sql", import.meta.url),
