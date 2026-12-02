@@ -5,13 +5,14 @@ import test from "node:test";
 const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
 const page = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
 
-test("the preview alias and the 3D route render the same unified Avventura", () => {
+test("the production Avventura route and preview aliases render the unified world", () => {
+  assert.ok(app.includes('<Route path="/avventura" element={<UnifiedAvventura3D />} />'));
   assert.ok(app.includes('<Route path="/avventuraprova" element={<UnifiedAvventura3D />} />'));
   assert.ok(app.includes('<Route path="/avventura-3d" element={<UnifiedAvventura3D />} />'));
 });
 
-test("the legacy Avventura route remains untouched until the replacement is released", () => {
-  assert.ok(app.includes('<Route path="/avventura" element={<Avventura />} />'));
+test("the classic Avventura remains available as a fallback and cooperative route is preserved", () => {
+  assert.ok(app.includes('<Route path="/avventura-classica" element={<AvventuraClassica />} />'));
   assert.ok(app.includes('<Route path="/avventura-coop" element={<CooperativeCity14 />} />'));
 });
 
