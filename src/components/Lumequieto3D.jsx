@@ -19,7 +19,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
  useEffect(()=>{
   const host=mount.current;if(!host)return;
   const city = stage === 0 ? getAdventureWorldCity(WORLD_CITIES, cityId) : null;
-  const map=city || MAPS[Math.max(0,Math.min(3,stage))];
+  const map=city ? { ...city, name: city.city } : MAPS[Math.max(0,Math.min(3,stage))];
   const cityMode=Boolean(city && city.id!=="lumequieto");
   const scene=new THREE.Scene();scene.background=new THREE.Color(map.sky);scene.fog=new THREE.Fog(map.fog,42,128);
   const camera=new THREE.PerspectiveCamera(58,host.clientWidth/host.clientHeight,.1,120);
