@@ -175,15 +175,15 @@ export default function AdventureHouseInterior({house,onExit}){
     if(nearNpc)setDialogue({title:house.resident,text:house.dialogue||"Benvenuto! Questa casa custodisce una storia della città.",kind:"npc"});
   };
   const move=(key,active)=>{keys.current[key]=active;};
-  return <div className="fixed inset-0 z-[90] flex flex-col text-white" style={{background:theme.dark}}>
-    <header className="flex items-center justify-between border-b border-white/15 bg-black/55 px-4 py-3">
-      <div><div className="text-[10px] font-black uppercase tracking-[.3em]" style={{color:theme.trim}}>{house.city.city} · {house.city.faction}</div><div className="text-lg font-black">{title}</div></div>
+  return <div className="adventure-house-screen fixed inset-0 z-[90] flex flex-col text-white" style={{background:theme.dark}}><style>{`\n .adventure-house-screen .house-header { flex:0 0 auto; }\n .adventure-house-screen .house-stage { min-height:0; }\n .adventure-house-screen .house-footer { flex:0 0 auto; }\n @media(max-width:640px){ .adventure-house-screen .house-header { padding:9px 10px !important; gap:8px; align-items:flex-start; } .adventure-house-screen .house-title { font-size:14px !important; line-height:1.2; } .adventure-house-screen .house-stage { padding:5px !important; } .adventure-house-screen .house-canvas { border-width:2px !important; border-radius:8px !important; } .adventure-house-screen .house-footer { padding:8px 10px !important; gap:8px; } .adventure-house-screen .house-help { width:100%; font-size:10px !important; line-height:1.35; } .adventure-house-screen .house-controls { width:100%; justify-content:space-between; gap:5px !important; } .adventure-house-screen .house-controls button { min-width:38px; min-height:42px; padding:8px 10px !important; } .adventure-house-screen .house-controls button:last-child { flex:1; max-width:52%; font-size:10px; } .adventure-house-screen .house-dialog { bottom:8px !important; max-height:72% !important; width:94% !important; padding:12px !important; font-size:13px; } .adventure-house-screen .house-dialog p { line-height:1.45 !important; } }\n `}</style>
+    <header className="house-header flex items-center justify-between border-b border-white/15 bg-black/55 px-4 py-3">
+      <div><div className="text-[10px] font-black uppercase tracking-[.3em]" style={{color:theme.trim}}>{house.city.city} · {house.city.faction}</div><div className="house-title text-lg font-black">{title}</div></div>
       <div className="rounded-lg border px-3 py-2 text-[10px] font-black uppercase tracking-widest" style={{borderColor:theme.trim,color:theme.trim}}>Casa {house.number}/6</div>
     </header>
-    <main className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2">
+    <main className="house-stage relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2">
       <div className="relative w-full max-w-[1100px]">
-        <canvas ref={canvasRef} width={W} height={H} className="block aspect-[20/13] w-full rounded-xl border-4 shadow-2xl" style={{imageRendering:"pixelated",borderColor:theme.trim}}/>
-        {dialogue&&<div className="absolute bottom-3 left-1/2 max-h-[min(78%,560px)] w-[min(90%,620px)] -translate-x-1/2 overflow-y-auto overscroll-contain rounded-xl border bg-black/95 p-4 text-sm shadow-xl" style={{borderColor:theme.trim}}>
+        <canvas ref={canvasRef} width={W} height={H} className="house-canvas block aspect-[20/13] w-full rounded-xl border-4 shadow-2xl" style={{imageRendering:"pixelated",borderColor:theme.trim}}/>
+        {dialogue&&<div className="house-dialog absolute bottom-3 left-1/2 max-h-[min(78%,560px)] w-[min(90%,620px)] -translate-x-1/2 overflow-y-auto overscroll-contain rounded-xl border bg-black/95 p-4 text-sm shadow-xl" style={{borderColor:theme.trim}}>
           <div className="flex items-center gap-2"><span className="text-lg">{dialogue.kind==="book"?"📖":"✦"}</span><b style={{color:theme.trim}}>{dialogue.title}</b></div>
           {dialogue.description&&<p className="mt-2 text-xs italic leading-5 text-white/55">{dialogue.description}</p>}
           <p className="mt-2 max-h-[28vh] overflow-y-auto whitespace-pre-wrap break-words pr-1 leading-6 text-white/85">{dialogue.text}</p>
@@ -191,8 +191,8 @@ export default function AdventureHouseInterior({house,onExit}){
         </div>}
       </div>
     </main>
-    <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-black/55 px-4 py-3">
-      <div className="text-xs text-white/70">WASD / frecce · avvicinati alla libreria per leggere la lore · porta sud libera</div>
+    <footer className="house-footer flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-black/55 px-4 py-3">
+      <div className="house-help text-xs text-white/70">WASD / frecce · avvicinati alla libreria per leggere la lore · porta sud libera</div>
       <div className="flex items-center gap-2">
         <button onPointerDown={()=>move("arrowleft",true)} onPointerUp={()=>move("arrowleft",false)} onPointerLeave={()=>move("arrowleft",false)} className="rounded-lg bg-white/15 px-4 py-3 font-black">←</button>
         <div className="flex flex-col gap-1"><button onPointerDown={()=>move("arrowup",true)} onPointerUp={()=>move("arrowup",false)} onPointerLeave={()=>move("arrowup",false)} className="rounded-lg bg-white/15 px-4 py-1 font-black">↑</button><button onPointerDown={()=>move("arrowdown",true)} onPointerUp={()=>move("arrowdown",false)} onPointerLeave={()=>move("arrowdown",false)} className="rounded-lg bg-white/15 px-4 py-1 font-black">↓</button></div>
