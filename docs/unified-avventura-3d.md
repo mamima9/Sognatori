@@ -130,4 +130,7 @@ Il primo incremento della conversione città 3D aggiunge:
 - Nuova migrazione additiva `202612020002_adventure_world_city_travel.sql`: RPC host-only, allowlist delle 14 città, aggiornamento dello stato condiviso e reset della posizione dei soli membri della sessione. Non modifica salvataggi storici, profili, inventari o proprietà delle carte.
 - Test automatici aggiunti per copertura del catalogo, trasferimento dei residenti, validazione città e sicurezza della RPC.
 
+
+- Sono mantenuti i permessi storici: Avventura resta riservata agli account autorizzati/alla campagna Arcade completata; Amargenta e il suo bazar Arabnite restano città private selezionabili soltanto dall'account Bibito. La RPC verifica il permesso lato server, non si affida al solo menu client.
+
 **Stato del porting:** questo è il basamento visivo e il sistema di viaggio condiviso, non la conversione completa di tutte le quest, dungeon, capi fazione, edifici interni, incontri selvatici e ricompense della vecchia Avventura. Questi contenuti vanno migrati e collegati progressivamente a ciascuna scena 3D, mantenendo le rispettive regole di progressione. La migrazione SQL di viaggio deve essere applicata al progetto Supabase prima di usare il selettore città in una sessione reale. Restano da eseguire il playtest multi-account, il controllo touch su dispositivi reali e la verifica delle integrazioni di progressione.
