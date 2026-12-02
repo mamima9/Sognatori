@@ -1,0 +1,196 @@
+import { EXPEDITION_MATERIAL_BY_FACTION } from "./expeditionResources.js";
+
+export const RESIDENT_QUEST_TARGET = 3;
+
+const RESIDENT_QUEST_COPY = Object.freeze({
+  Natura: Object.freeze({
+    title: "Una cura per le radici",
+    request: "Elda sta preparando un rimedio per le radici più giovani del Grande Seme. Le servono 3 Germogli freschi, raccolti senza strappare le piante.",
+    completion: "Le radici hanno ripreso colore. «La foresta ricorda chi si prende cura di lei».",
+  }),
+  Demone: Object.freeze({
+    title: "La forgia non deve spegnersi",
+    request: "Ruga vuole riaccendere la piccola forgia del quartiere. Porta 3 Braci: non servono fiamme più alte, ma un calore costante.",
+    completion: "La forgia torna a pulsare, temprata tra le ceneri. «Il coraggio è anche saper custodire una scintilla».",
+  }),
+  Robot: Object.freeze({
+    title: "Memoria da riparare",
+    request: "Bit sta ricostruendo un terminale che conserva i ricordi donati dagli abitanti. Recupera 3 Circuiti per rimetterlo in funzione.",
+    completion: "Il terminale si illumina e restituisce alla piazza una voce dimenticata. «Errore corretto. Fiducia aggiornata».",
+  }),
+  Nuvola: Object.freeze({
+    title: "Una vela per il ritorno",
+    request: "Cirra deve riparare la vela di un piccolo osservatorio. Raccogli 3 Filamenti: ogni filo deve reggere anche quando cambia il vento.",
+    completion: "La vela riprende a gonfiarsi e indica una corrente sicura.",
+  }),
+  Umano: Object.freeze({
+    title: "La bacheca dei viandanti",
+    request: "Mira sta preparando un punto di ristoro per chi arriva a Crocevia. Servono 3 Relitti riutilizzabili per costruire un riparo.",
+    completion: "Il riparo è pronto e la bacheca torna a riempirsi di messaggi. «Un favore ben fatto apre altre strade».",
+  }),
+  Luce: Object.freeze({
+    title: "Lanterne per il sentiero",
+    request: "Aurelia vuole riaccendere una lanterna che guida chi attraversa Auroria al tramonto. Porta 3 Cristalli per alimentarla.",
+    completion: "La lanterna proietta una luce quieta sul sentiero, perché nessuno debba viaggiare al buio.",
+  }),
+  Dolce: Object.freeze({
+    title: "La serra condivisa",
+    request: "Miel sta preparando una nuova serra per il quartiere. Raccogli 3 Zuccheri cristallini: serviranno a rinforzare i vetri senza chiudere il giardino.",
+    completion: "La serra si apre alla luce e i primi fiori canditi sbocciano.",
+  }),
+  Marino: Object.freeze({
+    title: "Il richiamo del faro",
+    request: "Nerio deve accordare il faro prima che torni l'alta marea. Porta 3 Conchiglie: il loro suono guiderà le barche tra gli scogli.",
+    completion: "Il faro risponde alla marea con un suono limpido. «Ogni corrente lascia una traccia».",
+  }),
+  Orso: Object.freeze({
+    title: "Un rifugio per tutti",
+    request: "Bruma sta rinforzando un rifugio aperto a ogni viandante. Servono 3 Pelli per isolare l'ingresso dal vento della montagna.",
+    completion: "Il rifugio è caldo e pronto ad accogliere chi arriverà. «La forza serve a non lasciare indietro nessuno».",
+  }),
+  Mago: Object.freeze({
+    title: "Il sigillo incompleto",
+    request: "Merl ha trovato una formula che protegge l'Archivio Impossibile, ma il sigillo è incompleto. Porta 3 Rune per terminarlo.",
+    completion: "Il sigillo si chiude senza imprigionare la conoscenza. «Una risposta vale solo se lascia spazio a nuove domande».",
+  }),
+  Salato: Object.freeze({
+    title: "Il ponte di cristallo",
+    request: "Saleh sta consolidando un passaggio tra le distese saline. Raccogli 3 Sale compatto per rendere stabile il tratto più fragile.",
+    completion: "Il ponte riflette il cielo e il passaggio è di nuovo sicuro.",
+  }),
+});
+
+const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
+const isRecord = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+
+function findCity(cityId, availableCities) {
+  if (typeof cityId !== "string" || !Array.isArray(availableCities)) return null;
+  return availableCities.find((city) => city?.id === cityId) || null;
+}
+
+export function getResidentQuestCopy(faction) {
+  if (!hasOwn(RESIDENT_QUEST_COPY, faction)) return null;
+  return { ...RESIDENT_QUEST_COPY[faction] };
+}
+
+/**
+ * Restore only one-time resident requests belonging to the eleven standard cities.
+ * Progress is stored separately from the material bag, so crafting cannot erase it.
+ */
+export function normalizeResidentQuests(saved, availableCities = []) {
+  if (!isRecord(saved) || !Array.isArray(availableCities)) return {};
+
+  const validCities = new Map(availableCities
+    .filter((city) => city && typeof city.id === "string" && hasOwn(EXPEDITION_MATERIAL_BY_FACTION, city.faction))
+    .map((city) => [city.id, city]));
+  const entries = [];
+
+  for (const [cityId, record] of Object.entries(saved)) {
+    const city = validCities.get(cityId);
+    if (!city || !isRecord(record)) continue;
+
+    const material = EXPEDITION_MATERIAL_BY_FACTION[city.faction];
+    if (record.material !== material) continue;
+    if (record.status !== "accepted" && record.status !== "completed") continue;
+    if (!Number.isInteger(record.progress) || record.progress < 0 || record.progress > RESIDENT_QUEST_TARGET) continue;
+    if (record.status === "completed" && record.progress !== RESIDENT_QUEST_TARGET) continue;
+
+    entries.push([cityId, {
+      status: record.status,
+      progress: record.progress,
+      material,
+    }]);
+  }
+
+  return Object.fromEntries(entries);
+}
+
+export function getResidentQuestView(quests, cityId, faction) {
+  const material = hasOwn(EXPEDITION_MATERIAL_BY_FACTION, faction)
+    ? EXPEDITION_MATERIAL_BY_FACTION[faction]
+    : null;
+  if (!material) return { status: "unavailable", progress: 0, target: RESIDENT_QUEST_TARGET, material: null };
+
+  const record = isRecord(quests) && hasOwn(quests, cityId) ? quests[cityId] : null;
+  if (!isRecord(record) || record.material !== material
+    || (record.status !== "accepted" && record.status !== "completed")
+    || !Number.isInteger(record.progress)
+    || record.progress < 0 || record.progress > RESIDENT_QUEST_TARGET) {
+    return { status: "available", progress: 0, target: RESIDENT_QUEST_TARGET, material };
+  }
+
+  if (record.status === "completed") {
+    if (record.progress !== RESIDENT_QUEST_TARGET) {
+      return { status: "available", progress: 0, target: RESIDENT_QUEST_TARGET, material };
+    }
+    return { status: "completed", progress: RESIDENT_QUEST_TARGET, target: RESIDENT_QUEST_TARGET, material };
+  }
+
+  return {
+    status: record.progress >= RESIDENT_QUEST_TARGET ? "ready" : "accepted",
+    progress: record.progress,
+    target: RESIDENT_QUEST_TARGET,
+    material,
+  };
+}
+
+export function acceptResidentQuest(quests, cityId, faction, availableCities = []) {
+  const city = findCity(cityId, availableCities);
+  if (!city || city.faction !== faction || !hasOwn(EXPEDITION_MATERIAL_BY_FACTION, faction)) return null;
+
+  const normalized = normalizeResidentQuests(quests, availableCities);
+  if (hasOwn(normalized, cityId)) return null;
+
+  return {
+    ...normalized,
+    [cityId]: {
+      status: "accepted",
+      progress: 0,
+      material: EXPEDITION_MATERIAL_BY_FACTION[faction],
+    },
+  };
+}
+
+/**
+ * Add only newly earned materials from the matching city to its active request.
+ * The request counter is independent of inventory consumption and is capped at 3.
+ */
+export function advanceResidentQuest(quests, cityId, faction, material, amount, availableCities = []) {
+  const city = findCity(cityId, availableCities);
+  if (!city || city.faction !== faction || !hasOwn(EXPEDITION_MATERIAL_BY_FACTION, faction)
+    || material !== EXPEDITION_MATERIAL_BY_FACTION[faction]) return null;
+  if (!Number.isInteger(amount) || amount <= 0) return null;
+
+  const normalized = normalizeResidentQuests(quests, availableCities);
+  const view = getResidentQuestView(normalized, cityId, faction);
+  if (view.status !== "accepted") return null;
+
+  const progress = Math.min(RESIDENT_QUEST_TARGET, view.progress + amount);
+  const gained = progress - view.progress;
+  if (gained <= 0) return null;
+
+  return {
+    quests: {
+      ...normalized,
+      [cityId]: { status: "accepted", progress, material: view.material },
+    },
+    gained,
+    progress,
+    ready: progress >= RESIDENT_QUEST_TARGET,
+  };
+}
+
+export function completeResidentQuest(quests, cityId, availableCities = []) {
+  const normalized = normalizeResidentQuests(quests, availableCities);
+  const record = normalized[cityId];
+  if (!record || record.status !== "accepted" || record.progress < RESIDENT_QUEST_TARGET) return null;
+
+  return {
+    ...normalized,
+    [cityId]: {
+      status: "completed",
+      progress: RESIDENT_QUEST_TARGET,
+      material: record.material,
+    },
+  };
+}
