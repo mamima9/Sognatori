@@ -1,5 +1,23 @@
 export const FIELD_KIT_BONUS = 3;
 
+/**
+ * Calculate the exact material payout for the next catalogued clue.
+ * A carried field kit is consumed by one discovery and adds its bonus once.
+ */
+export function getExpeditionClueReward(discoveryCount, availableKits = 0) {
+  if (!Number.isInteger(discoveryCount) || discoveryCount < 0) return null;
+
+  const kitCount = Number.isInteger(availableKits) ? Math.max(0, availableKits) : 0;
+  const kitUsed = kitCount > 0;
+  const kitBonus = kitUsed ? FIELD_KIT_BONUS : 0;
+
+  return {
+    amount: 1 + (discoveryCount % 2) + kitBonus,
+    kitUsed,
+    kitBonus,
+  };
+}
+
 export const EXPEDITION_MATERIAL_BY_FACTION = Object.freeze({
   Natura: "Germogli",
   Demone: "Braci",
