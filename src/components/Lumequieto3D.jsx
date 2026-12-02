@@ -107,7 +107,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     case "ether-gate":
      add(new THREE.TorusGeometry(2.8,.28,12,48),glow,0,3.8,-15,Math.PI/2);add(new THREE.TorusGeometry(2.1,.08,8,48),accent,0,3.8,-14.8,Math.PI/2);add(new THREE.SphereGeometry(.65,16,12),glow,0,3.8,-15);break;
     case "salt-cathedral":
-     for(let i=0;i<7;i++){const x=(i-3)*.9;add(new THREE.CrystalGeometry?.(1,2,1) || new THREE.OctahedronGeometry(1.1),glow,x,2.1+(i%3)*.35,-15+(i%2)*.7);}break;
+     for(let i=0;i<7;i++){const x=(i-3)*.9;add(new THREE.OctahedronGeometry(1.1),glow,x,2.1+(i%3)*.35,-15+(i%2)*.7);}break;
     case "arabnite-bazaar":
      for(let i=0;i<3;i++){const x=(i-1)*3;add(new THREE.BoxGeometry(2.5,2.1,2),dark,x,1.3,-15);add(new THREE.ConeGeometry(1.8,1.4,4),accent,x,3,-15,0,Math.PI/4);const jar=add(new THREE.CylinderGeometry(.55,.7,1.35,12),glow,x,1.2,-12.9);jar.rotation.z=.05;}break;
     case "coffee-heart":
@@ -117,6 +117,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    }
   }
   function buildCityWorld(activeCity){
+   const dark=mat("#3a302b");
    const plaza=new THREE.Mesh(new THREE.CylinderGeometry(13,14,.32,48),stone);plaza.position.set(0,.12,-15);plaza.receiveShadow=true;scene.add(plaza);
    const paving= new THREE.Mesh(new THREE.CircleGeometry(10.8,48),pathMat);paving.rotation.x=-Math.PI/2;paving.position.set(0,.3,-15);scene.add(paving);
    const road=new THREE.Mesh(new THREE.PlaneGeometry(8,60),pathMat);road.rotation.x=-Math.PI/2;road.position.set(0,.035,-16);scene.add(road);
