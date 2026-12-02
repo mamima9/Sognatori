@@ -250,7 +250,7 @@ test("normalizes malformed saved journal rows into render-safe records", () => {
       turn: "bad",
       city: { label: "object" },
       zone: ["array"],
-      action: { type: "React child crash" },
+      action: "Esplora",
       detail: { nested: true },
       actionsRemaining: 9,
       createdAt: "yesterday",
@@ -271,7 +271,7 @@ test("normalizes malformed saved journal rows into render-safe records", () => {
       turn: 1,
       city: "Luogo sconosciuto",
       zone: "Zona sconosciuta",
-      action: "Azione registrata",
+      action: "Esplora",
       detail: "",
     },
     {
@@ -284,6 +284,7 @@ test("normalizes malformed saved journal rows into render-safe records", () => {
       createdAt: 1234,
     },
   ]);
+  assert.deepEqual(normalizeExpeditionLog([{ action: { nested: true } }]), []);
   assert.equal(normalizeExpeditionLog([], 0).length, 0);
 });
 
