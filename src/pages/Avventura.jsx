@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
-import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getExpeditionClueReward, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, prependExpeditionLog, advanceExpeditionClock, hasExpeditionClockMinuteChanged } from "@/lib/cityxiv/expeditionResources";
+import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getExpeditionClueReward, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, normalizeExpeditionLog, prependExpeditionLog, advanceExpeditionClock, hasExpeditionClockMinuteChanged } from "@/lib/cityxiv/expeditionResources";
 
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import Amargenta3D from "@/pages/Amargenta3D";
@@ -1276,7 +1276,7 @@ const [message, setMessage] = useState("");
   });
   const [expeditionLog, setExpeditionLog] = useState(() => {
     const saved = readAdventureSave();
-    return Array.isArray(saved?.expeditionLog) ? saved.expeditionLog : [];
+    return normalizeExpeditionLog(saved?.expeditionLog);
   });
   const expeditionLogRef = useRef(expeditionLog);
   const appendExpeditionLog = (entry) => {
