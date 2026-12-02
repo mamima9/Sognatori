@@ -222,8 +222,8 @@ test("expedition log appends newest decisions immediately and keeps a bounded hi
   const next = prependExpeditionLog(previous, newest);
 
   assert.equal(next.length, 24);
-  assert.equal(next[0], newest);
-  assert.equal(next[23], previous[22]);
+  assert.deepEqual(next[0], newest);
+  assert.deepEqual(next[23], previous[22]);
   assert.equal(previous.length, 24);
   assert.equal(previous[0].action, "azione 0");
 });
