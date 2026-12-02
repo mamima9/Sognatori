@@ -1189,10 +1189,42 @@ const [message, setMessage] = useState("");
 
   const [dialogue, setDialogue] = useState(null);
   const dialogueOpenRef = useRef(false);
+  const dialogueDialogRef = useRef(null);
   dialogueOpenRef.current = !!dialogue;
   useEffect(() => {
     if (!dialogue) return;
     Object.keys(keysRef.current).forEach((key) => { keysRef.current[key] = false; });
+
+    const dialog = dialogueDialogRef.current;
+    if (!dialog) return;
+    const focusable = Array.from(dialog.querySelectorAll(
+      'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ));
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    first?.focus();
+
+    const handleDialogKeys = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setDialogue(null);
+        return;
+      }
+      if (event.key !== "Tab" || focusable.length === 0) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (!dialog.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleDialogKeys);
+    return () => document.removeEventListener("keydown", handleDialogKeys);
   }, [dialogue]);
   const [interior, setInterior] = useState(null);
 
@@ -3377,7 +3409,7 @@ const [message, setMessage] = useState("");
 
 
       {dialogue && (
-        <div role="dialog" aria-modal="true" aria-labelledby="cityxiv-dialogue-title" className="fixed inset-x-3 bottom-20 z-[60] mx-auto max-w-xl rounded-3xl border border-white/15 bg-gradient-to-b from-[#1c2a20]/98 to-[#080e0b]/98 p-5 shadow-[0_24px_80px_rgba(0,0,0,.7)] backdrop-blur-xl sm:inset-x-4 sm:bottom-24 sm:p-6">
+        <div ref={dialogueDialogRef} role="dialog" aria-modal="true" aria-labelledby="cityxiv-dialogue-title" tabIndex={-1} className="fixed inset-x-3 bottom-20 z-[60] mx-auto max-w-xl rounded-3xl border border-white/15 bg-gradient-to-b from-[#1c2a20]/98 to-[#080e0b]/98 p-5 shadow-[0_24px_80px_rgba(0,0,0,.7)] backdrop-blur-xl sm:inset-x-4 sm:bottom-24 sm:p-6">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div className="text-[10px] font-black uppercase tracking-[.2em] text-yellow-200/75">{dialogue.type === "residentQuestOffer" ? "Richiesta del quartiere" : dialogue.type === "residentQuestComplete" ? "Legame rafforzato" : "Incontro"}</div>
             <span className="rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[9px] font-bold text-white/45">{dialogue.type === "residentQuestComplete" ? "AZIONE · CONSEGNA" : "AZIONE · PARLA"}</span>
