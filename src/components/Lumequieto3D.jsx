@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { ADVENTURE_CITIES, ADVENTURE_FACTION_LORE } from "@/lib/adventureCampaignData";
 import { createAdventureWorldCityCatalog, getAdventureWorldCity } from "@/lib/adventureWorldCities";
 import { ADVENTURE_CITY_SPECIALS } from "@/lib/adventureCitySpecials";
+import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
 
 const WORLD_CITIES = createAdventureWorldCityCatalog(ADVENTURE_CITIES.filter((city) => city.id !== "amaro"), ADVENTURE_FACTION_LORE);
 
@@ -31,7 +32,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
   const path=new THREE.Mesh(new THREE.PlaneGeometry(stage===3?28:7,58),pathMat);path.rotation.x=-Math.PI/2;path.position.set(0,.025,-15);scene.add(path);
   const trunk=mat("#765036"),leaf=mat(cityMode && city.biome==="cloud"?"#dcebf5":cityMode && city.biome==="candy"?"#d88fbd":stage===3?"#4b456c":"#42834b"),leaf2=mat(cityMode?city.accent:stage===3?"#6d5b91":"#6ca45c"),stone=mat(stage===3?"#776a9e":"#9a9885"),roof=mat(cityMode?city.accent:"#8b5540");
-  const colliders=[],lanterns=[],interactables=[],markers=[],remoteAvatars=new Map();
+  const colliders=[],climbableSurfaces=[],lanterns=[],interactables=[],markers=[],remoteAvatars=new Map(),arabniteJarTargets=[],candyShots=[];
   function tree(x,z,s=1){
    const t=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.3*s,1.65*s,9),trunk);t.position.set(x,.82*s,z);t.castShadow=true;scene.add(t);
    const branch=new THREE.Mesh(new THREE.CylinderGeometry(.07*s,.1*s,.8*s,7),trunk);branch.position.set(x+.28*s,1.35*s,z);branch.rotation.z=-.55;scene.add(branch);
@@ -49,7 +50,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const doorFrame=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.94,.1),trim);doorFrame.position.set(x,.98,z+2.12);scene.add(doorFrame);doorFrame.position.z=z+2.02;door.position.z=z+2.1;
    for(const wx of [x-1.22,x+1.22]){const frame=new THREE.Mesh(new THREE.BoxGeometry(.82,1.05,.14),trim);frame.position.set(wx,1.95,z+2.08);scene.add(frame);const pane=new THREE.Mesh(new THREE.BoxGeometry(.62,.82,.08),glass);pane.position.set(wx,1.95,z+2.17);scene.add(pane);for(const side of [-1,1]){const shutter=new THREE.Mesh(new THREE.BoxGeometry(.18,.95,.12),wood);shutter.position.set(wx+side*.52,1.95,z+2.12);scene.add(shutter)}}
    const chimney=new THREE.Mesh(new THREE.BoxGeometry(.55,1.35,.6),trim);chimney.position.set(x+1.15,4.1,z-.65);scene.add(chimney);
-   colliders.push({x,z,r:2.8});
+   colliders.push({x,z,r:2.8});climbableSurfaces.push({x,z,r:3.2,height:4.8});
   }
   function addNpc(id,name,x,z,bodyColor,hatColor,dialogue,type="npc",metadata={}){
    const npc=new THREE.Group(),skin=mat("#f0cda6"),outfit=mat(bodyColor),hatMat=mat(hatColor),dark=mat("#49382f"),gold=mat("#e9c477");
@@ -90,6 +91,17 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    if(sognatore.img){new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;material.map=texture;material.needsUpdate=true;},undefined,()=>{});}
    interactables.push({type:"wild-sognatore",id:"wild-"+sognatore.id,name:sognatore.nome,dialogue:sognatore.nome+" ti ha notato tra i sentieri. Avvicinati per incontrarlo e provare a convincerlo a unirsi al viaggio.",rosterId:sognatore.id,recruitable:true,faction:sognatore.tipo||sognatore.fazione,cityId:city?.id,position:group.position});
    colliders.push({x,z,r:.58});
+  }
+  function addArabniteJar(x,z,jarSlot){
+   const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
+   const glass=new THREE.MeshStandardMaterial({color:"#83d8c8",transparent:true,opacity:.58,roughness:.2,metalness:.1});
+   const gold=mat("#f2c66d"),candy=mat(jarSlot%2?"#ff7c9d":"#8de1c5");
+   const body=new THREE.Mesh(new THREE.CylinderGeometry(.32,.38,.72,12),glass);body.position.y=.42;group.add(body);
+   const lid=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.12,12),gold);lid.position.y=.82;group.add(lid);
+   const sweet=new THREE.Mesh(new THREE.OctahedronGeometry(.22),candy);sweet.position.set(0,.48,.04);sweet.rotation.z=.3;group.add(sweet);
+   const targetLight=new THREE.PointLight("#ffd58c",.8,3);targetLight.position.set(0,1.3,0);group.add(targetLight);
+   arabniteJarTargets.push({group,x,z,cycleIndex:0,jarSlot,active:true});
+   colliders.push({x,z,r:.55});
   }
   function addCityLandmark(activeCity){
    const accent=mat(activeCity.accent),glow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:1.1,roughness:.25});
@@ -184,6 +196,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     else if(activeCity.biome==="mountain"||activeCity.biome==="crystal"){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.8+(i%3)*.25),scatterMat);crystal.position.set(x,1,z);crystal.scale.y=1.8;scene.add(crystal);}
     else {const rune=new THREE.Mesh(new THREE.TorusGeometry(.45,.08,6,16),scatterMat);rune.position.set(x,1.2,z);scene.add(rune);}
    }
+   if(activeCity.id==="arabnite"){[[-10,-5],[10,-5],[-10,-22],[10,-22],[0,-31]].forEach(([x,z],index)=>addArabniteJar(x,z,index+1));}
    const sign=new THREE.Mesh(new THREE.BoxGeometry(8,.72,.18),dark);sign.position.set(0,3,-2);scene.add(sign);
    const titleLight=new THREE.PointLight(activeCity.accent,1.3,10);titleLight.position.set(0,4,-2);scene.add(titleLight);
   }
