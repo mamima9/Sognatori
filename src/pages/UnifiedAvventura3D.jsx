@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabase";
 import Lumequieto3D from "@/components/Lumequieto3D";
 import AdventureCampaign from "@/components/game/AdventureCampaign";
+import AdventureHouseInterior from "@/components/game/AdventureHouseInterior";
 import { ROSTER } from "@/lib/sognatoriData";
 import { ADVENTURE_WORLD_CITY_OPTIONS, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
 import {
@@ -93,6 +94,7 @@ export default function UnifiedAvventura3D() {
   const [challengerEncounter, setChallengerEncounter] = useState(null);
   const [wildEncounter, setWildEncounter] = useState(null);
   const [campaignPaused, setCampaignPaused] = useState(false);
+  const [houseInterior, setHouseInterior] = useState(null);
   const hydratedSessionRef = useRef(null);
   const citySessionRef = useRef(null);
   const lastCityRef = useRef(null);
@@ -280,6 +282,9 @@ export default function UnifiedAvventura3D() {
     if (event.type === "wild-sognatore" && event.rosterId) {
       setWildEncounter({ ...event, recruitable: event.recruitable !== false });
     }
+    if (event.type === "house" && event.house) {
+      setHouseInterior(event.house);
+    }
   }, []);
 
   const handleLeaderDefeated = useCallback(async (leaderId) => {
@@ -375,7 +380,7 @@ export default function UnifiedAvventura3D() {
             avatarCharacter={activeCharacter}
             worldAbilityCharacterId={activeCharacter?.id}
             onWorldAbilityFeedback={setAbilityToast}
-             controlsHidden={campaignPaused || !!challengerEncounter || !!wildEncounter}
+             controlsHidden={campaignPaused || !!challengerEncounter || !!wildEncounter || !!houseInterior}
              onAdventureEvent={handleAdventureEvent}
             remotePlayers={remotePlayers}
             realtimeSync
@@ -410,6 +415,7 @@ export default function UnifiedAvventura3D() {
           onLeaderDefeated={handleLeaderDefeated}
           grantAllFactionGems={isPersonalTester}
         />
+        {houseInterior && <AdventureHouseInterior house={houseInterior} onExit={() => setHouseInterior(null)} />}
         <div style={{ position: "absolute", bottom: 10, left: 12, background: "#17241fe8", border: "1px solid #d6b77a66", borderRadius: 12, padding: "8px 11px", color: MUTED, fontSize: 11, pointerEvents: "none" }}>
           MOVIMENTO LIBERO · NESSUN TURNO · {activeCharacter?.nome || "Sognatore"}
         </div>
