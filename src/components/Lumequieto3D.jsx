@@ -23,7 +23,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   const city = stage === 0 ? getAdventureWorldCity(WORLD_CITIES, cityId) : null;
   const wildArea=city ? (ADVENTURE_WILD_AREAS.find((area)=>area.faction===city.faction)||null) : null;
   const map=city ? { ...city, name: city.city, wildArea, areaB: wildArea?.name || city.areaB } : MAPS[Math.max(0,Math.min(3,stage))];
-  const cityMode=Boolean(city && city.id!=="lumequieto");
+  const cityMode=Boolean(city);
   const scene=new THREE.Scene();scene.background=new THREE.Color(map.sky);scene.fog=new THREE.Fog(map.fog,42,128);
   const camera=new THREE.PerspectiveCamera(58,host.clientWidth/host.clientHeight,.1,120);
   const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(window.devicePixelRatio,window.innerWidth<720?1.35:1.8));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
@@ -122,6 +122,12 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const add=(geometry,material,x,y,z,rx=0,ry=0,rz=0)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;};
    const light=new THREE.PointLight(activeCity.accent,2.1,17);light.position.set(0,5,-15);scene.add(light);
    switch(activeCity.landmark){
+    case "lantern-square":
+     add(new THREE.CylinderGeometry(2.2,2.6,.38,24),stone,0,.2,-15);
+     add(new THREE.CylinderGeometry(1.25,1.4,.28,24),accent,0,.48,-15);
+     add(new THREE.CircleGeometry(1.05,24),new THREE.MeshStandardMaterial({color:"#6ec6d4",transparent:true,opacity:.88,roughness:.2}),0,.64,-15,-Math.PI/2);
+     for(let i=0;i<8;i++){const a=i*Math.PI/4,x=Math.cos(a)*5.5,z=-15+Math.sin(a)*5.5;add(new THREE.CylinderGeometry(.08,.12,2.1,8),dark,x,1.15,z);add(new THREE.SphereGeometry(.24,12,10),glow,x,2.3,z);add(new THREE.TorusGeometry(.34,.035,6,20),accent,x,2.3,z,Math.PI/2);}
+     break;
     case "first-spark-forge":
      add(new THREE.CylinderGeometry(2.2,2.8,3.8,8),dark,0,2.2,-15);add(new THREE.CylinderGeometry(1.35,1.8,.65,8),accent,0,4.2,-15);add(new THREE.ConeGeometry(1.05,2.8,7),glow,0,5.75,-15);break;
     case "prime-core":
