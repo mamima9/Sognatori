@@ -95,14 +95,14 @@ Il secondo incremento prepara un backend dedicato all'Avventura unificata, senza
 
 ## Prima vertical slice giocabile — 2 dicembre 2026
 
-Aggiunta la route Preview `/avventura-3d` e il suo alias `/avventuraprova`, senza sostituire ancora le route esistenti. Entrambi puntano alla stessa Avventura unificata; il ritorno dal login conserva il percorso richiesto. Sul dominio ufficiale il nuovo percorso sarà disponibile soltanto dopo il rilascio approvato.
+Aggiunte le route `/avventura`, `/avventura-3d` e `/avventuraprova`, tutte collegate alla nuova Avventura unificata. Il 2 dicembre 2026 la PR #63 è stata integrata in `main` e Vercel ha completato la Production deployment. `/avventura` è ora l'ingresso ufficiale; `/avventura-classica` resta come fallback e `/avventura-coop` è conservata durante la transizione. Il ritorno dal login conserva il percorso richiesto.
 
 - Lobby dedicata con scelta di tutti i 64 Sognatori, sessioni da 1 a 5, codice stanza, conferma dei partecipanti e avvio host.
 - Prima area 3D collegata a `Lumequieto3D`: Piazza delle Lanterne, movimento libero, camera in terza persona, collisioni, joystick touch, interazioni e avatar remoti.
 - La nuova UI usa esclusivamente le RPC `adventure_world_*` e Postgres Changes delle nuove tabelle; non chiama azioni, turni o statistiche del vecchio City XIV.
 - Riconnessione tramite sessione precedente, heartbeat e passaggio host dopo assenza prolungata. L'uscita rimuove soltanto la membership temporanea della sessione; non tocca profili, salvataggi o carte. La scena usa un aggiornamento posizione a 4 Hz in modalità realtime (il vecchio utilizzo di Lumequieto3D conserva il proprio intervallo più lento).
 
-La route è un prototipo Preview e non sostituisce ancora `/avventura`. La migrazione SQL deve essere applicata al progetto Supabase prima di provare lobby e sincronizzazione reale. In assenza della migrazione la UI mostra l'errore del backend, senza creare fallback locali che simulino un multiplayer funzionante. La sincronizzazione multi-client e il playtest touch reale restano da verificare.
+La route unificata è stata rilasciata su `/avventura`. La migrazione SQL è stata applicata dall'utente al progetto Supabase: entrambe le tabelle `adventure_world_sessions` e `adventure_world_players` risultano presenti e abilitate a Realtime; tutte le 10 RPC `adventure_world_*` risultano create. L'utente ha inoltre confermato un test multiplayer reale con più giocatori. Restano da verificare su dispositivi reali i controlli touch, la riconnessione/host handoff in casi limite e la continuità del salvataggio tra sessioni.
 
 
 ## Correzione migrazione e sincronizzazione verticale — 2 dicembre 2026
@@ -110,10 +110,29 @@ La route è un prototipo Preview e non sostituisce ancora `/avventura`. La migra
 - La revisione SQL della prima sessione realtime ha individuato un delimitatore dollar-quoted non chiuso nella funzione `adventure_world_leave_session`. È stato corretto prima di applicare la migrazione al progetto remoto; il test Node ora controlla apertura e chiusura del corpo di tutte le dieci funzioni della migrazione.
 - La scena 3D trasmette ora tutte le coordinate della posizione (`x/y/z`) e l'orientamento (`yaw`) invece di azzerare quota e direzione. Gli avatar remoti riproducono quota e rotazione, così il movimento aereo può essere condiviso.
 - Piocino usa nella nuova area la stessa logica riconoscibile del prototipo: F avvia il salto/volo e tenere premuto Spazio mantiene la quota; il pulsante touch dedicato consente di mantenere il volo su mobile. In quota può superare gli ostacoli e si muove più rapidamente.
-- La migrazione resta non applicata al database remoto. Questi cambiamenti sono verificati tramite test/build automatizzati; il test con due account/browser separati e il test touch su dispositivo reale restano necessari.
+- La migrazione è stata applicata e verificata sul database remoto dall'utente. I cambiamenti di sincronizzazione sono coperti da test automatizzati; il test multiplayer con più giocatori è stato confermato dall'utente. Il test touch su dispositivo reale resta necessario.
 
 
 ## Realtime state update senza refetch — 2 dicembre 2026
 
 - La sottoscrizione realtime aggiorna ora incrementalmente la lista locale dei giocatori usando i payload INSERT/UPDATE/DELETE di Postgres Changes. Gli aggiornamenti posizione non lanciano più due SELECT completi per ogni evento: il fetch completo resta per idratazione iniziale e dopo le azioni di lobby.
 - Aggiunti test per aggiornamento posizione, ingresso/uscita, ordinamento stabile e rifiuto di eventi provenienti da un'altra sessione.
+
+
+## Rilascio main e progressione del mondo — 2 dicembre 2026
+
+- La PR #63 è stata integrata in `main` con il commit `43ce94429bdf13104451e45242cdf182f5599a38`; la Production deployment Vercel risulta `READY`.
+- `/avventura` è la route ufficiale; `/avventura-classica` resta disponibile come fallback. L'autenticazione applicativa rimane intenzionale perché identifica i membri delle sessioni e protegge la progressione.
+- La migrazione sessioni è stata applicata e verificata dall'utente: entrambe le tabelle sono abilitate a Realtime e tutte le dieci RPC sono presenti. Il multiplayer con più giocatori è stato provato e confermato dall'utente.
+- È stato aggiunto `src/lib/adventureWorldCities.js` con il catalogo dei 14 mondi/città, lore, biomi, landmark e residenti; `Lumequieto3D` ora può renderizzare piazze tematiche e landmark per le città catalogate.
+- È stato aggiunto un percorso di viaggio città autorizzato dall'host con migrazione `202612020002_adventure_world_city_travel.sql`. Prima di abilitarlo in produzione va ancora verificata l'applicazione della seconda migrazione sul progetto Supabase e il viaggio condiviso tra client reali.
+
+## Passata scenografica Lumequieto — 2 dicembre 2026
+
+- Generatore deterministico di ciuffi d'erba low-poly, fiori colorati e pietre, con posizionamento diverso per piazza, bosco e archivio.
+- Rendering tramite `THREE.InstancedMesh` per limitare le draw call; densità ridotta automaticamente su viewport mobile.
+- Sentieri, stream, portale, edifici, fontana, NPC e scrigni restano liberi da decorazioni sovrapposte.
+- Nessuna modifica a collisioni, inventario, raccolte, progressione, salvataggi, sessioni o carte.
+- Test Node dedicati per determinismo, limiti, corridoi liberi, densità mobile e arena del Sigillo. La build Preview esegue la suite completa prima di Vite.
+
+Questo rilascio è una base di lavoro pubblicata, non il completamento dell'RPG: restano da integrare tutte le abilità in-world del roster, quest e salvataggi della vecchia Avventura, transizione al battle engine Arcade, premi Default/album e Modalità Infame. Non dichiarare verificati i controlli mobile o il rendering su dispositivi reali finché non viene eseguito il relativo playtest.
