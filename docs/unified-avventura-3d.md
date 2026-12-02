@@ -152,6 +152,7 @@ Sono stati collegati alla nuova scena 3D:
 ### Cosa resta da completare e verificare
 
 - La resa 3D non è ancora una ricostruzione visiva fedele di ogni singolo ambiente storico: il primo passaggio usa geometrie tematiche per i punti di interesse e richiede ancora rifinitura di edifici, dungeon, interni speciali, nemici ambientali, eventi e dettagli di ciascuna mappa.
+- Gli undici incarichi residenti della PR #62 sono stati ricogniti ma non ancora portati nel nuovo loop: vanno recuperati testi, obiettivi di raccolta, consegna e ricompensa senza unire la PR Draft né importare il vecchio movimento a turni. La persistenza va adattata allo stato della sessione realtime.
 - Il sistema di battaglia/legame riutilizzato da AdventureCampaign mantiene ancora il salvataggio locale storico per utente; non è ancora una progressione di battaglia condivisa e autoritativa tra i membri della sessione multiplayer.
 - Le abilità verificate sono sette: il catalogo non inventa ancora un potere per gli altri Sognatori.
 - Vanno verificati in browser gli incontri, le sei case, il pickup pack, i bersagli Gunvallo, la collezione, il mercato e il premio boss, sia con account diversi sia su mobile.
