@@ -279,3 +279,9 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Added regression coverage for same-minute frames, minute boundaries, midnight rollover and invalid clock values.
 - Runtime frame-rate profiling and mobile-device testing remain outstanding; CI verifies the pure minute-boundary rule and production build.
 
+## Stable overworld render loop — 2 December 2026
+
+- Removed player-position and derived-zone state from the canvas animation effect dependencies. The renderer already reads the authoritative movement ref; it now reads the latest zone label through a synchronized ref as well.
+- The canvas `requestAnimationFrame` chain therefore remains mounted while the player walks instead of being cancelled and recreated on every movement-state render. NPC snapshots and the clock are also read through refs, while React state continues to update the visible HUD/context at its normal cadence.
+- This is a structural performance correction to the overworld loop; real-device frame-time profiling and touch movement testing are still required.
+
