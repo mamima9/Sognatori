@@ -152,11 +152,50 @@ Sono stati collegati alla nuova scena 3D:
 ### Cosa resta da completare e verificare
 
 - La resa 3D non è ancora una ricostruzione visiva fedele di ogni singolo ambiente storico: il primo passaggio usa geometrie tematiche per i punti di interesse e richiede ancora rifinitura di edifici, dungeon, interni speciali, nemici ambientali, eventi e dettagli di ciascuna mappa.
-- Gli undici incarichi residenti della PR #62 sono stati ricogniti ma non ancora portati nel nuovo loop: vanno recuperati testi, obiettivi di raccolta, consegna e ricompensa senza unire la PR Draft né importare il vecchio movimento a turni. La persistenza va adattata allo stato della sessione realtime.
+- Gli undici incarichi residenti sono ora portati nel loop 3D realtime con cinque vene per città, inventario condiviso, progresso persistente di sessione e ricompense field kit. La PR #62 resta Draft e non è stata unita; sono stati copiati solo i contenuti e le regole compatibili.
 - Il sistema di battaglia/legame riutilizzato da AdventureCampaign mantiene ancora il salvataggio locale storico per utente; non è ancora una progressione di battaglia condivisa e autoritativa tra i membri della sessione multiplayer.
 - Le abilità verificate sono sette: il catalogo non inventa ancora un potere per gli altri Sognatori.
 - Vanno verificati in browser gli incontri, le sei case, il pickup pack, i bersagli Gunvallo, la collezione, il mercato e il premio boss, sia con account diversi sia su mobile.
-- La migration 202612020003 non è stata applicata dall'assistente: va eseguita nel SQL Editor Supabase prima di provare il premio Default.
+- L'utente ha confermato di aver applicato la migration 202612020003 per le ricompense boss; l'applicazione non è stata verificata direttamente interrogando il database remoto.
 - La build Production non è stata aggiornata con gli ultimi commit: Vercel ha rifiutato la creazione di un nuovo deployment per il limite API giornaliero del team (oltre 100 deployment, finestra di 24 ore). Non dichiarare questi ultimi cambiamenti pubblicati finché un deployment non risulta READY.
 
 **Stato del porting:** la nuova Avventura ora recupera i principali contenuti interattivi delle 13 città storiche, più Arabnite come quattordicesima destinazione. Non va ancora considerata una migrazione completa né un rilascio verificato: restano la rifinitura visuale, l'integrazione multiplayer della progressione e i test reali sopra elencati.
+
+
+## Porting incarichi residenti realtime — 2 dicembre 2026
+
+Sono stati recuperati senza unire la PR #62 gli undici testi originali, i tre materiali richiesti, il completamento al residente e la regola del kit da campo. Nel nuovo mondo ogni città di fazione espone cinque vene con ID stabili; il gruppo può raccoglierle una sola volta per sessione. Accettazione, progresso, inventario, raccolta e consegna sono registrati in adventure_world_sessions.world_state.progression tramite RPC server-authoritative, con lock della sessione, controllo del membro, stato playing e verifica della città corrente.
+
+- La richiesta richiede 3 materiali della fazione e avanza solo con raccolte nuove nella città corrispondente.
+- I materiali e i kit sono condivisi dal gruppo; il crafting consuma 3 materiali e il kit aggiunge +3 al prossimo raccolto.
+- Il kit ottenuto completando una richiesta viene assegnato fino al limite di 3; quando il limite è pieno la ricompensa alternativa è +3 materiali della stessa fazione.
+- La raccolta usa ID allowlist lato server e non accetta quantità o materiali scelti dal client.
+- Lumequieto, Amargenta e Arabnite non ricevono questi incarichi di fazione; le protezioni di accesso restano invariate.
+
+### Checklist di ripristino delle 13 città originali
+
+| Città originale | Nucleo 3D e contenuti già collegati | Incarico residente | Restauro profondo |
+|---|---|---|---|
+| Braciombra | Tema, landmark, residenti, sei case, roster e Capo Demone | Ruga · La forgia non deve spegnersi | Dungeon, minigiochi e mappa storica: da verificare |
+| Ferrovia | Tema, landmark, residenti, sei case, roster e Capo Robot | Bit · Memoria da riparare | Dungeon, minigiochi e mappa storica: da verificare |
+| Verdelume | Tema, Grande Seme, residenti, sei case, roster e Capo Natura | Elda · Una cura per le radici | Radici/dungeon e puzzle originali: da verificare |
+| Altacielo | Terrazze, landmark, residenti, sei case, roster e Capo Nuvola | Cirra · Una vela per il ritorno | Osservatorio e puzzle originali: da verificare |
+| Crocevia | Mercato, teatro, residenti, sei case, roster e Capo Umano | Mira · La bacheca dei viandanti | Mercato e minigiochi originali: da verificare |
+| Auroria | Obelisco, specchi, residenti, sei case, roster e Capo Luce | Aurelia · Lanterne per il sentiero | Giardino e puzzle originali: da verificare |
+| Zuccherìa | Giardini, landmark, residenti, sei case, roster e Capo Dolce | Miel · La serra condivisa | Serra e minigiochi originali: da verificare |
+| Marequieto | Porto, fontana delle maree, residenti, sei case, roster e Capo Marino | Nerio · Il richiamo del faro | Scogliere, pesca e dungeon: da verificare |
+| Zannaforte | Monumento, baluardo, residenti, sei case, roster e Capo Orso | Bruma · Un rifugio per tutti | Baluardo e dungeon originali: da verificare |
+| Arcania | Porta dell'Etere, rovine, residenti, sei case, roster e Capo Mago | Merl · Il sigillo incompleto | Archivio e puzzle runici: da verificare |
+| Salmastra | Cattedrale di sale, residenti, sei case, roster e Capo Salato | Saleh · Il ponte di cristallo | Distese e dungeon originali: da verificare |
+| Lumequieto | Piazza, lanterne, fontana, Bosco dei Sussurri, residenti e sei case | Non previsto: città hub | Percorso, sigilli e dungeon: da verificare |
+| Amargenta | Borgo, torrefazione, fontana-tazzina, serre, residenti e sei case | Non previsto: contenuto speciale | Laboratorio e giardini segreti: da verificare |
+
+Arabnite è mantenuta come **14ª destinazione speciale**, con barattoli, bustine, Brama, Trix, Adli, album, mercato e restrizioni di accesso già esistenti. Non fa parte delle tredici città originali e non riceve le quest di fazione.
+
+### Stato database e distribuzione
+
+- La nuova migration 202612020004_adventure_world_resident_quests.sql è stata aggiunta al repository, ma deve ancora essere applicata dall'utente nel SQL Editor Supabase prima di provare gli incarichi.
+- La migration 202612020003_adventure_boss_card_rewards.sql risulta confermata dall'utente come applicata; non è stata interrogata direttamente la base remota in questo run.
+- La migration è additiva: non modifica tabelle delle carte, proprietà, album, scambi o salvataggi storici.
+- La modifica alle coordinate delle sei case e ai limiti di movimento cittadino è stata portata su main; gli stage lineari conservano il limite precedente.
+- La produzione Vercel non va dichiarata aggiornata finché un deployment del commit corrente non risulta READY. Il limite build-rate-limit già riscontrato non va aggirato con retry ripetuti.

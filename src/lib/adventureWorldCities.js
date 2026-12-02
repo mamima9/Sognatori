@@ -35,6 +35,17 @@ export const ADVENTURE_WORLD_CITY_OPTIONS = Object.freeze([
   { id: "amargenta", city: "Amargenta", faction: "Amaro", theme: "coffee-garden", biome: "coffee", landmark: "coffee-heart", areaA: "Piazza del Retrogusto", areaB: "Giardino del Retrogusto", sky: "#718d7c", fog: "#9eb5a5", ground: "#3d693d", path: "#c18a58", accent: "#d6a36a", district: "Borgo montano terrazzato, torrefazione, fontana-tazzina, serre e giardini segreti." },
 ]);
 
+// Sei case per città: coordinate condivise tra renderer 3D e test.
+export const ADVENTURE_WORLD_CITY_HOUSE_SPOTS = Object.freeze([
+  Object.freeze([-10, -8]), Object.freeze([0, -11]), Object.freeze([10, -8]),
+  Object.freeze([-10, 1]), Object.freeze([10, 1]), Object.freeze([0, 9]),
+]);
+const CITY_MOVEMENT_BOUNDS = Object.freeze({ minX:-18,maxX:18,minZ:-39,maxZ:18 });
+const LEGACY_STAGE_MOVEMENT_BOUNDS = Object.freeze({ minX:-18,maxX:18,minZ:-39,maxZ:2 });
+export function getAdventureWorldMovementBounds(cityMode=true) {
+  return cityMode ? CITY_MOVEMENT_BOUNDS : LEGACY_STAGE_MOVEMENT_BOUNDS;
+}
+
 const EXTRA_CITY_SPECIALS = {
   lumequieto: [
     { id:"lumequieto-lantern-trail", name:"Viale delle Lanterne", x:-520, y:-360, type:"lanterns", dialogue:"Le lanterne segnano il primo viaggio di ogni Sognatore. Quando una si spegne, qualcuno deve riaccenderla." },

@@ -6,6 +6,8 @@ import { ADVENTURE_CITY_SPECIALS } from "../src/lib/adventureCitySpecials.js";
 import {
   ADVENTURE_WORLD_CITY_IDS,
   ADVENTURE_WORLD_CITY_OPTIONS,
+  ADVENTURE_WORLD_CITY_HOUSE_SPOTS,
+  getAdventureWorldMovementBounds,
   createAdventureWorldCityCatalog,
   getAdventureWorldCity,
   getAdventureWorldCitySpawn,
@@ -98,6 +100,24 @@ test("city IDs normalize safely and every city uses a stable shared spawn", () =
   assert.equal(normalizeAdventureWorldCityId("arabnite"), "arabnite");
   assert.equal(normalizeAdventureWorldCityId("unknown"), "lumequieto");
   assert.deepEqual(getAdventureWorldCitySpawn("amargenta"), { x: 0, y: 0, z: 3, yaw: 0 });
+});
+
+
+test("all six city houses and the shared spawn are reachable in the 3D city bounds", () => {
+  const bounds = getAdventureWorldMovementBounds(true);
+  assert.equal(ADVENTURE_WORLD_CITY_HOUSE_SPOTS.length, 6);
+  for (const [x, z] of ADVENTURE_WORLD_CITY_HOUSE_SPOTS) {
+    assert.ok(x >= bounds.minX && x <= bounds.maxX, "house x must be inside city bounds");
+    assert.ok(z >= bounds.minZ && z <= bounds.maxZ, "house z must be inside city bounds");
+  }
+  const spawn = getAdventureWorldCitySpawn("lumequieto");
+  assert.ok(spawn.x >= bounds.minX && spawn.x <= bounds.maxX);
+  assert.ok(spawn.z >= bounds.minZ && spawn.z <= bounds.maxZ);
+  assert.equal(bounds.maxZ, 18);
+});
+
+test("legacy linear stages retain their original movement bounds", () => {
+  assert.equal(getAdventureWorldMovementBounds(false).maxZ, 2);
 });
 
 test("legacy city systems are connected to the unified 3D route", () => {
