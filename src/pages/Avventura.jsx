@@ -1301,7 +1301,7 @@ const [message, setMessage] = useState("");
     const saved = readAdventureSave();
     return Number.isInteger(saved?.expeditionKits) ? Math.max(0, Math.min(3, saved.expeditionKits)) : 0;
   });
-  const [residentQuests, setResidentQuests] = useState(() => normalizeResidentQuests(readAdventureSave().residentQuests, availableCities));
+  const [residentQuests, setResidentQuests] = useState(() => normalizeResidentQuests(readAdventureSave()?.residentQuests, availableCities));
   const expeditionKitRecipe = getKitRecipe(expeditionMaterials);
   // Refs make action spending and zone discovery synchronous across rapid taps.
   const expeditionActionsRef = useRef(expeditionActions);
