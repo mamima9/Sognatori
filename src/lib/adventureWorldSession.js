@@ -43,6 +43,23 @@ export function normalizeWorldRoomCode(value) {
   return code;
 }
 
+export function applyWorldPlayerChange(players, payload, { sessionId = null } = {}) {
+  const current = Array.isArray(players) ? players : [];
+  const eventType = payload?.eventType;
+  const row = eventType === "DELETE" ? payload?.old : payload?.new;
+  if (!row || typeof row.user_id !== "string") return current;
+  if (sessionId && row.session_id !== sessionId) return current;
+
+  if (eventType === "DELETE") {
+    return current.filter((player) => player?.user_id !== row.user_id);
+  }
+  if (eventType !== "INSERT" && eventType !== "UPDATE") return current;
+
+  const next = current.filter((player) => player?.user_id !== row.user_id);
+  next.push(row);
+  return next.sort((a, b) => String(a?.joined_at || "").localeCompare(String(b?.joined_at || "")));
+}
+
 export function normalizeWorldPosition(position) {
   if (!position || typeof position !== "object" || Array.isArray(position)) {
     throw new TypeError("Posizione del giocatore non valida.");
