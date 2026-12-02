@@ -3393,7 +3393,7 @@ const [message, setMessage] = useState("");
                   <span className="font-bold text-amber-100">Obiettivo: {RESIDENT_QUEST_TARGET} {dialogue.material}</span>
                   <span className="font-bold text-emerald-100">Ricompensa: 1 kit da campo*</span>
                 </div>
-                <div className="mt-1 text-[9px] text-white/45">* Se possiedi già 3 kit, ricevi 3 {dialogue.material}.</div>
+                <div className="mt-1 text-[9px] text-white/45">* Se alla consegna hai già 3 kit, ricevi 3 {dialogue.material}.</div>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => acceptResidentQuestForCity(dialogue.cityId, dialogue.faction, dialogue.name)} className="rounded-xl border border-emerald-100/30 bg-emerald-300 px-3 py-3 text-xs font-black text-[#102016] transition hover:bg-emerald-200">ACCETTA INCARICO</button>
