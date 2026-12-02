@@ -1,5 +1,6 @@
 import { ROSTER } from "./sognatoriData.js";
 import { ADVENTURE_WORLD_CITY_IDS, normalizeAdventureWorldCityId } from "./adventureWorldCities.js";
+import { getAdventureResidentQuest, getAdventureWorldResourceSourceIds } from "./adventureWorldQuests.js";
 
 const ROSTER_BY_ID = new Map(ROSTER.map((character) => [character.id, character]));
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -193,6 +194,34 @@ export function createAdventureWorldSessionClient(supabase) {
         p_z: safePosition.z,
         p_yaw: safePosition.yaw,
       });
+    },
+
+    residentQuestAction(sessionId, cityId, action) {
+      assertSessionId(sessionId);
+      if (!getAdventureResidentQuest(cityId)) throw new TypeError("Incarico residente non disponibile in questa città.");
+      if (action !== "accept" && action !== "complete") throw new TypeError("Azione incarico non valida.");
+      return rpc("adventure_world_resident_quest_action", {
+        p_session_id: sessionId,
+        p_city_id: cityId,
+        p_action: action,
+      });
+    },
+
+    collectFactionMaterial(sessionId, cityId, sourceId) {
+      assertSessionId(sessionId);
+      if (!getAdventureWorldResourceSourceIds(cityId).includes(sourceId)) {
+        throw new TypeError("Risorsa di fazione non valida.");
+      }
+      return rpc("adventure_world_collect_faction_material", {
+        p_session_id: sessionId,
+        p_city_id: cityId,
+        p_source_id: sourceId,
+      });
+    },
+
+    craftFieldKit(sessionId) {
+      assertSessionId(sessionId);
+      return rpc("adventure_world_craft_field_kit", { p_session_id: sessionId });
     },
 
     subscribe(sessionId, {
