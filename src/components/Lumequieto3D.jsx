@@ -51,7 +51,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const chimney=new THREE.Mesh(new THREE.BoxGeometry(.55,1.35,.6),trim);chimney.position.set(x+1.15,4.1,z-.65);scene.add(chimney);
    colliders.push({x,z,r:2.8});
   }
-  function addNpc(id,name,x,z,bodyColor,hatColor,dialogue){
+  function addNpc(id,name,x,z,bodyColor,hatColor,dialogue,type="npc"){
    const npc=new THREE.Group(),skin=mat("#f0cda6"),outfit=mat(bodyColor),hatMat=mat(hatColor),dark=mat("#49382f"),gold=mat("#e9c477");
    const robe=new THREE.Mesh(new THREE.CapsuleGeometry(.39,.76,5,10),outfit);robe.position.y=1;robe.castShadow=true;
    const head=new THREE.Mesh(new THREE.SphereGeometry(.31,16,14),skin);head.position.y=1.82;head.castShadow=true;
@@ -62,7 +62,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    npc.add(robe,head,brim,hat,belt,eyeL,eyeR);npc.position.set(x,0,z);scene.add(npc);
    const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:"#ffe19a"}));marker.position.set(x,3.15,z);marker.userData.baseY=3.15;scene.add(marker);markers.push(marker);
    const glow=new THREE.PointLight("#e9c477",.85,6);glow.position.set(x,1.8,z);scene.add(glow);
-   interactables.push({type:"npc",id,name,dialogue,position:npc.position});colliders.push({x,z,r:.72});
+   interactables.push({type,id,name,dialogue,position:npc.position});colliders.push({x,z,r:.72});
   }
   function addChest(id,name,x,z,dialogue){
    const chest=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(1.2,.68,.86),mat("#80502f")),lid=new THREE.Mesh(new THREE.BoxGeometry(1.2,.34,.9),mat("#b77c43")),bands=mat("#e7c77f");
@@ -80,6 +80,16 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const rune=new THREE.Mesh(new THREE.TorusGeometry(1.72,.045,8,48),new THREE.MeshBasicMaterial({color:"#fff0c6"}));rune.position.set(x,2.6,z+.04);scene.add(rune);
    const portalLight=new THREE.PointLight(stage===3?"#bd91ff":"#7cebd2",2.2,12);portalLight.position.set(x,2.7,z);scene.add(portalLight);
    interactables.push({type:"portal",id:"runeGate-"+stage,name:"Porta delle Rune",dialogue:"Le rune vibrano. Il sigillo risponde agli indizi raccolti dalla squadra.",position:new THREE.Vector3(x,0,z)});
+  }
+  function addWildSognatore(sognatore,index,total){
+   const angle=index*2.399,ring=18.2+(index%3)*1.35,x=Math.cos(angle)*ring,z=-15+Math.sin(angle)*ring;
+   const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
+   const material=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08});
+   const sprite=new THREE.Mesh(new THREE.PlaneGeometry(1.55,1.95),material);sprite.position.y=1.02;group.add(sprite);
+   const label=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:"#c8f2b5"}));label.position.set(0,2.25,0);scene.add(label);markers.push(label);
+   if(sognatore.img){new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;material.map=texture;material.needsUpdate=true;},undefined,()=>{});}
+   interactables.push({type:"wild-sognatore",id:"wild-"+sognatore.id,name:sognatore.nome,dialogue:sognatore.nome+" ti ha notato tra i sentieri. Avvicinati per incontrarlo e provare a convincerlo a unirsi al viaggio.",rosterId:sognatore.id,position:group.position});
+   colliders.push({x,z,r:.58});
   }
   function addCityLandmark(activeCity){
    const accent=mat(activeCity.accent),glow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:1.1,roughness:.25});
@@ -144,13 +154,15 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const paving= new THREE.Mesh(new THREE.CircleGeometry(10.8,48),pathMat);paving.rotation.x=-Math.PI/2;paving.position.set(0,.3,-15);scene.add(paving);
    const road=new THREE.Mesh(new THREE.PlaneGeometry(8,60),pathMat);road.rotation.x=-Math.PI/2;road.position.set(0,.035,-16);scene.add(road);
    const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
-   const houseSpots=[[-10,-7],[10,-7],[-10,7],[10,7]];
+   const houseSpots=[[-10,-8],[0,-11],[10,-8],[-10,1],[10,1],[0,9]];
    houseSpots.forEach(([x,z],i)=>{building(x,z);const trim=new THREE.Mesh(new THREE.BoxGeometry(4.5,.16,4.5),wallMat);trim.position.set(x,3.15,z);scene.add(trim);});
    addCityLandmark(activeCity);
-   const legacySpecials=ADVENTURE_CITY_SPECIALS[activeCity.id]||[];
+   const legacySpecials=activeCity.specials||ADVENTURE_CITY_SPECIALS[activeCity.id]||[];
    legacySpecials.forEach((item,index)=>addLegacyCitySpecial(activeCity,item,index));
    const residents=activeCity.npcs||[];
    residents.slice(0,6).forEach((resident,index)=>{const angle=index*Math.PI/3-Math.PI/2;const radius=index%2?10:7.8;addNpc(resident.id,resident.name,Math.cos(angle)*radius,-15+Math.sin(angle)*radius,activeCity.accent,index%2?"#654b78":"#80583d",resident.dialogue);});
+   if(activeCity.leader){addNpc("leader-"+activeCity.id,activeCity.leader,0,-27,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" La squadra del capo attende una sfida.", "boss");}
+   (activeCity.wildRoster||[]).forEach((sognatore,index,total)=>addWildSognatore(sognatore,index,total));
    addChest(activeCity.id+"-city-chest","Scrigno di "+activeCity.city,0,-3,"Un dono custodito dagli abitanti di "+activeCity.city+".");
    addGate(0,-34);
    const scatterMat=mat(activeCity.accent);
