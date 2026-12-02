@@ -90,19 +90,19 @@ Il secondo incremento prepara un backend dedicato all'Avventura unificata, senza
 - La allowlist SQL contiene tutti i 64 ID ufficiali del roster e un test impedisce che diverga da `ROSTER`.
 - Il client `src/lib/adventureWorldSession.js` normalizza richieste/coordinate, filtra avatar remoti scaduti e sottoscrive gli eventi Postgres Changes delle sole tabelle nuove.
 
-**Limiti di questo incremento:** la migrazione è aggiunta al repository ma non è stata applicata al progetto Supabase; quindi RPC e canale realtime non sono ancora verificabili contro il database remoto. La nuova UI lobby/mondo non è ancora collegata a questo adapter e non è stato eseguito un test multiplayer con più browser. Il prossimo passaggio è applicare/verificare la migrazione in Supabase e collegare il primo mondo 3D alla nuova sessione, senza dipendere dalle azioni a turni di City XIV.
+**Verifica successiva:** l'utente ha applicato la migrazione al progetto Supabase e ha verificato entrambe le tabelle realtime e tutte le dieci RPC. L'utente ha anche confermato il funzionamento del multiplayer con più giocatori. Il playtest touch su dispositivo reale e i casi limite di riconnessione/host handoff restano da verificare.
 
 
 ## Prima vertical slice giocabile — 2 dicembre 2026
 
-Aggiunta la route Preview `/avventura-3d` e il suo alias `/avventuraprova`, senza sostituire ancora le route esistenti. Entrambi puntano alla stessa Avventura unificata; il ritorno dal login conserva il percorso richiesto. Sul dominio ufficiale il nuovo percorso sarà disponibile soltanto dopo il rilascio approvato.
+Aggiunte le route `/avventura`, `/avventura-3d` e `/avventuraprova`, tutte collegate alla nuova Avventura unificata. Il 2 dicembre 2026 la PR #63 è stata integrata in `main` e la Production deployment Vercel è risultata `READY`. `/avventura` è ora l'ingresso ufficiale; `/avventura-classica` resta come fallback e `/avventura-coop` è conservata durante la transizione. Il ritorno dal login conserva il percorso richiesto.
 
 - Lobby dedicata con scelta di tutti i 64 Sognatori, sessioni da 1 a 5, codice stanza, conferma dei partecipanti e avvio host.
 - Prima area 3D collegata a `Lumequieto3D`: Piazza delle Lanterne, movimento libero, camera in terza persona, collisioni, joystick touch, interazioni e avatar remoti.
 - La nuova UI usa esclusivamente le RPC `adventure_world_*` e Postgres Changes delle nuove tabelle; non chiama azioni, turni o statistiche del vecchio City XIV.
 - Riconnessione tramite sessione precedente, heartbeat e passaggio host dopo assenza prolungata. L'uscita rimuove soltanto la membership temporanea della sessione; non tocca profili, salvataggi o carte. La scena usa un aggiornamento posizione a 4 Hz in modalità realtime (il vecchio utilizzo di Lumequieto3D conserva il proprio intervallo più lento).
 
-La route è un prototipo Preview e non sostituisce ancora `/avventura`. La migrazione SQL deve essere applicata al progetto Supabase prima di provare lobby e sincronizzazione reale. In assenza della migrazione la UI mostra l'errore del backend, senza creare fallback locali che simulino un multiplayer funzionante. La sincronizzazione multi-client e il playtest touch reale restano da verificare.
+La route unificata è stata rilasciata su `/avventura`. La migrazione SQL è stata applicata dall'utente: entrambe le tabelle `adventure_world_sessions` e `adventure_world_players` risultano presenti e abilitate a Realtime; tutte le 10 RPC `adventure_world_*` risultano create. L'utente ha confermato il multiplayer con più giocatori. Restano da verificare i controlli touch su dispositivi reali e i casi limite di riconnessione/host handoff.
 
 
 ## Correzione migrazione e sincronizzazione verticale — 2 dicembre 2026
@@ -110,7 +110,7 @@ La route è un prototipo Preview e non sostituisce ancora `/avventura`. La migra
 - La revisione SQL della prima sessione realtime ha individuato un delimitatore dollar-quoted non chiuso nella funzione `adventure_world_leave_session`. È stato corretto prima di applicare la migrazione al progetto remoto; il test Node ora controlla apertura e chiusura del corpo di tutte le dieci funzioni della migrazione.
 - La scena 3D trasmette ora tutte le coordinate della posizione (`x/y/z`) e l'orientamento (`yaw`) invece di azzerare quota e direzione. Gli avatar remoti riproducono quota e rotazione, così il movimento aereo può essere condiviso.
 - Piocino usa nella nuova area la stessa logica riconoscibile del prototipo: F avvia il salto/volo e tenere premuto Spazio mantiene la quota; il pulsante touch dedicato consente di mantenere il volo su mobile. In quota può superare gli ostacoli e si muove più rapidamente.
-- La migrazione resta non applicata al database remoto. Questi cambiamenti sono verificati tramite test/build automatizzati; il test con due account/browser separati e il test touch su dispositivo reale restano necessari.
+- La migrazione sessioni è stata applicata e verificata dall'utente sul database remoto. La sincronizzazione è coperta da test automatizzati e il multiplayer con più giocatori è stato confermato dall'utente; il test touch su dispositivo reale resta necessario.
 
 
 ## Realtime state update senza refetch — 2 dicembre 2026
@@ -130,11 +130,14 @@ Il primo incremento della conversione città 3D aggiunge:
 - Nuova migrazione additiva `202612020002_adventure_world_city_travel.sql`: RPC host-only, allowlist delle 14 città, aggiornamento dello stato condiviso e reset della posizione dei soli membri della sessione. Non modifica salvataggi storici, profili, inventari o proprietà delle carte.
 - Test automatici aggiunti per copertura del catalogo, trasferimento dei residenti, validazione città e sicurezza della RPC.
 
+
+- Sono mantenuti i permessi storici: Avventura resta riservata agli account autorizzati/alla campagna Arcade completata; Amargenta e il suo bazar Arabnite restano città private selezionabili soltanto dall'account Bibito. La RPC verifica il permesso lato server, non si affida al solo menu client.
+
 **Stato del porting:** questo è il basamento visivo e il sistema di viaggio condiviso, non la conversione completa di tutte le quest, dungeon, capi fazione, edifici interni, incontri selvatici e ricompense della vecchia Avventura. Questi contenuti vanno migrati e collegati progressivamente a ciascuna scena 3D, mantenendo le rispettive regole di progressione. La migrazione SQL di viaggio deve essere applicata al progetto Supabase prima di usare il selettore città in una sessione reale. Restano da eseguire il playtest multi-account, il controllo touch su dispositivi reali e la verifica delle integrazioni di progressione.
 
 
 ## Dettagli naturali di Lumequieto — 2 dicembre 2026
 
-La scena naturale ora usa un generatore decorativo deterministico per distribuire ciuffi d'erba, fiori e pietre in modo coerente tra i caricamenti. Le istanze Three.js sono raggruppate per contenere le draw call; su viewport mobile la densità è ridotta. I sentieri, il ruscello, il portale, gli edifici, la fontana e i punti interattivi restano liberi. Le decorazioni non alterano collisioni, raccolte, inventario, salvataggi o proprietà delle carte.
+La scena naturale ora usa un generatore decorativo deterministico per distribuire ciuffi d'erba, fiori e pietre in modo coerente tra i caricamenti. Le istanze Three.js sono raggruppate per contenere le draw call; su viewport mobile la densità è ridotta. Sentieri, ruscello, portale, edifici, fontana, residenti e scrigni restano liberi da decorazioni sovrapposte. Le decorazioni non alterano collisioni, raccolte, inventario, salvataggi o proprietà delle carte.
 
 I test Node coprono seed stabile, limiti della mappa, corridoi di movimento, densità mobile e assenza di decorazioni nell'arena del Sigillo. La resa grafica e gli FPS su dispositivi reali restano da verificare manualmente.
