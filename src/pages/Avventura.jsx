@@ -1222,22 +1222,45 @@ const [message, setMessage] = useState("");
   const getValidPendingEnvironmentalEvent = (saved) => {
     const pending = saved?.pendingEnvironmentalEvent;
     if (!pending || typeof pending !== "object" || Array.isArray(pending)) return null;
+
     const map = availableCities.find((city) => city.id === pending.mapId);
-    const expectedMaterial = EXPEDITION_MATERIAL_BY_FACTION[map?.faction] || "Frammenti";
+    const expectedMaterial = map ? EXPEDITION_MATERIAL_BY_FACTION[map.faction] : null;
+    const cluePool = map ? EXPEDITION_DISCOVERY_CLUES[map.faction] : null;
     const position = pending.playerPosition;
     const validPosition = position
       && Number.isFinite(position.x) && Number.isFinite(position.y)
       && position.x >= PLAYER.size && position.x <= WORLD.width - PLAYER.size
       && position.y >= PLAYER.size && position.y <= WORLD.height - PLAYER.size;
-    if (!map || pending.city !== map.city
+
+    // A pending choice must be backed by the second clue that actually opened it.
+    // This rejects stale or hand-edited snapshots that could otherwise mint a reward
+    // without a matching exploration discovery.
+    const discoveryKey = map && typeof pending.zone === "string"
+      ? map.id + ":" + pending.zone
+      : "";
+    const discovery = discoveryKey ? saved?.expeditionDiscoveries?.[discoveryKey] : null;
+    const validDiscovery = discovery
+      && discovery.city === map?.city
+      && discovery.zone === pending.zone
+      && Array.isArray(discovery.clues)
+      && discovery.clues.length >= 2
+      && discovery.clues.length <= (Array.isArray(cluePool) ? cluePool.length : 0)
+      && discovery.clues.every((clue) => typeof clue === "string" && clue.trim())
+      && discovery.lastTurn === pending.turn;
+
+    if (!map || !expectedMaterial || !Array.isArray(cluePool)
+      || pending.city !== map.city
       || typeof pending.zone !== "string" || !pending.zone.trim()
       || pending.material !== expectedMaterial
       || !validPosition
-      || !Number.isInteger(pending.turn) || pending.turn < 1) return null;
+      || !Number.isInteger(pending.turn) || pending.turn < 1
+      || !Number.isInteger(saved?.expeditionTurn) || saved.expeditionTurn !== pending.turn
+      || !validDiscovery) return null;
+
     return {
       city: map.city,
       zone: pending.zone,
-      material: pending.material,
+      material: expectedMaterial,
       mapId: map.id,
       playerPosition: { x: position.x, y: position.y },
       turn: pending.turn,
