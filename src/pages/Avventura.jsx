@@ -1184,10 +1184,12 @@ const [message, setMessage] = useState("");
       }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      const activeElement = document.activeElement;
+      const focusEscapedDialog = !dialog.contains(activeElement);
+      if (event.shiftKey && (focusEscapedDialog || activeElement === first)) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && (focusEscapedDialog || activeElement === last)) {
         event.preventDefault();
         first.focus();
       }
@@ -1239,13 +1241,18 @@ const [message, setMessage] = useState("");
       ? map.id + ":" + pending.zone
       : "";
     const discovery = discoveryKey ? saved?.expeditionDiscoveries?.[discoveryKey] : null;
+    const validZone = ZONES.some((zone) => zone.name === pending.zone);
+    const expectedClues = Array.isArray(cluePool) ? cluePool.slice(0, 2) : [];
     const validDiscovery = discovery
       && discovery.city === map?.city
       && discovery.zone === pending.zone
+      && validZone
       && Array.isArray(discovery.clues)
-      && discovery.clues.length >= 2
-      && discovery.clues.length <= (Array.isArray(cluePool) ? cluePool.length : 0)
-      && discovery.clues.every((clue) => typeof clue === "string" && clue.trim())
+      // A pending Hidden Vein exists only immediately after the second clue.
+      // Require the exact authored clue prefix, not merely two non-empty strings.
+      && discovery.clues.length === 2
+      && expectedClues.length === 2
+      && discovery.clues.every((clue, index) => clue === expectedClues[index])
       && discovery.lastTurn === pending.turn;
 
     if (!map || !expectedMaterial || !Array.isArray(cluePool)
