@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from "react";
 import * as THREE from "three";
 import { ADVENTURE_CITIES, ADVENTURE_FACTION_LORE } from "@/lib/adventureCampaignData";
 import { createAdventureWorldCityCatalog, getAdventureWorldCity } from "@/lib/adventureWorldCities";
+import { ADVENTURE_CITY_SPECIALS } from "@/lib/adventureCitySpecials";
 
 const WORLD_CITIES = createAdventureWorldCityCatalog(ADVENTURE_CITIES.filter((city) => city.id !== "amaro"), ADVENTURE_FACTION_LORE);
 
@@ -116,6 +117,27 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
      add(new THREE.CylinderGeometry(1.5,2.2,4,8),accent,0,2.4,-15);add(new THREE.SphereGeometry(1.1,12,10),glow,0,5,-15);
    }
   }
+  function addLegacyCitySpecial(activeCity,item,index){
+   const x=THREE.MathUtils.clamp(item.x/45,-16,16),z=-15+THREE.MathUtils.clamp(item.y/45,-15,15);
+   const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
+   const accent=mat(activeCity.accent),warm=mat("#d8b77a"),dark=mat("#3b302b"),light=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:.65,roughness:.3});
+   const add=(geometry,material,px,py,pz,rx=0,ry=0,rz=0)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(px,py,pz);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;};
+   const post=(px,py,pz,height=2.2)=>add(new THREE.CylinderGeometry(.11,.17,height,8),dark,px,py,pz);
+   const orb=(px,py,pz,r=.55)=>add(new THREE.SphereGeometry(r,12,10),light,px,py,pz);
+   const ring=(px,py,pz,r=1)=>add(new THREE.TorusGeometry(r,.1,8,24),accent,px,py,pz,Math.PI/2);
+   const type=item.type;
+   if(["fire","forge","vents"].includes(type)){add(new THREE.CylinderGeometry(.9,1.15,.45,10),dark,0,.24,0);add(new THREE.CylinderGeometry(.62,.8,.42,10),warm,0,.66,0);add(new THREE.ConeGeometry(.48,1.4,7),light,0,1.5,0);if(type==="vents")for(let i=-1;i<=1;i++)add(new THREE.ConeGeometry(.28,.8,6),accent,i*.8,.7,0);}
+   else if(["bell"].includes(type)){post(0,1.5,0,3);add(new THREE.CylinderGeometry(.72,.5,.75,12),warm,0,2.7,0);add(new THREE.TorusGeometry(.68,.08,8,24),accent,0,2.35,0);add(new THREE.SphereGeometry(.14,8,8),light,0,2.05,0);}
+   else if(["crystal","obelisk","prism","mirror","runes"].includes(type)){add(new THREE.OctahedronGeometry(1.05),light,0,1.5,0);add(new THREE.CylinderGeometry(.65,.9,.35,6),dark,0,.2,0);ring(0,1.5,0,1.35);if(type==="mirror")add(new THREE.BoxGeometry(1.6,2.4,.16),warm,0,1.6,0);}
+   else if(["rail","gears","antenna","clock","arcaneclock"].includes(type)){add(new THREE.BoxGeometry(2.6,.25,.7),dark,0,.4,0);for(let i=0;i<3;i++){ring((i-1)*.72,1.15,0,.42);orb((i-1)*.72,1.15,.04,.12);}if(type==="antenna"){post(0,1.9,0,3.2);ring(0,2.5,0,.8);ring(0,2.5,0,1.15);}if(type==="clock"){add(new THREE.CylinderGeometry(.85,.85,.18,24),warm,0,2.2,0);ring(0,2.3,0,.72);}}
+   else if(["bamboo","oak","pines","mushrooms","stargarden","anemones","candy","lanterns"].includes(type)){for(let i=0;i<5;i++){const a=i*Math.PI*2/5,px=Math.cos(a)*.8,pz=Math.sin(a)*.8;if(type==="bamboo"||type==="pines"){post(px,1.45,pz,2.7);for(let h=0;h<3;h++)add(new THREE.ConeGeometry(.55,.9,6),accent,px,2.8-h*.55,pz);}else if(type==="mushrooms"){post(px,.5,pz,.9);add(new THREE.SphereGeometry(.48,10,8),light,px,1.05,pz);}else if(type==="lanterns"){post(px,1.3,pz,2.4);orb(px,2.5,pz,.25);}else{orb(px,1.1+(i%2)*.35,pz,.42);}}}
+   else if(["stream","waterfall","fountain","shell","lighthouse","saltpans"].includes(type)){add(new THREE.CylinderGeometry(1.3,1.45,.35,20),dark,0,.18,0);add(new THREE.CylinderGeometry(1.05,1.05,.08,20),new THREE.MeshStandardMaterial({color:"#55b9c9",transparent:true,opacity:.8,roughness:.2}),0,.4,0);if(type==="lighthouse"){add(new THREE.CylinderGeometry(.38,.62,3.5,10),warm,0,2,0);orb(0,4,0,.42);}else if(type==="shell"){add(new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI/2),light,0,1,0);}else{post(0,1.7,0,2.7);orb(0,3.2,0,.42);}}
+   else if(["sail","windmill","carriage","stall","masks","cookie","lollipop","dunes","logbridge"].includes(type)){add(new THREE.BoxGeometry(2.8,.35,1.5),dark,0,.25,0);if(type==="sail"||type==="windmill"){post(0,2,0,3.5);for(let i=0;i<4;i++){const blade=add(new THREE.BoxGeometry(.22,1.9,.12),light,0,3,0,0,0,i*Math.PI/2);blade.position.y=3;}}else if(type==="carriage"){for(const px of [-.9,.9])add(new THREE.TorusGeometry(.38,.1,8,20),warm,px,.45,.5,Math.PI/2);}else{for(let i=0;i<3;i++)orb((i-1)*.65,1.2+(i%2)*.35,0,.38);}}
+   else {add(new THREE.BoxGeometry(2,.8,1.4),dark,0,.45,0);orb(0,1.5,0,.5);}
+   const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.17),new THREE.MeshBasicMaterial({color:"#fff0b5"}));marker.position.set(x,2.8,z);marker.userData.baseY=2.8;scene.add(marker);markers.push(marker);
+   interactables.push({type:"city-special",id:item.id,name:item.name,dialogue:item.dialogue,position:new THREE.Vector3(x,0,z)});
+   colliders.push({x,z,r:1.35});
+  }
   function buildCityWorld(activeCity){
    const dark=mat("#3a302b"),glow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:1.1,roughness:.25});
    const plaza=new THREE.Mesh(new THREE.CylinderGeometry(13,14,.32,48),stone);plaza.position.set(0,.12,-15);plaza.receiveShadow=true;scene.add(plaza);
@@ -125,6 +147,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const houseSpots=[[-10,-7],[10,-7],[-10,7],[10,7]];
    houseSpots.forEach(([x,z],i)=>{building(x,z);const trim=new THREE.Mesh(new THREE.BoxGeometry(4.5,.16,4.5),wallMat);trim.position.set(x,3.15,z);scene.add(trim);});
    addCityLandmark(activeCity);
+   const legacySpecials=ADVENTURE_CITY_SPECIALS[activeCity.id]||[];
+   legacySpecials.forEach((item,index)=>addLegacyCitySpecial(activeCity,item,index));
    const residents=activeCity.npcs||[];
    residents.slice(0,6).forEach((resident,index)=>{const angle=index*Math.PI/3-Math.PI/2;const radius=index%2?10:7.8;addNpc(resident.id,resident.name,Math.cos(angle)*radius,-15+Math.sin(angle)*radius,activeCity.accent,index%2?"#654b78":"#80583d",resident.dialogue);});
    addChest(activeCity.id+"-city-chest","Scrigno di "+activeCity.city,0,-3,"Un dono custodito dagli abitanti di "+activeCity.city+".");
