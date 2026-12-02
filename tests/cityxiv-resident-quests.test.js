@@ -199,12 +199,17 @@ test("the progression RPC client validates actions and exact resource-node IDs b
 });
 test("the session progression migration is member-only, city-bound, idempotent and non-destructive",()=>{
   const migration=readFileSync(new URL("../supabase/migrations/202612020004_adventure_world_resident_quests.sql",import.meta.url),"utf8");
-  assert.match(migration,/create or replace function public\\.adventure_world_apply_progression/i);
-  assert.match(migration,/security definer/i);assert.match(migration,/auth\\.uid\\(\\)/i);
-  assert.match(migration,/adventure_world_players/i);assert.match(migration,/for update/i);
-  assert.match(migration,/resident_quests/i);assert.match(migration,/collected_nodes/i);assert.match(migration,/field_kits/i);
-  assert.match(migration,/already_collected/i);assert.match(migration,/already_completed/i);
-  assert.match(migration,/grant execute on function public\\.adventure_world_apply_progression\\(uuid, text, text, text\\) to authenticated/i);
-  assert.doesNotMatch(migration,/delete from public\\.sognatore_card_instances/i);
-  assert.doesNotMatch(migration,/update public\\.sognatore_card_instances/i);
+  assert.ok(migration.includes("create or replace function public.adventure_world_apply_progression"));
+  assert.ok(migration.includes("security definer"));
+  assert.ok(migration.includes("auth.uid()"));
+  assert.ok(migration.includes("adventure_world_players"));
+  assert.ok(migration.includes("for update"));
+  assert.ok(migration.includes("resident_quests"));
+  assert.ok(migration.includes("collected_nodes"));
+  assert.ok(migration.includes("field_kits"));
+  assert.ok(migration.includes("already_collected"));
+  assert.ok(migration.includes("already_completed"));
+  assert.ok(migration.includes("grant execute on function public.adventure_world_apply_progression(uuid, text, text, text) to authenticated"));
+  assert.ok(!migration.includes("delete from public.sognatore_card_instances"));
+  assert.ok(!migration.includes("update public.sognatore_card_instances"));
 });

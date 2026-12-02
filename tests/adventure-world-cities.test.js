@@ -173,6 +173,6 @@ test("all six city houses and the shared spawn are reachable within the 3D city 
   assert.ok(spawn.z>=ADVENTURE_WORLD_CITY_BOUNDS.minZ&&spawn.z<=ADVENTURE_WORLD_CITY_BOUNDS.maxZ);
   assert.ok(ADVENTURE_WORLD_CITY_BOUNDS.maxZ>ADVENTURE_WORLD_CITY_BOUNDS.legacyMaxZ);
   const renderer=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
-  assert.match(renderer,/const maxCityZ=cityMode\\?ADVENTURE_WORLD_CITY_BOUNDS\\.maxZ:ADVENTURE_WORLD_CITY_BOUNDS\\.legacyMaxZ/);
+  assert.ok(renderer.includes("const maxCityZ=cityMode?ADVENTURE_WORLD_CITY_BOUNDS.maxZ:ADVENTURE_WORLD_CITY_BOUNDS.legacyMaxZ"));
   assert.match(renderer,/ADVENTURE_WORLD_CITY_HOUSE_SPOTS/);
 });

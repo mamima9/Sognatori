@@ -88,5 +88,5 @@ begin
  return jsonb_build_object('ok',true,'action',p_action,'city_id',p_city_id,'material',v_material,'quest',v_quest,'progress',coalesce((v_quest->>'progress')::integer,0),'reward',v_reward,'progression',v_progression,'world_state',v_next_state);
 end;
 $$;
-revoke all on function public.adventure_world_apply_progression(uuid,text,text,text) from public,anon;
-grant execute on function public.adventure_world_apply_progression(uuid,text,text,text) to authenticated;
+revoke all on function public.adventure_world_apply_progression(uuid, text, text, text) from public, anon;
+grant execute on function public.adventure_world_apply_progression(uuid, text, text, text) to authenticated;

@@ -224,7 +224,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    residents.slice(0,6).forEach((resident,index)=>{
     const angle=index*Math.PI/3-Math.PI/2,radius=index%2?10:7.8;
     const questGiver=index===0&&getResidentQuestResourceNodes(activeCity.id,activeCity.faction).length>0;
-    addNpc(resident.id,resident.name,Math.cos(angle)*radius,-15+Math.sin(angle)*radius,activeCity.accent,index%2?"#654b78":"#80583d",resident.dialogue,questGiver?"resident-quest":"npc",questGiver?{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction}:{});
+    const npcX=questGiver?-9:Math.cos(angle)*radius,npcZ=questGiver?-22:-15+Math.sin(angle)*radius;
+    addNpc(resident.id,resident.name,npcX,npcZ,activeCity.accent,index%2?"#654b78":"#80583d",resident.dialogue,questGiver?"resident-quest":"npc",questGiver?{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction}:{});
    });
    getResidentQuestResourceNodes(activeCity.id,activeCity.faction).forEach(node=>addResidentResourceNode(activeCity,node));
    if(activeCity.leader&&!["lumequieto","arabnite","amargenta"].includes(activeCity.id)){addNpc("leader-"+activeCity.id,activeCity.leader,0,-27,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" La squadra del capo attende una sfida.", "boss",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,title:activeCity.leaderTitle,lore:activeCity.lore,district:activeCity.district,color:activeCity.accent,team:activeCity.leaderTeam});}
