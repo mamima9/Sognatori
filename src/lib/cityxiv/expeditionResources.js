@@ -126,3 +126,10 @@ export function prependExpeditionLog(entries, entry, limit = 24) {
   const safeLimit = Number.isInteger(limit) && limit >= 0 ? limit : 24;
   return [entry, ...previous].slice(0, safeLimit);
 }
+
+
+export function advanceExpeditionClock(currentTime, elapsedHours) {
+  if (!Number.isFinite(currentTime) || !Number.isFinite(elapsedHours)) return null;
+  const wrapped = (currentTime + elapsedHours) % 24;
+  return wrapped < 0 ? wrapped + 24 : wrapped;
+}
