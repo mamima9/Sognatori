@@ -71,3 +71,18 @@ test("city IDs normalize safely and every city uses a stable shared spawn", () =
   assert.equal(normalizeAdventureWorldCityId("unknown"), "lumequieto");
   assert.deepEqual(getAdventureWorldCitySpawn("amargenta"), { x: 0, y: 0, z: 3, yaw: 0 });
 });
+
+test("the shared city RPC migration is host-only, allowlisted and resets the whole party", () => {
+  const migration = readFileSync(
+    new URL("../supabase/migrations/202612020002_adventure_world_city_travel.sql", import.meta.url),
+    "utf8",
+  );
+  for (const cityId of ADVENTURE_WORLD_CITY_IDS) {
+    assert.ok(migration.includes("'" + cityId + "'"), "SQL must allow " + cityId);
+  }
+  assert.match(migration, /v_host is distinct from v_user/i);
+  assert.match(migration, /v_status is distinct from 'playing'/i);
+  assert.match(migration, /update public\.adventure_world_players[\s\S]*where session_id = p_session_id/i);
+  assert.match(migration, /'city_id', p_city_id/i);
+  assert.match(migration, /grant execute on function public\.adventure_world_set_city\(uuid, text\) to authenticated/i);
+});
