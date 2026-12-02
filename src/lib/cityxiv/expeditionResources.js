@@ -155,7 +155,11 @@ export function normalizeExpeditionLog(entries, limit = 24) {
   if (!Array.isArray(entries) || safeLimit === 0) return [];
 
   return entries
-    .filter((entry) => entry && typeof entry === "object" && !Array.isArray(entry))
+    .filter((entry) => entry
+      && typeof entry === "object"
+      && !Array.isArray(entry)
+      && typeof entry.action === "string"
+      && entry.action.trim())
     .slice(0, safeLimit)
     .map((entry) => ({
       turn: Number.isInteger(entry.turn) && entry.turn > 0 ? entry.turn : 1,
