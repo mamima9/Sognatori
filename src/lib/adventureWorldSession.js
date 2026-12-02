@@ -1,4 +1,4 @@
-import { ROSTER } from "@/lib/sognatoriData";
+import { ROSTER } from "./sognatoriData.js";
 
 const ROSTER_BY_ID = new Map(ROSTER.map((character) => [character.id, character]));
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -98,7 +98,7 @@ function assertSessionId(sessionId) {
 }
 
 export function createAdventureWorldSessionClient(supabase) {
-  if (!supabase || typeof supabase.rpc !== "function" || typeof supabase.channel !== "function") {
+  if (!supabase || typeof supabase.rpc !== "function" || typeof supabase.channel !== "function" || typeof supabase.removeChannel !== "function") {
     throw new TypeError("Client Supabase non valido.");
   }
 

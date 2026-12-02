@@ -145,6 +145,27 @@ test("position RPCs are validated client-side before reaching Supabase", async (
     name: "adventure_world_update_position",
     args: { p_session_id: SESSION_ID, p_x: 4, p_y: 2, p_z: -3, p_yaw: 1 },
   });
-  await assert.rejects(client.updatePosition("invalid", { x: 0, z: 0 }), /ID sessione/);
+  assert.throws(() => client.updatePosition("invalid", { x: 0, z: 0 }), /ID sessione/);
   assert.equal(supabase.calls.length, 1);
+});
+
+test("session RPCs support solo and five-player rooms without City XIV turn state", async () => {
+  const supabase = createSupabaseMock();
+  const client = createAdventureWorldSessionClient(supabase);
+  await client.createSession({ playerName: "Manu", characterId: "vudele", maxPlayers: 1 });
+  await client.setReady(SESSION_ID, true);
+  await client.startSession(SESSION_ID);
+  await client.pingSession(SESSION_ID);
+  const resumed = await client.resumeSession();
+
+  assert.equal(resumed, SESSION_ID);
+  assert.deepEqual(supabase.calls.map((call) => call.name), [
+    "adventure_world_create_session",
+    "adventure_world_set_ready",
+    "adventure_world_start_session",
+    "adventure_world_ping",
+    "adventure_world_resume_session",
+  ]);
+  assert.equal(supabase.calls[0].args.p_max_players, 1);
+  assert.equal(supabase.calls[0].args.p_character_id, "vudele");
 });
