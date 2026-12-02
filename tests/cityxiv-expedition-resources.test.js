@@ -10,6 +10,7 @@ import {
   getValidPendingEnvironmentalEvent,
   normalizeExpeditionMaterials,
   prependExpeditionLog,
+  normalizeExpeditionLog,
   advanceExpeditionClock,
   hasExpeditionClockMinuteChanged,
 } from "../src/lib/cityxiv/expeditionResources.js";
@@ -225,6 +226,53 @@ test("expedition log appends newest decisions immediately and keeps a bounded hi
   assert.equal(next[23], previous[22]);
   assert.equal(previous.length, 24);
   assert.equal(previous[0].action, "azione 0");
+});
+
+test("normalizes malformed saved journal rows into render-safe records", () => {
+  const normalized = normalizeExpeditionLog([
+    null,
+    "not an entry",
+    42,
+    [],
+    {
+      turn: "bad",
+      city: { label: "object" },
+      zone: ["array"],
+      action: { type: "React child crash" },
+      detail: { nested: true },
+      actionsRemaining: 9,
+      createdAt: "yesterday",
+    },
+    {
+      turn: 8,
+      city: "Verdelume",
+      zone: "Prato dei Sogni",
+      action: "Esplora",
+      detail: " +2 Germogli ",
+      actionsRemaining: 2,
+      createdAt: 1234,
+    },
+  ]);
+
+  assert.deepEqual(normalized, [
+    {
+      turn: 1,
+      city: "Luogo sconosciuto",
+      zone: "Zona sconosciuta",
+      action: "Azione registrata",
+      detail: "",
+    },
+    {
+      turn: 8,
+      city: "Verdelume",
+      zone: "Prato dei Sogni",
+      action: "Esplora",
+      detail: " +2 Germogli ",
+      actionsRemaining: 2,
+      createdAt: 1234,
+    },
+  ]);
+  assert.equal(normalizeExpeditionLog([], 0).length, 0);
 });
 
 test("expedition log safely recovers from malformed saved history", () => {
