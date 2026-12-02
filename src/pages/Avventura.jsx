@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
-import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getExpeditionClueReward, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, normalizeExpeditionLog, prependExpeditionLog, advanceExpeditionClock, hasExpeditionClockMinuteChanged } from "@/lib/cityxiv/expeditionResources";
+import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getExpeditionClueReward, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, normalizeExpeditionDiscoveries, normalizeExpeditionLog, prependExpeditionLog, advanceExpeditionClock, hasExpeditionClockMinuteChanged } from "@/lib/cityxiv/expeditionResources";
 
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import Amargenta3D from "@/pages/Amargenta3D";
@@ -1272,7 +1272,11 @@ const [message, setMessage] = useState("");
   expeditionTurnRef.current = expeditionTurn;
   const [expeditionDiscoveries, setExpeditionDiscoveries] = useState(() => {
     const saved = readAdventureSave();
-    return saved?.expeditionDiscoveries && typeof saved.expeditionDiscoveries === "object" ? saved.expeditionDiscoveries : {};
+    return normalizeExpeditionDiscoveries(saved?.expeditionDiscoveries, {
+      availableCities,
+      discoveryClues: EXPEDITION_DISCOVERY_CLUES,
+      currentTurn: Number.isInteger(saved?.expeditionTurn) ? saved.expeditionTurn : 1,
+    });
   });
   const [expeditionLog, setExpeditionLog] = useState(() => {
     const saved = readAdventureSave();
@@ -3152,17 +3156,25 @@ const [message, setMessage] = useState("");
                   <button type="button" onClick={craftExpeditionKit} disabled={craftingKit || expeditionActions <= 0 || expeditionKitRecipe.remaining > 0 || expeditionKits >= 3} className="mt-3 w-full rounded-lg border border-emerald-200/25 bg-emerald-300 px-3 py-2 text-xs font-black text-[#142116] disabled:cursor-not-allowed disabled:opacity-40">Prepara kit · 3 materiali · 1 azione</button>
                 </div>
               </div>
-              {Object.entries(expeditionDiscoveries).reverse().map(([key, record]) => (
-                <div key={key} className="rounded-xl border border-white/10 bg-black/25 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="font-black text-amber-100">{record.city || key.split(":")[0]} · {record.zone || key.split(":").slice(1).join(":")}</div>
-                    <div className="text-[10px] font-bold text-emerald-100/70">{Array.isArray(record.clues) ? record.clues.length : 0}/3</div>
-                  </div>
-                  <ul className="mt-2 space-y-1.5 text-sm text-white/80">
-                    {(record.clues || []).map((clue, index) => <li key={index}>✦ {clue}</li>)}
-                  </ul>
-                </div>
-              ))}
+              {Object.entries(expeditionDiscoveries)
+                .filter(([, record]) => record && typeof record === "object" && !Array.isArray(record))
+                .reverse()
+                .map(([key, record]) => {
+                  const clues = Array.isArray(record.clues) ? record.clues : [];
+                  const cityName = typeof record.city === "string" ? record.city : key.split(":")[0];
+                  const zoneName = typeof record.zone === "string" ? record.zone : key.split(":").slice(1).join(":");
+                  return (
+                    <div key={key} className="rounded-xl border border-white/10 bg-black/25 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="font-black text-amber-100">{cityName} · {zoneName}</div>
+                        <div className="text-[10px] font-bold text-emerald-100/70">{clues.length}/3</div>
+                      </div>
+                      <ul className="mt-2 space-y-1.5 text-sm text-white/80">
+                        {clues.map((clue, index) => <li key={index}>✦ {clue}</li>)}
+                      </ul>
+                    </div>
+                  );
+                })}
               {Object.keys(expeditionDiscoveries).length === 0 && <div className="rounded-xl border border-white/10 bg-black/25 p-4 text-sm text-white/65">Nessuna scoperta ancora. Usa E senza un bersaglio vicino per esplorare la zona.</div>}
             </div>
             {expeditionLog.length > 0 && (
