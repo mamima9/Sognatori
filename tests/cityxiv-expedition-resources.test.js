@@ -9,6 +9,7 @@ import {
   getKitRecipe,
   getValidPendingEnvironmentalEvent,
   normalizeExpeditionMaterials,
+  normalizeExpeditionDiscoveries,
   prependExpeditionLog,
   normalizeExpeditionLog,
   advanceExpeditionClock,
@@ -328,4 +329,100 @@ test("clock display updates only when the visible minute changes, including midn
   assert.equal(hasExpeditionClockMinuteChanged(9.015, 9.017), true);
   assert.equal(hasExpeditionClockMinuteChanged(23.999, 0.001), true);
   assert.equal(hasExpeditionClockMinuteChanged(Number.NaN, 10), false);
+});
+
+
+test("discovery normalization preserves a valid authored clue prefix", () => {
+  const normalized = normalizeExpeditionDiscoveries({
+    "natura:Prato dei Sogni": {
+      city: "Verdelume",
+      zone: "Prato dei Sogni",
+      clues: clues.Natura.slice(0, 2),
+      lastTurn: 3,
+      ignoredField: { unsafe: true },
+    },
+  }, { ...config, currentTurn: 4 });
+
+  assert.deepEqual(normalized, {
+    "natura:Prato dei Sogni": {
+      city: "Verdelume",
+      zone: "Prato dei Sogni",
+      clues: clues.Natura.slice(0, 2),
+      lastTurn: 3,
+    },
+  });
+});
+
+test("discovery normalization safely rejects malformed containers and rows", () => {
+  assert.deepEqual(normalizeExpeditionDiscoveries(null, config), {});
+  assert.deepEqual(normalizeExpeditionDiscoveries([], config), {});
+  assert.deepEqual(normalizeExpeditionDiscoveries("invalid", config), {});
+  assert.deepEqual(normalizeExpeditionDiscoveries({
+    "natura:Prato dei Sogni": null,
+    "natura:Bosco delle Ombre": [],
+    "natura:Zona Vuota": { city: "Verdelume", zone: "Zona Vuota", clues: "not-an-array" },
+    "unknown:Prato dei Sogni": {
+      city: "Verdelume",
+      zone: "Prato dei Sogni",
+      clues: clues.Natura.slice(0, 1),
+    },
+  }, config), {});
+});
+
+test("discovery normalization rejects mismatched city and record keys", () => {
+  assert.deepEqual(normalizeExpeditionDiscoveries({
+    "natura:Prato dei Sogni": {
+      city: "Altacielo",
+      zone: "Prato dei Sogni",
+      clues: clues.Natura.slice(0, 1),
+    },
+    "natura:Bosco delle Ombre": {
+      city: "Verdelume",
+      zone: "Prato dei Sogni",
+      clues: clues.Natura.slice(0, 1),
+    },
+  }, config), {});
+});
+
+test("discovery normalization truncates fabricated or reordered clue sequences", () => {
+  const normalized = normalizeExpeditionDiscoveries({
+    "natura:Prato dei Sogni": {
+      city: "Verdelume",
+      zone: "Prato dei Sogni",
+      clues: [clues.Natura[0], "Indizio inventato", clues.Natura[2]],
+      lastTurn: 4,
+    },
+    "natura:Bosco delle Ombre": {
+      city: "Verdelume",
+      zone: "Bosco delle Ombre",
+      clues: [clues.Natura[1], clues.Natura[0]],
+      lastTurn: 4,
+    },
+  }, config);
+
+  assert.deepEqual(normalized, {
+    "natura:Prato dei Sogni": {
+      city: "Verdelume",
+      zone: "Prato dei Sogni",
+      clues: [clues.Natura[0]],
+      lastTurn: 4,
+    },
+  });
+});
+
+test("discovery normalization drops impossible future turns but retains valid clues", () => {
+  const normalized = normalizeExpeditionDiscoveries({
+    "natura:Prato dei Sogni": {
+      city: "Verdelume",
+      zone: "Prato dei Sogni",
+      clues: clues.Natura.slice(0, 2),
+      lastTurn: 99,
+    },
+  }, { ...config, currentTurn: 4 });
+
+  assert.deepEqual(normalized["natura:Prato dei Sogni"], {
+    city: "Verdelume",
+    zone: "Prato dei Sogni",
+    clues: clues.Natura.slice(0, 2),
+  });
 });
