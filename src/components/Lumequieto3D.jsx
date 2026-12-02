@@ -93,6 +93,18 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    interactables.push({type:"wild-sognatore",id:"wild-"+sognatore.id,name:sognatore.nome,dialogue:sognatore.nome+" ti ha notato tra i sentieri. Avvicinati per incontrarlo e provare a convincerlo a unirsi al viaggio.",rosterId:sognatore.id,recruitable:true,faction:sognatore.tipo||sognatore.fazione,cityId:city?.id,position:group.position});
    colliders.push({x,z,r:.58});
   }
+  function addArabnitePackPickup(id,x,z){
+   const group=new THREE.Group();group.position.set(x,.62,z);scene.add(group);
+   const foil=mat("#159c91"),foilLight=mat("#70dfcf"),seal=mat("#f5a044");
+   const body=new THREE.Mesh(new THREE.BoxGeometry(.92,.96,.16),foil);group.add(body);
+   const top=new THREE.Mesh(new THREE.BoxGeometry(.98,.13,.2),seal);top.position.y=.5;group.add(top);
+   const band=new THREE.Mesh(new THREE.BoxGeometry(.72,.08,.19),foilLight);band.position.set(0,.25,.1);group.add(band);
+   const crest=new THREE.Mesh(new THREE.OctahedronGeometry(.2),seal);crest.position.set(0,.03,.12);crest.rotation.z=Math.PI/4;group.add(crest);
+   for(const side of [-1,1]){const fold=new THREE.Mesh(new THREE.BoxGeometry(.12,.82,.12),foilLight);fold.position.set(side*.42,0,.08);fold.rotation.z=side*.12;group.add(fold);}
+   const halo=new THREE.Mesh(new THREE.TorusGeometry(.72,.035,6,24),seal);halo.rotation.x=Math.PI/2;halo.position.y=-.08;group.add(halo);
+   const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.14),new THREE.MeshBasicMaterial({color:"#f8d58d"}));marker.position.set(x,2.1,z);marker.userData.baseY=2.1;scene.add(marker);markers.push(marker);
+   interactables.push({type:"arabnite-pack",id,name:"Bustina Default",dialogue:"Hai trovato una bustina Default! Raccoglila per sbloccare un artwork nell'album dei 64 Sognatori.",pickupId:id,group,position:group.position});
+  }
   function addArabniteJar(x,z,jarSlot){
    const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
    const glass=new THREE.MeshStandardMaterial({color:"#83d8c8",transparent:true,opacity:.58,roughness:.2,metalness:.1});
@@ -200,6 +212,12 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     else {const rune=new THREE.Mesh(new THREE.TorusGeometry(.45,.08,6,16),scatterMat);rune.position.set(x,1.2,z);scene.add(rune);}
    }
    if(activeCity.id==="arabnite"){[[-10,-5],[10,-5],[-10,-22],[10,-22],[0,-31]].forEach(([x,z],index)=>addArabniteJar(x,z,index+1));}
+   if(activeCity.id==="arabnite"){
+    [["first-pack-01",-14,-8],["first-pack-02",14,-8],["first-pack-03",-14,-25],["first-pack-04",14,-25],["first-pack-05",0,-36]].forEach(([id,x,z])=>addArabnitePackPickup(id,x,z));
+    addNpc("arabnite-brama","Brama · Bazar delle Bustine",-4,-4,"#9d5a78","#d5a45c","Da me puoi acquistare bustine Default con le monete del bazar.","arabnite-album");
+    addNpc("arabnite-trix","Trix · Commerciante dei Doppioni",4,-4,"#8262a8","#d6bd78","Compro i doppioni degli artwork e ti restituisco una moneta.","arabnite-album");
+    addNpc("arabnite-adli","Adli · Inventore del Gioco",0,-1,"#b08c5b","#7554a4","Completa l'album dei 64 artwork e torna da me per ricevere tre carte originali numerate.","arabnite-album");
+   }
    const sign=new THREE.Mesh(new THREE.BoxGeometry(8,.72,.18),dark);sign.position.set(0,3,-2);scene.add(sign);
    const titleLight=new THREE.PointLight(activeCity.accent,1.3,10);titleLight.position.set(0,4,-2);scene.add(titleLight);
   }
@@ -291,7 +309,7 @@ let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.
     }
     if(shot.life<=0){shot.mesh.parent?.remove(shot.mesh);shot.mesh.geometry.dispose();shot.mesh.material.dispose();candyShots.splice(i,1);}
    }
-   if(controlsHiddenRef.current){interact=false}else if(interact){interact=false;const nearby=interactables.map(o=>({...o,distance:Math.hypot(avatar.position.x-o.position.x,avatar.position.z-o.position.z)})).sort((a,b)=>a.distance-b.distance)[0];if(nearby&&nearby.distance<4.2){setDialogTitle(nearby.name);setDialog(nearby.dialogue);eventRef.current({type:nearby.type,id:nearby.id,name:nearby.name,stage:stage,zone:currentZone,cityId:nearby.cityId,city:nearby.city,faction:nearby.faction,traveler:nearby.traveler,title:nearby.title,lore:nearby.lore,district:nearby.district,color:nearby.color,team:nearby.team,rosterId:nearby.rosterId,recruitable:nearby.recruitable,house:nearby.house})}else{setDialogTitle(map.name);setDialog("Avvicinati a un abitante, allo scrigno o alla Porta delle Rune per interagire.")}}
+   if(controlsHiddenRef.current){interact=false}else if(interact){interact=false;const nearby=interactables.map(o=>({...o,distance:Math.hypot(avatar.position.x-o.position.x,avatar.position.z-o.position.z)})).sort((a,b)=>a.distance-b.distance)[0];if(nearby&&nearby.distance<4.2){setDialogTitle(nearby.name);setDialog(nearby.dialogue);if(nearby.type==="arabnite-pack"&&nearby.group)nearby.group.visible=false;eventRef.current({type:nearby.type,id:nearby.id,name:nearby.name,stage:stage,zone:currentZone,cityId:nearby.cityId,city:nearby.city,faction:nearby.faction,traveler:nearby.traveler,title:nearby.title,lore:nearby.lore,district:nearby.district,color:nearby.color,team:nearby.team,rosterId:nearby.rosterId,recruitable:nearby.recruitable,house:nearby.house,pickupId:nearby.pickupId})}else{setDialogTitle(map.name);setDialog("Avvicinati a un abitante, allo scrigno o alla Porta delle Rune per interagire.")}}
    characterPlane.position.y=1.15+rig.position.y;characterPlane.rotation.y=cameraAngle-avatar.rotation.y;camera.position.lerp(new THREE.Vector3(avatar.position.x+Math.sin(cameraAngle)*7.5,avatar.position.y+4.6,avatar.position.z+Math.cos(cameraAngle)*7.5),.09);camera.lookAt(avatar.position.x,avatar.position.y+1,avatar.position.z-1);renderer.render(scene,camera)};
   setHint(map.areaA);setDialog("");locationRef.current(map.areaA);eventRef.current({type:"zone",id:"stage-"+stage+"-"+map.areaA,name:map.areaA,stage:stage});requestAnimationFrame(animate);const setMove=(x,z)=>move={x,z};host.__setMove=setMove;host.__setCamera=(delta)=>{cameraAngle=(cameraAngle+delta)%(Math.PI*2)};host.__interact=()=>{if(!controlsHiddenRef.current)interact=true};host.__useAbility=()=>{if(!controlsHiddenRef.current)abilityRequested=true};host.__pressFlight=()=>{if(abilityCharacterRef.current==="piocino"&&!controlsHiddenRef.current){jumpRequested=true;keys[" "]=true;abilityFeedbackRef.current?.("Piocino prende il volo!");}};host.__releaseFlight=()=>{keys[" "]=false};
   return()=>{running=false;window.removeEventListener("keydown",keydown);window.removeEventListener("keyup",keyup);window.removeEventListener("resize",resize);if(host.__pressFlight)delete host.__pressFlight;if(host.__releaseFlight)delete host.__releaseFlight;if(host.__useAbility)delete host.__useAbility;remoteAvatars.forEach(entry=>{scene.remove(entry.group);entry.plane.material.map?.dispose();entry.plane.geometry.dispose();entry.plane.material.dispose()});remoteAvatars.clear();scene.traverse(o=>{o.geometry?.dispose();if(o.material?.dispose)o.material.dispose()});renderer.dispose();characterPlane.geometry.dispose();characterPlane.material.dispose();if(characterPlaneRef.current===characterPlane)characterPlaneRef.current=null;if(characterRigRef.current===rig)characterRigRef.current=null;if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement)};
