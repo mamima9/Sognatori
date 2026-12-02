@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+import {
+  ADVENTURE_WORLD_CITY_IDS,
+  ADVENTURE_WORLD_CITY_OPTIONS,
+  createAdventureWorldCityCatalog,
+  getAdventureWorldCity,
+  getAdventureWorldCitySpawn,
+  normalizeAdventureWorldCityId,
+} from "../src/lib/adventureWorldCities.js";
+
+test("the 3D catalog contains the eleven legacy cities plus Lumequieto, Arabnite and Amargenta", () => {
+  const legacySource = readFileSync(new URL("../src/lib/adventureCampaignData.js", import.meta.url), "utf8");
+  const block = legacySource.match(/export const ADVENTURE_CITIES = \[([\s\S]*?)\n\];/);
+  assert.ok(block, "legacy city catalog must remain readable");
+  const legacyIds = [...block[1].matchAll(/id:"([^"]+)"/g)]
+    .map((match) => match[1])
+    .filter((id) => id !== "amaro")
+    .sort();
+  const catalogLegacyIds = ADVENTURE_WORLD_CITY_OPTIONS
+    .map((city) => city.id)
+    .filter((id) => !["lumequieto", "arabnite", "amargenta"].includes(id))
+    .sort();
+
+  assert.equal(legacyIds.length, 11);
+  assert.deepEqual(catalogLegacyIds, legacyIds);
+  assert.equal(ADVENTURE_WORLD_CITY_IDS.length, 14);
+  assert.deepEqual(new Set(ADVENTURE_WORLD_CITY_IDS).size, 14);
+  for (const extra of ["lumequieto", "arabnite", "amargenta"]) {
+    assert.ok(ADVENTURE_WORLD_CITY_IDS.includes(extra));
+  }
+});
+
+test("every city has its own 3D theme, landmark, palette and two exploration areas", () => {
+  for (const city of ADVENTURE_WORLD_CITY_OPTIONS) {
+    assert.ok(city.theme);
+    assert.ok(city.landmark);
+    assert.ok(city.sky && city.fog && city.ground && city.path && city.accent);
+    assert.ok(city.areaA && city.areaB);
+  }
+  assert.equal(new Set(ADVENTURE_WORLD_CITY_OPTIONS.map((city) => city.theme)).size, 14);
+});
+
+test("legacy faction lore and residents are carried into the 3D city catalog", () => {
+  const cities = ADVENTURE_WORLD_CITY_OPTIONS
+    .filter((city) => !["lumequieto", "arabnite", "amargenta"].includes(city.id))
+    .map((city) => ({ id: city.id, city: city.city, faction: city.faction, x: 0, y: 0 }));
+  const lore = Object.fromEntries(cities.map((city) => [city.id, {
+    leader: "Leader " + city.id,
+    npcs: [["Resident " + city.id, "Dialogue " + city.id]],
+  }]));
+  const catalog = createAdventureWorldCityCatalog(cities, lore);
+
+  assert.equal(catalog.length, 14);
+  const oldCity = getAdventureWorldCity(catalog, "demone");
+  assert.equal(oldCity.leader, "Leader demone");
+  assert.deepEqual(oldCity.npcs[0], {
+    id: "demone-resident-0",
+    name: "Resident demone",
+    dialogue: "Dialogue demone",
+  });
+  assert.ok(getAdventureWorldCity(catalog, "arabnite").npcs.length >= 4);
+  assert.ok(getAdventureWorldCity(catalog, "amargenta").npcs.length >= 3);
+  assert.ok(getAdventureWorldCity(catalog, "lumequieto").npcs.length >= 2);
+});
+
+test("city IDs normalize safely and every city uses a stable shared spawn", () => {
+  assert.equal(normalizeAdventureWorldCityId("arabnite"), "arabnite");
+  assert.equal(normalizeAdventureWorldCityId("unknown"), "lumequieto");
+  assert.deepEqual(getAdventureWorldCitySpawn("amargenta"), { x: 0, y: 0, z: 3, yaw: 0 });
+});
