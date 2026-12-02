@@ -294,7 +294,7 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Added regression coverage for malformed row shapes and object/array values in display fields. This protects older or manually edited local saves from a journal render crash without deleting valid historical entries.
 - Build validation is pending for this commit sequence; browser rendering against a deliberately edited localStorage save remains a manual follow-up.
 
-Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deployment.
+Al momento di questa nota PR #61 era ancora una draft; è stato successivamente unito in main con commit 06894b59aa884c4d298b42a6f0a0ee4a4cbb7948. Il nuovo lavoro resta separato e non viene distribuito in produzione.
 
 
 ### Validation result — latest journal safety revision
@@ -305,7 +305,7 @@ Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deplo
 - Vercel Preview for this head: **SUCCESS**.
 - Manual browser verification using a deliberately edited localStorage journal and real-device mobile testing remain outstanding.
 
-Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deployment.
+Al momento di questa nota PR #61 era ancora una draft; è stato successivamente unito in main con commit 06894b59aa884c4d298b42a6f0a0ee4a4cbb7948. Il nuovo lavoro resta separato e non viene distribuito in produzione.
 
 
 ## Expedition discovery save hardening — 2 December 2026
@@ -316,7 +316,7 @@ Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deplo
 - Added five Node regression tests for valid legacy progress, malformed containers/rows, city/key mismatches, fabricated clue sequences and future turn metadata.
 - Browser testing with deliberately edited localStorage and mobile touch playtesting remain outstanding.
 
-Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deployment.
+Al momento di questa nota PR #61 era ancora una draft; è stato successivamente unito in main con commit 06894b59aa884c4d298b42a6f0a0ee4a4cbb7948. Il nuovo lavoro resta separato e non viene distribuito in produzione.
 
 
 ## Faction-authored environmental discovery presentation — 2 December 2026
@@ -324,10 +324,10 @@ Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deplo
 - The second-clue event now has a distinct authored identity for each of the eleven standard factions: title, sigil, accent color and narrative description. The safe sample, deeper extraction and leave choices keep the same tested action/reward economy, while the event panel takes its visual accent from the active faction.
 - Pending-event snapshots now carry the faction explicitly. Older valid saves without that field remain compatible; if a saved faction is present but disagrees with the validated map, the event is rejected.
 - Saved discovery records are now checked against the four authored expedition zones as well as the faction clue catalog, so arbitrary zone names cannot appear as restored progress in the journal.
-- Added regression coverage for all eleven distinct event presentations, faction mismatch rejection and unknown-zone discovery records. CI/Preview validation for this update is pending.
+- Added regression coverage for all eleven distinct event presentations, faction mismatch rejection and unknown-zone discovery records. PR #61 was subsequently validated on main: 27/27 Node tests passed and the Vite production build succeeded.
 - Browser playtesting, edited-localStorage reload checks and real-device mobile/touch verification remain outstanding.
 
-Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deployment.
+Al momento di questa nota PR #61 era ancora una draft; è stato successivamente unito in main con commit 06894b59aa884c4d298b42a6f0a0ee4a4cbb7948. Il nuovo lavoro resta separato e non viene distribuito in produzione.
 
 ## Incarichi dei residenti — 2 dicembre 2026
 
