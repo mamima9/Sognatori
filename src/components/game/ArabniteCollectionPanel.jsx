@@ -8,6 +8,7 @@ import {
   claimAdliReward,
 } from "@/lib/arabniteProgress";
 import { loadArabniteCollection } from "@/lib/arabniteCards";
+import ArabniteOnlineMarket from "@/components/game/ArabniteOnlineMarket";
 
 const panelButton = {
   border: "1px solid #e8c46f",
@@ -31,6 +32,7 @@ export default function ArabniteCollectionPanel({ onClose }) {
   const [reveal, setReveal] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [marketOpen, setMarketOpen] = useState(false);
 
   const refresh = useCallback(async () => {
     const [nextProgress, nextCollection] = await Promise.all([
@@ -116,6 +118,7 @@ export default function ArabniteCollectionPanel({ onClose }) {
           <button disabled={busy} onClick={handleBuyPack} style={{ ...panelButton, background: "#805b35" }}>COMPRA BUSTINA · 60 MONETE</button>
           <button disabled={busy || Number(progress.duplicate_artwork_count || 0) < 1} onClick={handleSellDuplicate} style={{ ...panelButton, background: "#405d4c", opacity: Number(progress.duplicate_artwork_count || 0) < 1 ? .45 : 1 }}>VENDI DOPPIONE · +1 MONETA</button>
           <button disabled={busy || !albumComplete || progress.adli_reward_claimed} onClick={handleAdliReward} style={{ ...panelButton, background: "#6b4c85", opacity: !albumComplete || progress.adli_reward_claimed ? .45 : 1 }}>PREMIO ADLI · 3 CARTE ORIGINALI</button>
+          <button onClick={() => setMarketOpen((value) => !value)} style={{ ...panelButton, background: "#354d59" }}>{marketOpen ? "CHIUDI MERCATO" : "APRI MERCATO CARTE"}</button>
         </section>
 
         {error && <div role="alert" style={{ marginBottom: 12, padding: 10, borderRadius: 10, background: "#652f2f", color: "#fff0e8" }}>{error}</div>}
@@ -128,6 +131,8 @@ export default function ArabniteCollectionPanel({ onClose }) {
           </div>
           <button onClick={() => setReveal([])} style={{ marginTop: 8, background: "transparent", color: "#f1dfbd", border: 0, textDecoration: "underline", cursor: "pointer" }}>Nascondi risultato</button>
         </section>}
+
+        {marketOpen && <ArabniteOnlineMarket />}
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 8 }}>
           {Array.from({ length: 64 }, (_, index) => {
