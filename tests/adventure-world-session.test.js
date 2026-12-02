@@ -190,6 +190,6 @@ test("every SQL function in the world-session migration has a balanced dollar-qu
   for (const declaration of declarations) {
     const functionName = declaration.split("(")[0].trim();
     assert.ok(declaration.includes("as $$"), `${functionName} must open a $$ function body`);
-    assert.ok(declaration.includes("\\n$$;"), `${functionName} must close its $$ function body`);
+    assert.ok(declaration.includes(String.fromCharCode(10) + "$;"), `${functionName} must close its $$ function body`);
   }
 });
