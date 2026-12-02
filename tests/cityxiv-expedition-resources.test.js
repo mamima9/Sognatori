@@ -83,9 +83,10 @@ test("all eleven factions have distinct, safe Hidden Vein presentation", () => {
   for (const presentation of presentations) {
     assert.match(presentation.accent, /^#[0-9a-f]{6}$/i);
     assert.ok(presentation.sigil.length > 0);
-    assert.ok(presentation.description.includes("Puoi")
-      || presentation.description.includes("puoi")
-      || presentation.description.includes("Puoi"));
+    assert.ok(presentation.description.includes(
+      EXPEDITION_MATERIAL_BY_FACTION[factions[presentations.indexOf(presentation)]]
+    ));
+    assert.ok(!presentation.description.includes("{material}"));
   }
   assert.ok(getHiddenVeinPresentation("Natura", "Germogli").description.includes("Germogli"));
   assert.equal(getHiddenVeinPresentation("Amaro", "Frammenti"), null);
