@@ -225,3 +225,12 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Static source assertions: **5/5 PASS** (zone whitelist, exact two-clue count, authored clue-prefix comparison, focus-escape detection and bidirectional recovery).
 - GitHub Actions and the Vercel Preview for this code follow-up are pending. Browser keyboard, mobile touch and save/reload playtesting remain outstanding.
 - PR #61 remains a draft and unmerged; main and production deployment are untouched.
+
+
+## Expedition resource regression suite — 2 December 2026
+
+- Extracted the field-kit recipe, faction-material map, Hidden Vein choice contract and pending-event restore validator into a pure module so the gameplay rules can be tested independently of the React scene.
+- Added Node's built-in `node:test` regression suite for valid/invalid saved events, exact authored clue evidence, faction/material consistency, coordinate bounds, deterministic kit consumption, shortages and the three allowed event choices.
+- The application build now runs the focused regression suite before Vite compilation. This makes the save-integrity and action/reward rules part of every GitHub Actions and Vercel Preview build, without adding a test dependency.
+- Unknown faction data now stops exploration with a clear message instead of silently falling back to Natura clues or a generic material.
+- Invalid environmental choice values are ignored; only the safe sample, paid deep dig and leave outcomes are accepted.
