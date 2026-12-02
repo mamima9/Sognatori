@@ -14,6 +14,7 @@ declare
   v_status text;
   v_current_state jsonb;
   v_next_state jsonb;
+  v_user_email text;
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
   if p_city_id is null or p_city_id <> all (array[
@@ -32,6 +33,14 @@ begin
   if not found then raise exception 'Session not found'; end if;
   if v_host is distinct from v_user then raise exception 'Only the host can change city'; end if;
   if v_status is distinct from 'playing' then raise exception 'Session is not active'; end if;
+
+  -- Preserve the legacy private laboratory gate: Amargenta and its Arabnite bazaar remain Bibito-only.
+  if p_city_id in ('arabnite', 'amargenta') then
+    select lower(email) into v_user_email from auth.users where id = v_user;
+    if v_user_email is distinct from 'bibitoeuro@gmail.com' then
+      raise exception 'This city is privately sealed';
+    end if;
+  end if;
 
   v_next_state := coalesce(v_current_state, '{}'::jsonb) || jsonb_build_object(
     'city_id', p_city_id,
