@@ -44,6 +44,67 @@ export function getHiddenVeinChoice(choice) {
     : null;
 }
 
+// Each standard faction gives the same three-way decision a distinct identity.
+// The shared choice economy stays consistent while the world feels authored.
+const HIDDEN_VEIN_PRESENTATIONS = Object.freeze({
+  Natura: Object.freeze({
+    title: "Radice pulsante", sigil: "✿", accent: "#9edb7b",
+    description: "Una radice antica pulsa sotto il terreno e trattiene {material}. Puoi prelevare un campione oppure dedicare un'altra azione a un'estrazione più profonda.",
+  }),
+  Demone: Object.freeze({
+    title: "Nucleo di brace", sigil: "♨", accent: "#ff8752",
+    description: "Tra le pietre annerite arde un nucleo che custodisce {material}. Il calore cresce: puoi raccogliere un frammento o rischiare un'estrazione più profonda.",
+  }),
+  Robot: Object.freeze({
+    title: "Nodo di conduzione", sigil: "⌘", accent: "#91d4dc",
+    description: "Un condotto sepolto porta a un deposito di {material}. Il circuito è instabile: un prelievo rapido è sicuro, mentre forzarlo richiede un'altra azione.",
+  }),
+  Nuvola: Object.freeze({
+    title: "Filamento sospeso", sigil: "≈", accent: "#d5ecf6",
+    description: "Un filamento sospeso tra le correnti trattiene {material}. Puoi liberarne una parte subito oppure ancorarti per recuperare una quantità maggiore.",
+  }),
+  Umano: Object.freeze({
+    title: "Deposito dimenticato", sigil: "⌂", accent: "#d8b98e",
+    description: "Sotto un vecchio segnale si nasconde una riserva di {material}. Le tracce indicano che qualcuno l'ha lasciata per i viandanti.",
+  }),
+  Luce: Object.freeze({
+    title: "Scheggia aurorale", sigil: "✧", accent: "#f5df8b",
+    description: "Una scheggia aurorale illumina una vena di {material}. La luce si sta spegnendo: scegli quanto raccogliere prima che svanisca.",
+  }),
+  Dolce: Object.freeze({
+    title: "Cristallo candito", sigil: "✣", accent: "#f2b4d0",
+    description: "Una crosta candita custodisce {material}. È fragile: puoi staccarne un campione oppure scavare con più cura per recuperare altro.",
+  }),
+  Marino: Object.freeze({
+    title: "Conchiglia fossile", sigil: "≋", accent: "#78cde7",
+    description: "Una conchiglia fossile protegge un deposito di {material}. La marea sta tornando: puoi raccogliere subito o approfondire la ricerca.",
+  }),
+  Orso: Object.freeze({
+    title: "Traccia del branco", sigil: "ᛟ", accent: "#c59a6b",
+    description: "Tra le radici il branco ha lasciato una riserva di {material}. Le impronte sono fresche: raccogli con cautela o cerca la parte più profonda.",
+  }),
+  Mago: Object.freeze({
+    title: "Sigillo arcano", sigil: "✦", accent: "#c2a4f5",
+    description: "Un sigillo incompleto trattiene {material} sotto la superficie. La runa reagisce al tuo tocco: un prelievo rapido o un'estrazione più impegnativa.",
+  }),
+  Salato: Object.freeze({
+    title: "Crosta cristallina", sigil: "❖", accent: "#c9d9df",
+    description: "Una crosta cristallina rivela una vena di {material}. Il vento sta erodendo il deposito: puoi raccogliere un campione o scavare più a fondo.",
+  }),
+});
+
+export function getHiddenVeinPresentation(faction, material = "risorsa") {
+  if (!Object.prototype.hasOwnProperty.call(HIDDEN_VEIN_PRESENTATIONS, faction)) return null;
+  const presentation = HIDDEN_VEIN_PRESENTATIONS[faction];
+  const safeMaterial = typeof material === "string" && material.trim()
+    ? material.trim().slice(0, 40)
+    : "risorsa";
+  return {
+    ...presentation,
+    description: presentation.description.replace("{material}", safeMaterial),
+  };
+}
+
 const EXPEDITION_MATERIALS = new Set(Object.values(EXPEDITION_MATERIAL_BY_FACTION));
 
 export function normalizeExpeditionMaterials(bag) {
@@ -72,6 +133,7 @@ export function normalizeExpeditionDiscoveries(discoveries, config = {}) {
   const {
     availableCities = [],
     discoveryClues = {},
+    zones = [],
     currentTurn,
   } = config;
 
@@ -87,7 +149,9 @@ export function normalizeExpeditionDiscoveries(discoveries, config = {}) {
     if (!city || typeof city.city !== "string" || !EXPEDITION_MATERIAL_BY_FACTION[city.faction]) continue;
 
     const zone = typeof record.zone === "string" ? record.zone.trim() : "";
-    if (!zone || zone.length > 64 || key !== mapId + ":" + zone || record.city !== city.city) continue;
+    const authoredZone = Array.isArray(zones) && zones.some((candidate) => candidate?.name === zone);
+    if (!zone || zone.length > 64 || !authoredZone
+      || key !== mapId + ":" + zone || record.city !== city.city) continue;
 
     const cluePool = discoveryClues[city.faction];
     if (!Array.isArray(cluePool) || cluePool.length === 0 || !Array.isArray(record.clues)) continue;
@@ -172,6 +236,7 @@ export function getValidPendingEnvironmentalEvent(saved, config) {
 
   if (!map || !expectedMaterial || !Array.isArray(cluePool)
     || pending.city !== map.city
+    || (pending.faction !== undefined && pending.faction !== map.faction)
     || typeof pending.zone !== "string" || !pending.zone.trim()
     || pending.material !== expectedMaterial
     || !validPosition
@@ -181,6 +246,7 @@ export function getValidPendingEnvironmentalEvent(saved, config) {
 
   return {
     city: map.city,
+    faction: map.faction,
     zone: pending.zone,
     material: expectedMaterial,
     mapId: map.id,
