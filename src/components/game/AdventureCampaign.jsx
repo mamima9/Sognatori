@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
 import AdventureBattleArena from "@/components/game/AdventureBattleArena";
 import AdventureSognatoreSprite from "@/components/game/AdventureSognatoreSprite";
@@ -201,6 +201,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
   const [panel, setPanel] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [phase, setPhase] = useState("idle");
+  const previousBossEncounterRef = useRef(null);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState([]);
   const [starterSognatore, setStarterSognatore] = useState(null);
@@ -249,17 +250,25 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
 
   useEffect(() => {
     if (wildEncounter) {
+      previousBossEncounterRef.current = null;
       setWildQuestStep(0);
       setWildQuestFeedback("");
       setPhase("wildTalk");
     } else if (encounter) {
-        setPhase(save.conqueredLeaders.includes(encounter.id) ? "completed" : "traveler");
-    } else if (!save.introDone) {
-      setPhase("intro");
-    } else if (phase !== "intro") {
-      setPhase("idle");
+      const alreadyDefeated = (save.conqueredLeaders || []).includes(encounter.id);
+      setPhase(alreadyDefeated ? "completed" : "traveler");
+      if (alreadyDefeated && previousBossEncounterRef.current !== encounter.id) {
+        previousBossEncounterRef.current = encounter.id;
+        onLeaderDefeated?.(encounter.id);
+      } else if (!alreadyDefeated) {
+        previousBossEncounterRef.current = encounter.id;
+      }
+    } else {
+      previousBossEncounterRef.current = null;
+      if (!save.introDone) setPhase("intro");
+      else if (phase !== "intro") setPhase("idle");
     }
-  }, [encounter?.id, wildEncounter?.id]);
+  }, [encounter?.id, wildEncounter?.id, save.conqueredLeaders, onLeaderDefeated]);
 
   useEffect(() => {
     if (phase === "reward" && currentReward) {
