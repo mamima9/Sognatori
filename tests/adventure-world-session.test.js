@@ -170,6 +170,19 @@ test("realtime player changes update local session state without a refetch", () 
   }, { sessionId }), left);
 });
 
+test("shared city travel accepts only the fourteen canonical cities", async () => {
+  const supabase = createSupabaseMock();
+  const client = createAdventureWorldSessionClient(supabase);
+  await client.setCity(SESSION_ID, "arabnite");
+  assert.deepEqual(supabase.calls[0], {
+    name: "adventure_world_set_city",
+    args: { p_session_id: SESSION_ID, p_city_id: "arabnite" },
+  });
+  assert.throws(() => client.setCity(SESSION_ID, "unknown"), /città valida/);
+  assert.throws(() => client.setCity("invalid", "lumequieto"), /ID sessione/);
+  assert.equal(supabase.calls.length, 1);
+});
+
 test("position RPCs are validated client-side before reaching Supabase", async () => {
   const supabase = createSupabaseMock();
   const client = createAdventureWorldSessionClient(supabase);
