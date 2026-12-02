@@ -168,3 +168,9 @@ La PR Draft #62 è stata portata nel mondo 3D senza unirla e senza reintrodurre 
 La migration 202612020004_adventure_world_resident_quests.sql è nel repository ma deve ancora essere applicata a Supabase prima dell'utilizzo remoto. I test Node verificano dati authored, nodi, reward, wrapper RPC e guardrail statici SQL; non sostituiscono il test contro Supabase reale.
 
 La checklist per le 13 città originali più Arabnite è in docs/adventure-city-restoration-checklist.md. La base 3D non viene considerata prova di ripristino completo dei contenuti storici.
+
+## Inventario spedizione e kit da campo nel mondo 3D
+
+I nodi quest sono trattati come scoperte di risorsa: usano il payout storico 1/2 in sequenza e, se il gruppo possiede un kit, lo consumano una volta aggiungendo il bonus +3. Il materiale viene aggiunto all'inventario condiviso e il contatore dell'incarico avanza sulla quantità realmente guadagnata, senza retrocedere quando i materiali vengono spesi. Il crafting server-authoritative converte tre materiali di fazione in un kit, con limite di tre e preservazione delle eventuali chiavi legacy non riconosciute.
+
+Per ora il contatore di scoperta è per città perché le zone/vene storiche non sono ancora state portate nel renderer 3D. Il prossimo passaggio è ripristinare le vene nascoste authored, le loro scelte safe/deep/skip e il conteggio per zona, collegandole alla stessa RPC.

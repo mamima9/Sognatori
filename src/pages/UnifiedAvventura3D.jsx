@@ -8,6 +8,7 @@ import AdventureHouseInterior from "@/components/game/AdventureHouseInterior";
 import ArabniteCollectionPanel from "@/components/game/ArabniteCollectionPanel";
 import { ROSTER } from "@/lib/sognatoriData";
 import { getResidentQuestCopy, getResidentQuestView } from "@/lib/cityxiv/residentQuests";
+import { EXPEDITION_MATERIAL_BY_FACTION, getKitRecipe } from "@/lib/cityxiv/expeditionResources";
 import { ADVENTURE_WORLD_CITY_OPTIONS, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
 import {
   applyWorldPlayerChange,
@@ -214,8 +215,14 @@ export default function UnifiedAvventura3D() {
     return Object.keys(collected).filter(nodeId=>nodeId.startsWith(activeCityId+"-resource-"));
   },[progression.collected_nodes,activeCityId]);
   const fieldKits=Number.isInteger(progression.field_kits)?Math.max(0,Math.min(3,progression.field_kits)):0;
+  const expeditionMaterials=progression.materials&&typeof progression.materials==="object"&&!Array.isArray(progression.materials)?progression.materials:{};
+  const kitRecipe=useMemo(()=>getKitRecipe(expeditionMaterials),[progression.materials]);
+  const materialCount=Object.entries(expeditionMaterials).reduce((total,[name,count])=>total+(Object.values(EXPEDITION_MATERIAL_BY_FACTION).includes(name)&&Number.isFinite(count)?Math.max(0,Math.floor(count)):0),0);
+  const canCraftFieldKit=fieldKits<3&&kitRecipe.remaining===0;
   const residentQuestDialogView=residentQuestDialog?getResidentQuestView(residentQuestRecords,residentQuestDialog.cityId,residentQuestDialog.faction):null;
   const residentQuestDialogCopy=residentQuestDialog?getResidentQuestCopy(residentQuestDialog.faction):null;
+
+  useEffect(()=>{setResidentQuestDialog(null);},[activeCityId]);
 
   useEffect(() => {
     if (!sessionId) {
@@ -291,7 +298,11 @@ export default function UnifiedAvventura3D() {
     if(event.type==="resident-resource"&&event.cityId===activeCityId&&event.nodeId){
       if(!sessionId){setError("La raccolta richiede una sessione Avventura attiva.");return;}
       worldSession.updateProgression(sessionId,{action:"collect_resource",cityId:event.cityId,nodeId:event.nodeId})
-        .then(async result=>{await refreshSession();setAbilityToast(result?.already_collected?"Questo nodo è già stato raccolto dalla squadra.":(result?.material||event.material||"Materiale")+" raccolto · "+(result?.progress??0)+"/3");})
+        .then(async result=>{
+          await refreshSession();
+          const amount=Number.isInteger(result?.amount)?result.amount:1;
+          setAbilityToast(result?.already_collected?"Questo nodo è già stato raccolto dalla squadra.":(result?.material||event.material||"Materiale")+" +"+amount+(result?.kit_used?" · Kit +3":"")+" · "+(result?.progress??0)+"/3");
+        })
         .catch(progressError=>setError(progressError?.message||"Accetta prima l'incarico del residente per raccogliere i materiali."));
       return;
     }
@@ -354,6 +365,17 @@ export default function UnifiedAvventura3D() {
     }catch(actionError){setError(actionError?.message||"Operazione sull'incarico non riuscita.");}
     finally{setBusy(false);}
   },[residentQuestDialog,sessionId,busy,refreshSession]);
+
+  const handleCraftFieldKit=useCallback(async()=>{
+    if(!sessionId||busy||!canCraftFieldKit)return;
+    setBusy(true);setError("");
+    try{
+      await worldSession.updateProgression(sessionId,{action:"craft_field_kit",cityId:activeCityId});
+      await refreshSession();
+      setAbilityToast("Kit da campo preparato · 3 materiali spesi · +3 al prossimo bottino.");
+    }catch(craftError){setError(craftError?.message||"Non ci sono materiali sufficienti per creare un kit.");}
+    finally{setBusy(false);}
+  },[sessionId,busy,canCraftFieldKit,activeCityId,refreshSession]);
 
   const handleLeaderDefeated = useCallback(async (leaderId) => {
     setAbilityToast("Capo fazione sconfitto! Sto assegnando la carta Default…");
@@ -466,6 +488,8 @@ export default function UnifiedAvventura3D() {
               {residentQuestView.status==="completed"?"INCARICO COMPLETATO":residentQuestView.status==="available"?"INCARICO DISPONIBILE · PARLA CON IL RESIDENTE":"INCARICO "+residentQuestView.progress+"/3 · "+residentQuestView.material}
               {" · KIT "+fieldKits+"/3"}
             </div>}
+            <div style={{color:MUTED,fontSize:10,marginTop:4}}>MATERIALI DI FAZIONE · {materialCount}</div>
+            {canCraftFieldKit&&<button style={{...buttonStyle,padding:"6px 9px",fontSize:10,marginTop:7}} onClick={handleCraftFieldKit} disabled={busy}>CREA KIT DA CAMPO · 3 MATERIALI</button>}
           </div>
           <div style={{ display: "flex", gap: 7, pointerEvents: "auto", alignItems: "center" }}>
             {isHost && <select aria-label="Cambia città per tutto il gruppo" value={activeCityId} onChange={(event) => changeCity(event.target.value)} disabled={busy} style={{ maxWidth: 150, border: "1px solid #d6b77a88", borderRadius: 12, padding: "9px 8px", background: "#17241f", color: TEXT, fontWeight: 850, fontSize: 11 }}>

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { ADVENTURE_WORLD_CITY_OPTIONS } from "../src/lib/adventureWorldCities.js";
 import { createAdventureWorldSessionClient } from "../src/lib/adventureWorldSession.js";
+import { getExpeditionClueReward, FIELD_KIT_BONUS } from "../src/lib/cityxiv/expeditionResources.js";
 
 import {
   RESIDENT_QUEST_CITY_FACTIONS,
@@ -191,12 +192,18 @@ test("the progression RPC client validates actions and exact resource-node IDs b
   await client.updateProgression(sessionId,{action:"accept_quest",cityId:"natura"});
   await client.updateProgression(sessionId,{action:"collect_resource",cityId:"natura",nodeId:"natura-resource-02"});
   await client.updateProgression(sessionId,{action:"complete_quest",cityId:"natura"});
-  assert.deepEqual(calls.map(call=>call.name),["adventure_world_apply_progression","adventure_world_apply_progression","adventure_world_apply_progression"]);
+  await client.updateProgression(sessionId,{action:"craft_field_kit",cityId:"lumequieto"});
+  assert.deepEqual(calls.map(call=>call.name),["adventure_world_apply_progression","adventure_world_apply_progression","adventure_world_apply_progression","adventure_world_apply_progression"]);
   assert.equal(calls[0].args.p_node_id,null);assert.equal(calls[1].args.p_node_id,"natura-resource-02");
+  assert.equal(calls[3].args.p_city_id,"lumequieto");
+  assert.equal(FIELD_KIT_BONUS,3);
+  assert.deepEqual(getExpeditionClueReward(0,0),{amount:1,kitUsed:false,kitBonus:0});
+  assert.deepEqual(getExpeditionClueReward(1,0),{amount:2,kitUsed:false,kitBonus:0});
+  assert.deepEqual(getExpeditionClueReward(0,1),{amount:4,kitUsed:true,kitBonus:3});
   assert.throws(()=>client.updateProgression(sessionId,{action:"collect_resource",cityId:"natura",nodeId:"demone-resource-01"}),/Nodo di raccolta/);
   assert.throws(()=>client.updateProgression(sessionId,{action:"delete_everything",cityId:"natura"}),/Azione di progressione/);
   assert.throws(()=>client.updateProgression(sessionId,{action:"accept_quest",cityId:"amargenta"}),/Città senza incarichi/);
-  assert.equal(calls.length,3);
+  assert.equal(calls.length,4);
 });
 test("the session progression migration is member-only, city-bound, idempotent and non-destructive",()=>{
   const migration=readFileSync(new URL("../supabase/migrations/202612020004_adventure_world_resident_quests.sql",import.meta.url),"utf8");
@@ -208,6 +215,9 @@ test("the session progression migration is member-only, city-bound, idempotent a
   assert.ok(migration.includes("resident_quests"));
   assert.ok(migration.includes("collected_nodes"));
   assert.ok(migration.includes("field_kits"));
+  assert.ok(migration.includes("discovery_counts"));
+  assert.ok(migration.includes("craft_field_kit"));
+  assert.ok(migration.includes("kit_bonus"));
   assert.ok(migration.includes("already_collected"));
   assert.ok(migration.includes("already_completed"));
   assert.ok(migration.includes("grant execute on function public.adventure_world_apply_progression(uuid, text, text, text) to authenticated"));

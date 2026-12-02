@@ -198,8 +198,10 @@ export function createAdventureWorldSessionClient(supabase) {
 
     updateProgression(sessionId,{action,cityId,nodeId=null}={}){
       assertSessionId(sessionId);
-      if(!["accept_quest","collect_resource","complete_quest"].includes(action))throw new TypeError("Azione di progressione non valida.");
-      if(!RESIDENT_QUEST_CITY_IDS.includes(cityId))throw new TypeError("Città senza incarichi residenti.");
+      if(!["accept_quest","collect_resource","complete_quest","craft_field_kit"].includes(action))throw new TypeError("Azione di progressione non valida.");
+      if(action==="craft_field_kit"){
+        if(!ADVENTURE_WORLD_CITY_IDS.includes(cityId))throw new TypeError("Città non valida per il crafting.");
+      }else if(!RESIDENT_QUEST_CITY_IDS.includes(cityId))throw new TypeError("Città senza incarichi residenti.");
       if(action==="collect_resource"){
         const validNodes=[1,2,3].map(index=>cityId+"-resource-"+String(index).padStart(2,"0"));
         if(!validNodes.includes(nodeId))throw new TypeError("Nodo di raccolta non valido.");

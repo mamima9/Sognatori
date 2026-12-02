@@ -36,10 +36,13 @@ Legenda: **Base 3D presente** indica solo catalogo e renderer. **Portato nel cod
 - [x] Aggiunto il wrapper RPC con allowlist locale per città, azione e nodo.
 - [x] Aggiunta la RPC SQL server-authoritative: autentica il membro, verifica sessione attiva/città corrente/nodo consentito e serializza gli aggiornamenti sulla riga sessione.
 - [x] Progressione condivisa in adventure_world_sessions.world_state.progression; raccolta idempotente per nodo e contatore quest indipendente dalla spesa materiali.
-- [x] Ricompensa: kit fino al limite di tre; oltre il limite, tre materiali della fazione.
+- [x] I nodi usano il payout originale 1/2 per scoperta e consumano un kit per il bonus +3; la quest avanza sulla quantità guadagnata, anche se i materiali vengono poi spesi.
+- [x] Il crafting condiviso converte tre materiali validi in un kit, con cap di tre; le chiavi legacy sconosciute restano intatte.
+- [x] Ricompensa incarico: kit fino al limite di tre; oltre il limite, tre materiali della fazione.
 - [ ] Applicare migration 202612020004_adventure_world_resident_quests.sql a Supabase.
 - [ ] Verificare su due account accettazione, raccolta concorrente, realtime, riconnessione e consegna.
-- [ ] Verificare il consumo dei kit quando le vene nascoste saranno portate nel mondo 3D.
+- [ ] Portare le scelte e le presentazioni authored delle vene nascoste e la progressione per zona; i nodi quest attuali usano un contatore di scoperta per città.
+- [ ] Verificare su Supabase remoto consumo kit, crafting concorrente, inventario condiviso e progressione quest.
 - [ ] Eseguire playtest browser autenticato e controllo touch su dispositivo reale.
 
 ## Prossimo audit storico
