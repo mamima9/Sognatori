@@ -2804,7 +2804,7 @@ const [message, setMessage] = useState("");
   };
 
   const interact = () => {
-    if (environmentalEventRef.current || dialogue || encounter || challengerEncounter || interior || battleOpenRef.current) return;
+    if (environmentalEventRef.current || expeditionJournalOpen || dialogue || encounter || challengerEncounter || interior || battleOpenRef.current) return;
 
     const currentPosition = playerRef.current;
     const interactionRadius = 105;
