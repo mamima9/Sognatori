@@ -277,8 +277,16 @@ test("normalizes malformed saved journal rows into render-safe records", () => {
 
 test("expedition log safely recovers from malformed saved history", () => {
   const newest = { action: "Esplora" };
-  assert.deepEqual(prependExpeditionLog(null, newest), [newest]);
-  assert.deepEqual(prependExpeditionLog({ invalid: true }, newest), [newest]);
+  const expected = [{
+    turn: 1,
+    city: "Luogo sconosciuto",
+    zone: "Zona sconosciuta",
+    action: "Esplora",
+    detail: "",
+  }];
+  assert.deepEqual(prependExpeditionLog(null, newest), expected);
+  assert.deepEqual(prependExpeditionLog({ invalid: true }, newest), expected);
+  assert.deepEqual(prependExpeditionLog([null, { action: { nested: true } }], newest), expected);
 });
 
 
