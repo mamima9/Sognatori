@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabase";
 import Lumequieto3D from "@/components/Lumequieto3D";
 import { ROSTER } from "@/lib/sognatoriData";
+import { ADVENTURE_WORLD_CITY_OPTIONS, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
 import {
   applyWorldPlayerChange,
   createAdventureWorldSessionClient,
@@ -80,6 +81,8 @@ export default function UnifiedAvventura3D() {
   const [error, setError] = useState("");
   const [abilityToast, setAbilityToast] = useState("");
   const hydratedSessionRef = useRef(null);
+  const citySessionRef = useRef(null);
+  const lastCityRef = useRef(null);
 
   useEffect(() => {
     if (!abilityToast) return undefined;
@@ -180,6 +183,30 @@ export default function UnifiedAvventura3D() {
   const isHost = session?.host_id === user?.id;
   const allReady = onlinePlayers.length > 0 && onlinePlayers.every((player) => player.ready);
   const isPlaying = session?.status === "playing";
+  const activeCityId = normalizeAdventureWorldCityId(session?.world_state?.city_id);
+  const activeCity = ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === activeCityId) || ADVENTURE_WORLD_CITY_OPTIONS[0];
+
+  useEffect(() => {
+    if (!sessionId) {
+      citySessionRef.current = null;
+      lastCityRef.current = null;
+      return;
+    }
+    const nextCityId = normalizeAdventureWorldCityId(session?.world_state?.city_id);
+    if (citySessionRef.current !== sessionId) {
+      citySessionRef.current = sessionId;
+      lastCityRef.current = nextCityId;
+      return;
+    }
+    if (lastCityRef.current !== nextCityId) {
+      lastCityRef.current = nextCityId;
+      setPosition(getAdventureWorldCitySpawn(nextCityId));
+      setRestoreKey((key) => key + 1);
+      const nextCity = ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === nextCityId);
+      setZone(nextCity?.areaA || "Piazza delle Lanterne");
+      setAbilityToast("Benvenuti a " + (nextCity?.city || "Lumequieto") + "!");
+    }
+  }, [sessionId, session?.world_state?.city_id]);
 
   const runSessionAction = useCallback(async (action) => {
     setBusy(true);
@@ -219,6 +246,11 @@ export default function UnifiedAvventura3D() {
     hydratedSessionRef.current = null;
     return false;
   });
+
+  const changeCity = useCallback((nextCityId) => {
+    if (!isHost || !sessionId || busy || nextCityId === activeCityId) return;
+    return runSessionAction(() => worldSession.setCity(sessionId, nextCityId));
+  }, [isHost, sessionId, busy, activeCityId, runSessionAction]);
 
   const handlePositionChange = useCallback((nextPosition) => {
     if (!sessionId) return;
@@ -273,6 +305,7 @@ export default function UnifiedAvventura3D() {
       <main style={{ position: "fixed", inset: 0, overflow: "hidden", background: BACKGROUND, color: TEXT }}>
         <div style={{ position: "absolute", inset: 0 }}>
           <Lumequieto3D
+            cityId={activeCityId}
             stage={0}
             restorePosition={position}
             restoreKey={restoreKey}
@@ -291,7 +324,10 @@ export default function UnifiedAvventura3D() {
             <div style={{ fontWeight: 850 }}>{zone}</div>
             <div style={{ color: MUTED, fontSize: 11 }}>{onlinePlayers.length}/{session.max_players} GIOCATORI · {connection}</div>
           </div>
-          <div style={{ display: "flex", gap: 7, pointerEvents: "auto" }}>
+          <div style={{ display: "flex", gap: 7, pointerEvents: "auto", alignItems: "center" }}>
+            {isHost && <select aria-label="Cambia città per tutto il gruppo" value={activeCityId} onChange={(event) => changeCity(event.target.value)} disabled={busy} style={{ maxWidth: 150, border: "1px solid #d6b77a88", borderRadius: 12, padding: "9px 8px", background: "#17241f", color: TEXT, fontWeight: 850, fontSize: 11 }}>
+              {ADVENTURE_WORLD_CITY_OPTIONS.map((city) => <option key={city.id} value={city.id}>{city.city}</option>)}
+            </select>}
             <div style={{ background: "#17241fe8", border: "1px solid #d6b77a88", borderRadius: 13, padding: "9px 12px", fontWeight: 900, letterSpacing: 2 }}>{session.room_code}</div>
             <button style={{ ...buttonStyle, padding: "9px 12px" }} onClick={leaveSession} disabled={busy}>ESCI</button>
           </div>
@@ -313,7 +349,7 @@ export default function UnifiedAvventura3D() {
             <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#9bd69b", boxShadow: "0 0 12px #9bd69b" }} /> IL MONDO DEI SOGNATORI
           </div>
           <h1 style={{ margin: "16px 0 9px", fontSize: "clamp(38px,7vw,68px)", lineHeight: .98, fontWeight: 1000, letterSpacing: "-.045em", color: "#fff2d8", textShadow: "0 5px 35px #f0c77c33" }}>L'AVVENTURA <span style={{ color: GOLD }}>TI ASPETTA</span></h1>
-          <p style={{ margin: "0 auto", color: "#c5d0bd", fontSize: 15, lineHeight: 1.6, maxWidth: 540 }}>Un mondo da esplorare, incontri da vivere e amici da portare con te.</p>
+          <p style={{ margin: "0 auto", color: "#c5d0bd", fontSize: 15, lineHeight: 1.6, maxWidth: 540 }}>Quattordici città da esplorare, incontri da vivere e amici da portare con te.</p>
           <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 8, marginTop: 17 }}>
             {["✦ 64 Sognatori", "◉ Multiplayer 1–5", "⌁ Esplorazione libera"].map((item) => <span key={item} style={{ color: "#d8dfce", background: "#ffffff0b", border: "1px solid #ffffff18", borderRadius: 999, padding: "7px 11px", fontSize: 11, fontWeight: 800 }}>{item}</span>)}
           </div>
@@ -400,7 +436,7 @@ export default function UnifiedAvventura3D() {
         )}
 
         <footer style={{ color: "#91a08e", textAlign: "center", fontSize: 11, marginTop: 24 }}>
-          Questa è la prima area verticale della nuova Avventura. Le altre città, le abilità in-world e le battaglie Arcade verranno integrate progressivamente.
+          Scegli il tuo Sognatore, viaggia tra 14 città e condividi l’esplorazione in tempo reale con il tuo gruppo.
         </footer>
       </div>
     </main>
