@@ -289,7 +289,7 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 
 ## Saved journal compatibility and render safety — 2 December 2026
 
-- The expedition journal now normalizes legacy rows before they enter React state. Nulls, primitives and arrays are discarded; object fields rendered as React children are constrained to bounded plain-text values with safe fallbacks.
+- The expedition journal now normalizes legacy rows before they enter React state. Nulls, primitives, arrays and rows without a valid action label are discarded; display fields on retained rows are constrained to bounded plain-text values with safe fallbacks.
 - Turn and remaining-action values are range-checked, timestamps are accepted only as positive finite numbers, and detail text is length-limited. Newest-first append also normalizes the existing history so malformed rows cannot remain in the visible 10-entry journal window.
 - Added regression coverage for malformed row shapes and object/array values in display fields. This protects older or manually edited local saves from a journal render crash without deleting valid historical entries.
 - Build validation is pending for this commit sequence; browser rendering against a deliberately edited localStorage save remains a manual follow-up.
