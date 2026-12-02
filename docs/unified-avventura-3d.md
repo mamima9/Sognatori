@@ -131,3 +131,10 @@ Il primo incremento della conversione città 3D aggiunge:
 - Test automatici aggiunti per copertura del catalogo, trasferimento dei residenti, validazione città e sicurezza della RPC.
 
 **Stato del porting:** questo è il basamento visivo e il sistema di viaggio condiviso, non la conversione completa di tutte le quest, dungeon, capi fazione, edifici interni, incontri selvatici e ricompense della vecchia Avventura. Questi contenuti vanno migrati e collegati progressivamente a ciascuna scena 3D, mantenendo le rispettive regole di progressione. La migrazione SQL di viaggio deve essere applicata al progetto Supabase prima di usare il selettore città in una sessione reale. Restano da eseguire il playtest multi-account, il controllo touch su dispositivi reali e la verifica delle integrazioni di progressione.
+
+
+## Dettagli naturali di Lumequieto — 2 dicembre 2026
+
+La scena naturale ora usa un generatore decorativo deterministico per distribuire ciuffi d'erba, fiori e pietre in modo coerente tra i caricamenti. Le istanze Three.js sono raggruppate per contenere le draw call; su viewport mobile la densità è ridotta. I sentieri, il ruscello, il portale, gli edifici, la fontana e i punti interattivi restano liberi. Le decorazioni non alterano collisioni, raccolte, inventario, salvataggi o proprietà delle carte.
+
+I test Node coprono seed stabile, limiti della mappa, corridoi di movimento, densità mobile e assenza di decorazioni nell'arena del Sigillo. La resa grafica e gli FPS su dispositivi reali restano da verificare manualmente.
