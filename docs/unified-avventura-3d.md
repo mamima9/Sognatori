@@ -111,3 +111,9 @@ La route è un prototipo Preview e non sostituisce ancora `/avventura`. La migra
 - La scena 3D trasmette ora tutte le coordinate della posizione (`x/y/z`) e l'orientamento (`yaw`) invece di azzerare quota e direzione. Gli avatar remoti riproducono quota e rotazione, così il movimento aereo può essere condiviso.
 - Piocino usa nella nuova area la stessa logica riconoscibile del prototipo: F avvia il salto/volo e tenere premuto Spazio mantiene la quota; il pulsante touch dedicato consente di mantenere il volo su mobile. In quota può superare gli ostacoli e si muove più rapidamente.
 - La migrazione resta non applicata al database remoto. Questi cambiamenti sono verificati tramite test/build automatizzati; il test con due account/browser separati e il test touch su dispositivo reale restano necessari.
+
+
+## Realtime state update senza refetch — 2 dicembre 2026
+
+- La sottoscrizione realtime aggiorna ora incrementalmente la lista locale dei giocatori usando i payload INSERT/UPDATE/DELETE di Postgres Changes. Gli aggiornamenti posizione non lanciano più due SELECT completi per ogni evento: il fetch completo resta per idratazione iniziale e dopo le azioni di lobby.
+- Aggiunti test per aggiornamento posizione, ingresso/uscita, ordinamento stabile e rifiuto di eventi provenienti da un'altra sessione.
