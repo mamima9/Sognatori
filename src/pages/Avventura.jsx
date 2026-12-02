@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
-import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials } from "@/lib/cityxiv/expeditionResources";
+import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, prependExpeditionLog } from "@/lib/cityxiv/expeditionResources";
 
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import Amargenta3D from "@/pages/Amargenta3D";
@@ -1277,6 +1277,13 @@ const [message, setMessage] = useState("");
     const saved = readAdventureSave();
     return Array.isArray(saved?.expeditionLog) ? saved.expeditionLog : [];
   });
+  const expeditionLogRef = useRef(expeditionLog);
+  const appendExpeditionLog = (entry) => {
+    const nextLog = prependExpeditionLog(expeditionLogRef.current, entry);
+    // Keep the checkpoint snapshot synchronous with the visible journal state.
+    expeditionLogRef.current = nextLog;
+    setExpeditionLog(nextLog);
+  };
   const [expeditionJournalOpen, setExpeditionJournalOpen] = useState(false);
   const [expeditionMaterials, setExpeditionMaterials] = useState(() => {
     const saved = readAdventureSave();
@@ -1393,6 +1400,7 @@ const [message, setMessage] = useState("");
           expeditionDiscoveries: expeditionDiscoveriesRef.current,
           expeditionMaterials: expeditionMaterialsRef.current,
           expeditionKits: expeditionKitsRef.current,
+          expeditionLog: expeditionLogRef.current,
           pendingEnvironmentalEvent: environmentalEventRef.current,
         }));
       } catch (error) {
@@ -1428,6 +1436,7 @@ const [message, setMessage] = useState("");
           expeditionDiscoveries: expeditionDiscoveriesRef.current,
           expeditionMaterials: expeditionMaterialsRef.current,
           expeditionKits: expeditionKitsRef.current,
+          expeditionLog: expeditionLogRef.current,
           pendingEnvironmentalEvent: environmentalEventRef.current,
         }));
       } catch (error) {
@@ -2554,14 +2563,14 @@ const [message, setMessage] = useState("");
     // Reserve the action immediately so rapid input cannot spend from stale state.
     expeditionActionsRef.current = remaining - 1;
     setExpeditionActions(remaining - 1);
-    setExpeditionLog((entries) => [{
+    appendExpeditionLog({
       turn: expeditionTurn,
       city: activeCity.city,
       zone: zone.name,
       action: actionName,
       detail,
       createdAt: Date.now(),
-    }, ...entries].slice(0, 24));
+    });
     return true;
   };
 
@@ -2667,14 +2676,14 @@ const [message, setMessage] = useState("");
       return;
     }
     if (choice === "skip") {
-      setExpeditionLog((entries) => [{
+      appendExpeditionLog({
         turn: event.turn || expeditionTurnRef.current,
         city: event.city,
         zone: event.zone,
         action: "Lascia la vena",
         detail: "La risorsa resta intatta",
         createdAt: Date.now(),
-      }, ...entries].slice(0, 24));
+      });
       environmentalEventLockRef.current = false;
       setMessage("Hai lasciato la vena nascosta intatta.");
       setTimeout(() => setMessage(""), 1800);
@@ -2682,14 +2691,14 @@ const [message, setMessage] = useState("");
     }
     const bonus = choiceConfig.bonus;
     if (choice === "safe") {
-      setExpeditionLog((entries) => [{
+      appendExpeditionLog({
         turn: event.turn || expeditionTurnRef.current,
         city: event.city,
         zone: event.zone,
         action: "Raccogli campione",
         detail: "+" + bonus + " " + event.material,
         createdAt: Date.now(),
-      }, ...entries].slice(0, 24));
+      });
     }
     const bag = expeditionMaterialsRef.current;
     const current = Math.max(0, Math.floor(Number(bag?.[event.material]) || 0));
