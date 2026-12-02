@@ -306,3 +306,14 @@ Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deplo
 - Manual browser verification using a deliberately edited localStorage journal and real-device mobile testing remain outstanding.
 
 Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deployment.
+
+
+## Expedition discovery save hardening — 2 December 2026
+
+- Added `normalizeExpeditionDiscoveries` to sanitize saved discovery records before the overworld and journal consume them. Malformed containers, null/array rows, unknown maps, mismatched city/zone keys and non-authored clue sequences are rejected.
+- Valid discovery progress is preserved only as a contiguous prefix of the active faction's authored clue list. Fabricated, duplicated, reordered or extra clues cannot advance the discovery index; impossible future `lastTurn` values are omitted so they cannot validate a pending environmental event.
+- The journal renderer also filters malformed record shapes and renders only array-backed clue lists, preventing a corrupted local save from crashing the journal.
+- Added five Node regression tests for valid legacy progress, malformed containers/rows, city/key mismatches, fabricated clue sequences and future turn metadata.
+- Browser testing with deliberately edited localStorage and mobile touch playtesting remain outstanding.
+
+Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deployment.
