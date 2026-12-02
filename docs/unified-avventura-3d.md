@@ -95,7 +95,7 @@ Il secondo incremento prepara un backend dedicato all'Avventura unificata, senza
 
 ## Prima vertical slice giocabile — 2 dicembre 2026
 
-Aggiunta la route Preview `/avventura-3d`, senza sostituire ancora le route esistenti:
+Aggiunta la route Preview `/avventura-3d` e il suo alias `/avventuraprova`, senza sostituire ancora le route esistenti. Entrambi puntano alla stessa Avventura unificata; il ritorno dal login conserva il percorso richiesto. Sul dominio ufficiale il nuovo percorso sarà disponibile soltanto dopo il rilascio approvato.
 
 - Lobby dedicata con scelta di tutti i 64 Sognatori, sessioni da 1 a 5, codice stanza, conferma dei partecipanti e avvio host.
 - Prima area 3D collegata a `Lumequieto3D`: Piazza delle Lanterne, movimento libero, camera in terza persona, collisioni, joystick touch, interazioni e avatar remoti.
