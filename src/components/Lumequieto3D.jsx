@@ -117,7 +117,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    }
   }
   function buildCityWorld(activeCity){
-   const dark=mat("#3a302b");
+   const dark=mat("#3a302b"),glow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:1.1,roughness:.25});
    const plaza=new THREE.Mesh(new THREE.CylinderGeometry(13,14,.32,48),stone);plaza.position.set(0,.12,-15);plaza.receiveShadow=true;scene.add(plaza);
    const paving= new THREE.Mesh(new THREE.CircleGeometry(10.8,48),pathMat);paving.rotation.x=-Math.PI/2;paving.position.set(0,.3,-15);scene.add(paving);
    const road=new THREE.Mesh(new THREE.PlaneGeometry(8,60),pathMat);road.rotation.x=-Math.PI/2;road.position.set(0,.035,-16);scene.add(road);
