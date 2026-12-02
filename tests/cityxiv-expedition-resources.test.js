@@ -9,6 +9,7 @@ import {
   getValidPendingEnvironmentalEvent,
   normalizeExpeditionMaterials,
   prependExpeditionLog,
+  advanceExpeditionClock,
 } from "../src/lib/cityxiv/expeditionResources.js";
 
 const city = { id: "natura", city: "Verdelume", faction: "Natura" };
@@ -228,4 +229,12 @@ test("expedition log safely recovers from malformed saved history", () => {
   const newest = { action: "Esplora" };
   assert.deepEqual(prependExpeditionLog(null, newest), [newest]);
   assert.deepEqual(prependExpeditionLog({ invalid: true }, newest), [newest]);
+});
+
+
+test("expedition clock wraps across midnight without losing fractional time", () => {
+  assert.equal(advanceExpeditionClock(23.5, 1), 0.5);
+  assert.equal(advanceExpeditionClock(8.25, 0.5), 8.75);
+  assert.equal(advanceExpeditionClock(0.25, -0.5), 23.75);
+  assert.equal(advanceExpeditionClock(Number.NaN, 1), null);
 });
