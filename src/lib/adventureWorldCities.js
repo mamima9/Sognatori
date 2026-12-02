@@ -1,0 +1,103 @@
+export const ADVENTURE_WORLD_CITY_IDS = Object.freeze([
+  "lumequieto",
+  "demone",
+  "robot",
+  "natura",
+  "nuvola",
+  "umano",
+  "luce",
+  "dolce",
+  "marino",
+  "orso",
+  "mago",
+  "salato",
+  "arabnite",
+  "amargenta",
+]);
+
+export const ADVENTURE_WORLD_CITY_OPTIONS = Object.freeze([
+  { id: "lumequieto", city: "Lumequieto", faction: "Lumequieto", theme: "lantern-forest", biome: "forest", landmark: "lantern-square", areaA: "Piazza delle Lanterne", areaB: "Sentiero delle Lanterne", sky: "#91bde0", fog: "#91bde0", ground: "#5d914d", path: "#c7a779", accent: "#f6d58e", district: "Una piazza di lanterne, case di legno e sentieri che conducono al Bosco dei Sussurri." },
+  { id: "demone", city: "Braciombra", faction: "Demone", theme: "ember-forge", biome: "lava", landmark: "first-spark-forge", areaA: "Piazza della Prima Scintilla", areaB: "Fornaci Rituali", sky: "#321f2a", fog: "#60333a", ground: "#382b31", path: "#9b5948", accent: "#ff9b59" },
+  { id: "robot", city: "Ferrovia", faction: "Robot", theme: "circuit-citadel", biome: "circuit", landmark: "prime-core", areaA: "Piazza del Nucleo", areaB: "Binari Sospesi", sky: "#233b4b", fog: "#315b68", ground: "#40545b", path: "#9aaeb0", accent: "#7be0d3" },
+  { id: "natura", city: "Verdelume", faction: "Natura", theme: "ancient-grove", biome: "forest", landmark: "great-seed", areaA: "Piazza del Grande Seme", areaB: "Radici Ancestrali", sky: "#547d68", fog: "#739b78", ground: "#315b3c", path: "#b7a276", accent: "#a9d879" },
+  { id: "nuvola", city: "Altacielo", faction: "Nuvola", theme: "sky-terraces", biome: "cloud", landmark: "great-wind-bell", areaA: "Terrazza delle Correnti", areaB: "Osservatorio Celeste", sky: "#8ab4d6", fog: "#b6d2e7", ground: "#829eb0", path: "#d7e2e8", accent: "#f7fbff" },
+  { id: "umano", city: "Crocevia", faction: "Umano", theme: "traveler-market", biome: "prairie", landmark: "possibility-theatre", areaA: "Piazza degli Undici", areaB: "Mercato dei Viandanti", sky: "#a9a18a", fog: "#b9ad91", ground: "#718052", path: "#c7a779", accent: "#f4d7a0" },
+  { id: "luce", city: "Auroria", faction: "Luce", theme: "sun-mirrors", biome: "sun", landmark: "dawn-obelisk", areaA: "Piazza dell'Alba", areaB: "Giardino degli Specchi", sky: "#e5bd68", fog: "#f0d998", ground: "#a98b4d", path: "#e6cb91", accent: "#fff1ad" },
+  { id: "dolce", city: "Zuccherìa", faction: "Dolce", theme: "sugar-gardens", biome: "candy", landmark: "sugar-heart-tree", areaA: "Piazza dei Confetti", areaB: "Giardini di Zucchero", sky: "#c88fae", fog: "#e6b8cf", ground: "#a66b87", path: "#f0c7d7", accent: "#ffe0ef" },
+  { id: "marino", city: "Marequieto", faction: "Marino", theme: "tide-harbor", biome: "ocean", landmark: "tide-fountain", areaA: "Porto delle Maree", areaB: "Scogliere Coralline", sky: "#4b8fa8", fog: "#6bb7c0", ground: "#286078", path: "#c3b48e", accent: "#baf4e9" },
+  { id: "orso", city: "Zannaforte", faction: "Orso", theme: "claw-highlands", biome: "mountain", landmark: "claw-monument", areaA: "Piazza degli Artigli", areaB: "Baluardo di Pietra", sky: "#9b8a73", fog: "#b9a17c", ground: "#66533d", path: "#c5a77d", accent: "#e7c48c" },
+  { id: "mago", city: "Arcania", faction: "Mago", theme: "ether-arcana", biome: "arcane", landmark: "ether-gate", areaA: "Piazza dell'Etere", areaB: "Rovine Runiche", sky: "#514578", fog: "#70619b", ground: "#40375e", path: "#a99bc7", accent: "#e4d5ff" },
+  { id: "salato", city: "Salmastra", faction: "Salato", theme: "salt-crystal", biome: "crystal", landmark: "salt-cathedral", areaA: "Piazza dei Cristalli", areaB: "Distese di Sale", sky: "#a6b8b6", fog: "#d2d8ca", ground: "#778b83", path: "#e1ddc8", accent: "#f3eedc" },
+  { id: "arabnite", city: "Arabnite", faction: "Arabnite", theme: "desert-bazaar", biome: "desert", landmark: "arabnite-bazaar", areaA: "Bazar delle Caramelle", areaB: "Giardini delle Monete", sky: "#e2a35d", fog: "#d99b69", ground: "#9b613d", path: "#e4c18b", accent: "#ffcf7a", district: "Il bazar dei Sognatori: barattoli, caramelle, mercanti e ricompense da raccogliere." },
+  { id: "amargenta", city: "Amargenta", faction: "Amaro", theme: "coffee-garden", biome: "coffee", landmark: "coffee-heart", areaA: "Piazza del Retrogusto", areaB: "Giardino del Retrogusto", sky: "#718d7c", fog: "#9eb5a5", ground: "#3d693d", path: "#c18a58", accent: "#d6a36a", district: "Borgo montano terrazzato, torrefazione, fontana-tazzina, serre e giardini segreti." },
+]);
+
+const EXTRA_NPCS = {
+  lumequieto: [
+    ["Custode delle Lanterne", "Le lanterne si accendono quando qualcuno trova il coraggio di partire."],
+    ["Guida del Bosco", "Il Bosco dei Sussurri custodisce sentieri che cambiano con il vento."],
+    ["Cartografa", "Ogni città del mondo ha una strada che conduce fin qui."],
+  ],
+  arabnite: [
+    ["Adli", "Benvenuto al bazar. Le bustine Default si aprono con le monete raccolte."],
+    ["Brama", "Una moneta per ogni barattolo! Cerca i bersagli e prova a colpirli."],
+    ["Trix", "I doppioni hanno ancora valore: portameli e ti darò una moneta."],
+    ["Gunvallo", "Le mie caramelle sono precise. Mira ai barattoli e guarda cosa succede."],
+    ["Lumen", "Le luci del bazar indicano i passaggi segreti."],
+  ],
+  amargenta: [
+    ["Bibito", "Amargenta custodisce esperimenti, serre e storie che non troverai altrove."],
+    ["Zibelle", "La fontana segna il cuore della città. La torrefazione non chiude mai."],
+    ["Cardinero", "Mi prendo cura dei giardini e dei sentieri sopra il fiume."],
+    ["Lattelo", "Il latte di Amargenta va conservato al fresco, lontano dalle serre."],
+  ],
+};
+
+export function createAdventureWorldCityCatalog(cities = [], lore = {}) {
+  const byId = new Map((Array.isArray(cities) ? cities : []).map((city) => [city.id, city]));
+  return ADVENTURE_WORLD_CITY_OPTIONS.map((option) => {
+    const source = byId.get(option.id);
+    const factionLore = lore?.[option.id] || {};
+    const npcs = source
+      ? (Array.isArray(factionLore.npcs) ? factionLore.npcs : []).map(([name, dialogue], index) => ({
+          id: option.id + "-resident-" + index,
+          name,
+          dialogue,
+        }))
+      : (EXTRA_NPCS[option.id] || []).map(([name, dialogue], index) => ({
+          id: option.id + "-resident-" + index,
+          name,
+          dialogue,
+        }));
+    return Object.freeze({
+      ...option,
+      campaignX: source?.x ?? null,
+      campaignY: source?.y ?? null,
+      traveler: source?.traveler || (option.id === "amargenta" ? "Bibito" : ""),
+      intro: source?.line || factionLore.lore || option.district || ("Esplora " + option.city + " e scopri i suoi segreti."),
+      district: option.district || factionLore.district || ("Un quartiere costruito intorno a " + option.landmark + "."),
+      leader: factionLore.leader || (option.id === "amargenta" ? "Bibito" : ""),
+      leaderTitle: factionLore.title || "",
+      lore: factionLore.lore || option.district || "",
+      npcs: Object.freeze(npcs),
+    });
+  });
+}
+
+export function getAdventureWorldCity(catalog, cityId) {
+  const id = typeof cityId === "string" ? cityId : "";
+  return (Array.isArray(catalog) ? catalog.find((city) => city.id === id) : null)
+    || (Array.isArray(catalog) ? catalog.find((city) => city.id === "lumequieto") : null)
+    || null;
+}
+
+export function normalizeAdventureWorldCityId(cityId) {
+  return typeof cityId === "string" && ADVENTURE_WORLD_CITY_IDS.includes(cityId)
+    ? cityId
+    : "lumequieto";
+}
+
+export function getAdventureWorldCitySpawn(cityId) {
+  normalizeAdventureWorldCityId(cityId);
+  return Object.freeze({ x: 0, y: 0, z: 3, yaw: 0 });
+}
