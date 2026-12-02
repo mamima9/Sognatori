@@ -363,6 +363,8 @@ export default function UnifiedAvventura3D() {
             avatarCharacter={activeCharacter}
             worldAbilityCharacterId={activeCharacter?.id}
             onWorldAbilityFeedback={setAbilityToast}
+             controlsHidden={campaignPaused || !!challengerEncounter || !!wildEncounter}
+             onAdventureEvent={handleAdventureEvent}
             remotePlayers={remotePlayers}
             realtimeSync
             onPositionChange={handlePositionChange}
