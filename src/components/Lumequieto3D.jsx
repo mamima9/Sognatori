@@ -1,5 +1,9 @@
 import React,{useEffect,useRef,useState} from "react";
 import * as THREE from "three";
+import { ADVENTURE_CITIES, ADVENTURE_FACTION_LORE } from "@/lib/adventureCampaignData";
+import { createAdventureWorldCityCatalog, getAdventureWorldCity } from "@/lib/adventureWorldCities";
+
+const WORLD_CITIES = createAdventureWorldCityCatalog(ADVENTURE_CITIES.filter((city) => city.id !== "amaro"), ADVENTURE_FACTION_LORE);
 
 const MAPS=[
  {name:"Piazza delle Lanterne",areaA:"Piazza",areaB:"Sentiero delle Lanterne",sky:"#91bde0",fog:"#91bde0",ground:"#5d914d",path:"#c7a779"},
@@ -7,14 +11,16 @@ const MAPS=[
  {name:"Archivio Sommerso",areaA:"Archivio",areaB:"Sala delle Rune",sky:"#607d9f",fog:"#607d9f",ground:"#455c70",path:"#c0b9a5"},
  {name:"Sala del Sigillo",areaA:"Sala del Sigillo",areaB:"Cerchio Vivente",sky:"#514578",fog:"#514578",ground:"#302746",path:"#9382b6"}
 ];
-export default function Lumequieto3D({stage=0,restorePosition={x:0,z:3},restoreKey=0,avatarCharacter=null,controlsHidden=false,realtimeSync=false,worldAbilityCharacterId=null,onWorldAbilityFeedback=()=>{},onPositionChange=()=>{},onLocationChange=()=>{},onAdventureEvent=()=>{},remotePlayers=[]}){
+export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePosition={x:0,z:3},restoreKey=0,avatarCharacter=null,controlsHidden=false,realtimeSync=false,worldAbilityCharacterId=null,onWorldAbilityFeedback=()=>{},onPositionChange=()=>{},onLocationChange=()=>{},onAdventureEvent=()=>{},remotePlayers=[]}){
  const mount=useRef(null),eventRef=useRef(onAdventureEvent),locationRef=useRef(onLocationChange),positionCallbackRef=useRef(onPositionChange),restorePositionRef=useRef(restorePosition),stageRef=useRef(stage),remotePlayersRef=useRef(remotePlayers),controlsHiddenRef=useRef(controlsHidden),abilityCharacterRef=useRef(worldAbilityCharacterId),abilityFeedbackRef=useRef(onWorldAbilityFeedback);
  const characterPlaneRef=useRef(null),characterRigRef=useRef(null),characterTextureRef=useRef(null);
  const [hint,setHint]=useState("Esplora la mappa"),[dialog,setDialog]=useState(""),[dialogTitle,setDialogTitle]=useState(""),[mobile,setMobile]=useState(false),[joystick,setJoystick]=useState({x:0,y:0});
  useEffect(()=>{eventRef.current=onAdventureEvent;locationRef.current=onLocationChange;positionCallbackRef.current=onPositionChange;restorePositionRef.current=restorePosition;stageRef.current=stage;remotePlayersRef.current=remotePlayers;controlsHiddenRef.current=controlsHidden;abilityCharacterRef.current=worldAbilityCharacterId;abilityFeedbackRef.current=onWorldAbilityFeedback},[onAdventureEvent,onLocationChange,onPositionChange,restorePosition,stage,remotePlayers,controlsHidden,worldAbilityCharacterId,onWorldAbilityFeedback]);
  useEffect(()=>{
   const host=mount.current;if(!host)return;
-  const map=MAPS[Math.max(0,Math.min(3,stage))];
+  const city = stage === 0 ? getAdventureWorldCity(WORLD_CITIES, cityId) : null;
+  const map=city || MAPS[Math.max(0,Math.min(3,stage))];
+  const cityMode=Boolean(city && city.id!=="lumequieto");
   const scene=new THREE.Scene();scene.background=new THREE.Color(map.sky);scene.fog=new THREE.Fog(map.fog,42,128);
   const camera=new THREE.PerspectiveCamera(58,host.clientWidth/host.clientHeight,.1,120);
   const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(window.devicePixelRatio,window.innerWidth<720?1.35:1.8));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
@@ -23,7 +29,7 @@ export default function Lumequieto3D({stage=0,restorePosition={x:0,z:3},restoreK
   const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),groundMat=mat(map.ground),pathMat=mat(map.path);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
   const path=new THREE.Mesh(new THREE.PlaneGeometry(stage===3?28:7,58),pathMat);path.rotation.x=-Math.PI/2;path.position.set(0,.025,-15);scene.add(path);
-  const trunk=mat("#765036"),leaf=mat(stage===3?"#4b456c":"#42834b"),leaf2=mat(stage===3?"#6d5b91":"#6ca45c"),stone=mat(stage===3?"#776a9e":"#9a9885"),roof=mat("#8b5540");
+  const trunk=mat("#765036"),leaf=mat(cityMode && city.biome==="cloud"?"#dcebf5":cityMode && city.biome==="candy"?"#d88fbd":stage===3?"#4b456c":"#42834b"),leaf2=mat(cityMode?city.accent:stage===3?"#6d5b91":"#6ca45c"),stone=mat(stage===3?"#776a9e":"#9a9885"),roof=mat(cityMode?city.accent:"#8b5540");
   const colliders=[],lanterns=[],interactables=[],markers=[],remoteAvatars=new Map();
   function tree(x,z,s=1){
    const t=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.3*s,1.65*s,9),trunk);t.position.set(x,.82*s,z);t.castShadow=true;scene.add(t);
@@ -74,7 +80,73 @@ export default function Lumequieto3D({stage=0,restorePosition={x:0,z:3},restoreK
    const portalLight=new THREE.PointLight(stage===3?"#bd91ff":"#7cebd2",2.2,12);portalLight.position.set(x,2.7,z);scene.add(portalLight);
    interactables.push({type:"portal",id:"runeGate-"+stage,name:"Porta delle Rune",dialogue:"Le rune vibrano. Il sigillo risponde agli indizi raccolti dalla squadra.",position:new THREE.Vector3(x,0,z)});
   }
-  if(stage===0){
+  function addCityLandmark(activeCity){
+   const accent=mat(activeCity.accent),glow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:1.1,roughness:.25});
+   const dark=mat("#3a302b"),base=new THREE.Mesh(new THREE.CylinderGeometry(5.8,6.4,.48,12),stone);base.position.set(0,.24,-15);base.receiveShadow=true;scene.add(base);
+   const add=(geometry,material,x,y,z,rx=0,ry=0,rz=0)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;};
+   const light=new THREE.PointLight(activeCity.accent,2.1,17);light.position.set(0,5,-15);scene.add(light);
+   switch(activeCity.landmark){
+    case "first-spark-forge":
+     add(new THREE.CylinderGeometry(2.2,2.8,3.8,8),dark,0,2.2,-15);add(new THREE.CylinderGeometry(1.35,1.8,.65,8),accent,0,4.2,-15);add(new THREE.ConeGeometry(1.05,2.8,7),glow,0,5.75,-15);break;
+    case "prime-core":
+     add(new THREE.CylinderGeometry(1.6,2.4,6.8,8),dark,0,3.8,-15);add(new THREE.TorusGeometry(2.2,.16,8,32),glow,0,2.7,-15,Math.PI/2);add(new THREE.TorusGeometry(2.2,.16,8,32),glow,0,4.8,-15,Math.PI/2);add(new THREE.SphereGeometry(.85,16,12),glow,0,7.4,-15);break;
+    case "great-seed":
+     add(new THREE.CylinderGeometry(.55,.9,5.5,8),trunk,0,3,-15);add(new THREE.SphereGeometry(2.2,12,10),leaf2,0,6.1,-15);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;add(new THREE.SphereGeometry(.95,10,8),leaf,Math.cos(a)*1.9,5.2,-15+Math.sin(a)*1.9);}add(new THREE.SphereGeometry(.38,12,10),glow,0,6.5,-15);break;
+    case "great-wind-bell":
+     add(new THREE.TorusGeometry(2.7,.18,10,40),glow,0,5.5,-15,Math.PI/2);for(let i=0;i<5;i++){const a=i*Math.PI*2/5,x=Math.cos(a)*2.1,z=-15+Math.sin(a)*2.1;add(new THREE.CylinderGeometry(.12,.2,2.2,8),accent,x,3.8,z);add(new THREE.SphereGeometry(.35,10,8),glow,x,2.4,z);}break;
+    case "possibility-theatre":
+     add(new THREE.BoxGeometry(7,.5,3),accent,0,.7,-15);add(new THREE.TorusGeometry(2.5,.24,10,32),glow,0,3.5,-16,Math.PI/2);add(new THREE.BoxGeometry(.4,3.6,.6),dark,-2.5,2.1,-15);add(new THREE.BoxGeometry(.4,3.6,.6),dark,2.5,2.1,-15);break;
+    case "dawn-obelisk":
+     add(new THREE.CylinderGeometry(.65,1.5,8,6),glow,0,4.2,-15);add(new THREE.ConeGeometry(1.2,2,6),accent,0,9.1,-15);add(new THREE.TorusGeometry(2.5,.12,8,40),glow,0,4.5,-15,Math.PI/2);break;
+    case "sugar-heart-tree":
+     add(new THREE.CylinderGeometry(.45,.7,4.4,8),trunk,0,2.4,-15);for(let i=0;i<7;i++){const a=i*Math.PI*2/7;add(new THREE.SphereGeometry(.95,12,10),i%2?leaf:glow,Math.cos(a)*1.6,5.2+(i%3)*.35,-15+Math.sin(a)*1.6);}add(new THREE.SphereGeometry(.7,12,10),glow,0,6.2,-15);break;
+    case "tide-fountain":
+     add(new THREE.CylinderGeometry(3.2,3.5,.6,32),stone,0,.45,-15);add(new THREE.CylinderGeometry(2.7,2.7,.12,32),new THREE.MeshStandardMaterial({color:"#4bb6c5",transparent:true,opacity:.8}),0,.82,-15);add(new THREE.CylinderGeometry(.35,.5,3,12),accent,0,2.2,-15);add(new THREE.SphereGeometry(.65,16,12),glow,0,4,-15);break;
+    case "claw-monument":
+     for(let i=0;i<3;i++){const x=(i-1)*1.55;add(new THREE.ConeGeometry(.8,5.6,5),accent,x,3,-15+Math.abs(i-1)*.4,0,0,(i-1)*-.22);}add(new THREE.BoxGeometry(6,.65,2.3),dark,0,.65,-15);break;
+    case "ether-gate":
+     add(new THREE.TorusGeometry(2.8,.28,12,48),glow,0,3.8,-15,Math.PI/2);add(new THREE.TorusGeometry(2.1,.08,8,48),accent,0,3.8,-14.8,Math.PI/2);add(new THREE.SphereGeometry(.65,16,12),glow,0,3.8,-15);break;
+    case "salt-cathedral":
+     for(let i=0;i<7;i++){const x=(i-3)*.9;add(new THREE.CrystalGeometry?.(1,2,1) || new THREE.OctahedronGeometry(1.1),glow,x,2.1+(i%3)*.35,-15+(i%2)*.7);}break;
+    case "arabnite-bazaar":
+     for(let i=0;i<3;i++){const x=(i-1)*3;add(new THREE.BoxGeometry(2.5,2.1,2),dark,x,1.3,-15);add(new THREE.ConeGeometry(1.8,1.4,4),accent,x,3,-15,0,Math.PI/4);const jar=add(new THREE.CylinderGeometry(.55,.7,1.35,12),glow,x,1.2,-12.9);jar.rotation.z=.05;}break;
+    case "coffee-heart":
+     add(new THREE.CylinderGeometry(.65,1,5,8),trunk,0,2.8,-15);add(new THREE.SphereGeometry(2.2,12,10),leaf2,0,5.8,-15);add(new THREE.SphereGeometry(.65,14,12),glow,0,6.1,-15);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;add(new THREE.SphereGeometry(.25,10,8),dark,Math.cos(a)*1.8,5.5,-15+Math.sin(a)*1.8);}break;
+    default:
+     add(new THREE.CylinderGeometry(1.5,2.2,4,8),accent,0,2.4,-15);add(new THREE.SphereGeometry(1.1,12,10),glow,0,5,-15);
+   }
+  }
+  function buildCityWorld(activeCity){
+   const plaza=new THREE.Mesh(new THREE.CylinderGeometry(13,14,.32,48),stone);plaza.position.set(0,.12,-15);plaza.receiveShadow=true;scene.add(plaza);
+   const paving= new THREE.Mesh(new THREE.CircleGeometry(10.8,48),pathMat);paving.rotation.x=-Math.PI/2;paving.position.set(0,.3,-15);scene.add(paving);
+   const road=new THREE.Mesh(new THREE.PlaneGeometry(8,60),pathMat);road.rotation.x=-Math.PI/2;road.position.set(0,.035,-16);scene.add(road);
+   const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
+   const houseSpots=[[-10,-7],[10,-7],[-10,7],[10,7]];
+   houseSpots.forEach(([x,z],i)=>{building(x,z);const trim=new THREE.Mesh(new THREE.BoxGeometry(4.5,.16,4.5),wallMat);trim.position.set(x,3.15,z);scene.add(trim);});
+   addCityLandmark(activeCity);
+   const residents=activeCity.npcs||[];
+   residents.slice(0,6).forEach((resident,index)=>{const angle=index*Math.PI/3-Math.PI/2;const radius=index%2?10:7.8;addNpc(resident.id,resident.name,Math.cos(angle)*radius,-15+Math.sin(angle)*radius,activeCity.accent,index%2?"#654b78":"#80583d",resident.dialogue);});
+   addChest(activeCity.id+"-city-chest","Scrigno di "+activeCity.city,0,-3,"Un dono custodito dagli abitanti di "+activeCity.city+".");
+   addGate(0,-34);
+   const scatterMat=mat(activeCity.accent);
+   for(let i=0;i<16;i++){
+    const angle=i*2.399,distance=18+(i%3)*2,x=Math.cos(angle)*distance,z=-15+Math.sin(angle)*distance;
+    if(activeCity.biome==="forest"||activeCity.biome==="coffee"){tree(x,z,.65+(i%3)*.16);}
+    else if(activeCity.biome==="lava"){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.8+(i%3)*.3),dark);rock.position.set(x,.5,z);rock.castShadow=true;scene.add(rock);const flame=new THREE.Mesh(new THREE.ConeGeometry(.18,.7,6),glow);flame.position.set(x,.9,z);scene.add(flame);}
+    else if(activeCity.biome==="circuit"){const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,3+(i%3),8),scatterMat);p.position.set(x,1.6,z);scene.add(p);}
+    else if(activeCity.biome==="cloud"){const cloud=new THREE.Mesh(new THREE.SphereGeometry(1.1+(i%3)*.2,10,8),leaf2);cloud.position.set(x,3+(i%3),z);scene.add(cloud);}
+    else if(activeCity.biome==="sun"||activeCity.biome==="desert"){const cactus=new THREE.Mesh(new THREE.CylinderGeometry(.28,.4,2.5,7),leaf);cactus.position.set(x,1.25,z);scene.add(cactus);for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,1,6),leaf);arm.position.set(x+side*.35,1.5,z);arm.rotation.z=side*.7;scene.add(arm);}}
+    else if(activeCity.biome==="candy"){const sweet=new THREE.Mesh(new THREE.SphereGeometry(.8+(i%2)*.25,10,8),scatterMat);sweet.position.set(x,1.2,z);scene.add(sweet);}
+    else if(activeCity.biome==="ocean"){const coral=new THREE.Mesh(new THREE.ConeGeometry(.45,2.3,6),scatterMat);coral.position.set(x,1.15,z);scene.add(coral);}
+    else if(activeCity.biome==="mountain"||activeCity.biome==="crystal"){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.8+(i%3)*.25),scatterMat);crystal.position.set(x,1,z);crystal.scale.y=1.8;scene.add(crystal);}
+    else {const rune=new THREE.Mesh(new THREE.TorusGeometry(.45,.08,6,16),scatterMat);rune.position.set(x,1.2,z);scene.add(rune);}
+   }
+   const sign=new THREE.Mesh(new THREE.BoxGeometry(8,.72,.18),dark);sign.position.set(0,3,-2);scene.add(sign);
+   const titleLight=new THREE.PointLight(activeCity.accent,1.3,10);titleLight.position.set(0,4,-2);scene.add(titleLight);
+  }
+
+  if(cityMode){buildCityWorld(city);}
+  else   if(stage===0){
    for(let i=0;i<10;i++){
     const x=(i%2?-1:1)*(5.5+(i%3)*1.1),z=-4-i*3.2;
     const base=new THREE.Mesh(new THREE.CylinderGeometry(.2,.26,.22,8),stone);base.position.set(x,.11,z);scene.add(base);
@@ -111,7 +183,7 @@ let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.
    characterPlane.position.y=1.15+rig.position.y;characterPlane.rotation.y=cameraAngle-avatar.rotation.y;camera.position.lerp(new THREE.Vector3(avatar.position.x+Math.sin(cameraAngle)*7.5,avatar.position.y+4.6,avatar.position.z+Math.cos(cameraAngle)*7.5),.09);camera.lookAt(avatar.position.x,avatar.position.y+1,avatar.position.z-1);renderer.render(scene,camera)};
   setHint(map.areaA);setDialog("");locationRef.current(map.areaA);eventRef.current({type:"zone",id:"stage-"+stage+"-"+map.areaA,name:map.areaA,stage:stage});requestAnimationFrame(animate);const setMove=(x,z)=>move={x,z};host.__setMove=setMove;host.__setCamera=(delta)=>{cameraAngle=(cameraAngle+delta)%(Math.PI*2)};host.__interact=()=>{if(!controlsHiddenRef.current)interact=true};host.__pressFlight=()=>{if(abilityCharacterRef.current==="piocino"&&!controlsHiddenRef.current){jumpRequested=true;keys[" "]=true;abilityFeedbackRef.current?.("Piocino prende il volo!");}};host.__releaseFlight=()=>{keys[" "]=false};
   return()=>{running=false;window.removeEventListener("keydown",keydown);window.removeEventListener("keyup",keyup);window.removeEventListener("resize",resize);if(host.__pressFlight)delete host.__pressFlight;if(host.__releaseFlight)delete host.__releaseFlight;remoteAvatars.forEach(entry=>{scene.remove(entry.group);entry.plane.material.map?.dispose();entry.plane.geometry.dispose();entry.plane.material.dispose()});remoteAvatars.clear();scene.traverse(o=>{o.geometry?.dispose();if(o.material?.dispose)o.material.dispose()});renderer.dispose();characterPlane.geometry.dispose();characterPlane.material.dispose();if(characterPlaneRef.current===characterPlane)characterPlaneRef.current=null;if(characterRigRef.current===rig)characterRigRef.current=null;if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement)};
- },[stage,restoreKey,realtimeSync,worldAbilityCharacterId]);
+ },[cityId,stage,restoreKey,realtimeSync,worldAbilityCharacterId]);
  useEffect(()=>{
   const plane=characterPlaneRef.current,rig=characterRigRef.current;
   if(!plane||!rig)return;
