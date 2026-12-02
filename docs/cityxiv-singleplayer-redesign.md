@@ -328,3 +328,14 @@ Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deplo
 - Browser playtesting, edited-localStorage reload checks and real-device mobile/touch verification remain outstanding.
 
 Keep PR #61 as a draft and unmerged. Main remains unchanged; no production deployment.
+
+## Incarichi dei residenti — 2 dicembre 2026
+
+- Ogni città standard offre una richiesta secondaria unica affidata al primo residente esterno; le undici fazioni hanno titolo, contesto e testo di completamento dedicati.
+- Accettare la richiesta usa una sola azione **Parla**. L'obiettivo è raccogliere 3 materiali della fazione nella città che ha assegnato l'incarico e tornare dallo stesso residente; esplorazione e scelte della Vena nascosta aggiornano il contatore, mentre crafting e consumo dei materiali non cancellano il progresso.
+- La richiesta è una tantum per città. Alla consegna si ottiene un kit da campo; se il limite di 3 kit è già raggiunto, la ricompensa alternativa è +3 materiali della città.
+- Stato e progresso sono normalizzati e salvati nel normale salvataggio, nei checkpoint periodici e nel flush page-hide. Il marker pixel-art sopra il residente distingue una richiesta disponibile (?) da una pronta per la consegna (!); HUD e Diario mostrano il progresso.
+- Il dialogo offre Accetta / Non ora, spiega obiettivo e ricompensa, e registra accettazione e completamento nel Diario.
+- Aggiunta una suite Node dedicata per le undici richieste, accettazione una tantum, progressione solo per città/materiale corretto, cap a 3, completamento, restore malformato e chiavi/fazioni prototype-like.
+- Il lavoro è su un branch separato da main; PR #61 è già stato unito in main con commit 06894b59aa884c4d298b42a6f0a0ee4a4cbb7948. Nessun merge o deploy di questo nuovo lavoro.
+- Verifica browser, salvataggio/ripristino reale e test touch su dispositivo restano da eseguire; i risultati CI/Preview saranno riportati separatamente quando disponibili.
