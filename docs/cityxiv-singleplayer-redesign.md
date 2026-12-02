@@ -181,3 +181,13 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - The saved choice is validated against the standard expedition map and its city/zone/material fields; the private Amargenta lab is excluded from this event. The pending event carries its map ID and player position, so reload restores the choice in the correct location; stale or malformed data is discarded.
 - Page-hide, periodic checkpoint and normal save writers include the pending event snapshot. Starting a new expedition clears the pending event.
 - Source-level checks cover persistence in all four snapshot paths, restore validation, map matching and reset behavior. Browser reload/background testing remains a runtime validation step.
+
+
+## Hidden Vein choice safety and keyboard UX — 2 December 2026
+
+- The pending event is now validated as one complete snapshot before it can select the restored city or player position. City/map identity, faction-material name, non-empty zone, positive turn number and finite in-bounds coordinates must all match; malformed pending data is discarded without redirecting the expedition to a different map.
+- The environmental choice now moves keyboard focus into the dialog, traps Tab/Shift+Tab within its three decisions, restores focus after resolution and keeps Escape from silently discarding a required choice.
+- While the choice is open, movement and interaction keys remain suppressed, but Tab, Enter and Space are available for accessible dialog navigation and selection.
+- Fine turno is disabled and guarded while the event is pending, preventing a player from refreshing the three-action budget behind the modal before choosing the free sample, paid deep dig or leave option.
+- Safe-sample and leave decisions are now recorded in the expedition journal alongside the paid deep-dig action, so all three outcomes have an auditable history.
+- Static source checks are required for validator reuse, keyboard focus/Tab handling, action-turn gating and all three journal outcomes. GitHub Actions build validation is pending; browser keyboard, reload and mobile touch playtesting remain outstanding.

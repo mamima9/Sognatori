@@ -1131,6 +1131,8 @@ const [message, setMessage] = useState("");
   const [environmentalEvent, setEnvironmentalEvent] = useState(null);
   const environmentalEventRef = useRef(null);
   const environmentalEventLockRef = useRef(false);
+  const environmentalEventDialogRef = useRef(null);
+  const environmentalEventFirstActionRef = useRef(null);
   const setActiveEnvironmentalEvent = (event) => {
     environmentalEventRef.current = event;
     environmentalEventLockRef.current = false;
@@ -1142,6 +1144,46 @@ const [message, setMessage] = useState("");
   useEffect(() => () => {
     if (materialRewardTimerRef.current) window.clearTimeout(materialRewardTimerRef.current);
   }, []);
+
+  // Keep the required environmental choice keyboard-operable without allowing
+  // focus to escape to the overworld controls behind the modal.
+  useEffect(() => {
+    if (!environmentalEvent) return undefined;
+    const previousFocus = document.activeElement;
+    const dialog = environmentalEventDialogRef.current;
+    environmentalEventFirstActionRef.current?.focus();
+
+    const handleDialogKeyDown = (event) => {
+      if (event.key === "Escape") {
+        // The choice is a required expedition decision; Escape must not discard it.
+        event.preventDefault();
+        return;
+      }
+      if (event.key !== "Tab" || !dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      ));
+      if (!focusable.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleDialogKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleDialogKeyDown);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+  }, [environmentalEvent]);
 
   const [dialogue, setDialogue] = useState(null);
   const [interior, setInterior] = useState(null);
@@ -1162,17 +1204,39 @@ const [message, setMessage] = useState("");
     }
   };
 
+  const getValidPendingEnvironmentalEvent = (saved) => {
+    const pending = saved?.pendingEnvironmentalEvent;
+    if (!pending || typeof pending !== "object" || Array.isArray(pending)) return null;
+    const map = availableCities.find((city) => city.id === pending.mapId);
+    const validMaterials = [
+      "Germogli", "Braci", "Circuiti", "Filamenti", "Relitti", "Cristalli",
+      "Zuccheri", "Conchiglie", "Pelli", "Rune", "Sale", "Frammenti",
+    ];
+    const position = pending.playerPosition;
+    const validPosition = position
+      && Number.isFinite(position.x) && Number.isFinite(position.y)
+      && position.x >= PLAYER.size && position.x <= WORLD.width - PLAYER.size
+      && position.y >= PLAYER.size && position.y <= WORLD.height - PLAYER.size;
+    if (!map || pending.city !== map.city
+      || typeof pending.zone !== "string" || !pending.zone.trim()
+      || !validMaterials.includes(pending.material)
+      || !validPosition
+      || !Number.isInteger(pending.turn) || pending.turn < 1) return null;
+    return {
+      city: map.city,
+      zone: pending.zone,
+      material: pending.material,
+      mapId: map.id,
+      playerPosition: { x: position.x, y: position.y },
+      turn: pending.turn,
+    };
+  };
+
   // Restore an unresolved environmental choice before the save effect runs.
   // This prevents a reload/backgrounding after the second clue from losing the choice.
   useEffect(() => {
     const saved = readAdventureSave();
-    const pending = saved?.pendingEnvironmentalEvent;
-    const valid = pending && typeof pending === "object"
-      && typeof pending.city === "string" && pending.city
-      && typeof pending.zone === "string" && pending.zone
-      && typeof pending.material === "string" && pending.material
-      && typeof pending.mapId === "string" && availableCities.some((city) => city.id === pending.mapId)
-      ? pending : null;
+    const valid = getValidPendingEnvironmentalEvent(saved);
     environmentalEventRef.current = valid;
     environmentalEventLockRef.current = false;
     keysRef.current = {};
@@ -1290,8 +1354,8 @@ const [message, setMessage] = useState("");
   }, [adventureSaveKey, defeatedLeaders, recruitedAdventureIds, discoveredWildClues, completedWildTasks, expeditionActions, expeditionTurn, expeditionDiscoveries, expeditionLog, expeditionMaterials, expeditionKits, environmentalEvent]);
   const [activeMapId, setActiveMapId] = useState(() => {
     const saved = readAdventureSave();
-    const pendingMapId = saved?.pendingEnvironmentalEvent?.mapId;
-    if (availableCities.some((city) => city.id === pendingMapId)) return pendingMapId;
+    const pendingEvent = getValidPendingEnvironmentalEvent(saved);
+    if (pendingEvent) return pendingEvent.mapId;
     return availableCities.some((city) => city.id === saved?.activeMapId) ? saved.activeMapId : "natura";
   });
   
@@ -1299,8 +1363,9 @@ const [message, setMessage] = useState("");
   useEffect(() => {
     const saved = readAdventureSave();
     setCityEntryDirection(saved?.cityEntryDirection === "south" ? "south" : "north");
-    const pendingPosition = saved?.pendingEnvironmentalEvent?.mapId === activeMapId
-      ? saved.pendingEnvironmentalEvent?.playerPosition
+    const pendingEvent = getValidPendingEnvironmentalEvent(saved);
+    const pendingPosition = pendingEvent?.mapId === activeMapId
+      ? pendingEvent.playerPosition
       : null;
     const position = pendingPosition && Number.isFinite(pendingPosition.x) && Number.isFinite(pendingPosition.y)
       ? pendingPosition : saved?.playerPosition;
@@ -1569,9 +1634,13 @@ const [message, setMessage] = useState("");
       const key = e.key.toLowerCase();
       const code = e.code.toLowerCase();
       if (environmentalEventRef.current) {
-        keysRef.current[key] = false;
-        keysRef.current[code] = false;
-        e.preventDefault();
+        // Freeze gameplay movement/interact keys, but leave Tab/Enter/Space available
+        // so the environmental choice can be completed with a keyboard.
+        if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "e"].includes(key)) {
+          keysRef.current[key] = false;
+          keysRef.current[code] = false;
+          e.preventDefault();
+        }
         return;
       }
 
@@ -2517,6 +2586,11 @@ const [message, setMessage] = useState("");
   };
 
   const endExpeditionTurn = () => {
+    if (environmentalEventRef.current) {
+      setMessage("Prima risolvi l'evento ambientale.");
+      setTimeout(() => setMessage(""), 1600);
+      return;
+    }
     if (turnAdvanceLockRef.current) return;
     turnAdvanceLockRef.current = true;
     setTurnAdvancePending(true);
@@ -2604,19 +2678,37 @@ const [message, setMessage] = useState("");
     environmentalEventRef.current = null;
     keysRef.current = {};
     setEnvironmentalEvent(null);
-    if (choice === "deep" && !spendExpeditionAction("Approfondisci", "Vena nascosta · " + event.zone)) {
+    if (choice === "deep" && !spendExpeditionAction("Approfondisci", "Vena nascosta · +3 " + event.material)) {
       environmentalEventLockRef.current = false;
       environmentalEventRef.current = event;
       setEnvironmentalEvent(event);
       return;
     }
     if (choice === "skip") {
+      setExpeditionLog((entries) => [{
+        turn: event.turn || expeditionTurnRef.current,
+        city: event.city,
+        zone: event.zone,
+        action: "Lascia la vena",
+        detail: "La risorsa resta intatta",
+        createdAt: Date.now(),
+      }, ...entries].slice(0, 24));
       environmentalEventLockRef.current = false;
       setMessage("Hai lasciato la vena nascosta intatta.");
       setTimeout(() => setMessage(""), 1800);
       return;
     }
     const bonus = choice === "deep" ? 3 : 1;
+    if (choice === "safe") {
+      setExpeditionLog((entries) => [{
+        turn: event.turn || expeditionTurnRef.current,
+        city: event.city,
+        zone: event.zone,
+        action: "Raccogli campione",
+        detail: "+" + bonus + " " + event.material,
+        createdAt: Date.now(),
+      }, ...entries].slice(0, 24));
+    }
     const bag = expeditionMaterialsRef.current;
     const current = Math.max(0, Math.floor(Number(bag?.[event.material]) || 0));
     const nextBag = { ...bag, [event.material]: current + bonus };
@@ -2989,36 +3081,36 @@ const [message, setMessage] = useState("");
       <div className="flex w-full max-w-[1100px] shrink-0 items-center justify-between gap-3 px-2 pb-0.5 pt-0.5">
         <div className="grid grid-cols-3 gap-1 touch-none">
           <span />
-          <button aria-label="Su" onPointerDown={(e) => { e.preventDefault(); keysRef.current.arrowup = true; }} onPointerUp={() => { keysRef.current.arrowup = false; }} onPointerLeave={() => { keysRef.current.arrowup = false; }} className="h-11 w-11 rounded-lg border border-white/15 bg-[#263629] text-xl font-black active:bg-emerald-700">▲</button>
+          <button aria-label="Su" disabled={!!environmentalEvent} onPointerDown={(e) => { e.preventDefault(); keysRef.current.arrowup = true; }} onPointerUp={() => { keysRef.current.arrowup = false; }} onPointerLeave={() => { keysRef.current.arrowup = false; }} className="h-11 w-11 rounded-lg border border-white/15 bg-[#263629] text-xl font-black active:bg-emerald-700 disabled:opacity-40">▲</button>
           <span />
-          {["arrowleft","arrowdown","arrowright"].map((key) => <button key={key} aria-label={key} onPointerDown={(e) => { e.preventDefault(); keysRef.current[key] = true; }} onPointerUp={() => { keysRef.current[key] = false; }} onPointerLeave={() => { keysRef.current[key] = false; }} className="h-11 w-11 rounded-lg border border-white/15 bg-[#263629] text-xl font-black active:bg-emerald-700">{key === "arrowleft" ? "◀" : key === "arrowdown" ? "▼" : "▶"}</button>)}
+          {["arrowleft","arrowdown","arrowright"].map((key) => <button key={key} aria-label={key} disabled={!!environmentalEvent} onPointerDown={(e) => { e.preventDefault(); keysRef.current[key] = true; }} onPointerUp={() => { keysRef.current[key] = false; }} onPointerLeave={() => { keysRef.current[key] = false; }} className="h-11 w-11 rounded-lg border border-white/15 bg-[#263629] text-xl font-black active:bg-emerald-700 disabled:opacity-40">{key === "arrowleft" ? "◀" : key === "arrowdown" ? "▼" : "▶"}</button>)}
         </div>
         <div className="hidden text-center text-[10px] font-bold leading-5 text-white/45 sm:block">WASD / FRECCE<br/>PER MUOVERTI</div>
         <div className="flex items-center gap-1.5">
-          <button type="button" onClick={endExpeditionTurn} disabled={turnAdvancePending} aria-label="Termina il turno e ripristina le tre azioni" className="rounded-lg border border-white/15 bg-[#29372e] px-2.5 py-3 text-[10px] font-black text-white/80 active:scale-95 disabled:cursor-wait disabled:opacity-50">{turnAdvancePending ? "..." : "FINE TURNO"}</button>
-          <button type="button" onClick={interact} disabled={expeditionActions === 0} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-3 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">{expeditionActions === 0 ? "0 AP" : contextualInteraction ? "E · " + contextualInteraction.action.toUpperCase() : "E · ESPLORA"}</button>
+          <button type="button" onClick={endExpeditionTurn} disabled={turnAdvancePending || !!environmentalEvent} aria-label="Termina il turno e ripristina le tre azioni" className="rounded-lg border border-white/15 bg-[#29372e] px-2.5 py-3 text-[10px] font-black text-white/80 active:scale-95 disabled:cursor-wait disabled:opacity-50">{turnAdvancePending ? "..." : "FINE TURNO"}</button>
+          <button type="button" onClick={interact} disabled={expeditionActions === 0 || !!environmentalEvent} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-3 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">{expeditionActions === 0 ? "0 AP" : contextualInteraction ? "E · " + contextualInteraction.action.toUpperCase() : "E · ESPLORA"}</button>
         </div>
       </div>
 
       {environmentalEvent && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#07110c]/85 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="cityxiv-event-title">
+        <div ref={environmentalEventDialogRef} className="fixed inset-0 z-[80] flex items-center justify-center bg-[#07110c]/85 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="cityxiv-event-title" aria-describedby="cityxiv-event-description">
           <div className="w-full max-w-md overflow-hidden rounded-2xl border border-amber-200/30 bg-gradient-to-b from-[#263a2c] to-[#111b15] shadow-[0_24px_80px_rgba(0,0,0,.65)]">
             <div className="border-b border-amber-100/15 bg-amber-900/20 px-5 py-4">
               <div className="text-[10px] font-black uppercase tracking-[.22em] text-amber-200/65">Evento ambientale · {environmentalEvent.city}</div>
               <h2 id="cityxiv-event-title" className="mt-1 text-xl font-black text-amber-50">✦ Vena nascosta</h2>
             </div>
             <div className="px-5 py-4">
-              <p className="text-sm leading-6 text-white/80">La seconda traccia rivela una vena di <span className="font-bold text-amber-100">{environmentalEvent.material}</span> sotto il terreno. Puoi raccogliere un piccolo campione oppure dedicare un'altra azione alla ricerca.</p>
+              <p id="cityxiv-event-description" className="text-sm leading-6 text-white/80">La seconda traccia rivela una vena di <span className="font-bold text-amber-100">{environmentalEvent.material}</span> sotto il terreno. Puoi raccogliere un piccolo campione oppure dedicare un'altra azione alla ricerca.</p>
               <div className="mt-4 grid gap-2">
-                <button type="button" onClick={() => chooseEnvironmentalEvent("safe")} className="rounded-xl border border-emerald-200/25 bg-emerald-800/35 px-4 py-3 text-left transition hover:bg-emerald-700/45 active:scale-[.99]">
+                <button ref={environmentalEventFirstActionRef} type="button" onClick={() => chooseEnvironmentalEvent("safe")} className="rounded-xl border border-emerald-200/25 bg-emerald-800/35 px-4 py-3 text-left transition hover:bg-emerald-700/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200 active:scale-[.99]">
                   <div className="font-black text-emerald-50">Raccogli un campione</div>
                   <div className="mt-1 text-xs text-emerald-100/70">+1 {environmentalEvent.material} · Nessuna azione extra</div>
                 </button>
-                <button type="button" disabled={expeditionActions <= 0 || turnAdvancePending} onClick={() => chooseEnvironmentalEvent("deep")} className="rounded-xl border border-amber-200/30 bg-amber-900/30 px-4 py-3 text-left transition hover:bg-amber-800/45 active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-40">
+                <button type="button" disabled={expeditionActions <= 0 || turnAdvancePending} onClick={() => chooseEnvironmentalEvent("deep")} className="rounded-xl border border-amber-200/30 bg-amber-900/30 px-4 py-3 text-left transition hover:bg-amber-800/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-40">
                   <div className="font-black text-amber-50">Scava a fondo</div>
                   <div className="mt-1 text-xs text-amber-100/70">+3 {environmentalEvent.material} · 1 azione extra</div>
                 </button>
-                <button type="button" onClick={() => chooseEnvironmentalEvent("skip")} className="rounded-lg px-4 py-2 text-xs font-bold text-white/55 transition hover:text-white/80">Lascia la vena</button>
+                <button type="button" onClick={() => chooseEnvironmentalEvent("skip")} className="rounded-lg px-4 py-2 text-xs font-bold text-white/55 transition hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">Lascia la vena</button>
               </div>
             </div>
           </div>
