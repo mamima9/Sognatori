@@ -39,7 +39,9 @@ test("each destination has a dedicated interior palette", () => {
 test("all 14 destinations retain a city-specific authored house-book story", () => {
   const loreBlock = interior.match(/const HOUSE_BOOK_LORE = \{([\s\S]*?)\n\};/);
   assert.ok(loreBlock, "authored house-book lore registry must remain present");
-  const keys = [...loreBlock[1].matchAll(/^\s{2}([a-z]+):\s*\{/gm)].map((match) => match[1]);
+  const inlineKeys = [...loreBlock[1].matchAll(/^\s{2}([a-z]+):\s*\{/gm)].map((match) => match[1]);
+  const assignedKeys = [...interior.matchAll(/^HOUSE_BOOK_LORE\.([a-z]+)\s*=/gm)].map((match) => match[1]);
+  const keys = [...inlineKeys, ...assignedKeys];
   assert.deepEqual(new Set(keys), new Set([
     "demone", "robot", "natura", "nuvola", "umano", "luce", "dolce",
     "marino", "orso", "mago", "salato", "lumequieto", "arabnite", "amargenta",
