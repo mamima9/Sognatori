@@ -423,7 +423,7 @@ begin
 
   return true;
 end
-$;
+$$;
 
 revoke all on function public.adventure_world_valid_character(text) from public, anon;
 revoke all on function public.adventure_world_is_member(uuid) from public, anon;
