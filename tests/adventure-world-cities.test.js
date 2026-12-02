@@ -100,6 +100,28 @@ test("city IDs normalize safely and every city uses a stable shared spawn", () =
   assert.deepEqual(getAdventureWorldCitySpawn("amargenta"), { x: 0, y: 0, z: 3, yaw: 0 });
 });
 
+test("legacy city systems are connected to the unified 3D route", () => {
+  const world = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
+  const album = readFileSync(new URL("../src/components/game/ArabniteCollectionPanel.jsx", import.meta.url), "utf8");
+  const houses = readFileSync(new URL("../src/components/game/AdventureHouseInterior.jsx", import.meta.url), "utf8");
+  assert.match(world, /ADVENTURE_WILD_AREAS/);
+  assert.match(world, /addLegacyCitySpecial/);
+  assert.match(world, /addWildSognatore/);
+  assert.match(world, /addArabnitePackPickup/);
+  assert.match(world, /arabniteJarTargets/);
+  assert.match(world, /getAdventureWorldAbility/);
+  assert.match(route, /AdventureCampaign/);
+  assert.match(route, /AdventureHouseInterior/);
+  assert.match(route, /ArabniteCollectionPanel/);
+  assert.match(route, /sognatore_arabnite_collect_pack/);
+  assert.match(album, /openDefaultPack/);
+  assert.match(album, /claimAdliReward/);
+  assert.match(album, /ArabniteOnlineMarket/);
+  assert.match(houses, /Le Lanterne che Ricordano/);
+  assert.match(houses, /Il Registro dei Cinque Barattoli/);
+});
+
 test("faction boss victories award one idempotent Default card per user and city", () => {
   const migration = readFileSync(
     new URL("../supabase/migrations/202612020003_adventure_boss_card_rewards.sql", import.meta.url),
