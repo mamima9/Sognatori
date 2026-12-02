@@ -248,6 +248,7 @@ export default function UnifiedAvventura3D() {
             restoreKey={restoreKey}
             avatarCharacter={activeCharacter}
             remotePlayers={remotePlayers}
+            realtimeSync
             onPositionChange={handlePositionChange}
             onLocationChange={setZone}
           />

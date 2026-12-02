@@ -9,8 +9,8 @@ export const ADVENTURE_WORLD_SESSION_LIMITS = Object.freeze({
   minPlayers: 1,
   maxPlayers: 5,
   staleAfterMs: 90_000,
-  clientPositionIntervalMs: 150,
-  serverPositionIntervalMs: 120,
+  clientPositionIntervalMs: 250,
+  serverPositionIntervalMs: 200,
 });
 
 export function normalizeWorldPlayerName(value) {
