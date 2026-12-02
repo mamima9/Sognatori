@@ -7,6 +7,7 @@ import {
   getHiddenVeinChoice,
   getKitRecipe,
   getValidPendingEnvironmentalEvent,
+  normalizeExpeditionMaterials,
 } from "../src/lib/cityxiv/expeditionResources.js";
 
 const city = { id: "natura", city: "Verdelume", faction: "Natura" };
@@ -165,4 +166,46 @@ test("Hidden Vein accepts only the three authored choices with explicit costs", 
   assert.deepEqual(getHiddenVeinChoice("skip"), { bonus: 0, actionCost: 0 });
   assert.equal(getHiddenVeinChoice("grant-999"), null);
   assert.equal(getHiddenVeinChoice("__proto__"), null);
+});
+
+
+test("field-kit crafting ignores and preserves unknown legacy inventory entries", () => {
+  const recipe = getKitRecipe({ Frammenti: 9, Germogli: 2, Braci: 1 });
+  assert.deepEqual(recipe, {
+    nextBag: { Frammenti: 9 },
+    consumed: [{ name: "Germogli", amount: 2 }, { name: "Braci", amount: 1 }],
+    remaining: 0,
+  });
+
+  const legacyOnly = getKitRecipe({ Frammenti: 3 });
+  assert.deepEqual(legacyOnly.consumed, []);
+  assert.equal(legacyOnly.remaining, 3);
+  assert.deepEqual(legacyOnly.nextBag, { Frammenti: 3 });
+});
+
+test("inventory normalization rejects booleans and empty values but keeps numeric strings", () => {
+  assert.deepEqual(normalizeExpeditionMaterials({
+    Germogli: true,
+    Braci: null,
+    Rune: "",
+    Sale: "2.9",
+    Pelli: 1.8,
+    Relitti: -1,
+    Filamenti: "invalid",
+  }), {
+    Sale: 2,
+    Pelli: 1,
+  });
+});
+
+test("prototype-like legacy keys stay inert data and cannot fund a field kit", () => {
+  const bag = JSON.parse('{"__proto__":4,"constructor":2,"Germogli":true}');
+  const recipe = getKitRecipe(bag);
+  assert.equal(recipe.remaining, 3);
+  assert.deepEqual(recipe.consumed, []);
+  assert.equal(Object.getPrototypeOf(recipe.nextBag), Object.prototype);
+  assert.equal(Object.prototype.hasOwnProperty.call(recipe.nextBag, "__proto__"), true);
+  assert.equal(recipe.nextBag.__proto__, 4);
+  assert.equal(Object.prototype.hasOwnProperty.call(recipe.nextBag, "constructor"), true);
+  assert.equal(recipe.nextBag.constructor, 2);
 });
