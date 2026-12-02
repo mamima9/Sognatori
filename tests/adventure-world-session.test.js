@@ -179,3 +179,17 @@ test("leaving a session calls the dedicated membership-only RPC", async () => {
     args: { p_session_id: SESSION_ID },
   });
 });
+
+test("every SQL function in the world-session migration has a balanced dollar-quoted body", () => {
+  const migration = readFileSync(
+    new URL("../supabase/migrations/202612020001_unified_avventura_world_sessions.sql", import.meta.url),
+    "utf8",
+  );
+  const declarations = migration.split(/(?=create or replace function public\\.adventure_world_)/i).slice(1);
+  assert.ok(declarations.length >= 10, "migration should declare the complete world-session RPC set");
+  for (const declaration of declarations) {
+    const functionName = declaration.match(/create or replace function\\s+public\\.(\\w+)/i)?.[1] || "unknown";
+    assert.match(declaration, /\\bas\\s+\\$\\$/i, `${functionName} must open a $$ function body`);
+    assert.match(declaration, /\\n\\$\\$;/, `${functionName} must close its $$ function body`);
+  }
+});
