@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { ADVENTURE_CITY_SPECIALS } from "../src/lib/adventureCitySpecials.js";
 import {
   ADVENTURE_WORLD_CITY_IDS,
   ADVENTURE_WORLD_CITY_OPTIONS,
@@ -64,6 +65,31 @@ test("legacy faction lore and residents are carried into the 3D city catalog", (
   assert.ok(getAdventureWorldCity(catalog, "arabnite").npcs.length >= 4);
   assert.ok(getAdventureWorldCity(catalog, "amargenta").npcs.length >= 3);
   assert.ok(getAdventureWorldCity(catalog, "lumequieto").npcs.length >= 2);
+});
+
+test("all legacy city points of interest and faction teams are preserved in the 3D catalog", () => {
+  const legacyIds = Object.keys(ADVENTURE_CITY_SPECIALS);
+  assert.equal(legacyIds.length, 11);
+  let legacySpecialCount = 0;
+  for (const cityId of legacyIds) {
+    const city = ADVENTURE_WORLD_CITY_OPTIONS.find((entry) => entry.id === cityId);
+    assert.ok(city, "missing 3D city " + cityId);
+    const catalog = createAdventureWorldCityCatalog(
+      [{ id: cityId, city: city.city, faction: city.faction, x: 0, y: 0 }],
+      { [cityId]: { leader: "Leader", npcs: [["Resident", "Dialogue"]] } },
+    );
+    const restored = catalog.find((entry) => entry.id === cityId);
+    assert.equal(restored.specials.length, 4, cityId + " must keep its four original special locations");
+    assert.ok(restored.wildRoster.length > 0, cityId + " must keep its wild faction roster");
+    assert.ok(restored.leaderTeam.length > 0, cityId + " must keep its faction leader team");
+    legacySpecialCount += restored.specials.length;
+  }
+  assert.equal(legacySpecialCount, 44);
+  for (const cityId of ["lumequieto", "arabnite", "amargenta"]) {
+    const city = ADVENTURE_WORLD_CITY_OPTIONS.find((entry) => entry.id === cityId);
+    const catalog = createAdventureWorldCityCatalog([], {});
+    assert.equal(catalog.find((entry) => entry.id === cityId).specials.length, 4, cityId + " must have four authored points of interest");
+  }
 });
 
 test("city IDs normalize safely and every city uses a stable shared spawn", () => {
