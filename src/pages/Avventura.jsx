@@ -1394,7 +1394,7 @@ const [message, setMessage] = useState("");
           ...readAdventureSave(),
           activeMapId: snapshot.activeMapId,
           playerPosition: { x: currentPosition.x, y: currentPosition.y },
-          expeditionTime: snapshot.expeditionTime,
+          expeditionTime: expeditionTimeRef.current,
           cityEntryDirection: snapshot.cityEntryDirection,
           expeditionActions: expeditionActionsRef.current,
           expeditionTurn: expeditionTurnRef.current,
