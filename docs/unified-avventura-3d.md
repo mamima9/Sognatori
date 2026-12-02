@@ -117,3 +117,17 @@ La route è un prototipo Preview e non sostituisce ancora `/avventura`. La migra
 
 - La sottoscrizione realtime aggiorna ora incrementalmente la lista locale dei giocatori usando i payload INSERT/UPDATE/DELETE di Postgres Changes. Gli aggiornamenti posizione non lanciano più due SELECT completi per ogni evento: il fetch completo resta per idratazione iniziale e dopo le azioni di lobby.
 - Aggiunti test per aggiornamento posizione, ingresso/uscita, ordinamento stabile e rifiuto di eventi provenienti da un'altra sessione.
+
+
+## Catalogo delle 14 città e viaggio condiviso — 2 dicembre 2026
+
+Il primo incremento della conversione città 3D aggiunge:
+
+- Catalogo esplicito di 14 ambientazioni: le undici città di campagna (Braciombra, Ferrovia, Verdelume, Altacielo, Crocevia, Auroria, Zuccherìa, Marequieto, Zannaforte, Arcania e Salmastra) più Lumequieto, Arabnite e Amargenta.
+- Palette, bioma, landmark centrale, due aree esplorabili e identità architettonica per ciascuna città. Il renderer Three.js crea piazza, edifici, landmark tematico, vegetazione/elementi ambientali, residenti e scrigno.
+- Le undici città della campagna riutilizzano i nomi e i dialoghi dei residenti già presenti in `ADVENTURE_FACTION_LORE`; Arabnite mantiene i personaggi/loop riconoscibili del bazar, mentre Amargenta conserva il suo tema di borgo del caffè. Lumequieto mantiene la scena 3D esistente come punto di partenza.
+- Selettore città per l'host: il cambio destinazione aggiorna `world_state.city_id` e riporta tutti i membri della sessione allo spawn comune. Gli ospiti ricevono la modifica tramite Postgres Changes.
+- Nuova migrazione additiva `202612020002_adventure_world_city_travel.sql`: RPC host-only, allowlist delle 14 città, aggiornamento dello stato condiviso e reset della posizione dei soli membri della sessione. Non modifica salvataggi storici, profili, inventari o proprietà delle carte.
+- Test automatici aggiunti per copertura del catalogo, trasferimento dei residenti, validazione città e sicurezza della RPC.
+
+**Stato del porting:** questo è il basamento visivo e il sistema di viaggio condiviso, non la conversione completa di tutte le quest, dungeon, capi fazione, edifici interni, incontri selvatici e ricompense della vecchia Avventura. Questi contenuti vanno migrati e collegati progressivamente a ciascuna scena 3D, mantenendo le rispettive regole di progressione. La migrazione SQL di viaggio deve essere applicata al progetto Supabase prima di usare il selettore città in una sessione reale. Restano da eseguire il playtest multi-account, il controllo touch su dispositivi reali e la verifica delle integrazioni di progressione.
