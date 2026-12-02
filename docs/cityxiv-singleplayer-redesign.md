@@ -234,3 +234,13 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - The application build now runs the focused regression suite before Vite compilation. This makes the save-integrity and action/reward rules part of every GitHub Actions and Vercel Preview build, without adding a test dependency.
 - Unknown faction data now stops exploration with a clear message instead of silently falling back to Natura clues or a generic material.
 - Invalid environmental choice values are ignored; only the safe sample, paid deep dig and leave outcomes are accepted.
+
+
+## Field-kit ingredient integrity — 2 December 2026
+
+- Crafting now consumes only the eleven materials explicitly assigned to standard City XIV factions. Unknown legacy entries (including the former generic fallback resource) remain in the saved bag but cannot accidentally pay for a field kit.
+- Inventory normalization rejects boolean, null, empty and non-numeric counts while retaining valid non-negative numeric values and numeric strings from older saves.
+- Recipe preview, button availability and the crafting handler now use the same validated recipe result. A failed/insufficient recipe is rejected before an expedition action is spent.
+- Prototype-like legacy keys such as `__proto__` and `constructor` are preserved as inert own properties rather than being treated as resources or changing the output object's prototype.
+- Added regression coverage for legacy resources, malformed counts, prototype-like keys and shared UI/handler eligibility.
+- CI and Preview validation for this follow-up are pending.
