@@ -217,3 +217,11 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - The shared overworld interaction handler now ignores keyboard/touch interaction requests while the expedition journal is open, so pressing E behind the inventory/log panel cannot spend an action or trigger an unseen NPC/door interaction.
 - The guard is in the common interaction handler used by the keyboard ref, preserving the journal's own crafting controls.
 - Static source assertion: **1/1 PASS**. Build and Preview validation for this follow-up are pending; browser interaction testing remains outstanding.
+
+## Hidden Vein restore and focus-trap hardening — 2 December 2026
+
+- Pending-event restore now accepts only one of the four authored expedition zones and requires the saved discovery to contain exactly the first two authored clues for that faction. Non-empty but fabricated, duplicated, reordered or over-advanced clue arrays can no longer satisfy the event's second-clue evidence check.
+- The event dialog focus trap now recovers if focus is moved outside the modal programmatically: Tab returns focus to the first decision and Shift+Tab to the last, while the existing boundary wrapping remains in place.
+- Static source assertions: **5/5 PASS** (zone whitelist, exact two-clue count, authored clue-prefix comparison, focus-escape detection and bidirectional recovery).
+- GitHub Actions and the Vercel Preview for this code follow-up are pending. Browser keyboard, mobile touch and save/reload playtesting remain outstanding.
+- PR #61 remains a draft and unmerged; main and production deployment are untouched.
