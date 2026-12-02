@@ -55,6 +55,21 @@ const PLAYER_START = {
 
 const FIELD_KIT_BONUS = 3;
 
+// Keep exploration rewards and pending-event restore validation on one source of truth.
+const EXPEDITION_MATERIAL_BY_FACTION = Object.freeze({
+  Natura: "Germogli",
+  Demone: "Braci",
+  Robot: "Circuiti",
+  Nuvola: "Filamenti",
+  Umano: "Relitti",
+  Luce: "Cristalli",
+  Dolce: "Zuccheri",
+  Marino: "Conchiglie",
+  Orso: "Pelli",
+  Mago: "Rune",
+  Salato: "Sale",
+});
+
 const EXPEDITION_DISCOVERY_CLUES = {
   Demone: ["Le braci seguono una linea che sembra indicare un sentiero secondario.", "Una pietra annerita conserva un simbolo lasciato da viandanti.", "Il calore cambia vicino a una fenditura: il terreno racconta un passaggio."],
   Robot: ["Un segnale intermittente proviene da un circuito sepolto.", "Le incisioni seguono una sequenza che non coincide con i normali tracciati.", "Un residuo metallico suggerisce che qualcuno abbia riparato qui un dispositivo."],
@@ -1208,10 +1223,7 @@ const [message, setMessage] = useState("");
     const pending = saved?.pendingEnvironmentalEvent;
     if (!pending || typeof pending !== "object" || Array.isArray(pending)) return null;
     const map = availableCities.find((city) => city.id === pending.mapId);
-    const validMaterials = [
-      "Germogli", "Braci", "Circuiti", "Filamenti", "Relitti", "Cristalli",
-      "Zuccheri", "Conchiglie", "Pelli", "Rune", "Sale", "Frammenti",
-    ];
+    const expectedMaterial = EXPEDITION_MATERIAL_BY_FACTION[map?.faction] || "Frammenti";
     const position = pending.playerPosition;
     const validPosition = position
       && Number.isFinite(position.x) && Number.isFinite(position.y)
@@ -1219,7 +1231,7 @@ const [message, setMessage] = useState("");
       && position.y >= PLAYER.size && position.y <= WORLD.height - PLAYER.size;
     if (!map || pending.city !== map.city
       || typeof pending.zone !== "string" || !pending.zone.trim()
-      || !validMaterials.includes(pending.material)
+      || pending.material !== expectedMaterial
       || !validPosition
       || !Number.isInteger(pending.turn) || pending.turn < 1) return null;
     return {
@@ -2619,12 +2631,7 @@ const [message, setMessage] = useState("");
     if (!spendExpeditionAction("Esplora", clue)) return;
     // Esplorare produce materiali di zona: la prima scoperta e le successive
     // catalogazioni premiano con un bottino tematico, salvato nel diario.
-    const materialByFaction = {
-      Natura: "Germogli", Demone: "Braci", Robot: "Circuiti", Nuvola: "Filamenti",
-      Umano: "Relitti", Luce: "Cristalli", Dolce: "Zuccheri", Marino: "Conchiglie",
-      Orso: "Pelli", Mago: "Rune", Salato: "Sale",
-    };
-    const material = materialByFaction[activeCity.faction] || "Frammenti";
+    const material = EXPEDITION_MATERIAL_BY_FACTION[activeCity.faction] || "Frammenti";
     const kitUsed = expeditionKitsRef.current > 0;
     const kitBonus = kitUsed ? FIELD_KIT_BONUS : 0;
     const reward = 1 + (clues.length % 2) + kitBonus;
