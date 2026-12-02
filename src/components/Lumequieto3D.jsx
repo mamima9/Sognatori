@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from "react";
 import * as THREE from "three";
 import { ADVENTURE_CITIES, ADVENTURE_FACTION_LORE, ADVENTURE_WILD_AREAS } from "@/lib/adventureCampaignData";
-import { createAdventureWorldCityCatalog, getAdventureWorldCity } from "@/lib/adventureWorldCities";
+import { ADVENTURE_WORLD_CITY_HOUSE_SPOTS, createAdventureWorldCityCatalog, getAdventureWorldCity, getAdventureWorldMovementBounds } from "@/lib/adventureWorldCities";
 import { ADVENTURE_CITY_SPECIALS } from "@/lib/adventureCitySpecials";
 import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
 
@@ -23,7 +23,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   const city = stage === 0 ? getAdventureWorldCity(WORLD_CITIES, cityId) : null;
   const wildArea=city ? (ADVENTURE_WILD_AREAS.find((area)=>area.faction===city.faction)||null) : null;
   const map=city ? { ...city, name: city.city, wildArea, areaB: wildArea?.name || city.areaB } : MAPS[Math.max(0,Math.min(3,stage))];
-  const cityMode=Boolean(city);
+  const cityMode=Boolean(city);const movementBounds=getAdventureWorldMovementBounds(cityMode);
   const scene=new THREE.Scene();scene.background=new THREE.Color(map.sky);scene.fog=new THREE.Fog(map.fog,42,128);
   const camera=new THREE.PerspectiveCamera(58,host.clientWidth/host.clientHeight,.1,120);
   const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(window.devicePixelRatio,window.innerWidth<720?1.35:1.8));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
@@ -189,8 +189,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const road=new THREE.Mesh(new THREE.PlaneGeometry(8,60),pathMat);road.rotation.x=-Math.PI/2;road.position.set(0,.035,-16);scene.add(road);
    const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const residents=activeCity.npcs||[];
-   const houseSpots=[[-10,-8],[0,-11],[10,-8],[-10,1],[10,1],[0,9]];
-   houseSpots.forEach(([x,z],i)=>{
+   
+   ADVENTURE_WORLD_CITY_HOUSE_SPOTS.forEach(([x,z],i)=>{
     building(x,z);
     const trim=new THREE.Mesh(new THREE.BoxGeometry(4.5,.16,4.5),wallMat);trim.position.set(x,3.15,z);scene.add(trim);
     const resident=residents[i]||{id:activeCity.id+"-house-"+i,name:["Elda","Timo","Nora","Berto","Lumi","Riko"][i],dialogue:"Questa casa custodisce una storia di "+activeCity.city+"."};
@@ -306,7 +306,7 @@ if(abilityRequested&&!controlsHiddenRef.current){
     if(climbHeight<=.01){climbHeight=0;climbingWall=null;}
   }else if(climbingWall){climbHeight=0;climbingWall=null;}
   if(jumpRequested&&jumpHeight<=.001)jumpVelocity=8.2;const piocinoFlying=abilityCharacterRef.current==="piocino"&&keys[" "];jumpRequested=false;if(piocinoFlying){jumpVelocity=0;jumpHeight=THREE.MathUtils.damp(jumpHeight,5,5.5,dt)}else if(jumpHeight>0||jumpVelocity>0){jumpVelocity-=18*dt;jumpHeight+=jumpVelocity*dt;if(jumpHeight<=0){jumpHeight=0;jumpVelocity=0}}avatar.position.y=jumpHeight+climbHeight;
-let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0),rawZ=controlsHiddenRef.current?0:move.z+(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0);if(climbingWall&&abilityCharacterRef.current==="moci-moci"){rawX=0;rawZ=0;}let dx=rawX*Math.cos(cameraAngle)+rawZ*Math.sin(cameraAngle),dz=-rawX*Math.sin(cameraAngle)+rawZ*Math.cos(cameraAngle),len=Math.hypot(dx,dz);if(dashTimer>0){dx=dashDirection.x;dz=dashDirection.z;len=1;dashTimer=Math.max(0,dashTimer-dt);}const movingNow=len>0;if(movingNow){dx/=len;dz/=len;const moveSpeed=dashTimer>0?14:skateTimer>0?8:abilityCharacterRef.current==="piocino"&&avatar.position.y>1.35?6.5:5;skateTimer=Math.max(0,skateTimer-dt);let nx=avatar.position.x+dx*moveSpeed*dt,nz=avatar.position.z+dz*moveSpeed*dt;const blocked=avatar.position.y>1.35?false:colliders.some(c=>c.type==="rect"?Math.abs(nx-c.x)<c.hw+.45&&Math.abs(nz-c.z)<c.hd+.45:Math.hypot(nx-c.x,nz-c.z)<c.r+.45);if(!blocked){avatar.position.x=THREE.MathUtils.clamp(nx,-18,18);avatar.position.z=THREE.MathUtils.clamp(nz,-39,2)}avatar.rotation.y=Math.atan2(dx,dz);walk+=dt*9;rig.position.y=Math.sin(walk)*.07;armL.rotation.x=Math.sin(walk)*.65;armR.rotation.x=-Math.sin(walk)*.65;const zone=avatar.position.z>-13?map.areaA:map.areaB;setHint(zone);if(zone!==currentZone){currentZone=zone;locationRef.current(zone);eventRef.current({type:"zone",id:"stage-"+stage+"-"+zone,name:zone,stage:stage})}}else{rig.position.y=Math.sin(t*.0018)*.025;armL.rotation.x=armR.rotation.x=0}const movedVertically=Math.abs(avatar.position.y-lastPositionSyncY)>.12;if(((movingNow||movedVertically)&&t-lastPositionSync>=(realtimeSync?250:500))||(!movingNow&&wasMoving)){positionCallbackRef.current?.({x:avatar.position.x,y:avatar.position.y,z:avatar.position.z,yaw:avatar.rotation.y});lastPositionSync=t;lastPositionSyncY=avatar.position.y}wasMoving=movingNow;
+let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0),rawZ=controlsHiddenRef.current?0:move.z+(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0);if(climbingWall&&abilityCharacterRef.current==="moci-moci"){rawX=0;rawZ=0;}let dx=rawX*Math.cos(cameraAngle)+rawZ*Math.sin(cameraAngle),dz=-rawX*Math.sin(cameraAngle)+rawZ*Math.cos(cameraAngle),len=Math.hypot(dx,dz);if(dashTimer>0){dx=dashDirection.x;dz=dashDirection.z;len=1;dashTimer=Math.max(0,dashTimer-dt);}const movingNow=len>0;if(movingNow){dx/=len;dz/=len;const moveSpeed=dashTimer>0?14:skateTimer>0?8:abilityCharacterRef.current==="piocino"&&avatar.position.y>1.35?6.5:5;skateTimer=Math.max(0,skateTimer-dt);let nx=avatar.position.x+dx*moveSpeed*dt,nz=avatar.position.z+dz*moveSpeed*dt;const blocked=avatar.position.y>1.35?false:colliders.some(c=>c.type==="rect"?Math.abs(nx-c.x)<c.hw+.45&&Math.abs(nz-c.z)<c.hd+.45:Math.hypot(nx-c.x,nz-c.z)<c.r+.45);if(!blocked){avatar.position.x=THREE.MathUtils.clamp(nx,movementBounds.minX,movementBounds.maxX);avatar.position.z=THREE.MathUtils.clamp(nz,movementBounds.minZ,movementBounds.maxZ)}avatar.rotation.y=Math.atan2(dx,dz);walk+=dt*9;rig.position.y=Math.sin(walk)*.07;armL.rotation.x=Math.sin(walk)*.65;armR.rotation.x=-Math.sin(walk)*.65;const zone=avatar.position.z>-13?map.areaA:map.areaB;setHint(zone);if(zone!==currentZone){currentZone=zone;locationRef.current(zone);eventRef.current({type:"zone",id:"stage-"+stage+"-"+zone,name:zone,stage:stage})}}else{rig.position.y=Math.sin(t*.0018)*.025;armL.rotation.x=armR.rotation.x=0}const movedVertically=Math.abs(avatar.position.y-lastPositionSyncY)>.12;if(((movingNow||movedVertically)&&t-lastPositionSync>=(realtimeSync?250:500))||(!movingNow&&wasMoving)){positionCallbackRef.current?.({x:avatar.position.x,y:avatar.position.y,z:avatar.position.z,yaw:avatar.rotation.y});lastPositionSync=t;lastPositionSyncY=avatar.position.y}wasMoving=movingNow;
    for(let i=candyShots.length-1;i>=0;i--){
     const shot=candyShots[i];shot.mesh.position.addScaledVector(shot.velocity,dt);shot.life-=dt;
     const target=arabniteJarTargets.find(item=>item.active&&Math.hypot(shot.mesh.position.x-item.x,shot.mesh.position.z-item.z)<1.35&&shot.mesh.position.y<3.2);

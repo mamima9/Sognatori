@@ -160,3 +160,17 @@ Sono stati collegati alla nuova scena 3D:
 - La build Production non è stata aggiornata con gli ultimi commit: Vercel ha rifiutato la creazione di un nuovo deployment per il limite API giornaliero del team (oltre 100 deployment, finestra di 24 ore). Non dichiarare questi ultimi cambiamenti pubblicati finché un deployment non risulta READY.
 
 **Stato del porting:** la nuova Avventura ora recupera i principali contenuti interattivi delle 13 città storiche, più Arabnite come quattordicesima destinazione. Non va ancora considerata una migrazione completa né un rilascio verificato: restano la rifinitura visuale, l'integrazione multiplayer della progressione e i test reali sopra elencati.
+
+ 
+## Correzione accessibilità delle case 3D — 2 dicembre 2026
+
+Il renderer cittadino limitava il movimento a Z=2, mentre la sesta casa di ogni città si trova a Z=9. Il giocatore poteva vedere quell'edificio ma non raggiungere il suo raggio d'interazione. Ora le sei coordinate delle case sono condivise dal catalogo e il limite nord delle mappe cittadine è Z=18; i vecchi stage lineari mantengono il limite Z=2. I test verificano che tutte le sei case e lo spawn siano entro i limiti raggiungibili.
+
+## Stato produzione verificato — 2 dicembre 2026
+
+- Vercel Production risulta **READY** sul branch `main`, commit codice `fa41043ece634b2e08a4b299461d6cfe8f40f474`.
+- La route pubblica `/avventura` su `https://sognatori.vercel.app/avventura` ha restituito HTTP 200. Questo verifica la distribuzione dell'app shell, non un playthrough autenticato.
+- Il commit `3d685915` successivo è solo documentazione; il codice della produzione verificata corrisponde quindi al precedente commit di codice.
+- Non è stato possibile verificare dal repository se la migration fisica `202612020003_adventure_boss_card_rewards.sql` sia stata applicata al database remoto. Non considerare attivo il riscatto della carta boss finché lo stato SQL non è verificato.
+- Restano da eseguire playtest browser autenticati, verifica mobile su dispositivo reale e prova con più client. Non sono dichiarati come completati.
+
