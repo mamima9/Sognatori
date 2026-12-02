@@ -190,4 +190,7 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - While the choice is open, movement and interaction keys remain suppressed, but Tab, Enter and Space are available for accessible dialog navigation and selection.
 - Fine turno is disabled and guarded while the event is pending, preventing a player from refreshing the three-action budget behind the modal before choosing the free sample, paid deep dig or leave option.
 - Safe-sample and leave decisions are now recorded in the expedition journal alongside the paid deep-dig action, so all three outcomes have an auditable history.
-- Static source checks are required for validator reuse, keyboard focus/Tab handling, action-turn gating and all three journal outcomes. GitHub Actions build validation is pending; browser keyboard, reload and mobile touch playtesting remain outstanding.
+- Static source assertions: **10/10 PASS** (shared restore validator, coordinate bounds, focus entry, Tab loop, keyboard gameplay-key isolation, turn guard, disabled turn control, safe/skip journal entries, dialog semantics and movement/interaction disabling).
+- GitHub Actions build **#534** for code commit `f7a8038c6d3c252eb42d0bd405ea1d1f9c227474`: **PASS** (dependency installation and Vite application build).
+- Vercel automatic PR Preview for that code commit: **READY**. No production deployment was initiated.
+- Browser keyboard operation, save/reload runtime behavior and real-device mobile touch playtesting remain outstanding.
