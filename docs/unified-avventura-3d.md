@@ -133,4 +133,27 @@ Il primo incremento della conversione città 3D aggiunge:
 
 - Sono mantenuti i permessi storici: Avventura resta riservata agli account autorizzati/alla campagna Arcade completata; Amargenta e il suo bazar Arabnite restano città private selezionabili soltanto dall'account Bibito. La RPC verifica il permesso lato server, non si affida al solo menu client.
 
-**Stato del porting:** questo è il basamento visivo e il sistema di viaggio condiviso, non la conversione completa di tutte le quest, dungeon, capi fazione, edifici interni, incontri selvatici e ricompense della vecchia Avventura. Questi contenuti vanno migrati e collegati progressivamente a ciascuna scena 3D, mantenendo le rispettive regole di progressione. La migrazione SQL di viaggio deve essere applicata al progetto Supabase prima di usare il selettore città in una sessione reale. Restano da eseguire il playtest multi-account, il controllo touch su dispositivi reali e la verifica delle integrazioni di progressione.
+## Porting dei contenuti storici — aggiornamento 2 dicembre 2026
+
+Il conteggio storico è stato riallineato: le **13 città originali** sono le undici città di fazione, Lumequieto e Amargenta. Arabnite è la quattordicesima destinazione, aggiunta come città speciale collegata al bazar.
+
+Sono stati collegati alla nuova scena 3D:
+
+- Tutti i 44 punti di interesse speciali già definiti per le undici città di fazione (ADVENTURE_CITY_SPECIALS), con oggetti 3D tematici e interazione contestuale.
+- Sei edifici visitabili per ciascuna città di fazione. L'interazione apre il componente originale AdventureHouseInterior, con i sei layout, i residenti, i dialoghi e i libri di lore. Aggiunti temi e racconti specifici anche per Lumequieto, Amargenta e Arabnite.
+- Le aree selvagge originali (ADVENTURE_WILD_AREAS) e i roster di Sognatori selvatici per le città di fazione; i roster speciali di Amargenta e Arabnite sono collegati ai rispettivi ambienti.
+- I Capi Fazione e le loro squadre: l'interazione con il capo apre AdventureCampaign, riutilizzando il combattimento a turni, le prove di legame/reclutamento e i salvataggi storici per utente. Gli incontri selvatici aprono lo stesso flusso di legame.
+- Le sette abilità in-world già verificate nel prototipo: Scavo di Talpitrippa, Pesca di Ripple, Arrampicata di Moci-Moci, Volo di Piocino, Scatto delle Dune di Cervio, Sparo di caramelle di Gunvallo e Pattinata di Rullino.
+- Arabnite: cinque pickup delle bustine Default, cinque bersagli per Gunvallo, interazione con Brama/Trix/Adli, album dei 64 artwork, apertura/acquisto bustine, vendita doppioni, premio di Adli e mercato delle carte numerate. Le azioni usano gli RPC e le API Supabase già esistenti.
+- Vittoria sui Capi Fazione: nuova migration 202612020003_adventure_boss_card_rewards.sql per assegnare una carta Default fisica unica per utente e per capo, idempotente, scegliendo dal pool di carte COMUNI o RARE non assegnate. La migration deve essere applicata a Supabase prima che il premio sia riscattabile.
+
+### Cosa resta da completare e verificare
+
+- La resa 3D non è ancora una ricostruzione visiva fedele di ogni singolo ambiente storico: il primo passaggio usa geometrie tematiche per i punti di interesse e richiede ancora rifinitura di edifici, dungeon, interni speciali, nemici ambientali, eventi e dettagli di ciascuna mappa.
+- Il sistema di battaglia/legame riutilizzato da AdventureCampaign mantiene ancora il salvataggio locale storico per utente; non è ancora una progressione di battaglia condivisa e autoritativa tra i membri della sessione multiplayer.
+- Le abilità verificate sono sette: il catalogo non inventa ancora un potere per gli altri Sognatori.
+- Vanno verificati in browser gli incontri, le sei case, il pickup pack, i bersagli Gunvallo, la collezione, il mercato e il premio boss, sia con account diversi sia su mobile.
+- La migration 202612020003 non è stata applicata dall'assistente: va eseguita nel SQL Editor Supabase prima di provare il premio Default.
+- La build Production non è stata aggiornata con gli ultimi commit: Vercel ha rifiutato la creazione di un nuovo deployment per il limite API giornaliero del team (oltre 100 deployment, finestra di 24 ore). Non dichiarare questi ultimi cambiamenti pubblicati finché un deployment non risulta READY.
+
+**Stato del porting:** la nuova Avventura ora recupera i principali contenuti interattivi delle 13 città storiche, più Arabnite come quattordicesima destinazione. Non va ancora considerata una migrazione completa né un rilascio verificato: restano la rifinitura visuale, l'integrazione multiplayer della progressione e i test reali sopra elencati.
