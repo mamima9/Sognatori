@@ -11,35 +11,42 @@ import {
 } from "@/lib/adventureWorldSession";
 
 const worldSession = createAdventureWorldSessionClient(supabase);
-const BACKGROUND = "#14211c";
-const PANEL = "#21332a";
-const GOLD = "#e0c17a";
-const TEXT = "#f4ead8";
-const MUTED = "#b8c4b5";
+const BACKGROUND = "#101713";
+const PANEL = "rgba(25, 39, 32, .88)";
+const GOLD = "#f2cb83";
+const TEXT = "#fff4df";
+const MUTED = "#b7c5b5";
 const buttonStyle = {
-  border: 0,
-  borderRadius: 12,
-  padding: "11px 15px",
-  background: GOLD,
-  color: BACKGROUND,
-  fontWeight: 900,
+  border: "1px solid #ffe2a766",
+  borderRadius: 14,
+  padding: "12px 17px",
+  background: "linear-gradient(135deg, #f8d99a 0%, #d7a95e 100%)",
+  color: "#18231b",
+  fontWeight: 950,
+  letterSpacing: ".04em",
   cursor: "pointer",
+  boxShadow: "0 8px 22px #0005, inset 0 1px #fff8",
+  transition: "transform .18s ease, filter .18s ease",
 };
 const inputStyle = {
   width: "100%",
-  border: "1px solid #6f806e",
-  borderRadius: 10,
-  background: "#14211c",
+  border: "1px solid #82947a88",
+  borderRadius: 13,
+  background: "#101a15",
   color: TEXT,
-  padding: "11px 12px",
+  padding: "13px 14px",
   outlineColor: GOLD,
+  boxShadow: "inset 0 2px 8px #0005",
 };
 const panelStyle = {
-  background: PANEL,
-  border: "1px solid #61745f",
-  borderRadius: 18,
-  padding: 18,
-  boxShadow: "0 18px 50px #0007",
+  position: "relative",
+  background: "linear-gradient(145deg, rgba(38,57,45,.94), rgba(17,29,23,.96))",
+  border: "1px solid #c8b17a44",
+  borderRadius: 24,
+  padding: 22,
+  boxShadow: "0 24px 60px #0008, inset 0 1px #ffffff12",
+  backdropFilter: "blur(18px)",
+  overflow: "hidden",
 };
 
 function getPlayerName(user) {
@@ -299,48 +306,56 @@ export default function UnifiedAvventura3D() {
   }
 
   return (
-    <main style={{ minHeight: "100dvh", background: "radial-gradient(circle at 50% 0%, #36513d 0%, #1b2b22 48%, #101a16 100%)", color: TEXT, padding: "28px 16px 42px" }}>
-      <div style={{ maxWidth: 980, margin: "0 auto" }}>
-        <header style={{ textAlign: "center", marginBottom: 26 }}>
-          <div style={{ color: GOLD, fontSize: 12, fontWeight: 950, letterSpacing: 4 }}>IL MONDO DEI SOGNATORI</div>
-          <h1 style={{ margin: "8px 0", fontSize: "clamp(28px,5vw,46px)", lineHeight: 1.05, fontWeight: 1000, letterSpacing: 1 }}>AVVENTURA 3D</h1>
-          <p style={{ margin: 0, color: MUTED }}>Esplorazione in tempo reale · Sessioni da 1 a 5 giocatori</p>
+    <main style={{ minHeight: "100dvh", background: "radial-gradient(ellipse at 50% -10%, #627d4d 0%, transparent 42%), radial-gradient(ellipse at 90% 45%, #334d37 0%, transparent 35%), linear-gradient(155deg, #17251d 0%, #101713 55%, #090e0b 100%)", color: TEXT, padding: "34px 18px 54px", position: "relative", overflow: "hidden" }}>
+      <div style={{ maxWidth: 1120, margin: "0 auto", position: "relative" }}>
+        <header style={{ textAlign: "center", marginBottom: 34, padding: "12px 0 8px" }}>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 9, padding: "7px 13px", border: "1px solid #f2cb8355", borderRadius: 999, background: "#ffffff0b", color: GOLD, fontSize: 10, fontWeight: 950, letterSpacing: 3, textTransform: "uppercase" }}>
+            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#9bd69b", boxShadow: "0 0 12px #9bd69b" }} /> IL MONDO DEI SOGNATORI
+          </div>
+          <h1 style={{ margin: "16px 0 9px", fontSize: "clamp(38px,7vw,68px)", lineHeight: .98, fontWeight: 1000, letterSpacing: "-.045em", color: "#fff2d8", textShadow: "0 5px 35px #f0c77c33" }}>L'AVVENTURA <span style={{ color: GOLD }}>TI ASPETTA</span></h1>
+          <p style={{ margin: "0 auto", color: "#c5d0bd", fontSize: 15, lineHeight: 1.6, maxWidth: 540 }}>Un mondo da esplorare, incontri da vivere e amici da portare con te.</p>
+          <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 8, marginTop: 17 }}>
+            {["✦ 64 Sognatori", "◉ Multiplayer 1–5", "⌁ Esplorazione libera"].map((item) => <span key={item} style={{ color: "#d8dfce", background: "#ffffff0b", border: "1px solid #ffffff18", borderRadius: 999, padding: "7px 11px", fontSize: 11, fontWeight: 800 }}>{item}</span>)}
+          </div>
         </header>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,320px),1fr))", gap: 16 }}>
-          <section style={panelStyle}>
-            <h2 style={{ color: GOLD, fontSize: 18, fontWeight: 900, marginTop: 0 }}>IL TUO SOGNATORE</h2>
+          <section style={{ ...panelStyle, minHeight: 270, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+            <div style={{ position: "absolute", right: -35, top: -55, width: 190, height: 190, borderRadius: "50%", background: "radial-gradient(circle, #eac57b20, transparent 70%)", pointerEvents: "none" }} />
+            <h2 style={{ color: GOLD, fontSize: 13, fontWeight: 950, margin: "0 0 16px", letterSpacing: 2 }}>01 / IL TUO SOGNATORE</h2>
             <label htmlFor="adventure-character" style={{ display: "block", color: MUTED, fontSize: 12, marginBottom: 7 }}>Scegli tra tutto il roster</label>
             <select id="adventure-character" value={selectedCharacter} onChange={(event) => setSelectedCharacter(event.target.value)} style={inputStyle}>
               {ROSTER.map((character) => <option key={character.id} value={character.id}>{character.nome} · {character.tipo}</option>)}
             </select>
-            <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 12 }}>
-              <img src={activeCharacter?.img} alt="" style={{ width: 76, height: 92, objectFit: "contain", imageRendering: "auto", filter: "drop-shadow(0 6px 12px #0009)" }} />
+            <div style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 18, minHeight: 132 }}>
+              <div style={{ width: 116, height: 132, flex: "0 0 116px", display: "grid", placeItems: "center", borderRadius: 20, background: "radial-gradient(ellipse at 50% 60%, #e8c77b30, #ffffff08 65%)", border: "1px solid #f2cb8333", boxShadow: "inset 0 0 28px #f2cb8310" }}><img src={activeCharacter?.img} alt="" style={{ width: 112, height: 126, objectFit: "contain", imageRendering: "auto", filter: "drop-shadow(0 12px 15px #000b)" }} /></div>
               <div>
-                <div style={{ color: GOLD, fontWeight: 900 }}>{activeCharacter?.nome}</div>
+                <div style={{ color: GOLD, fontSize: 22, fontWeight: 950, letterSpacing: "-.02em" }}>{activeCharacter?.nome}</div>
                 <div style={{ color: MUTED, fontSize: 12 }}>{activeCharacter?.tipo}</div>
-                <div style={{ fontSize: 12, marginTop: 5 }}>64 Sognatori disponibili nella sessione.</div>
+                <div style={{ fontSize: 12, marginTop: 9, color: "#d8dfce" }}>Scegli il compagno con cui iniziare il viaggio.</div>
               </div>
             </div>
           </section>
 
-          <section style={panelStyle}>
-            <h2 style={{ color: GOLD, fontSize: 18, fontWeight: 900, marginTop: 0 }}>NUOVA SESSIONE</h2>
+          <section style={{ ...panelStyle, minHeight: 270, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+            <div><h2 style={{ color: GOLD, fontSize: 13, fontWeight: 950, marginTop: 0, letterSpacing: 2 }}>02 / CREA UN MONDO</h2>
+            <p style={{ color: MUTED, fontSize: 13, lineHeight: 1.6, margin: "0 0 18px" }}>Diventa host e invita fino a quattro amici nella tua partita.</p>
             <label htmlFor="adventure-max-players" style={{ display: "block", color: MUTED, fontSize: 12, marginBottom: 7 }}>Numero massimo giocatori</label>
             <select id="adventure-max-players" value={maxPlayers} onChange={(event) => setMaxPlayers(Number(event.target.value))} style={inputStyle}>
               {[1, 2, 3, 4, 5].map((count) => <option key={count} value={count}>{count} {count === 1 ? "giocatore" : "giocatori"}</option>)}
             </select>
-            <button style={{ ...buttonStyle, width: "100%", marginTop: 14 }} onClick={createSession} disabled={busy}>
-              {busy ? "CREAZIONE…" : "CREA MONDO"}
+            </div><button style={{ ...buttonStyle, width: "100%", marginTop: 22 }} onClick={createSession} disabled={busy}>
+              {busy ? "PREPARO IL MONDO…" : "✦  CREA IL MONDO"}
             </button>
           </section>
 
-          <section style={panelStyle}>
-            <h2 style={{ color: GOLD, fontSize: 18, fontWeight: 900, marginTop: 0 }}>UNISCITI AGLI ALTRI</h2>
+          <section style={{ ...panelStyle, minHeight: 270, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+            <div><h2 style={{ color: GOLD, fontSize: 13, fontWeight: 950, marginTop: 0, letterSpacing: 2 }}>03 / RAGGIUNGI GLI AMICI</h2>
+            <p style={{ color: MUTED, fontSize: 13, lineHeight: 1.6, margin: "0 0 18px" }}>Hai ricevuto un codice? Inseriscilo qui per entrare nella loro avventura.</p>
             <label htmlFor="adventure-room-code" style={{ display: "block", color: MUTED, fontSize: 12, marginBottom: 7 }}>Codice sessione</label>
             <input id="adventure-room-code" value={roomCode} onChange={(event) => setRoomCode(event.target.value.toUpperCase().slice(0, 6))} placeholder="ABC123" maxLength={6} style={{ ...inputStyle, letterSpacing: 4, fontWeight: 900, textAlign: "center" }} />
-            <button style={{ ...buttonStyle, width: "100%", marginTop: 14 }} onClick={joinSession} disabled={busy || roomCode.trim().length !== 6}>
-              {busy ? "ACCESSO…" : "ENTRA NEL MONDO"}
+            </div><button style={{ ...buttonStyle, width: "100%", marginTop: 22, background: "linear-gradient(135deg, #d6e5c7, #8eae84)", borderColor: "#e5f0d477" }} onClick={joinSession} disabled={busy || roomCode.trim().length !== 6}>
+              {busy ? "TI STO PORTANDO…" : "ENTRA NEL MONDO  →"}
             </button>
           </section>
         </div>
