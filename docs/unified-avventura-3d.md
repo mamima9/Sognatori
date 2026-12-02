@@ -48,3 +48,72 @@ Non pubblicare finché non passano i test automatici e la build; le route nuove 
 ## Lavoro preesistente da rivalutare
 
 PR #62 (cityxiv-resident-quests) contiene incarichi residenti persistenti per undici città. I testi, gli obiettivi e le ricompense possono essere recuperati, ma l'implementazione va adattata al mondo realtime e non va integrato il vecchio loop a turni per l'esplorazione.
+
+## Audit delle abilità in-world esistenti — 2 dicembre 2026
+
+La ricognizione di `Amargenta3D.jsx` conferma che il prototipo 3D contiene già sette abilità attive, con comportamenti reali da riutilizzare e non reinventare:
+
+| Sognatore | Abilità verificata | Comportamento presente |
+|---|---|---|
+| Talpitrippa | Scava | Crea una buca nel terreno davanti al personaggio |
+| Ripple | Pesca | Vicino all'acqua aggiunge un pesce all'inventario |
+| Moci-Moci | Arrampicata | Si aggancia alle pareti scalabili e sale tenendo W |
+| Piocino | Volo | Mantiene una quota elevata tenendo Spazio e supera il fiume |
+| Cervio | Scatto delle Dune | Applica una spinta in avanti |
+| Gunvallo | Sparo di caramelle | Il proiettile colpisce i barattoli di Arabnite; il premio è +1 moneta tramite `sognatore_arabnite_claim_jar` |
+| Rullino | Pattinata | Accelera sul ghiaccio; altrove esegue un salto pattinato |
+
+Il nuovo modulo `src/lib/adventureWorldAbilities.js` rende queste sette abilità un catalogo esplicito, usato anche dalle etichette dei controlli 3D. Non assegna poteri inventati agli altri personaggi: il test di copertura mantiene visibile il numero di Sognatori ancora da mappare. La copertura attuale è quindi una base verificata, non ancora il completamento del requisito “un'abilità per ogni Sognatore”.
+
+### Vincoli trovati nel multiplayer esistente
+
+- `Lumequieto3D` ha già movimento libero, camera in terza persona, collisioni, joystick touch e avatar remoti, ma le sue quattro mappe sono ancora una progressione lineare a stage.
+- `CityXIVOnline` offre lobby, heartbeat, posizione remota e stanze fino a cinque giocatori, ma il suo stato condiviso e le RPC di gioco mantengono il vecchio loop a fasi/azioni: va separato il trasporto della sessione dal gameplay a turni.
+- La migrazione `202611270001_cityxiv_online_coop.sql` accetta soltanto 2–5 giocatori e `cityxiv_character_stats` riconosce i primi 29 ID. Le RPC di creazione/ingresso rifiutano quindi personaggi 30–64. Non basta riutilizzare quelle RPC per una nuova Avventura 1–5 con tutto il roster: servirà un percorso realtime dedicato o un'estensione SQL additiva e verificata.
+
+### Vincoli della collezione
+
+- `sognatore_arabnite_open_default_pack` sblocca artwork in `discovered_artwork_ids` e contabilizza i doppioni: non assegna carte fisiche.
+- `sognatore_adli_claim_reward` è distinto: richiede 64 artwork, assegna tre istanze fisiche non possedute, conserva seriali e registra le transazioni di tipo `PACK`.
+- Le ricompense dei Capi Fazione dovranno distinguere lo sblocco artwork dalla proprietà di un'istanza fisica; nessuna modifica alle proprietà esistenti è necessaria per il catalogo di abilità.
+
+Questa ricognizione è una verifica statica del codice. Non equivale a un playtest browser, multiplayer o mobile.
+
+
+## Fondazione sessioni realtime — 2 dicembre 2026
+
+Il secondo incremento prepara un backend dedicato all'Avventura unificata, senza riutilizzare le RPC a turni di City XIV:
+
+- Nuove tabelle additive `adventure_world_sessions` e `adventure_world_players`, con sessioni da 1 a 5 giocatori, codice stanza, host, presenza, stato mondo versionato e posizione 3D.
+- RPC server-side per creare/unirsi a una sessione, confermare la presenza, avviare, riprendere, inviare heartbeat e aggiornare la posizione. Gli aggiornamenti posizione sono validati e limitati lato server; l'host passa a un membro attivo se resta assente oltre 90 secondi.
+- RLS: le tabelle sono leggibili soltanto dai membri della sessione; scritture dirette revocate ai client e mutate tramite funzioni `SECURITY DEFINER` con `search_path` fissato.
+- La allowlist SQL contiene tutti i 64 ID ufficiali del roster e un test impedisce che diverga da `ROSTER`.
+- Il client `src/lib/adventureWorldSession.js` normalizza richieste/coordinate, filtra avatar remoti scaduti e sottoscrive gli eventi Postgres Changes delle sole tabelle nuove.
+
+**Limiti di questo incremento:** la migrazione è aggiunta al repository ma non è stata applicata al progetto Supabase; quindi RPC e canale realtime non sono ancora verificabili contro il database remoto. La nuova UI lobby/mondo non è ancora collegata a questo adapter e non è stato eseguito un test multiplayer con più browser. Il prossimo passaggio è applicare/verificare la migrazione in Supabase e collegare il primo mondo 3D alla nuova sessione, senza dipendere dalle azioni a turni di City XIV.
+
+
+## Prima vertical slice giocabile — 2 dicembre 2026
+
+Aggiunta la route Preview `/avventura-3d` e il suo alias `/avventuraprova`, senza sostituire ancora le route esistenti. Entrambi puntano alla stessa Avventura unificata; il ritorno dal login conserva il percorso richiesto. Sul dominio ufficiale il nuovo percorso sarà disponibile soltanto dopo il rilascio approvato.
+
+- Lobby dedicata con scelta di tutti i 64 Sognatori, sessioni da 1 a 5, codice stanza, conferma dei partecipanti e avvio host.
+- Prima area 3D collegata a `Lumequieto3D`: Piazza delle Lanterne, movimento libero, camera in terza persona, collisioni, joystick touch, interazioni e avatar remoti.
+- La nuova UI usa esclusivamente le RPC `adventure_world_*` e Postgres Changes delle nuove tabelle; non chiama azioni, turni o statistiche del vecchio City XIV.
+- Riconnessione tramite sessione precedente, heartbeat e passaggio host dopo assenza prolungata. L'uscita rimuove soltanto la membership temporanea della sessione; non tocca profili, salvataggi o carte. La scena usa un aggiornamento posizione a 4 Hz in modalità realtime (il vecchio utilizzo di Lumequieto3D conserva il proprio intervallo più lento).
+
+La route è un prototipo Preview e non sostituisce ancora `/avventura`. La migrazione SQL deve essere applicata al progetto Supabase prima di provare lobby e sincronizzazione reale. In assenza della migrazione la UI mostra l'errore del backend, senza creare fallback locali che simulino un multiplayer funzionante. La sincronizzazione multi-client e il playtest touch reale restano da verificare.
+
+
+## Correzione migrazione e sincronizzazione verticale — 2 dicembre 2026
+
+- La revisione SQL della prima sessione realtime ha individuato un delimitatore dollar-quoted non chiuso nella funzione `adventure_world_leave_session`. È stato corretto prima di applicare la migrazione al progetto remoto; il test Node ora controlla apertura e chiusura del corpo di tutte le dieci funzioni della migrazione.
+- La scena 3D trasmette ora tutte le coordinate della posizione (`x/y/z`) e l'orientamento (`yaw`) invece di azzerare quota e direzione. Gli avatar remoti riproducono quota e rotazione, così il movimento aereo può essere condiviso.
+- Piocino usa nella nuova area la stessa logica riconoscibile del prototipo: F avvia il salto/volo e tenere premuto Spazio mantiene la quota; il pulsante touch dedicato consente di mantenere il volo su mobile. In quota può superare gli ostacoli e si muove più rapidamente.
+- La migrazione resta non applicata al database remoto. Questi cambiamenti sono verificati tramite test/build automatizzati; il test con due account/browser separati e il test touch su dispositivo reale restano necessari.
+
+
+## Realtime state update senza refetch — 2 dicembre 2026
+
+- La sottoscrizione realtime aggiorna ora incrementalmente la lista locale dei giocatori usando i payload INSERT/UPDATE/DELETE di Postgres Changes. Gli aggiornamenti posizione non lanciano più due SELECT completi per ogni evento: il fetch completo resta per idratazione iniziale e dopo le azioni di lobby.
+- Aggiunti test per aggiornamento posizione, ingresso/uscita, ordinamento stabile e rifiuto di eventi provenienti da un'altra sessione.

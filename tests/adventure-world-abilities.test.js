@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { ROSTER } from "../src/lib/sognatoriData.js";
+import {
+  ADVENTURE_WORLD_ABILITIES,
+  getAdventureWorldAbility,
+  getAdventureWorldAbilityCoverage,
+} from "../src/lib/adventureWorldAbilities.js";
+
+test("the 3D catalog records only the seven abilities already implemented", () => {
+  assert.deepEqual(Object.keys(ADVENTURE_WORLD_ABILITIES).sort(), [
+    "cervio",
+    "gunvallo",
+    "moci-moci",
+    "piocino",
+    "ripple",
+    "rullino",
+    "talpitrippa",
+  ]);
+  for (const ability of Object.values(ADVENTURE_WORLD_ABILITIES)) {
+    assert.ok(ability.name);
+    assert.ok(ability.icon);
+    assert.ok(ability.label);
+    assert.equal(ability.activation, "F");
+    assert.ok(ability.behavior);
+  }
+});
+
+test("Gunvallo keeps the candy-shot to bazaar-coin reward loop", () => {
+  const ability = getAdventureWorldAbility("gunvallo");
+  assert.equal(ability.id, "candy-shot");
+  assert.match(ability.behavior, /caramella/i);
+  assert.match(ability.behavior, /barattolo/i);
+  assert.match(ability.behavior, /moneta/i);
+  assert.equal(ability.rewardRpc, "sognatore_arabnite_claim_jar");
+});
+
+test("Piocino keeps sustained flight as a distinct traversal ability", () => {
+  const ability = getAdventureWorldAbility("piocino");
+  assert.equal(ability.id, "flight");
+  assert.equal(ability.hold, "Spazio");
+  assert.match(ability.behavior, /in volo/i);
+  assert.match(ability.behavior, /fiume/i);
+});
+
+test("the catalog IDs exist in the official roster and leaves the rest visible as backlog", () => {
+  const coverage = getAdventureWorldAbilityCoverage(ROSTER);
+  assert.equal(coverage.total, ROSTER.length);
+  assert.equal(coverage.implemented.length, Object.keys(ADVENTURE_WORLD_ABILITIES).length);
+  assert.equal(coverage.pending.length, ROSTER.length - coverage.implemented.length);
+  assert.ok(coverage.implemented.every((id) => ROSTER.some((sognatore) => sognatore.id === id)));
+  assert.ok(coverage.pending.every((id) => getAdventureWorldAbility(id) === null));
+});
+
+test("unknown and malformed character IDs never receive a fabricated ability", () => {
+  assert.equal(getAdventureWorldAbility("not-a-sognatore"), null);
+  assert.equal(getAdventureWorldAbility("__proto__"), null);
+  assert.equal(getAdventureWorldAbility(null), null);
+  assert.equal(getAdventureWorldAbility(42), null);
+  assert.deepEqual(getAdventureWorldAbilityCoverage(null), {
+    total: 0,
+    implemented: [],
+    pending: [],
+  });
+});
