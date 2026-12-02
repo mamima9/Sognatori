@@ -263,3 +263,12 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 
 
 - Exit/background flush follow-up: the page-hide writer reads the authoritative clock ref at the instant of suspension, rather than a render-time snapshot, so a frame update immediately before suspension is retained even if React has not committed another render.
+
+## Journal reward and action transparency — 2 December 2026
+
+- Extracted the alternating clue payout and one-use field-kit bonus into a pure `getExpeditionClueReward` helper. The exploration handler now calculates the reward before reserving the action, then records the clue and exact material payout in one journal entry.
+- Journal action metadata now shows the remaining action points after paid actions; free Hidden Vein choices show the unchanged action budget, and each new turn records its three-action reset and +1 in-game hour.
+- The action log reads the synchronized turn ref, preventing a just-committed turn transition from being labeled with the previous turn.
+- Added regression coverage for first/second/third clue payouts, one-use kit bonus, and invalid discovery/kit inputs. The build continues to run the Node regression suite before Vite compilation.
+- Browser journal readability, save/reload behavior and real-device mobile layout remain runtime playtest items.
+
