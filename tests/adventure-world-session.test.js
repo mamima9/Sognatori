@@ -5,6 +5,7 @@ import test from "node:test";
 import { ROSTER } from "../src/lib/sognatoriData.js";
 import {
   ADVENTURE_WORLD_SESSION_LIMITS,
+  applyWorldPlayerChange,
   createAdventureWorldSessionClient,
   normalizeWorldPosition,
   normalizeWorldRoomCode,
@@ -136,6 +137,37 @@ test("the realtime adapter uses member-filtered Postgres Changes and cleans up i
   assert.ok(supabase.subscriptions.every((item) => item.filter.filter.endsWith(SESSION_ID)));
   cleanup();
   assert.equal(supabase.removed.length, 1);
+});
+
+test("realtime player changes update local session state without a refetch", () => {
+  const sessionId = "session-a";
+  const initial = [
+    { session_id: sessionId, user_id: "host", player_name: "Host", joined_at: "2026-12-02T10:00:00Z" },
+    { session_id: sessionId, user_id: "guest", player_name: "Guest", joined_at: "2026-12-02T10:01:00Z" },
+  ];
+  const moved = applyWorldPlayerChange(initial, {
+    eventType: "UPDATE",
+    new: { ...initial[1], position: { x: 4, y: 5, z: 2, yaw: 1.2 } },
+  }, { sessionId });
+  assert.equal(moved.length, 2);
+  assert.deepEqual(moved[1].position, { x: 4, y: 5, z: 2, yaw: 1.2 });
+  assert.equal(initial[1].position, undefined);
+
+  const joined = applyWorldPlayerChange(moved, {
+    eventType: "INSERT",
+    new: { session_id: sessionId, user_id: "late", player_name: "Late", joined_at: "2026-12-02T10:02:00Z" },
+  }, { sessionId });
+  assert.deepEqual(joined.map((player) => player.user_id), ["host", "guest", "late"]);
+
+  const left = applyWorldPlayerChange(joined, {
+    eventType: "DELETE",
+    old: { session_id: sessionId, user_id: "guest" },
+  }, { sessionId });
+  assert.deepEqual(left.map((player) => player.user_id), ["host", "late"]);
+  assert.equal(applyWorldPlayerChange(left, {
+    eventType: "UPDATE",
+    new: { session_id: "another-session", user_id: "intruder" },
+  }, { sessionId }), left);
 });
 
 test("position RPCs are validated client-side before reaching Supabase", async () => {
