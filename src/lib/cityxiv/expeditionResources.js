@@ -120,3 +120,9 @@ export function getValidPendingEnvironmentalEvent(saved, config) {
     turn: pending.turn,
   };
 }
+
+export function prependExpeditionLog(entries, entry, limit = 24) {
+  const previous = Array.isArray(entries) ? entries : [];
+  const safeLimit = Number.isInteger(limit) && limit >= 0 ? limit : 24;
+  return [entry, ...previous].slice(0, safeLimit);
+}
