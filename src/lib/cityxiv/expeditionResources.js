@@ -151,3 +151,18 @@ export function advanceExpeditionClock(currentTime, elapsedHours) {
   const wrapped = (currentTime + elapsedHours) % 24;
   return wrapped < 0 ? wrapped + 24 : wrapped;
 }
+
+/**
+ * Keep the React clock display in sync only when its visible minute changes.
+ * The animation loop can continue using the full-precision ref every frame.
+ */
+export function hasExpeditionClockMinuteChanged(previousTime, nextTime) {
+  if (!Number.isFinite(previousTime) || !Number.isFinite(nextTime)) return false;
+
+  const minuteOfDay = (time) => {
+    const normalized = ((time % 24) + 24) % 24;
+    return Math.floor(normalized * 60);
+  };
+
+  return minuteOfDay(previousTime) !== minuteOfDay(nextTime);
+}
