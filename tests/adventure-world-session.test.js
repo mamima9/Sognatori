@@ -183,6 +183,28 @@ test("shared city travel accepts only the fourteen canonical cities", async () =
   assert.equal(supabase.calls.length, 1);
 });
 
+test("hidden vein RPC wrappers validate the city, zone and choice before calling Supabase", async () => {
+  const supabase = createSupabaseMock();
+  const client = createAdventureWorldSessionClient(supabase);
+  await client.discoverHiddenVein(SESSION_ID, { cityId: "natura", zoneId: "prato" });
+  await client.chooseHiddenVein(SESSION_ID, "deep");
+
+  assert.deepEqual(supabase.calls, [
+    {
+      name: "adventure_world_discover_hidden_vein",
+      args: { p_session_id: SESSION_ID, p_city_id: "natura", p_zone_id: "prato" },
+    },
+    {
+      name: "adventure_world_choose_hidden_vein",
+      args: { p_session_id: SESSION_ID, p_choice: "deep" },
+    },
+  ]);
+  assert.throws(() => client.discoverHiddenVein(SESSION_ID, { cityId: "arabnite", zoneId: "prato" }), /Città senza vene/);
+  assert.throws(() => client.discoverHiddenVein(SESSION_ID, { cityId: "natura", zoneId: "deep" }), /Zona di vena/);
+  assert.throws(() => client.chooseHiddenVein(SESSION_ID, "grant-999"), /Scelta della vena/);
+  assert.equal(supabase.calls.length, 2);
+});
+
 test("position RPCs are validated client-side before reaching Supabase", async () => {
   const supabase = createSupabaseMock();
   const client = createAdventureWorldSessionClient(supabase);

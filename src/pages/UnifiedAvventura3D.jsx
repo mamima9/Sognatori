@@ -8,7 +8,8 @@ import AdventureHouseInterior from "@/components/game/AdventureHouseInterior";
 import ArabniteCollectionPanel from "@/components/game/ArabniteCollectionPanel";
 import { ROSTER } from "@/lib/sognatoriData";
 import { getResidentQuestCopy, getResidentQuestView } from "@/lib/cityxiv/residentQuests";
-import { EXPEDITION_MATERIAL_BY_FACTION, getKitRecipe } from "@/lib/cityxiv/expeditionResources";
+import { getAdventureWorldVeinClue, getAdventureWorldVeinZoneName } from "@/lib/adventureWorldVeins";
+import { EXPEDITION_MATERIAL_BY_FACTION, getHiddenVeinPresentation, getKitRecipe } from "@/lib/cityxiv/expeditionResources";
 import { ADVENTURE_WORLD_CITY_OPTIONS, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
 import {
   applyWorldPlayerChange,
@@ -100,6 +101,7 @@ export default function UnifiedAvventura3D() {
   const [houseInterior, setHouseInterior] = useState(null);
   const [arabniteAlbumOpen, setArabniteAlbumOpen] = useState(false);
   const [residentQuestDialog, setResidentQuestDialog] = useState(null);
+  const [hiddenVeinDialog, setHiddenVeinDialog] = useState(null);
   const hydratedSessionRef = useRef(null);
   const citySessionRef = useRef(null);
   const lastCityRef = useRef(null);
@@ -209,6 +211,9 @@ export default function UnifiedAvventura3D() {
   const residentQuestRecords=progression.resident_quests||{};
   const residentQuestView=getResidentQuestView(residentQuestRecords,activeCityId,activeCity.faction);
   const residentQuestCopy=getResidentQuestCopy(activeCity.faction);
+  const hiddenVeinProgress=progression.hidden_veins&&typeof progression.hidden_veins==="object"&&!Array.isArray(progression.hidden_veins)?progression.hidden_veins:{};
+  const hiddenVeinDialogPresentation=hiddenVeinDialog?getHiddenVeinPresentation(hiddenVeinDialog.faction,hiddenVeinDialog.material):null;
+  const hiddenVeinDialogClue=hiddenVeinDialog?getAdventureWorldVeinClue(hiddenVeinDialog.faction,Number(hiddenVeinDialog.clue_index)||2):null;
   const collectedResourceNodeIds=useMemo(()=>{
     const collected=progression.collected_nodes;
     if(!collected||typeof collected!=="object"||Array.isArray(collected))return [];
@@ -226,6 +231,21 @@ export default function UnifiedAvventura3D() {
   const residentQuestDialogCopy=residentQuestDialog?getResidentQuestCopy(residentQuestDialog.faction):null;
 
   useEffect(()=>{setResidentQuestDialog(null);},[activeCityId]);
+
+  useEffect(()=>{
+    const pending=progression.pending_hidden_vein;
+    if(!pending||typeof pending!=="object"||Array.isArray(pending)){
+      setHiddenVeinDialog(null);
+      return;
+    }
+    const pendingCity=ADVENTURE_WORLD_CITY_OPTIONS.find(city=>city.id===pending.city_id);
+    if(!pendingCity||typeof pending.zone_id!=="string"||typeof pending.key!=="string")return;
+    setHiddenVeinDialog(current=>current?.key===pending.key?current:{
+      ...pending,
+      faction:pendingCity.faction,
+      zoneName:getAdventureWorldVeinZoneName(pending.zone_id)||pending.zone_id,
+    });
+  },[progression.pending_hidden_vein]);
 
   useEffect(() => {
     if (!sessionId) {
@@ -298,6 +318,19 @@ export default function UnifiedAvventura3D() {
   const handleAdventureEvent = useCallback((event) => {
     if (!event || typeof event !== "object") return;
     if(event.type==="resident-quest"&&event.cityId===activeCityId&&event.faction){setResidentQuestDialog(event);return;}
+    if(event.type==="hidden-vein"&&event.cityId===activeCityId&&event.zoneId){
+      if(!sessionId){setError("La scoperta richiede una sessione Avventura attiva.");return;}
+      worldSession.discoverHiddenVein(sessionId,{cityId:event.cityId,zoneId:event.zoneId})
+        .then(async result=>{
+          await refreshSession();
+          if(result?.already_completed){setAbilityToast("Questa vena è già stata esplorata dalla squadra.");return;}
+          const clue=getAdventureWorldVeinClue(event.faction,result?.clue_index);
+          setAbilityToast("Indizio "+(result?.clue_index||"")+" · "+(clue||event.zoneName)+" · +"+(result?.amount||0)+" "+(result?.material||event.material)+(result?.kit_used?" · Kit +3":""));
+          if(result?.choice_pending)setHiddenVeinDialog({...result,key:event.cityId+":"+event.zoneId,city_id:event.cityId,zone_id:event.zoneId,zoneName:event.zoneName,faction:event.faction});
+        })
+        .catch(veinError=>setError(veinError?.message||"Scoperta della vena non riuscita."));
+      return;
+    }
     if(event.type==="resident-resource"&&event.cityId===activeCityId&&event.nodeId){
       if(!sessionId){setError("La raccolta richiede una sessione Avventura attiva.");return;}
       worldSession.updateProgression(sessionId,{action:"collect_resource",cityId:event.cityId,nodeId:event.nodeId})
@@ -379,6 +412,24 @@ export default function UnifiedAvventura3D() {
     }catch(craftError){setError(craftError?.message||"Non ci sono materiali sufficienti per creare un kit.");}
     finally{setBusy(false);}
   },[sessionId,busy,canCraftFieldKit,activeCityId,refreshSession]);
+
+  const handleHiddenVeinChoice=useCallback(async(choice)=>{
+    if(!hiddenVeinDialog||!sessionId||busy)return;
+    setBusy(true);setError("");
+    try{
+      if(choice==="deep"){
+        setAbilityToast("Estrazione profonda · attendi due secondi…");
+        await new Promise(resolve=>window.setTimeout(resolve,2200));
+      }
+      const result=await worldSession.chooseHiddenVein(sessionId,choice);
+      await refreshSession();
+      setHiddenVeinDialog(null);
+      if(choice==="skip")setAbilityToast("La vena è stata lasciata intatta.");
+      else setAbilityToast((result?.material||hiddenVeinDialog.material)+" +"+(result?.amount||0)+" · inventario condiviso aggiornato.");
+    }catch(choiceError){
+      setError(choiceError?.message||"Scelta della vena non riuscita.");
+    }finally{setBusy(false);}
+  },[hiddenVeinDialog,sessionId,busy,refreshSession]);
 
   const handleLeaderDefeated = useCallback(async (leaderId) => {
     setAbilityToast("Capo fazione sconfitto! Sto assegnando la carta Default…");
@@ -473,10 +524,11 @@ export default function UnifiedAvventura3D() {
             avatarCharacter={activeCharacter}
             worldAbilityCharacterId={activeCharacter?.id}
             onWorldAbilityFeedback={setAbilityToast}
-             controlsHidden={campaignPaused || !!challengerEncounter || !!wildEncounter || !!houseInterior || arabniteAlbumOpen || !!residentQuestDialog}
+             controlsHidden={campaignPaused || !!challengerEncounter || !!wildEncounter || !!houseInterior || arabniteAlbumOpen || !!residentQuestDialog || !!hiddenVeinDialog}
              onAdventureEvent={handleAdventureEvent}
             remotePlayers={remotePlayers}
             collectedResourceNodeIds={collectedResourceNodeIds}
+            hiddenVeinProgress={hiddenVeinProgress}
             realtimeSync
             onPositionChange={handlePositionChange}
             onLocationChange={setZone}
@@ -531,6 +583,22 @@ export default function UnifiedAvventura3D() {
                 {residentQuestDialogView?.status==="available"&&<button style={buttonStyle} onClick={()=>handleResidentQuestAction("accept_quest")} disabled={busy}>{busy?"SALVO…":"ACCETTA INCARICO"}</button>}
                 {residentQuestDialogView?.status==="ready"&&<button style={buttonStyle} onClick={()=>handleResidentQuestAction("complete_quest")} disabled={busy}>{busy?"CONSEGNO…":"CONSEGNA E RITIRA"}</button>}
                 <button style={{...buttonStyle,background:"#45594c",color:TEXT}} onClick={()=>setResidentQuestDialog(null)}>CHIUDI</button>
+              </div>
+            </section>
+          </div>
+        )}
+        {hiddenVeinDialog&&(
+          <div role="dialog" aria-modal="true" aria-labelledby="hidden-vein-title" style={{position:"absolute",inset:0,zIndex:35,display:"grid",placeItems:"center",padding:18,background:"rgba(4,9,7,.76)"}}>
+            <section style={{...panelStyle,width:"min(100%,540px)",color:TEXT,borderColor:hiddenVeinDialogPresentation?.accent||"#d6b77a"}}>
+              <div style={{color:hiddenVeinDialogPresentation?.accent||GOLD,fontSize:10,fontWeight:950,letterSpacing:2}}>VENA NASCOSTA · {hiddenVeinDialog.zoneName||"ZONA SCONOSCIUTA"}</div>
+              <h2 id="hidden-vein-title" style={{color:GOLD,fontSize:24,margin:"10px 0"}}>{hiddenVeinDialogPresentation?.title||"Vena nascosta"}</h2>
+              <p style={{color:TEXT,lineHeight:1.6}}>{hiddenVeinDialogPresentation?.description||"Una vena di "+hiddenVeinDialog.material+" è emersa dopo il secondo indizio."}</p>
+              {hiddenVeinDialogClue&&<p style={{color:"#d9e8d2",lineHeight:1.6,borderLeft:"3px solid "+(hiddenVeinDialogPresentation?.accent||GOLD),paddingLeft:12}}>«{hiddenVeinDialogClue}»</p>}
+              <p style={{color:MUTED,fontSize:12}}>Il bottino del secondo indizio è già stato aggiunto. Scegli un campione rapido, un'estrazione profonda in tempo reale oppure lascia la vena intatta.</p>
+              <div style={{display:"grid",gap:9,marginTop:18}}>
+                <button style={buttonStyle} onClick={()=>handleHiddenVeinChoice("safe")} disabled={busy}>RACCOGLI CAMPIONE · +1</button>
+                <button style={{...buttonStyle,background:"linear-gradient(135deg,#f3c77d,#d18d4e)"}} onClick={()=>handleHiddenVeinChoice("deep")} disabled={busy}>ESTRAZIONE PROFONDA · +3 · 2 SEC</button>
+                <button style={{...buttonStyle,background:"#45594c",color:TEXT}} onClick={()=>handleHiddenVeinChoice("skip")} disabled={busy}>LASCIA LA VENA</button>
               </div>
             </section>
           </div>

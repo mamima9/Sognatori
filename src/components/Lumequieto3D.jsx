@@ -5,6 +5,7 @@ import { ADVENTURE_WORLD_CITY_BOUNDS, ADVENTURE_WORLD_CITY_HOUSE_SPOTS, createAd
 import { ADVENTURE_CITY_SPECIALS } from "@/lib/adventureCitySpecials";
 import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
 import { getResidentQuestResourceNodes } from "@/lib/cityxiv/residentQuests";
+import { getAdventureWorldVeinNodes } from "@/lib/adventureWorldVeins";
 
 const WORLD_CITIES = createAdventureWorldCityCatalog(ADVENTURE_CITIES.filter((city) => city.id !== "amaro"), ADVENTURE_FACTION_LORE);
 
@@ -14,9 +15,9 @@ const MAPS=[
  {name:"Archivio Sommerso",areaA:"Archivio",areaB:"Sala delle Rune",sky:"#607d9f",fog:"#607d9f",ground:"#455c70",path:"#c0b9a5"},
  {name:"Sala del Sigillo",areaA:"Sala del Sigillo",areaB:"Cerchio Vivente",sky:"#514578",fog:"#514578",ground:"#302746",path:"#9382b6"}
 ];
-export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePosition={x:0,z:3},restoreKey=0,avatarCharacter=null,controlsHidden=false,realtimeSync=false,worldAbilityCharacterId=null,onWorldAbilityFeedback=()=>{},onPositionChange=()=>{},onLocationChange=()=>{},onAdventureEvent=()=>{},remotePlayers=[],collectedResourceNodeIds=[]}){
+export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePosition={x:0,z:3},restoreKey=0,avatarCharacter=null,controlsHidden=false,realtimeSync=false,worldAbilityCharacterId=null,onWorldAbilityFeedback=()=>{},onPositionChange=()=>{},onLocationChange=()=>{},onAdventureEvent=()=>{},remotePlayers=[],collectedResourceNodeIds=[],hiddenVeinProgress={}}){
  const mount=useRef(null),eventRef=useRef(onAdventureEvent),locationRef=useRef(onLocationChange),positionCallbackRef=useRef(onPositionChange),restorePositionRef=useRef(restorePosition),stageRef=useRef(stage),remotePlayersRef=useRef(remotePlayers),controlsHiddenRef=useRef(controlsHidden),abilityCharacterRef=useRef(worldAbilityCharacterId),abilityFeedbackRef=useRef(onWorldAbilityFeedback);
- const characterPlaneRef=useRef(null),characterRigRef=useRef(null),characterTextureRef=useRef(null),resourceNodeGroupsRef=useRef(new Map()),collectedResourceNodeIdsRef=useRef(new Set(collectedResourceNodeIds));
+ const characterPlaneRef=useRef(null),characterRigRef=useRef(null),characterTextureRef=useRef(null),resourceNodeGroupsRef=useRef(new Map()),hiddenVeinGroupsRef=useRef(new Map()),collectedResourceNodeIdsRef=useRef(new Set(collectedResourceNodeIds)),hiddenVeinProgressRef=useRef(hiddenVeinProgress||{});
  const [hint,setHint]=useState("Esplora la mappa"),[dialog,setDialog]=useState(""),[dialogTitle,setDialogTitle]=useState(""),[mobile,setMobile]=useState(false),[joystick,setJoystick]=useState({x:0,y:0});
  useEffect(()=>{eventRef.current=onAdventureEvent;locationRef.current=onLocationChange;positionCallbackRef.current=onPositionChange;restorePositionRef.current=restorePosition;stageRef.current=stage;remotePlayersRef.current=remotePlayers;controlsHiddenRef.current=controlsHidden;abilityCharacterRef.current=worldAbilityCharacterId;abilityFeedbackRef.current=onWorldAbilityFeedback},[onAdventureEvent,onLocationChange,onPositionChange,restorePosition,stage,remotePlayers,controlsHidden,worldAbilityCharacterId,onWorldAbilityFeedback]);
  useEffect(()=>{
@@ -24,6 +25,14 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   collectedResourceNodeIdsRef.current=collected;
   resourceNodeGroupsRef.current.forEach((entry,id)=>{const visible=!collected.has(id);entry.group.visible=visible;entry.marker.visible=visible;});
  },[collectedResourceNodeIds]);
+ useEffect(()=>{
+  const progress=hiddenVeinProgress&&typeof hiddenVeinProgress==="object"&&!Array.isArray(hiddenVeinProgress)?hiddenVeinProgress:{};
+  hiddenVeinProgressRef.current=progress;
+  hiddenVeinGroupsRef.current.forEach((entry,key)=>{
+   const count=Number.isInteger(progress[key]?.clue_count)?progress[key].clue_count:0;
+   const visible=count<3;entry.group.visible=visible;entry.marker.visible=visible;
+  });
+ },[hiddenVeinProgress]);
  useEffect(()=>{
   const host=mount.current;if(!host)return;
   const city = stage === 0 ? getAdventureWorldCity(WORLD_CITIES, cityId) : null;
@@ -201,6 +210,21 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    resourceNodeGroupsRef.current.set(node.id,{group,marker});
    interactables.push({type:"resident-resource",id:node.id,nodeId:node.id,name:node.name,dialogue:"Raccogli "+node.material+" per l'incarico del residente.",material:node.material,cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,position:group.position,group,marker});
   }
+  function addHiddenVeinNode(activeCity,node){
+   const group=new THREE.Group();group.position.set(node.position.x,0,node.position.z);
+   const base=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.1,.24,12),mat("#303a32"));base.position.y=.12;group.add(base);
+   const crystalMat=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:.72,roughness:.3,metalness:.2});
+   for(let i=0;i<4;i++){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.42+(i%2)*.16),crystalMat);crystal.position.set((i-1.5)*.34,.62+(i%2)*.16,(i%2?-.12:.12));crystal.scale.y=1.5;crystal.rotation.y=i*.55;crystal.castShadow=true;group.add(crystal);}
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.055,8,28),new THREE.MeshStandardMaterial({color:"#f3d48b",emissive:"#c49a52",emissiveIntensity:.55,roughness:.28}));ring.rotation.x=Math.PI/2;ring.position.y=.28;group.add(ring);
+   scene.add(group);
+   const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:"#f3d48b"}));marker.position.set(node.position.x,2.05,node.position.z);marker.userData.baseY=2.05;
+   const progressKey=activeCity.id+":"+node.zoneId;
+   const count=Number.isInteger(hiddenVeinProgressRef.current?.[progressKey]?.clue_count)?hiddenVeinProgressRef.current[progressKey].clue_count:0;
+   const visible=count<3;group.visible=visible;marker.visible=visible;scene.add(marker);markers.push(marker);
+   hiddenVeinGroupsRef.current.set(progressKey,{group,marker});
+   interactables.push({type:"hidden-vein",id:node.id,name:node.name,dialogue:"Una vena nascosta custodisce "+node.material+". Cerca tre indizi e scegli come completare l'estrazione.",cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,material:node.material,zoneId:node.zoneId,zoneName:node.zoneName,position:group.position,group,marker});
+   colliders.push({x:node.position.x,z:node.position.z,r:1.05});
+  }
   function buildCityWorld(activeCity){
    const dark=mat("#3a302b"),glow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:1.1,roughness:.25});
    const plaza=new THREE.Mesh(new THREE.CylinderGeometry(13,14,.32,48),stone);plaza.position.set(0,.12,-15);plaza.receiveShadow=true;scene.add(plaza);
@@ -228,6 +252,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     addNpc(resident.id,resident.name,npcX,npcZ,activeCity.accent,index%2?"#654b78":"#80583d",resident.dialogue,questGiver?"resident-quest":"npc",questGiver?{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction}:{});
    });
    getResidentQuestResourceNodes(activeCity.id,activeCity.faction).forEach(node=>addResidentResourceNode(activeCity,node));
+   getAdventureWorldVeinNodes(activeCity.id,activeCity.faction).forEach(node=>addHiddenVeinNode(activeCity,node));
    if(activeCity.leader&&!["lumequieto","arabnite","amargenta"].includes(activeCity.id)){addNpc("leader-"+activeCity.id,activeCity.leader,0,-27,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" La squadra del capo attende una sfida.", "boss",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,title:activeCity.leaderTitle,lore:activeCity.lore,district:activeCity.district,color:activeCity.accent,team:activeCity.leaderTeam});}
    (activeCity.wildRoster||[]).forEach((sognatore,index,total)=>addWildSognatore(sognatore,index,total));
    addChest(activeCity.id+"-city-chest","Scrigno di "+activeCity.city,0,-3,"Un dono custodito dagli abitanti di "+activeCity.city+".");
@@ -343,10 +368,10 @@ let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.
     }
     if(shot.life<=0){shot.mesh.parent?.remove(shot.mesh);shot.mesh.geometry.dispose();shot.mesh.material.dispose();candyShots.splice(i,1);}
    }
-   if(controlsHiddenRef.current){interact=false}else if(interact){interact=false;const nearby=interactables.filter(o=>!o.group||o.group.visible).map(o=>({...o,distance:Math.hypot(avatar.position.x-o.position.x,avatar.position.z-o.position.z)})).sort((a,b)=>a.distance-b.distance)[0];if(nearby&&nearby.distance<4.2){if(!["arabnite-pack","arabnite-album","resident-quest","resident-resource"].includes(nearby.type)){setDialogTitle(nearby.name);setDialog(nearby.dialogue);}if(nearby.type==="arabnite-pack"&&nearby.group)nearby.group.visible=false;eventRef.current({type:nearby.type,id:nearby.id,name:nearby.name,stage:stage,zone:currentZone,cityId:nearby.cityId,city:nearby.city,faction:nearby.faction,traveler:nearby.traveler,title:nearby.title,lore:nearby.lore,district:nearby.district,color:nearby.color,team:nearby.team,rosterId:nearby.rosterId,recruitable:nearby.recruitable,house:nearby.house,pickupId:nearby.pickupId,nodeId:nearby.nodeId,material:nearby.material})}else{setDialogTitle(map.name);setDialog("Avvicinati a un abitante, allo scrigno o alla Porta delle Rune per interagire.")}}
+   if(controlsHiddenRef.current){interact=false}else if(interact){interact=false;const nearby=interactables.filter(o=>!o.group||o.group.visible).map(o=>({...o,distance:Math.hypot(avatar.position.x-o.position.x,avatar.position.z-o.position.z)})).sort((a,b)=>a.distance-b.distance)[0];if(nearby&&nearby.distance<4.2){if(!["arabnite-pack","arabnite-album","resident-quest","resident-resource"].includes(nearby.type)){setDialogTitle(nearby.name);setDialog(nearby.dialogue);}if(nearby.type==="arabnite-pack"&&nearby.group)nearby.group.visible=false;eventRef.current({type:nearby.type,id:nearby.id,name:nearby.name,stage:stage,zone:currentZone,cityId:nearby.cityId,city:nearby.city,faction:nearby.faction,traveler:nearby.traveler,title:nearby.title,lore:nearby.lore,district:nearby.district,color:nearby.color,team:nearby.team,rosterId:nearby.rosterId,recruitable:nearby.recruitable,house:nearby.house,pickupId:nearby.pickupId,nodeId:nearby.nodeId,material:nearby.material,zoneId:nearby.zoneId,zoneName:nearby.zoneName})}else{setDialogTitle(map.name);setDialog("Avvicinati a un abitante, allo scrigno o alla Porta delle Rune per interagire.")}}
    characterPlane.position.y=1.15+rig.position.y;characterPlane.rotation.y=cameraAngle-avatar.rotation.y;camera.position.lerp(new THREE.Vector3(avatar.position.x+Math.sin(cameraAngle)*7.5,avatar.position.y+4.6,avatar.position.z+Math.cos(cameraAngle)*7.5),.09);camera.lookAt(avatar.position.x,avatar.position.y+1,avatar.position.z-1);renderer.render(scene,camera)};
   setHint(map.areaA);setDialog("");locationRef.current(map.areaA);eventRef.current({type:"zone",id:"stage-"+stage+"-"+map.areaA,name:map.areaA,stage:stage});requestAnimationFrame(animate);const setMove=(x,z)=>move={x,z};host.__setMove=setMove;host.__setCamera=(delta)=>{cameraAngle=(cameraAngle+delta)%(Math.PI*2)};host.__interact=()=>{if(!controlsHiddenRef.current)interact=true};host.__useAbility=()=>{if(!controlsHiddenRef.current)abilityRequested=true};host.__pressFlight=()=>{if(abilityCharacterRef.current==="piocino"&&!controlsHiddenRef.current){jumpRequested=true;keys[" "]=true;abilityFeedbackRef.current?.("Piocino prende il volo!");}};host.__releaseFlight=()=>{keys[" "]=false};
-  return()=>{running=false;window.removeEventListener("keydown",keydown);window.removeEventListener("keyup",keyup);window.removeEventListener("resize",resize);if(host.__pressFlight)delete host.__pressFlight;if(host.__releaseFlight)delete host.__releaseFlight;if(host.__useAbility)delete host.__useAbility;remoteAvatars.forEach(entry=>{scene.remove(entry.group);entry.plane.material.map?.dispose();entry.plane.geometry.dispose();entry.plane.material.dispose()});remoteAvatars.clear();resourceNodeGroupsRef.current.clear();scene.traverse(o=>{o.geometry?.dispose();if(o.material?.dispose)o.material.dispose()});renderer.dispose();characterPlane.geometry.dispose();characterPlane.material.dispose();if(characterPlaneRef.current===characterPlane)characterPlaneRef.current=null;if(characterRigRef.current===rig)characterRigRef.current=null;if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement)};
+  return()=>{running=false;window.removeEventListener("keydown",keydown);window.removeEventListener("keyup",keyup);window.removeEventListener("resize",resize);if(host.__pressFlight)delete host.__pressFlight;if(host.__releaseFlight)delete host.__releaseFlight;if(host.__useAbility)delete host.__useAbility;remoteAvatars.forEach(entry=>{scene.remove(entry.group);entry.plane.material.map?.dispose();entry.plane.geometry.dispose();entry.plane.material.dispose()});remoteAvatars.clear();resourceNodeGroupsRef.current.clear();hiddenVeinGroupsRef.current.clear();scene.traverse(o=>{o.geometry?.dispose();if(o.material?.dispose)o.material.dispose()});renderer.dispose();characterPlane.geometry.dispose();characterPlane.material.dispose();if(characterPlaneRef.current===characterPlane)characterPlaneRef.current=null;if(characterRigRef.current===rig)characterRigRef.current=null;if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement)};
  },[cityId,stage,restoreKey,realtimeSync,worldAbilityCharacterId]);
  useEffect(()=>{
   const plane=characterPlaneRef.current,rig=characterRigRef.current;

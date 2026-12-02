@@ -9,17 +9,17 @@ Legenda: **Base 3D presente** indica solo catalogo e renderer. **Portato nel cod
 | Città | Base 3D | Incarico residente | NPC/dialoghi storici | Landmark e interni | Aree selvagge/roster | Vene/risorse | Dungeon/enigmi/minigiochi | Tesori/negozi/economia | Musica/ambience | Abilità/progressione |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Lumequieto | Presente | N/A | Da verificare | Da recuperare | Da verificare | Da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Braciombra | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Ferrovia | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Verdelume | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Altacielo | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Crocevia | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Auroria | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Zuccherìa | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da verificare | Da verificare |
-| Marequieto | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Zannaforte | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Arcania | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
-| Salmastra | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest portati; layout storico da recuperare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Braciombra | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest + 4 vene nascoste (3 indizi per zona) portati nel codice; migration 006 da applicare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Ferrovia | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest + 4 vene nascoste (3 indizi per zona) portati nel codice; migration 006 da applicare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Verdelume | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest + 4 vene nascoste (3 indizi per zona) portati nel codice; migration 006 da applicare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Altacielo | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest + 4 vene nascoste (3 indizi per zona) portati nel codice; migration 006 da applicare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Crocevia | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest + 4 vene nascoste (3 indizi per zona) portati nel codice; migration 006 da applicare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Auroria | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest + 4 vene nascoste (3 indizi per zona) portati nel codice; migration 006 da applicare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Zuccherìa | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest + 4 vene nascoste (3 indizi per zona) portati nel codice; migration 006 da applicare | Da recuperare | Da verificare | Da verificare | Da verificare |
+| Marequieto | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest + 4 vene nascoste (3 indizi per zona) portati nel codice; migration 006 da applicare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Zannaforte | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest + 4 vene nascoste (3 indizi per zona) portati nel codice; migration 006 da applicare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Arcania | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest + 4 vene nascoste (3 indizi per zona) portati nel codice; migration 006 da applicare | Da recuperare | Da verificare | Da recuperare | Da verificare |
+| Salmastra | Presente | Portato nel codice; migration 004 e 005 da applicare | Da verificare | Da recuperare | Da verificare | 3 nodi quest + 4 vene nascoste (3 indizi per zona) portati nel codice; migration 006 da applicare | Da recuperare | Da verificare | Da recuperare | Da verificare |
 | Amargenta | Presente, accesso privato invariato | N/A | Da verificare | Da verificare | Da verificare | Da recuperare | Da verificare | Da verificare | Da recuperare | Da verificare |
 
 ## Destinazione aggiuntiva (14ª)
@@ -43,6 +43,17 @@ Legenda: **Base 3D presente** indica solo catalogo e renderer. **Portato nel cod
 - [ ] Verificare su due account accettazione, raccolta concorrente, realtime, riconnessione e consegna.
 - [ ] Portare le scelte e le presentazioni authored delle vene nascoste e la progressione per zona; i nodi quest attuali usano un contatore di scoperta per città.
 - [ ] Verificare su Supabase remoto consumo kit, crafting concorrente, inventario condiviso e progressione quest.
+- [ ] Eseguire playtest browser autenticato e controllo touch su dispositivo reale.
+
+## Vene nascoste e progressione per zona — incremento del 2 dicembre 2026
+
+- [x] Recuperati dal vecchio Avventura.jsx i quattro nomi di zona e i 33 indizi authored delle undici fazioni.
+- [x] Portati quattro nodi di vena per ciascuna delle undici città di fazione: 44 nodi univoci e tre scoperte per nodo.
+- [x] Ripristinato il payout originale 1/2 alternato, il consumo del kit con bonus +3 e la progressione della quest residente quando è attiva.
+- [x] Ripristinata la scelta safe/deep/skip al secondo indizio; l'estrazione profonda usa un'attesa realtime di due secondi al posto del vecchio costo in azioni/turni.
+- [x] Aggiunte RPC server-authoritative con lock di sessione, verifica membro/città, allowlist di città e zone, limiti inventario e scelta pendente condivisa.
+- [ ] Applicare migration 202612020006_adventure_world_hidden_veins.sql dopo le migration 004 e 005.
+- [ ] Verificare su due account progressione concorrente, scelta condivisa, riconnessione, kit e aggiornamento della quest.
 - [ ] Eseguire playtest browser autenticato e controllo touch su dispositivo reale.
 
 ## Prossimo audit storico

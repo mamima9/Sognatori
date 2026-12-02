@@ -152,10 +152,10 @@ Sono stati collegati alla nuova scena 3D:
 ### Cosa resta da completare e verificare
 
 - La resa 3D non è ancora una ricostruzione visiva fedele di ogni singolo ambiente storico: il primo passaggio usa geometrie tematiche per i punti di interesse e richiede ancora rifinitura di edifici, dungeon, interni speciali, nemici ambientali, eventi e dettagli di ciascuna mappa.
-- Gli undici incarichi residenti della PR #62 sono stati ricogniti ma non ancora portati nel nuovo loop: vanno recuperati testi, obiettivi di raccolta, consegna e ricompensa senza unire la PR Draft né importare il vecchio movimento a turni. La persistenza va adattata allo stato della sessione realtime.
+- Gli undici incarichi residenti della PR #62 sono stati portati nel mondo 3D con stato condiviso e RPC server-authoritative; restano da verificare le migration 004/005 sul database remoto e i flussi realtime con due account.
 - Il sistema di battaglia/legame riutilizzato da AdventureCampaign mantiene ancora il salvataggio locale storico per utente; non è ancora una progressione di battaglia condivisa e autoritativa tra i membri della sessione multiplayer.
 - Le abilità verificate sono sette: il catalogo non inventa ancora un potere per gli altri Sognatori.
-- Vanno verificati in browser gli incontri, le sei case, il pickup pack, i bersagli Gunvallo, la collezione, il mercato e il premio boss, sia con account diversi sia su mobile.
+- Vanno verificati in browser gli incontri, le sei case, le vene nascoste, il pickup pack, i bersagli Gunvallo, la collezione, il mercato e il premio boss, sia con account diversi sia su mobile.
 - La migration 202612020003 non è stata applicata dall'assistente: va eseguita nel SQL Editor Supabase prima di provare il premio Default.
 - La build Production non è stata aggiornata con gli ultimi commit: Vercel ha rifiutato la creazione di un nuovo deployment per il limite API giornaliero del team (oltre 100 deployment, finestra di 24 ore). Non dichiarare questi ultimi cambiamenti pubblicati finché un deployment non risulta READY.
 
@@ -168,6 +168,14 @@ La PR Draft #62 è stata portata nel mondo 3D senza unirla e senza reintrodurre 
 Le migration 202612020004_adventure_world_resident_quests.sql e 202612020005_adventure_world_expedition_inventory.sql sono nel repository ma devono essere applicate a Supabase in ordine prima dell'utilizzo remoto; se 004 è già stata applicata, applicare 005. I test Node verificano dati authored, nodi, reward, wrapper RPC e guardrail statici SQL; non sostituiscono il test contro Supabase reale.
 
 La checklist per le 13 città originali più Arabnite è in docs/adventure-city-restoration-checklist.md. La base 3D non viene considerata prova di ripristino completo dei contenuti storici.
+
+## Vene nascoste realtime — 2 dicembre 2026
+
+Sono stati recuperati dal vecchio Avventura.jsx i quattro nomi di zona (Prato dei Sogni, Bosco delle Ombre, Monti di Cenere e Valle Dorata) e i tre indizi authored per ciascuna delle undici fazioni. La nuova scena colloca 44 nodi di vena, quattro per città, con tre scoperte progressive ciascuno.
+
+La ricompensa mantiene la sequenza originale 1/2, il bonus +3 del kit e la progressione dell'incarico residente attivo. Al secondo indizio si apre la scelta safe/deep/skip: l'estrazione profonda è stata adattata a un'attesa realtime di due secondi, senza ripristinare azioni o turni. Le RPC verificano membership, sessione, città, zona, stato pendente e cap dei materiali sotto lock della riga sessione.
+
+La migration 202612020006_adventure_world_hidden_veins.sql è additiva e deve essere applicata dopo le migration 004 e 005. I test Node verificano i 44 nodi, i 33 testi legacy, i wrapper RPC e i guardrail statici SQL; i test contro Supabase remoto e il playtest multiplayer restano da eseguire.
 
 ## Inventario spedizione e kit da campo nel mondo 3D
 
