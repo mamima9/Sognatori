@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import Lumequieto3D from "@/components/Lumequieto3D";
 import { ROSTER } from "@/lib/sognatoriData";
 import {
+  applyWorldPlayerChange,
   createAdventureWorldSessionClient,
   toRemoteWorldPlayers,
 } from "@/lib/adventureWorldSession";
@@ -122,13 +123,13 @@ export default function UnifiedAvventura3D() {
   useEffect(() => {
     if (!sessionId) return undefined;
     const cleanup = worldSession.subscribe(sessionId, {
-      onSessionChange: () => { void refreshSession(); },
-      onPlayersChange: () => { void refreshSession(); },
+      onSessionChange: handleSessionChange,
+      onPlayersChange: handlePlayersChange,
       onStatus: setConnection,
     });
     void refreshSession();
     return cleanup;
-  }, [sessionId, refreshSession]);
+  }, [sessionId, refreshSession, handleSessionChange, handlePlayersChange]);
 
   useEffect(() => {
     if (!sessionId) return undefined;
@@ -142,6 +143,18 @@ export default function UnifiedAvventura3D() {
       window.clearInterval(heartbeat);
       window.clearInterval(presence);
     };
+  }, [sessionId]);
+
+  const handleSessionChange = useCallback((payload) => {
+    if (payload?.eventType === "DELETE") {
+      setSession(null);
+      return;
+    }
+    if (payload?.new?.id === sessionId) setSession(payload.new);
+  }, [sessionId]);
+
+  const handlePlayersChange = useCallback((payload) => {
+    setPlayers((current) => applyWorldPlayerChange(current, payload, { sessionId }));
   }, [sessionId]);
 
   const onlinePlayers = useMemo(
