@@ -61,6 +61,9 @@ const EXTRA_NPCS = {
     ["Custode delle Lanterne", "Le lanterne si accendono quando qualcuno trova il coraggio di partire."],
     ["Guida del Bosco", "Il Bosco dei Sussurri custodisce sentieri che cambiano con il vento."],
     ["Cartografa", "Ogni città del mondo ha una strada che conduce fin qui."],
+    ["Fioraia della Piazza", "Ogni fiore ricorda un desiderio affidato alle lanterne."],
+    ["Apprendista Fabbro", "Le vecchie rune possono essere riparate soltanto con pazienza."],
+    ["Guardiana della Fontana", "La fontana custodisce i messaggi lasciati dai viaggiatori."],
   ],
   arabnite: [
     ["Adli", "Benvenuto al bazar. Le bustine Default si aprono con le monete raccolte."],
