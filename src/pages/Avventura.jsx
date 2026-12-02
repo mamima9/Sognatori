@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
-import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, prependExpeditionLog, advanceExpeditionClock } from "@/lib/cityxiv/expeditionResources";
+import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getExpeditionClueReward, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, prependExpeditionLog, advanceExpeditionClock } from "@/lib/cityxiv/expeditionResources";
 
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import Amargenta3D from "@/pages/Amargenta3D";
@@ -2566,11 +2566,12 @@ const [message, setMessage] = useState("");
     expeditionActionsRef.current = remaining - 1;
     setExpeditionActions(remaining - 1);
     appendExpeditionLog({
-      turn: expeditionTurn,
+      turn: expeditionTurnRef.current,
       city: activeCity.city,
       zone: zone.name,
       action: actionName,
       detail,
+      actionsRemaining: remaining - 1,
       createdAt: Date.now(),
     });
     return true;
@@ -2596,6 +2597,15 @@ const [message, setMessage] = useState("");
       setTime(nextTime);
     }
     keysRef.current = {};
+    appendExpeditionLog({
+      turn: nextTurn,
+      city: activeCity.city,
+      zone: zone.name,
+      action: "Inizio turno",
+      detail: "3 azioni disponibili · +1 ora",
+      actionsRemaining: 3,
+      createdAt: Date.now(),
+    });
     setMessage("Turno " + nextTurn + " iniziato · 3 azioni disponibili · un'ora è passata.");
     setTimeout(() => setMessage(""), 2400);
   };
@@ -2617,12 +2627,18 @@ const [message, setMessage] = useState("");
       return;
     }
     const clue = pool[clues.length];
-    if (!spendExpeditionAction("Esplora", clue)) return;
+    // Preview, inventario e Diario condividono la stessa regola di ricompensa.
+    const rewardPlan = getExpeditionClueReward(clues.length, expeditionKitsRef.current);
+    if (!rewardPlan) {
+      setMessage("Impossibile calcolare il bottino di questa scoperta.");
+      setTimeout(() => setMessage(""), 2000);
+      return;
+    }
+    const { amount: reward, kitUsed, kitBonus } = rewardPlan;
+    const rewardDetail = clue + " · +" + reward + " " + material + (kitUsed ? " · Kit +" + kitBonus : "");
+    if (!spendExpeditionAction("Esplora", rewardDetail)) return;
     // Esplorare produce materiali di zona: la prima scoperta e le successive
     // catalogazioni premiano con un bottino tematico, salvato nel diario.
-    const kitUsed = expeditionKitsRef.current > 0;
-    const kitBonus = kitUsed ? FIELD_KIT_BONUS : 0;
-    const reward = 1 + (clues.length % 2) + kitBonus;
     if (kitUsed) {
       expeditionKitsRef.current = Math.max(0, expeditionKitsRef.current - 1);
       setExpeditionKits(expeditionKitsRef.current);
@@ -2688,6 +2704,7 @@ const [message, setMessage] = useState("");
         zone: event.zone,
         action: "Lascia la vena",
         detail: "La risorsa resta intatta",
+        actionsRemaining: expeditionActionsRef.current,
         createdAt: Date.now(),
       });
       environmentalEventLockRef.current = false;
@@ -2703,6 +2720,7 @@ const [message, setMessage] = useState("");
         zone: event.zone,
         action: "Raccogli campione",
         detail: "+" + bonus + " " + event.material,
+        actionsRemaining: expeditionActionsRef.current,
         createdAt: Date.now(),
       });
     }
@@ -3145,7 +3163,7 @@ const [message, setMessage] = useState("");
                 <div className="text-xs font-black uppercase tracking-[.2em] text-white/55">Ultime azioni</div>
                 <div className="mt-2 space-y-2">
                   {expeditionLog.slice(0,10).map((entry,index) => <div key={entry.createdAt || index} className="rounded-lg border border-white/10 bg-black/20 px-3 py-2">
-                    <div className="text-[10px] font-bold text-emerald-100/70">Turno {entry.turn} · {entry.city} · {entry.zone}</div>
+                    <div className="text-[10px] font-bold text-emerald-100/70">Turno {entry.turn} · {entry.city} · {entry.zone}{Number.isInteger(entry.actionsRemaining) ? " · " + entry.actionsRemaining + "/3 AP" : ""}</div>
                     <div className="text-sm font-bold">{entry.action}</div>
                     {entry.detail && <div className="mt-1 text-xs text-white/65">{entry.detail}</div>}
                   </div>)}
