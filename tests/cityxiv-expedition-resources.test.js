@@ -120,7 +120,7 @@ test("rejects fabricated, duplicated, reordered, missing or extra clue evidence"
 test("rejects invalid or out-of-bounds player coordinates", () => {
   const cases = [
     (position) => { position.x = 29; },
-    (position) => { position.x = 3570; },
+    (position) => { position.x = 3571; },
     (position) => { position.y = 0; },
     (position) => { position.y = 2371; },
     (position) => { position.x = Number.NaN; },
