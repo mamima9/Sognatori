@@ -201,3 +201,12 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - A saved environmental event is now accepted only when its material matches the faction of its validated standard expedition map. A stale or malformed cross-faction payload is discarded rather than granting the wrong city's resource.
 - No save-schema change is required; valid existing pending events retain the same shape and values.
 - Source assertions cover the shared mapping, exploration reward lookup and faction-specific restore check. CI and Preview validation for this follow-up are pending.
+
+
+## Hidden Vein restore integrity — 2 December 2026
+
+- Pending-event restore now requires evidence of the triggering second clue in the same saved expedition: matching map/city/zone, at least two valid clue strings, a matching discovery turn, and the same current expedition turn.
+- Unknown faction mappings and missing/oversized clue pools are rejected instead of falling back to a generic material. Existing coordinate bounds and faction-material matching remain enforced.
+- Static source assertions: **6/6 PASS** for unknown-faction rejection, second-clue evidence, city/zone matching, turn consistency, clue-entry validation and coordinate bounds.
+- GitHub Actions build and Vercel Preview for the new code commit are pending. Browser reload, tampered-save and mobile interaction testing remain outstanding.
+- PR #61 remains a draft and unmerged; no production deployment.
