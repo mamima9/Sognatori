@@ -6,6 +6,7 @@ import {
   FIELD_KIT_BONUS,
   getExpeditionClueReward,
   getHiddenVeinChoice,
+  getHiddenVeinPresentation,
   getKitRecipe,
   getValidPendingEnvironmentalEvent,
   normalizeExpeditionMaterials,
@@ -71,10 +72,31 @@ test("all standard factions have one explicit expedition material", () => {
   assert.equal(FIELD_KIT_BONUS, 3);
 });
 
+test("all eleven factions have distinct, safe Hidden Vein presentation", () => {
+  const factions = Object.keys(EXPEDITION_MATERIAL_BY_FACTION);
+  const presentations = factions.map((faction) =>
+    getHiddenVeinPresentation(faction, EXPEDITION_MATERIAL_BY_FACTION[faction])
+  );
+
+  assert.equal(presentations.length, 11);
+  assert.equal(new Set(presentations.map((item) => item.title)).size, 11);
+  for (const presentation of presentations) {
+    assert.match(presentation.accent, /^#[0-9a-f]{6}$/i);
+    assert.ok(presentation.sigil.length > 0);
+    assert.ok(presentation.description.includes("Puoi")
+      || presentation.description.includes("puoi")
+      || presentation.description.includes("Puoi"));
+  }
+  assert.ok(getHiddenVeinPresentation("Natura", "Germogli").description.includes("Germogli"));
+  assert.equal(getHiddenVeinPresentation("Amaro", "Frammenti"), null);
+  assert.equal(getHiddenVeinPresentation("__proto__", "Rune"), null);
+});
+
 test("restores a valid second-clue event as a normalized snapshot", () => {
   assert.deepEqual(getValidPendingEnvironmentalEvent(validSave(), config), {
     city: "Verdelume",
     zone: "Prato dei Sogni",
+    faction: "Natura",
     material: "Germogli",
     mapId: "natura",
     playerPosition: { x: 1450, y: 1100 },
@@ -96,6 +118,7 @@ test("rejects city, faction-material, zone and turn mismatches", () => {
   const cases = [
     (save) => { save.pendingEnvironmentalEvent.city = "Altacielo"; },
     (save) => { save.pendingEnvironmentalEvent.material = "Rune"; },
+    (save) => { save.pendingEnvironmentalEvent.faction = "Robot"; },
     (save) => { save.pendingEnvironmentalEvent.zone = "Zona inventata"; },
     (save) => { save.pendingEnvironmentalEvent.turn = 5; },
     (save) => { save.expeditionTurn = 5; },
@@ -361,6 +384,11 @@ test("discovery normalization safely rejects malformed containers and rows", () 
     "natura:Prato dei Sogni": null,
     "natura:Bosco delle Ombre": [],
     "natura:Zona Vuota": { city: "Verdelume", zone: "Zona Vuota", clues: "not-an-array" },
+    "natura:Zona non autorizzata": {
+      city: "Verdelume",
+      zone: "Zona non autorizzata",
+      clues: clues.Natura.slice(0, 1),
+    },
     "unknown:Prato dei Sogni": {
       city: "Verdelume",
       zone: "Prato dei Sogni",
@@ -408,6 +436,19 @@ test("discovery normalization truncates fabricated or reordered clue sequences",
       lastTurn: 4,
     },
   });
+});
+
+test("discovery normalization rejects zones outside the authored expedition map", () => {
+  const normalized = normalizeExpeditionDiscoveries({
+    "natura:Zona inventata": {
+      city: "Verdelume",
+      zone: "Zona inventata",
+      clues: clues.Natura.slice(0, 2),
+      lastTurn: 2,
+    },
+  }, { ...config, currentTurn: 4 });
+
+  assert.deepEqual(normalized, {});
 });
 
 test("discovery normalization drops impossible future turns but retains valid clues", () => {
