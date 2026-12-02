@@ -272,3 +272,10 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - Added regression coverage for first/second/third clue payouts, one-use kit bonus, and invalid discovery/kit inputs. The build continues to run the Node regression suite before Vite compilation.
 - Browser journal readability, save/reload behavior and real-device mobile layout remain runtime playtest items.
 
+## Animation-loop clock performance — 2 December 2026
+
+- The expedition clock keeps full precision in its authoritative ref on every animation frame, but React's visible `HH:MM` state now updates only when the displayed minute changes. The canvas loop reads the live clock ref for the day/night overlay and city-special animation, so visual time continues smoothly without using React state as a frame clock.
+- The canvas loop no longer tears down and recreates its `requestAnimationFrame` chain on every clock tick. Time-dependent NPC snapshots are exposed through a synchronized ref, and the checkpoint effect no longer re-registers solely because the display minute changed.
+- Added regression coverage for same-minute frames, minute boundaries, midnight rollover and invalid clock values.
+- Runtime frame-rate profiling and mobile-device testing remain outstanding; CI verifies the pure minute-boundary rule and production build.
+
