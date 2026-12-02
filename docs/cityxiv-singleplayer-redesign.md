@@ -194,3 +194,10 @@ Make the expedition fun and legible in solo play before resuming multiplayer wor
 - GitHub Actions build **#534** for code commit `f7a8038c6d3c252eb42d0bd405ea1d1f9c227474`: **PASS** (dependency installation and Vite application build).
 - Vercel automatic PR Preview for that code commit: **READY**. No production deployment was initiated.
 - Browser keyboard operation, save/reload runtime behavior and real-device mobile touch playtesting remain outstanding.
+
+## Pending event faction consistency — 2 December 2026
+
+- Centralized the faction-to-material mapping used by exploration rewards and pending Hidden Vein restore validation, removing two independently maintained lists.
+- A saved environmental event is now accepted only when its material matches the faction of its validated standard expedition map. A stale or malformed cross-faction payload is discarded rather than granting the wrong city's resource.
+- No save-schema change is required; valid existing pending events retain the same shape and values.
+- Source assertions cover the shared mapping, exploration reward lookup and faction-specific restore check. CI and Preview validation for this follow-up are pending.
