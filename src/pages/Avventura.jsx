@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
-import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getExpeditionClueReward, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, prependExpeditionLog, advanceExpeditionClock } from "@/lib/cityxiv/expeditionResources";
+import { EXPEDITION_MATERIAL_BY_FACTION, FIELD_KIT_BONUS, getExpeditionClueReward, getHiddenVeinChoice, getKitRecipe, getValidPendingEnvironmentalEvent as validatePendingEnvironmentalEvent, normalizeExpeditionMaterials, prependExpeditionLog, advanceExpeditionClock, hasExpeditionClockMinuteChanged } from "@/lib/cityxiv/expeditionResources";
 
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import Amargenta3D from "@/pages/Amargenta3D";
@@ -1450,12 +1450,14 @@ const [message, setMessage] = useState("");
     if (Date.now() - lastExpeditionCheckpointRef.current >= 2000) writeCheckpoint();
     const checkpointTimer = window.setTimeout(writeCheckpoint, 750);
     return () => window.clearTimeout(checkpointTimer);
-  }, [adventureSaveKey, player, activeMapId, time, cityEntryDirection, expeditionActions, expeditionTurn]);
+  }, [adventureSaveKey, player, activeMapId, cityEntryDirection, expeditionActions, expeditionTurn]);
 
   const activeCityBase = (canEnterAmargenta && activeMapId === "amaro" ? ADVENTURE_CITIES.find((city) => city.id === "amaro") : availableCities.find((city) => city.id === activeMapId)) || availableCities.find((city) => city.id === "natura") || ADVENTURE_CITIES[0];
   const activeLore = ADVENTURE_FACTION_LORE[activeMapId] || {};
   const activeCity = { ...activeCityBase, ...activeLore, x: 1800, y: 1200 };
   const cityNpcCharacters = buildOutdoorNPCs(activeCityBase, activeLore, time);
+  const cityNpcCharactersRef = useRef(cityNpcCharacters);
+  cityNpcCharactersRef.current = cityNpcCharacters;
   const activeWildAreaBase = ADVENTURE_WILD_AREAS.find((area) => area.faction === activeCity.faction) || ADVENTURE_WILD_AREAS[0];
   const activeWildArea = { ...activeWildAreaBase, x: 1800, y: 760 };
 
@@ -1883,10 +1885,15 @@ const [message, setMessage] = useState("");
         ============================
       */
 
-      const nextTime = advanceExpeditionClock(expeditionTimeRef.current, dt * 0.03);
+      const currentTime = expeditionTimeRef.current;
+      const nextTime = advanceExpeditionClock(currentTime, dt * 0.03);
       if (nextTime !== null) {
         expeditionTimeRef.current = nextTime;
-        setTime(nextTime);
+        // The HUD only displays HH:MM; avoid a React render and canvas-loop
+        // teardown/restart on every animation frame.
+        if (hasExpeditionClockMinuteChanged(currentTime, nextTime)) {
+          setTime(nextTime);
+        }
       }
 
       animation =
@@ -2128,7 +2135,7 @@ const [message, setMessage] = useState("");
         drawAdventureFactionCityLife(ctx, activeCity);
         ctx.save();
         ctx.translate(1800, 1200);
-        drawAdventureCitySpecials(ctx, activeCity.faction, time);
+        drawAdventureCitySpecials(ctx, activeCity.faction, expeditionTimeRef.current);
         ctx.restore();
         drawWildArea(ctx, activeWildArea);
       }
@@ -2309,7 +2316,7 @@ const [message, setMessage] = useState("");
           }));
         }
 
-        for (const npc of cityNpcCharacters) {
+        for (const npc of cityNpcCharactersRef.current) {
           enqueue(npc.x,npc.y,()=>drawUprightAt(npc.x,npc.y,()=>drawNpc(ctx,{...npc,x:0,y:0})));
         }
 
@@ -2417,7 +2424,7 @@ const [message, setMessage] = useState("");
         NPC
       */
 
-      for (const npc of cityNpcCharacters) {
+      for (const npc of cityNpcCharactersRef.current) {
         drawNpc(ctx, npc);
       }
 
@@ -2488,12 +2495,13 @@ const [message, setMessage] = useState("");
         NOTTE
       */
 
+      const currentTime = expeditionTimeRef.current;
       const night =
-        time > 20 ||
-        time < 6
+        currentTime > 20 ||
+        currentTime < 6
           ? 0.46
-          : time > 18
-          ? ((time - 18) /
+          : currentTime > 18
+          ? ((currentTime - 18) /
               2) *
             0.46
           : 0;
@@ -2535,7 +2543,6 @@ const [message, setMessage] = useState("");
   }, [
     player,
     zone,
-    time,
     activeMapId,
     discoveredWildClues,
     completedWildTasks,
