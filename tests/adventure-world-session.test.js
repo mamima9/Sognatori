@@ -1,0 +1,150 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+import { ROSTER } from "../src/lib/sognatoriData.js";
+import {
+  ADVENTURE_WORLD_SESSION_LIMITS,
+  createAdventureWorldSessionClient,
+  normalizeWorldPosition,
+  normalizeWorldRoomCode,
+  normalizeWorldSessionRequest,
+  toRemoteWorldPlayers,
+} from "../src/lib/adventureWorldSession.js";
+
+const SESSION_ID = "2d931f7d-2f4d-4c8a-9c2a-0f7d9d4f1b3a";
+
+function createSupabaseMock() {
+  const calls = [];
+  const subscriptions = [];
+  const removed = [];
+  const channel = {
+    on(event, filter, callback) {
+      subscriptions.push({ event, filter, callback });
+      return this;
+    },
+    subscribe(callback) {
+      callback?.("SUBSCRIBED");
+      return this;
+    },
+  };
+  return {
+    calls,
+    subscriptions,
+    removed,
+    rpc: async (name, args) => {
+      calls.push({ name, args });
+      return { data: name.endsWith("resume_session") ? SESSION_ID : true, error: null };
+    },
+    channel: (name) => {
+      calls.push({ channel: name });
+      return channel;
+    },
+    removeChannel: async (value) => {
+      removed.push(value);
+    },
+  };
+}
+
+test("session creation accepts solo and cooperative sizes from one to five", () => {
+  for (let maxPlayers = 1; maxPlayers <= 5; maxPlayers += 1) {
+    assert.equal(normalizeWorldSessionRequest({
+      playerName: "  Manu  ",
+      characterId: "piocino",
+      maxPlayers,
+    }).maxPlayers, maxPlayers);
+  }
+  assert.equal(ADVENTURE_WORLD_SESSION_LIMITS.maxPlayers, 5);
+  assert.throws(() => normalizeWorldSessionRequest({
+    characterId: "not-real",
+    maxPlayers: 2,
+  }), /Sognatore valido/);
+  assert.throws(() => normalizeWorldSessionRequest({
+    characterId: "piocino",
+    maxPlayers: 6,
+  }), /da 1 a 5/);
+});
+
+test("room codes and player names are normalized before RPC calls", async () => {
+  assert.equal(normalizeWorldRoomCode(" ab12cd "), "AB12CD");
+  assert.throws(() => normalizeWorldRoomCode("ABC"), /6 caratteri/);
+  const supabase = createSupabaseMock();
+  const client = createAdventureWorldSessionClient(supabase);
+  await client.joinSession({ roomCode: "ab12cd", playerName: "  Manu  ", characterId: "piocino" });
+  assert.deepEqual(supabase.calls[0], {
+    name: "adventure_world_join_session",
+    args: { p_room_code: "AB12CD", p_player_name: "Manu", p_character_id: "piocino" },
+  });
+});
+
+test("world positions are finite, bounded and normalize yaw", () => {
+  assert.deepEqual(normalizeWorldPosition({ x: 20_000, z: -20_000, y: -4, yaw: Math.PI * 3 }), {
+    x: 10_000,
+    y: 0,
+    z: -10_000,
+    yaw: -Math.PI,
+  });
+  assert.throws(() => normalizeWorldPosition({ x: Infinity, z: 0 }), /finite/);
+  assert.throws(() => normalizeWorldPosition(null), /non valida/);
+});
+
+test("remote players are filtered by identity, freshness and the 64-character roster", () => {
+  const now = Date.parse("2026-12-02T13:00:00.000Z");
+  const recent = new Date(now - 10_000).toISOString();
+  const stale = new Date(now - ADVENTURE_WORLD_SESSION_LIMITS.staleAfterMs - 1).toISOString();
+  const rows = [
+    { user_id: "self", character_id: "piocino", last_seen: recent, position: { x: 1, z: 2 } },
+    { user_id: "remote", player_name: "Ospite", character_id: "gunvallo", last_seen: recent, position: { x: 3, y: 1, z: 4, yaw: 0.5 } },
+    { user_id: "stale", character_id: "piocino", last_seen: stale, position: { x: 0, z: 0 } },
+    { user_id: "unknown", character_id: "not-real", last_seen: recent, position: { x: 0, z: 0 } },
+    { user_id: "invalid-position", character_id: "piocino", last_seen: recent, position: { x: NaN, z: 0 } },
+  ];
+  const remote = toRemoteWorldPlayers(rows, { selfId: "self", now });
+  assert.equal(remote.length, 1);
+  assert.equal(remote[0].id, "remote");
+  assert.equal(remote[0].character_id, "gunvallo");
+  assert.equal(remote[0].position.y, 1);
+  assert.ok(ROSTER.some((character) => character.id === remote[0].character_id));
+});
+
+test("the SQL-side character allowlist stays exactly aligned with the full roster", () => {
+  const migration = readFileSync(
+    new URL("../supabase/migrations/202612020001_unified_avventura_world_sessions.sql", import.meta.url),
+    "utf8",
+  );
+  const allowlist = migration.match(/array\[([\s\S]*?)\]::text\[\]/);
+  assert.ok(allowlist, "migration must expose a static, reviewable character allowlist");
+  const sqlIds = [...allowlist[1].matchAll(/'([^']+)'/g)].map((match) => match[1]).sort();
+  const rosterIds = ROSTER.map((character) => character.id).sort();
+  assert.equal(rosterIds.length, 64);
+  assert.deepEqual(sqlIds, rosterIds);
+});
+
+test("the realtime adapter uses member-filtered Postgres Changes and cleans up its channel", () => {
+  const supabase = createSupabaseMock();
+  const client = createAdventureWorldSessionClient(supabase);
+  const statuses = [];
+  const cleanup = client.subscribe(SESSION_ID, { onStatus: (status) => statuses.push(status) });
+
+  assert.deepEqual(statuses, ["SUBSCRIBED"]);
+  assert.deepEqual(supabase.calls[0], { channel: `adventure-world:${SESSION_ID}` });
+  assert.deepEqual(supabase.subscriptions.map((item) => item.filter.table), [
+    "adventure_world_sessions",
+    "adventure_world_players",
+  ]);
+  assert.ok(supabase.subscriptions.every((item) => item.filter.filter.endsWith(SESSION_ID)));
+  cleanup();
+  assert.equal(supabase.removed.length, 1);
+});
+
+test("position RPCs are validated client-side before reaching Supabase", async () => {
+  const supabase = createSupabaseMock();
+  const client = createAdventureWorldSessionClient(supabase);
+  await client.updatePosition(SESSION_ID, { x: 4, y: 2, z: -3, yaw: 1 });
+  assert.deepEqual(supabase.calls[0], {
+    name: "adventure_world_update_position",
+    args: { p_session_id: SESSION_ID, p_x: 4, p_y: 2, p_z: -3, p_yaw: 1 },
+  });
+  await assert.rejects(client.updatePosition("invalid", { x: 0, z: 0 }), /ID sessione/);
+  assert.equal(supabase.calls.length, 1);
+});

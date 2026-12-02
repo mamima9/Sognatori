@@ -1,0 +1,194 @@
+import { ROSTER } from "@/lib/sognatoriData";
+
+const ROSTER_BY_ID = new Map(ROSTER.map((character) => [character.id, character]));
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ROOM_CODE_PATTERN = /^[A-Z0-9]{6}$/;
+const TWO_PI = Math.PI * 2;
+
+export const ADVENTURE_WORLD_SESSION_LIMITS = Object.freeze({
+  minPlayers: 1,
+  maxPlayers: 5,
+  staleAfterMs: 90_000,
+  clientPositionIntervalMs: 150,
+  serverPositionIntervalMs: 120,
+});
+
+export function normalizeWorldPlayerName(value) {
+  const name = typeof value === "string" ? value.trim() : "";
+  return (name || "Player").slice(0, 32);
+}
+
+export function normalizeWorldSessionRequest({ playerName, characterId, maxPlayers = 5 } = {}) {
+  if (typeof characterId !== "string" || !ROSTER_BY_ID.has(characterId)) {
+    throw new TypeError("Scegli un Sognatore valido.");
+  }
+  if (!Number.isInteger(maxPlayers)
+    || maxPlayers < ADVENTURE_WORLD_SESSION_LIMITS.minPlayers
+    || maxPlayers > ADVENTURE_WORLD_SESSION_LIMITS.maxPlayers) {
+    throw new RangeError("Una sessione Avventura può contenere da 1 a 5 giocatori.");
+  }
+
+  return {
+    playerName: normalizeWorldPlayerName(playerName),
+    characterId,
+    maxPlayers,
+  };
+}
+
+export function normalizeWorldRoomCode(value) {
+  const code = typeof value === "string" ? value.trim().toUpperCase() : "";
+  if (!ROOM_CODE_PATTERN.test(code)) {
+    throw new TypeError("Il codice stanza deve contenere 6 caratteri.");
+  }
+  return code;
+}
+
+export function normalizeWorldPosition(position) {
+  if (!position || typeof position !== "object" || Array.isArray(position)) {
+    throw new TypeError("Posizione del giocatore non valida.");
+  }
+  const { x, y = 0, z, yaw = 0 } = position;
+  if (![x, y, z, yaw].every(Number.isFinite)) {
+    throw new TypeError("La posizione deve contenere coordinate numeriche finite.");
+  }
+
+  const normalizedYaw = ((yaw + Math.PI) % TWO_PI + TWO_PI) % TWO_PI - Math.PI;
+  return {
+    x: Math.max(-10_000, Math.min(10_000, x)),
+    y: Math.max(0, Math.min(1_000, y)),
+    z: Math.max(-10_000, Math.min(10_000, z)),
+    yaw: normalizedYaw,
+  };
+}
+
+export function toRemoteWorldPlayers(rows, {
+  selfId = null,
+  now = Date.now(),
+  staleAfterMs = ADVENTURE_WORLD_SESSION_LIMITS.staleAfterMs,
+} = {}) {
+  if (!Array.isArray(rows)) return [];
+
+  return rows
+    .filter((row) => row && typeof row.user_id === "string" && row.user_id !== selfId)
+    .filter((row) => {
+      const seenAt = Date.parse(row.last_seen || "");
+      return Number.isFinite(seenAt) && now - seenAt <= staleAfterMs;
+    })
+    .flatMap((row) => {
+      const character = ROSTER_BY_ID.get(row.character_id);
+      if (!character) return [];
+      try {
+        return [{
+          id: row.user_id,
+          name: normalizeWorldPlayerName(row.player_name),
+          character_id: row.character_id,
+          img: character.img,
+          position: normalizeWorldPosition(row.position),
+        }];
+      } catch {
+        return [];
+      }
+    });
+}
+
+function assertSessionId(sessionId) {
+  if (typeof sessionId !== "string" || !UUID_PATTERN.test(sessionId)) {
+    throw new TypeError("ID sessione non valido.");
+  }
+}
+
+export function createAdventureWorldSessionClient(supabase) {
+  if (!supabase || typeof supabase.rpc !== "function" || typeof supabase.channel !== "function") {
+    throw new TypeError("Client Supabase non valido.");
+  }
+
+  const rpc = async (name, args = {}) => {
+    const { data, error } = await supabase.rpc(name, args);
+    if (error) throw error;
+    return data;
+  };
+
+  return Object.freeze({
+    createSession(input) {
+      const request = normalizeWorldSessionRequest(input);
+      return rpc("adventure_world_create_session", {
+        p_player_name: request.playerName,
+        p_character_id: request.characterId,
+        p_max_players: request.maxPlayers,
+      });
+    },
+
+    joinSession({ roomCode, playerName, characterId } = {}) {
+      if (typeof characterId !== "string" || !ROSTER_BY_ID.has(characterId)) {
+        throw new TypeError("Scegli un Sognatore valido.");
+      }
+      return rpc("adventure_world_join_session", {
+        p_room_code: normalizeWorldRoomCode(roomCode),
+        p_player_name: normalizeWorldPlayerName(playerName),
+        p_character_id: characterId,
+      });
+    },
+
+    setReady(sessionId, ready) {
+      assertSessionId(sessionId);
+      if (typeof ready !== "boolean") throw new TypeError("Stato di conferma non valido.");
+      return rpc("adventure_world_set_ready", {
+        p_session_id: sessionId,
+        p_ready: ready,
+      });
+    },
+
+    startSession(sessionId) {
+      assertSessionId(sessionId);
+      return rpc("adventure_world_start_session", { p_session_id: sessionId });
+    },
+
+    pingSession(sessionId) {
+      assertSessionId(sessionId);
+      return rpc("adventure_world_ping", { p_session_id: sessionId });
+    },
+
+    resumeSession() {
+      return rpc("adventure_world_resume_session");
+    },
+
+    updatePosition(sessionId, position) {
+      assertSessionId(sessionId);
+      const safePosition = normalizeWorldPosition(position);
+      return rpc("adventure_world_update_position", {
+        p_session_id: sessionId,
+        p_x: safePosition.x,
+        p_y: safePosition.y,
+        p_z: safePosition.z,
+        p_yaw: safePosition.yaw,
+      });
+    },
+
+    subscribe(sessionId, {
+      onSessionChange = () => {},
+      onPlayersChange = () => {},
+      onStatus = () => {},
+    } = {}) {
+      assertSessionId(sessionId);
+      const channel = supabase
+        .channel(`adventure-world:${sessionId}`)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "adventure_world_sessions",
+          filter: `id=eq.${sessionId}`,
+        }, onSessionChange)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "adventure_world_players",
+          filter: `session_id=eq.${sessionId}`,
+        }, onPlayersChange)
+        .subscribe(onStatus);
+
+      return () => {
+        void supabase.removeChannel(channel);
+      };
+    },
+  });
+}

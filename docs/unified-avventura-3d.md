@@ -78,3 +78,16 @@ Il nuovo modulo `src/lib/adventureWorldAbilities.js` rende queste sette abilità
 - Le ricompense dei Capi Fazione dovranno distinguere lo sblocco artwork dalla proprietà di un'istanza fisica; nessuna modifica alle proprietà esistenti è necessaria per il catalogo di abilità.
 
 Questa ricognizione è una verifica statica del codice. Non equivale a un playtest browser, multiplayer o mobile.
+
+
+## Fondazione sessioni realtime — 2 dicembre 2026
+
+Il secondo incremento prepara un backend dedicato all'Avventura unificata, senza riutilizzare le RPC a turni di City XIV:
+
+- Nuove tabelle additive `adventure_world_sessions` e `adventure_world_players`, con sessioni da 1 a 5 giocatori, codice stanza, host, presenza, stato mondo versionato e posizione 3D.
+- RPC server-side per creare/unirsi a una sessione, confermare la presenza, avviare, riprendere, inviare heartbeat e aggiornare la posizione. Gli aggiornamenti posizione sono validati e limitati lato server; l'host passa a un membro attivo se resta assente oltre 90 secondi.
+- RLS: le tabelle sono leggibili soltanto dai membri della sessione; scritture dirette revocate ai client e mutate tramite funzioni `SECURITY DEFINER` con `search_path` fissato.
+- La allowlist SQL contiene tutti i 64 ID ufficiali del roster e un test impedisce che diverga da `ROSTER`.
+- Il client `src/lib/adventureWorldSession.js` normalizza richieste/coordinate, filtra avatar remoti scaduti e sottoscrive gli eventi Postgres Changes delle sole tabelle nuove.
+
+**Limiti di questo incremento:** la migrazione è aggiunta al repository ma non è stata applicata al progetto Supabase; quindi RPC e canale realtime non sono ancora verificabili contro il database remoto. La nuova UI lobby/mondo non è ancora collegata a questo adapter e non è stato eseguito un test multiplayer con più browser. Il prossimo passaggio è applicare/verificare la migrazione in Supabase e collegare il primo mondo 3D alla nuova sessione, senza dipendere dalle azioni a turni di City XIV.
