@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabase";
 import Lumequieto3D from "@/components/Lumequieto3D";
@@ -54,6 +55,8 @@ function isOnline(player, now) {
 }
 
 export default function UnifiedAvventura3D() {
+  const location = useLocation();
+  const returnTo = `${location.pathname}${location.search}${location.hash}`;
   const { user, isLoadingAuth } = useAuth();
   const [selectedCharacter, setSelectedCharacter] = useState(ROSTER[0]?.id || "");
   const [maxPlayers, setMaxPlayers] = useState(5);
@@ -227,7 +230,7 @@ export default function UnifiedAvventura3D() {
           <div style={{ fontSize: 42 }}>✦</div>
           <h1 style={{ color: GOLD, fontSize: 28, fontWeight: 950 }}>SOGNATORI · AVVENTURA 3D</h1>
           <p style={{ color: MUTED, lineHeight: 1.6 }}>Accedi per esplorare la Piazza delle Lanterne da solo o insieme ad altri quattro giocatori.</p>
-          <a href="/login?returnTo=%2Favventura-3d" style={{ ...buttonStyle, display: "inline-block", textDecoration: "none", marginTop: 12 }}>ACCEDI</a>
+          <a href={`/login?returnTo=${encodeURIComponent(returnTo)}`} style={{ ...buttonStyle, display: "inline-block", textDecoration: "none", marginTop: 12 }}>ACCEDI</a>
         </section>
       </main>
     );
