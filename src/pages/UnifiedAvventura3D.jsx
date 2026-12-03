@@ -6,6 +6,7 @@ import Lumequieto3D from "@/components/Lumequieto3D";
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import AdventureHouseInterior from "@/components/game/AdventureHouseInterior";
 import ArabniteCollectionPanel from "@/components/game/ArabniteCollectionPanel";
+import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
 import { ROSTER } from "@/lib/sognatoriData";
 import { getResidentQuestCopy, getResidentQuestView } from "@/lib/cityxiv/residentQuests";
 import { getAdventureWorldVeinClue, getAdventureWorldVeinZoneName } from "@/lib/adventureWorldVeins";
@@ -207,6 +208,24 @@ export default function UnifiedAvventura3D() {
   const isPlaying = session?.status === "playing";
   const activeCityId = normalizeAdventureWorldCityId(session?.world_state?.city_id);
   const activeCity = ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === activeCityId) || ADVENTURE_WORLD_CITY_OPTIONS[0];
+
+  // Restore the authored city soundtrack in the unified realtime world.
+  // Arabnite and Amargenta keep the general playlist until dedicated scores exist.
+  useEffect(() => {
+    if (!sessionId) return undefined;
+    const legacyFactionCityIds = new Set([
+      "demone", "robot", "natura", "nuvola", "umano", "luce",
+      "dolce", "marino", "orso", "mago", "salato",
+    ]);
+    if (legacyFactionCityIds.has(activeCityId)) {
+      setMusicMode("adventure", { cityId: activeCityId });
+    } else if (activeCityId === "lumequieto") {
+      setMusicMode("adventure", { cityId: "natura" });
+    } else {
+      setMusicMode("main");
+    }
+    return () => setMusicMode("main");
+  }, [sessionId, activeCityId]);
   const progression=session?.world_state?.progression&&typeof session.world_state.progression==="object"&&!Array.isArray(session.world_state.progression)?session.world_state.progression:{};
   const residentQuestRecords=progression.resident_quests||{};
   const residentQuestView=getResidentQuestView(residentQuestRecords,activeCityId,activeCity.faction);
