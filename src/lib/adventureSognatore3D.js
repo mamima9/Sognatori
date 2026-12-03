@@ -110,3 +110,14 @@ export function createSognatoreVoxelModel(THREE, image, options = {}) {
   group.position.y = 0;
   return group;
 }
+
+/**
+ * Keep voxel counts bounded on touch devices while giving desktop artwork
+ * enough samples to preserve finer pixel-art contours.
+ */
+export function getSognatoreVoxelQuality(viewportWidth) {
+  const width = Number.isFinite(viewportWidth) ? viewportWidth : 0;
+  return width > 0 && width < 720
+    ? { width: 28, height: 36, depth: 0.2 }
+    : { width: 36, height: 46, depth: 0.2 };
+}
