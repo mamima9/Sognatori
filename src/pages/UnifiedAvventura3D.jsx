@@ -212,7 +212,12 @@ export default function UnifiedAvventura3D() {
   // Restore the authored city soundtrack in the unified realtime world.
   // Arabnite and Amargenta keep the general playlist until dedicated scores exist.
   useEffect(() => {
-    if (!sessionId) return undefined;
+    // Keep the lobby on the main playlist; switch to the authored city score
+    // only while the shared world is actually being played.
+    if (!sessionId || !isPlaying) {
+      setMusicMode("main");
+      return undefined;
+    }
     const legacyFactionCityIds = new Set([
       "demone", "robot", "natura", "nuvola", "umano", "luce",
       "dolce", "marino", "orso", "mago", "salato",
@@ -225,7 +230,7 @@ export default function UnifiedAvventura3D() {
       setMusicMode("main");
     }
     return () => setMusicMode("main");
-  }, [sessionId, activeCityId]);
+  }, [sessionId, isPlaying, activeCityId]);
   const progression=session?.world_state?.progression&&typeof session.world_state.progression==="object"&&!Array.isArray(session.world_state.progression)?session.world_state.progression:{};
   const residentQuestRecords=progression.resident_quests||{};
   const residentQuestView=getResidentQuestView(residentQuestRecords,activeCityId,activeCity.faction);
