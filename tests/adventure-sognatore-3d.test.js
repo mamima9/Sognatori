@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { sampleSognatoreVoxelPixels } from "../src/lib/adventureSognatore3D.js";
+
+test("voxel sampling preserves opaque artwork pixels and their colors", () => {
+  const data = new Uint8ClampedArray([
+    255, 0, 0, 255,
+    0, 255, 0, 0,
+    0, 0, 255, 128,
+    12, 24, 36, 20,
+  ]);
+  const pixels = sampleSognatoreVoxelPixels({ data }, 2, 2);
+  assert.equal(pixels.length, 2);
+  assert.deepEqual(pixels[0], { x: 0, y: 0, r: 1, g: 0, b: 0, alpha: 1 });
+  assert.equal(pixels[1].x, 0);
+  assert.equal(pixels[1].y, 1);
+  assert.equal(pixels[1].b, 1);
+});
+
+test("voxel sampling returns an empty model for transparent or missing art", () => {
+  assert.deepEqual(sampleSognatoreVoxelPixels(null, 2, 2), []);
+  assert.deepEqual(sampleSognatoreVoxelPixels({ data: new Uint8ClampedArray(16) }, 2, 2), []);
+});
+
+test("voxel sampling rejects faint antialias pixels below the alpha threshold", () => {
+  const data = new Uint8ClampedArray([10, 20, 30, 47, 10, 20, 30, 48]);
+  const pixels = sampleSognatoreVoxelPixels({ data }, 2, 1);
+  assert.equal(pixels.length, 1);
+  assert.equal(pixels[0].x, 1);
+});
