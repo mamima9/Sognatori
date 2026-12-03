@@ -182,3 +182,12 @@ La migration 202612020006_adventure_world_hidden_veins.sql è additiva e deve es
 I nodi quest sono trattati come scoperte di risorsa: usano il payout storico 1/2 in sequenza e, se il gruppo possiede un kit, lo consumano una volta aggiungendo il bonus +3. Il materiale viene aggiunto all'inventario condiviso e il contatore dell'incarico avanza sulla quantità realmente guadagnata, senza retrocedere quando i materiali vengono spesi. Il crafting server-authoritative converte tre materiali di fazione in un kit, con limite di tre e preservazione delle eventuali chiavi legacy non riconosciute.
 
 Per ora il contatore di scoperta è per città perché le zone/vene storiche non sono ancora state portate nel renderer 3D. Il prossimo passaggio è ripristinare le vene nascoste authored, le loro scelte safe/deep/skip e il conteggio per zona, collegandole alla stessa RPC.
+
+
+## Audit integrazione PR #68 — 3 dicembre 2026
+
+La verifica del branch `automation/resident-quests-check-20261202` mostra che il porting delle quest residenti è già presente su `main` tramite `src/lib/cityxiv/residentQuests.js`, `src/lib/cityxiv/expeditionResources.js`, `src/lib/adventureWorldSession.js`, `Lumequieto3D.jsx`, `UnifiedAvventura3D.jsx` e le migration 004/005. Il flusso attivo usa la RPC unica `adventure_world_apply_progression`, con azioni allowlist (`accept_quest`, `collect_resource`, `complete_quest`, `craft_field_kit`), membership/session/city checks e lock della sessione.
+
+La PR #68 propone una seconda implementazione parallela (`adventureWorldQuests.js` e RPC separate `adventure_world_resident_quest_action`, `adventure_world_collect_faction_material`, `adventure_world_craft_field_kit`) e modifica nuovamente i componenti 3D già aggiornati su `main`. Il branch è divergente (2 commit avanti e 14 indietro al controllo del 3 dicembre 2026). Non va unito né cherry-pickato integralmente: duplicherebbe la logica di progressione e rischierebbe di sovrascrivere gli aggiornamenti mobile e le vene nascoste. La PR #62 resta separata e non viene unita.
+
+È stato aggiunto un test di regressione che collega catalogo quest, nodi 3D, eventi residenti, UI della sessione e guardrail SQL. La presenza dei file migration nel repository non prova la loro applicazione sul progetto Supabase remoto; verificare separatamente 004, 005 e 006 prima di dichiarare il loop operativo sul database remoto.
