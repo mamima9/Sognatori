@@ -100,3 +100,13 @@ Questa passata certifica il collegamento e la copertura del sistema casa/libro n
 - Questo esito **non** dimostra che i relativi contenuti non esistano: possono essere descritti con nomi specifici, incorporati in altri sistemi, caricati da dati/asset o presenti nella cronologia Git. Le caselle dungeon/enigmi/minigiochi e tesori/negozi restano quindi aperte.
 - Prossimo audit mirato: analizzare strutture dati e callback di `Avventura.jsx` (NPC, interazioni, oggetti raccoglibili, aree e transizioni), quindi confrontare asset e cronologia precedente alla disattivazione. Non generare sostituti procedurali finché le fonti authored non sono state esaurite.
 - Stato validazione del commit `69ef771ba3f4eb2e2d96d8f63b86030cba062ef2`: GitHub Actions run 684 completata con esito `success`; Vercel deployment `dpl_HECrgfrXLrWK3asUZb2hu4cf7Hgb` in stato `READY` su Production. Questo conferma build/deploy, non un playtest autenticato o multiplayer.
+
+
+## Habitat authored dei Sognatori selvatici — porting 3 dicembre 2026
+
+- [x] Recuperata dal vecchio `Avventura.jsx` la mappa authored dei micro-habitat per 32 Sognatori (28 scene distinte) e gli 11 cataloghi di landmark/lore site di fazione.
+- [x] Portato il renderer Canvas originale in `src/lib/legacySognatoreHabitats.js`, mantenendo palette, forme e scene specifiche invece di sostituirle con geometrie procedurali nuove.
+- [x] La scena 3D crea una tavola ambientale trasparente sul terreno accanto a ciascun Sognatore selvatico mappato; il dialogo dell'incontro riporta il landmark authored associato.
+- [x] Aggiunti test di copertura roster, scene e landmark per impedire regressioni.
+- [ ] Verificare visivamente scala, orientamento, trasparenza e performance su desktop/mobile; nessun playtest dispositivo è stato eseguito in questa passata.
+- [ ] Amargenta e Arabnite mantengono i propri contenuti speciali: non hanno ricevuto habitat di fazione inventati.
