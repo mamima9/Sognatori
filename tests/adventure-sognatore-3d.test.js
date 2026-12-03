@@ -34,3 +34,22 @@ test("voxel sampling keeps deterministic top-to-bottom source coordinates", () =
   const pixels = sampleSognatoreVoxelPixels({ data }, 1, 2);
   assert.deepEqual(pixels.map(({ x, y }) => [x, y]), [[0, 0], [0, 1]]);
 });
+
+test("remote multiplayer avatars are converted to volumetric Sognatori models", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  assert.match(source, /entry\.voxel=voxel;entry\.group\.add\(voxel\);entry\.plane\.visible=false/);
+  assert.match(source, /entry\.group\.rotation\.y=cameraAngle-\(Number\(p\.position\?\.yaw\)\|\|0\)/);
+});
+
+test("remote avatar artwork keeps a sprite fallback when voxel conversion fails", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  assert.match(source, /else\{entry\.plane\.material\.map\?\.dispose\(\);entry\.plane\.material\.map=texture;entry\.plane\.material\.needsUpdate=true;entry\.plane\.visible=true\}/);
+});
+
+test("remote voxel meshes are disposed when players leave the shared city", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  assert.match(source, /entry\.voxel\?\.traverse\(node=>\{if\(node\.isInstancedMesh\)\{node\.geometry\.dispose\(\);node\.material\.dispose\(\)\}\}\)/);
+});
