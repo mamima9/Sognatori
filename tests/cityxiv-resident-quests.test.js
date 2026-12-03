@@ -228,3 +228,28 @@ test("the session progression migration is member-only, city-bound, idempotent a
   assert.ok(!expeditionMigration.includes("delete from public.sognatore_card_instances"));
   assert.ok(!expeditionMigration.includes("update public.sognatore_card_instances"));
 });
+
+
+test("resident quests are wired into the live 3D city scene and shared session UI",()=>{
+  const scene=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
+  const page=readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx",import.meta.url),"utf8");
+  const session=readFileSync(new URL("../src/lib/adventureWorldSession.js",import.meta.url),"utf8");
+  const migration=readFileSync(new URL("../supabase/migrations/202612020005_adventure_world_expedition_inventory.sql",import.meta.url),"utf8");
+  assert.match(scene,/getResidentQuestResourceNodes\(activeCity\.id,activeCity\.faction\)/);
+  assert.match(scene,/addResidentResourceNode\(activeCity,node\)/);
+  assert.match(scene,/type:"resident-resource"/);
+  assert.match(scene,/type==="resident-quest"/);
+  assert.match(page,/event\.type==="resident-quest"/);
+  assert.match(page,/event\.type==="resident-resource"/);
+  assert.match(page,/handleResidentQuestAction/);
+  assert.match(page,/complete_quest/);
+  assert.match(page,/worldSession\.updateProgression/);
+  assert.match(session,/adventure_world_apply_progression/);
+  assert.match(session,/RESIDENT_QUEST_CITY_IDS/);
+  assert.match(migration,/for update/i);
+  assert.match(migration,/auth\.uid\(\)/i);
+  assert.match(migration,/NOT_A_SESSION_MEMBER/);
+  assert.match(migration,/AVVENTURA_CITY_MISMATCH/);
+  assert.match(migration,/already_collected/);
+  assert.match(migration,/craft_field_kit/);
+});
