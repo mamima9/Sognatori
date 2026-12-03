@@ -7,6 +7,7 @@ import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
 import { getResidentQuestResourceNodes } from "@/lib/cityxiv/residentQuests";
 import { getAdventureWorldVeinNodes } from "@/lib/adventureWorldVeins";
 import { drawLegacySognatoreHabitat, getLegacySognatoreHabitat } from "@/lib/legacySognatoreHabitats";
+import { getAdventureJoystickInput } from "@/lib/adventureJoystick";
 
 const WORLD_CITIES = createAdventureWorldCityCatalog(ADVENTURE_CITIES.filter((city) => city.id !== "amaro"), ADVENTURE_FACTION_LORE);
 
@@ -408,7 +409,7 @@ let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.
   };
  },[avatarCharacter?.img,stage,restoreKey]);
  const control=(x,z)=>mount.current?.__setMove?.(x,z);
- const joystickMove=ev=>{const r=ev.currentTarget.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=ev.clientX-cx,dy=ev.clientY-cy,max=r.width*.34,len=Math.hypot(dx,dy),scale=len>max?max/len:1,sx=dx*scale,sy=dy*scale;setJoystick({x:sx,y:sy});control(sx/max,-sy/max)};
+ const joystickMove=ev=>{const r=ev.currentTarget.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=ev.clientX-cx,dy=ev.clientY-cy,max=r.width*.34,len=Math.hypot(dx,dy),scale=len>max?max/len:1,sx=dx*scale,sy=dy*scale;setJoystick({x:sx,y:sy});const input=getAdventureJoystickInput(dx,dy,max);control(input.x,input.z)};
  const joystickEnd=()=>{control(0,0);setJoystick({x:0,y:0})};
  const camDrag=useRef({x:0,active:false});
  useEffect(()=>{if(controlsHidden){control(0,0);camDrag.current.active=false;setJoystick({x:0,y:0})}},[controlsHidden]);
