@@ -83,14 +83,14 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const glow=new THREE.PointLight("#e9c477",.85,6);glow.position.set(x,1.8,z);scene.add(glow);
    interactables.push({type,id,name,dialogue,position:npc.position,...metadata});colliders.push({x,z,r:.72});
   }
-  function addChest(id,name,x,z,dialogue){
+  function addChest(id,name,x,z,dialogue,metadata={}){
    const chest=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(1.2,.68,.86),mat("#80502f")),lid=new THREE.Mesh(new THREE.BoxGeometry(1.2,.34,.9),mat("#b77c43")),bands=mat("#e7c77f");
    body.position.y=.42;lid.position.y=.86;lid.castShadow=true;body.castShadow=true;
    const band=new THREE.Mesh(new THREE.BoxGeometry(.14,.95,.92),bands);band.position.set(0,.63,0);chest.add(body,lid,band);
    const lock=new THREE.Mesh(new THREE.BoxGeometry(.22,.26,.08),mat("#f0d48b"));lock.position.set(0,.65,.48);chest.add(lock);
    chest.position.set(x,0,z);scene.add(chest);
    const m=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:"#a8f0bd"}));m.position.set(x,1.55,z);m.userData.baseY=1.55;scene.add(m);markers.push(m);
-   interactables.push({type:"treasure",id,name,dialogue,position:chest.position});colliders.push({x,z,r:.78});
+   interactables.push({type:"treasure",id,name,dialogue,position:chest.position,...metadata});colliders.push({x,z,r:.78});
   }
   function addGate(x,z){
    for(const px of [x-3.2,x+3.2]){const base=new THREE.Mesh(new THREE.CylinderGeometry(.72,.82,.38,10),stone);base.position.set(px,.2,z);scene.add(base);const c=new THREE.Mesh(new THREE.CylinderGeometry(.42,.58,4.1,12),stone);c.position.set(px,2.35,z);c.castShadow=true;scene.add(c);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.22,12),roof);cap.position.set(px,4.42,z);scene.add(cap);colliders.push({x:px,z,r:1})}
@@ -267,7 +267,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    getAdventureWorldVeinNodes(activeCity.id,activeCity.faction).forEach(node=>addHiddenVeinNode(activeCity,node));
    if(activeCity.leader&&!["lumequieto","arabnite","amargenta"].includes(activeCity.id)){addNpc("leader-"+activeCity.id,activeCity.leader,0,-27,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" La squadra del capo attende una sfida.", "boss",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,title:activeCity.leaderTitle,lore:activeCity.lore,district:activeCity.district,color:activeCity.accent,team:activeCity.leaderTeam});}
    (activeCity.wildRoster||[]).forEach((sognatore,index,total)=>addWildSognatore(sognatore,index,total));
-   addChest(activeCity.id+"-city-chest","Scrigno di "+activeCity.city,0,-3,"Un dono custodito dagli abitanti di "+activeCity.city+".");
+   addChest(activeCity.id+"-city-chest","Scrigno di "+activeCity.city,0,-3,"Un dono custodito dagli abitanti di "+activeCity.city+".",{cityId:activeCity.id});
    addGate(0,-34);
    const scatterMat=mat(activeCity.accent);
    for(let i=0;i<16;i++){
