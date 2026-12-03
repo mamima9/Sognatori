@@ -24,8 +24,8 @@ test("the selected player avatar also uses the volumetric model builder", () => 
   assert.match(source, /plane\.parent\.add\(voxelModel\)/);
 });
 
-test("adaptive voxel quality keeps a lighter touch profile and a denser desktop profile", () => {
-  const builder = awaitlessRead("../src/lib/adventureSognatore3D.js");
+test("adaptive voxel quality keeps a lighter touch profile and a denser desktop profile", async () => {
+  const builder = await awaitlessRead("../src/lib/adventureSognatore3D.js");
   assert.match(builder, /width: 28, height: 36, depth: 0\.2/);
   assert.match(builder, /width: 36, height: 46, depth: 0\.2/);
 });
