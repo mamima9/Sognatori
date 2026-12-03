@@ -227,3 +227,25 @@ Legenda: **presente** = contenuto/identità già collegati alla scena 3D; **parz
 **Precisazione sull'audit dungeon:** la ricerca nel tree corrente non ha individuato moduli/file dedicati con nomi dungeon, puzzle, minigame, scrigni o grotte. Questo non prova che non esistano dati incorporati in componenti più grandi o asset: la ricognizione di `Avventura.jsx`, `Amargenta3D.jsx` e degli asset deve continuare con estrazione mirata. Le celle restano aperte fino a verifica di layout, trigger, ricompense e comportamento nella nuova scena.
 
 **Sicurezza contenuti speciali:** le nuove righe documentano Arabnite e Amargenta senza ampliare autorizzazioni; i relativi controlli server-side e restrizioni esistenti non vengono modificati.
+
+## Scrigni di fazione nella Avventura realtime — 3 dicembre 2026
+
+Il vecchio renderer contieneva scrigni esplorativi, ma nel nuovo mondo 3D gli scrigni cittadini erano soltanto interactable con dialogo: non esisteva ancora una ricompensa condivisa e persistente. Il nuovo flusso porta gli undici scrigni delle città fazione a una claim server-authoritative:
+
+- identificatore allowlist: `<cityId>-city-chest`, uno per ciascuna delle undici città fazione;
+- apertura idempotente per sessione, con lock della riga `adventure_world_sessions`;
+- verifica di autenticazione, membership, stato `playing` e città corrente;
+- ricompensa di 2 materiali della fazione, aggiunti a `world_state.progression.materials`;
+- se è accettata la quest residente della stessa città/materiale, la ricompensa avanza anche il relativo contatore;
+- Amargenta e Arabnite non sono incluse nell'allowlist e non ricevono nuovi accessi o ricompense.
+
+La migration additiva è `202612030001_adventure_world_city_treasures.sql`; il client valida sessione, città e ID prima di chiamare la RPC. I test coprono il wrapper, l'allowlist, l'idempotenza e il collegamento scena/evento. La migration deve ancora essere applicata al progetto Supabase remoto prima che la ricompensa sia disponibile in produzione. Non sono stati modificati inventari carte, album, seriali o proprietà.
+
+Questa implementazione copre gli scrigni cittadini delle undici fazioni; gli scrigni narrativi di Lumequieto (Piazza/Bosco/Archivio) e i portali/rune non sono dichiarati completati: richiedono un audit e una progressione specifica, senza riutilizzare ricompense inventate o il vecchio costo a turni.
+
+| Sistema | Stato |
+|---|---|
+| 11 scrigni cittadini fazione | Porting server-authoritative nel codice; migration remota da applicare |
+| Scrigni narrativi Lumequieto | Audit/porting aperto |
+| Portali e sequenze rune | Audit/porting aperto |
+| Tesori e dungeon storici aggiuntivi | Audit storico aperto |
