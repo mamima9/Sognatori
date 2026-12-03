@@ -8,6 +8,7 @@ import { getResidentQuestResourceNodes } from "@/lib/cityxiv/residentQuests";
 import { getAdventureWorldVeinNodes } from "@/lib/adventureWorldVeins";
 import { drawLegacySognatoreHabitat, getLegacySognatoreHabitat } from "@/lib/legacySognatoreHabitats";
 import { getAdventureJoystickInput, getCameraRelativeAdventureVector } from "@/lib/adventureJoystick";
+import { createSognatoreVoxelModel } from "@/lib/adventureSognatore3D";
 
 const WORLD_CITIES = createAdventureWorldCityCatalog(ADVENTURE_CITIES.filter((city) => city.id !== "amaro"), ADVENTURE_FACTION_LORE);
 
@@ -51,7 +52,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
   const path=new THREE.Mesh(new THREE.PlaneGeometry(stage===3?28:7,58),pathMat);path.rotation.x=-Math.PI/2;path.position.set(0,.025,-15);scene.add(path);
   const trunk=mat("#765036"),leaf=mat(cityMode && city.biome==="cloud"?"#dcebf5":cityMode && city.biome==="candy"?"#d88fbd":stage===3?"#4b456c":"#42834b"),leaf2=mat(cityMode?city.accent:stage===3?"#6d5b91":"#6ca45c"),stone=mat(stage===3?"#776a9e":"#9a9885"),roof=mat(cityMode?city.accent:"#8b5540");
-  const colliders=[],climbableSurfaces=[],fishingSpots=[],lanterns=[],interactables=[],markers=[],remoteAvatars=new Map(),arabniteJarTargets=[],candyShots=[];
+  const colliders=[],climbableSurfaces=[],fishingSpots=[],lanterns=[],interactables=[],markers=[],voxelBillboards=[],remoteAvatars=new Map(),arabniteJarTargets=[],candyShots=[];
   function tree(x,z,s=1){
    const t=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.3*s,1.65*s,9),trunk);t.position.set(x,.82*s,z);t.castShadow=true;scene.add(t);
    const branch=new THREE.Mesh(new THREE.CylinderGeometry(.07*s,.1*s,.8*s,7),trunk);branch.position.set(x+.28*s,1.35*s,z);branch.rotation.z=-.55;scene.add(branch);
@@ -118,7 +119,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const material=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08});
    const sprite=new THREE.Mesh(new THREE.PlaneGeometry(1.55,1.95),material);sprite.position.y=1.02;group.add(sprite);
    const label=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:"#c8f2b5"}));label.position.set(0,2.25,0);scene.add(label);markers.push(label);
-   if(sognatore.img){new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;const voxelModel=createSognatoreVoxelModel(THREE,texture.image,{targetHeight:1.9,width:28,height:36,depth:.18});if(voxelModel){group.add(voxelModel);sprite.visible=false;}else{material.map=texture;material.needsUpdate=true;}},undefined,()=>{});}
+   if(sognatore.img){new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;const voxelModel=createSognatoreVoxelModel(THREE,texture.image,{targetHeight:1.9,width:28,height:36,depth:.18});if(voxelModel){group.add(voxelModel);voxelBillboards.push(group);sprite.visible=false;texture.dispose();}else{material.map=texture;material.needsUpdate=true;}},undefined,()=>{});}
    interactables.push({type:"wild-sognatore",id:"wild-"+sognatore.id,name:sognatore.nome,dialogue:sognatore.nome+" ti ha notato vicino a "+(habitat?.loreSite||"un sentiero selvaggio")+". Il suo habitat è "+(habitat?.habitatId||"non catalogato")+". Avvicinati per incontrarlo e provare a convincerlo a unirsi al viaggio.",rosterId:sognatore.id,recruitable:true,faction:sognatore.tipo||sognatore.fazione,cityId:city?.id,habitatId:habitat?.habitatId||null,habitatLoreSite:habitat?.loreSite||null,position:group.position});
    colliders.push({x,z,r:.58});
   }
@@ -324,7 +325,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   window.addEventListener("keydown",keydown);window.addEventListener("keyup",keyup);
   const resize=()=>{setMobile(window.innerWidth<720);if(!host.clientWidth)return;camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight)};
   window.addEventListener("resize",resize);resize();
-  const animate=t=>{if(!running)return;requestAnimationFrame(animate);const dt=Math.min((t-last)/1000,.05)||0;last=t;markers.forEach((m,i)=>{m.position.y=(m.userData.baseY??2.85)+Math.sin(t*.0025+i)*.18;m.rotation.y+=dt*1.5});lanterns.forEach((l,i)=>l.material.color.setHex(Math.sin(t*.003+i)*.05>0?0xffe2a2:0xf7d78a));
+  const animate=t=>{if(!running)return;requestAnimationFrame(animate);const dt=Math.min((t-last)/1000,.05)||0;last=t;markers.forEach((m,i)=>{m.position.y=(m.userData.baseY??2.85)+Math.sin(t*.0025+i)*.18;m.rotation.y+=dt*1.5});voxelBillboards.forEach((group)=>{group.rotation.y=cameraAngle});lanterns.forEach((l,i)=>l.material.color.setHex(Math.sin(t*.003+i)*.05>0?0xffe2a2:0xf7d78a));
    if(t-lastRemoteSync>=(realtimeSync?250:300)){const live=new Set();(remotePlayersRef.current||[]).forEach(p=>{const id=p.id||p.user_id;if(!id)return;live.add(id);let entry=remoteAvatars.get(id);if(!entry){const group=new THREE.Group(),plane=new THREE.Mesh(new THREE.PlaneGeometry(1.35,2.25),new THREE.MeshBasicMaterial({color:"#ffffff",transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08}));plane.position.y=1.15;group.add(plane);scene.add(group);entry={group,plane,img:null};remoteAvatars.set(id,entry)}entry.group.position.set(THREE.MathUtils.clamp(Number(p.position?.x)||0,-18,18),THREE.MathUtils.clamp(Number(p.position?.y)||0,0,1000),THREE.MathUtils.clamp(Number(p.position?.z??3),ADVENTURE_WORLD_CITY_BOUNDS.minZ,maxCityZ));entry.plane.rotation.y=cameraAngle-(Number(p.position?.yaw)||0);if(p.img&&p.img!==entry.img){entry.img=p.img;new THREE.TextureLoader().load(p.img,texture=>{if(remoteAvatars.get(id)!==entry||entry.img!==p.img){texture.dispose();return}texture.colorSpace=THREE.SRGBColorSpace;entry.plane.material.map?.dispose();entry.plane.material.map=texture;entry.plane.material.needsUpdate=true},undefined,()=>{if(remoteAvatars.get(id)===entry){entry.plane.material.map=null;entry.plane.material.needsUpdate=true}})}});for(const [id,entry] of remoteAvatars){if(!live.has(id)){scene.remove(entry.group);entry.plane.material.map?.dispose();entry.plane.geometry.dispose();entry.plane.material.dispose();remoteAvatars.delete(id)}}lastRemoteSync=t}
 if(abilityRequested&&!controlsHiddenRef.current){
     abilityRequested=false;
