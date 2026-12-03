@@ -37,3 +37,13 @@ test("legacy narrative content is archival data, not silently reactivated local-
   assert.match(catalog, /non un sistema attivo/);
   assert.match(catalog, /localStorage/);
 });
+
+test("maps every authored choice quest to one of the eleven original faction cities", async () => {
+  const { readFileSync } = await import("node:fs");
+  const cities = readFileSync(new URL("../src/lib/adventureCampaignData.js", import.meta.url), "utf8");
+  const cityIds = [...cities.matchAll(/\{ id:"([^"]+)", city:"[^"]+", faction:"(?!Amaro)[^"]+"/g)].map((match) => match[1]);
+  const questIds = LEGACY_CITY_CHOICE_QUESTS.map((quest) => quest.cityId);
+  assert.deepEqual(questIds, cityIds.filter((id) => questIds.includes(id)));
+  assert.equal(cityIds.filter((id) => questIds.includes(id)).length, 11);
+  assert.ok(!questIds.includes("amaro"), "Amargenta must not inherit a faction-city choice quest");
+});
