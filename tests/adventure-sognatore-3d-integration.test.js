@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+
+test("unified 3D adventure imports the shared volumetric Sognatore builder", () => {
+  assert.match(source, /import \{ createSognatoreVoxelModel \} from ["']@\/lib\/adventureSognatore3D["']/);
+});
+
+test("wild Sognatori use volumetric models and retain a sprite fallback", () => {
+  assert.match(source, /createSognatoreVoxelModel\(THREE,texture\.image/);
+  assert.match(source, /if\(voxelModel\)\{group\.add\(voxelModel\)/);
+  assert.match(source, /else\{material\.map=texture;material\.needsUpdate=true;\}/);
+});
+
+test("wild volumetric models billboard toward the rotating third-person camera", () => {
+  assert.match(source, /voxelBillboards\.forEach\(\(group\)=>\{group\.rotation\.y=cameraAngle\}\)/);
+});
+
+test("the selected player avatar also uses the volumetric model builder", () => {
+  assert.match(source, /voxelModel=createSognatoreVoxelModel\(THREE,image/);
+  assert.match(source, /plane\.parent\.add\(voxelModel\)/);
+});
