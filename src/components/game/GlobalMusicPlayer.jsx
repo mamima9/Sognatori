@@ -88,10 +88,10 @@ const MUSIC_LIBRARY = (() => {
  * "battle"
  * "auction"
  */
-export function setMusicMode(mode) {
+export function setMusicMode(mode, options = {}) {
   window.dispatchEvent(
     new CustomEvent("sognatori-music-mode", {
-      detail: { mode },
+      detail: { mode, ...options },
     })
   );
 }
