@@ -91,3 +91,12 @@ Questa passata certifica il collegamento e la copertura del sistema casa/libro n
 - [ ] Stato di applicazione remoto delle migration 004–006 non leggibile da GitHub Actions/repository: controllare `supabase_migrations.schema_migrations` nel progetto collegato prima di qualsiasi nuova applicazione.
 - [ ] Il componente `AdventureWorldSystems.jsx` è attualmente un placeholder disattivato; non segnare eventi, banchetti o attività cittadine come ripristinati finché non vengono implementati e testati.
 - [ ] La ricerca statica del repository non ha individuato moduli/file con nomi espliciti dungeon, puzzle, minigame o treasure. Questo non prova che i contenuti storici non esistano: proseguire l'audit nel vecchio `Avventura.jsx`, nei dati/asset e nella cronologia Git prima di creare contenuti sostitutivi.
+
+
+## Passata lessicale del sorgente storico Avventura.jsx — 3 dicembre 2026
+
+- Sorgente esaminato su main: `src/pages/Avventura.jsx` (blob `f1c2b707bc8f8a0d10358248ef3e2ef446dcca8a`, 228.878 caratteri).
+- Ricerca case-insensitive dei termini `dungeon`, `minigioco`, `minigame`, `scrigno`, `tesoro`, `puzzle`, `enigma`, `negozio`, `mercante`, `musica`: nessuna occorrenza letterale nel file.
+- Questo esito **non** dimostra che i relativi contenuti non esistano: possono essere descritti con nomi specifici, incorporati in altri sistemi, caricati da dati/asset o presenti nella cronologia Git. Le caselle dungeon/enigmi/minigiochi e tesori/negozi restano quindi aperte.
+- Prossimo audit mirato: analizzare strutture dati e callback di `Avventura.jsx` (NPC, interazioni, oggetti raccoglibili, aree e transizioni), quindi confrontare asset e cronologia precedente alla disattivazione. Non generare sostituti procedurali finché le fonti authored non sono state esaurite.
+- Stato validazione del commit `69ef771ba3f4eb2e2d96d8f63b86030cba062ef2`: GitHub Actions run 684 completata con esito `success`; Vercel deployment `dpl_HECrgfrXLrWK3asUZb2hu4cf7Hgb` in stato `READY` su Production. Questo conferma build/deploy, non un playtest autenticato o multiplayer.
