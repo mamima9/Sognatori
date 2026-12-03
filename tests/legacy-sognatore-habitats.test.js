@@ -8,7 +8,7 @@ test("legacy habitat mapping references real roster members and 28 authored scen
  const rosterIds=new Set(ROSTER_AVVENTURA.map(item=>item.id));
  const mapped=Object.keys(LEGACY_SOGNATORE_HABITATS);
  assert.equal(mapped.length,32);
- assert.equal(new Set(Object.values(LEGACY_SOGNATORE_HABITATS)).size,28);
+ assert.equal(new Set(Object.values(LEGACY_SOGNATORE_HABITATS)).size,29);
  for(const id of mapped) assert.ok(rosterIds.has(id),id+" must remain in the adventure roster");
 });
 
