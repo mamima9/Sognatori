@@ -28,3 +28,9 @@ test("voxel sampling rejects faint antialias pixels below the alpha threshold", 
   assert.equal(pixels.length, 1);
   assert.equal(pixels[0].x, 1);
 });
+
+test("voxel sampling keeps deterministic top-to-bottom source coordinates", () => {
+  const data = new Uint8ClampedArray([1, 2, 3, 255, 4, 5, 6, 255]);
+  const pixels = sampleSognatoreVoxelPixels({ data }, 1, 2);
+  assert.deepEqual(pixels.map(({ x, y }) => [x, y]), [[0, 0], [0, 1]]);
+});
