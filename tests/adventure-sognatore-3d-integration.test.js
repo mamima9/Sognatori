@@ -15,7 +15,7 @@ test("wild Sognatori use volumetric models and retain a sprite fallback", () => 
 });
 
 test("wild volumetric models billboard toward the rotating third-person camera", () => {
-  assert.match(source, /voxelBillboards\.forEach\(\(group\)=>\{group\.rotation\.y=cameraAngle\}\)/);
+  assert.match(source, /voxelBillboards\.forEach\(\(\{group,phase\}\)=>\{group\.rotation\.y=cameraAngle/);
 });
 
 test("the selected player avatar also uses the volumetric model builder", () => {
