@@ -108,5 +108,5 @@ Questa passata certifica il collegamento e la copertura del sistema casa/libro n
 - [x] Portato il renderer Canvas originale in `src/lib/legacySognatoreHabitats.js`, mantenendo palette, forme e scene specifiche invece di sostituirle con geometrie procedurali nuove.
 - [x] La scena 3D crea una tavola ambientale trasparente sul terreno accanto a ciascun Sognatore selvatico mappato; il dialogo dell'incontro riporta il landmark authored associato.
 - [x] Aggiunti test di copertura roster, scene e landmark per impedire regressioni.
-- [ ] Verificare visivamente scala, orientamento, trasparenza e performance su desktop/mobile; nessun playtest dispositivo è stato eseguito in questa passata.
+- [ ] Verificare visivamente scala, orientamento, trasparenza, rilascio delle CanvasTexture e performance su desktop/mobile; nessun playtest dispositivo è stato eseguito in questa passata.
 - [ ] Amargenta e Arabnite mantengono i propri contenuti speciali: non hanno ricevuto habitat di fazione inventati.
