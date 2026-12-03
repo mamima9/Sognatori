@@ -205,6 +205,42 @@ test("hidden vein RPC wrappers validate the city, zone and choice before calling
   assert.equal(supabase.calls.length, 2);
 });
 
+test("field-kit crafting uses its dedicated server-authoritative RPC", async () => {
+  const supabase = createSupabaseMock();
+  const client = createAdventureWorldSessionClient(supabase);
+
+  await client.updateProgression(SESSION_ID, { action: "craft_field_kit", cityId: "natura" });
+  assert.deepEqual(supabase.calls[0], {
+    name: "adventure_world_craft_field_kit",
+    args: { p_session_id: SESSION_ID },
+  });
+  assert.throws(
+    () => client.updateProgression(SESSION_ID, { action: "craft_field_kit", cityId: "unknown" }),
+    /Città non valida/,
+  );
+  assert.throws(
+    () => client.updateProgression(SESSION_ID, { action: "craft_field_kit", cityId: "natura", nodeId: "natura-resource-01" }),
+    /non accetta un nodo/,
+  );
+  assert.equal(supabase.calls.length, 1);
+});
+
+test("field-kit crafting migration validates membership and consumes exactly three faction materials", () => {
+  const migration = readFileSync(
+    new URL("../supabase/migrations/202612030002_adventure_world_craft_field_kit.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(migration, /adventure_world_craft_field_kit/);
+  assert.match(migration, /auth\.uid\(\)/);
+  assert.match(migration, /NOT_A_SESSION_MEMBER/);
+  assert.match(migration, /SESSION_NOT_ACTIVE/);
+  assert.match(migration, /v_remaining integer := 3/);
+  assert.match(migration, /INSUFFICIENT_FIELD_KIT_MATERIALS/);
+  assert.match(migration, /FIELD_KIT_CAP_REACHED/);
+  assert.match(migration, /grant execute .* to authenticated/i);
+  assert.doesNotMatch(migration, /delete from public\.(sognatore|profiles|adventure_world_players)/i);
+});
+
 test("position RPCs are validated client-side before reaching Supabase", async () => {
   const supabase = createSupabaseMock();
   const client = createAdventureWorldSessionClient(supabase);
