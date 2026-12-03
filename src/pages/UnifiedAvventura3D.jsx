@@ -342,6 +342,18 @@ export default function UnifiedAvventura3D() {
         .catch(progressError=>setError(progressError?.message||"Accetta prima l'incarico del residente per raccogliere i materiali."));
       return;
     }
+    if(event.type==="treasure"&&event.cityId===activeCityId&&event.id){
+      if(!sessionId){setError("Lo scrigno richiede una sessione Avventura attiva.");return;}
+      worldSession.claimCityTreasure(sessionId,{cityId:event.cityId,treasureId:event.id})
+        .then(async result=>{
+          await refreshSession();
+          setAbilityToast(result?.already_claimed
+            ?"La squadra ha già aperto questo scrigno."
+            :"Scrigno aperto! +"+(result?.amount||2)+" "+(result?.material||"materiali")+" per la squadra.");
+        })
+        .catch(treasureError=>setError(treasureError?.message||"Non è stato possibile aprire lo scrigno."));
+      return;
+    }
     if (event.type === "boss" && event.cityId) {
       setChallengerEncounter({
         ...event,
