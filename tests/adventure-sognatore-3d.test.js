@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sampleSognatoreVoxelPixels } from "../src/lib/adventureSognatore3D.js";
+import { sampleSognatoreVoxelPixels, getSognatoreAlphaBounds } from "../src/lib/adventureSognatore3D.js";
 
 test("voxel sampling preserves opaque artwork pixels and their colors", () => {
   const data = new Uint8ClampedArray([
@@ -52,4 +52,18 @@ test("remote voxel meshes are disposed when players leave the shared city", asyn
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
   assert.match(source, /entry\.voxel\?\.traverse\(node=>\{if\(node\.isInstancedMesh\)\{node\.geometry\.dispose\(\);node\.material\.dispose\(\)\}\}\)/);
+});
+
+test("visible silhouette bounds exclude transparent artwork padding", () => {
+  const data = new Uint8ClampedArray(5 * 4 * 4);
+  data[(1 * 5 + 2) * 4 + 3] = 255;
+  data[(2 * 5 + 3) * 4 + 3] = 255;
+  assert.deepEqual(getSognatoreAlphaBounds({ data }, 5, 4), {
+    x: 2, y: 1, width: 2, height: 2,
+  });
+});
+
+test("silhouette bounds safely reject fully transparent or missing artwork", () => {
+  assert.equal(getSognatoreAlphaBounds(null, 5, 4), null);
+  assert.equal(getSognatoreAlphaBounds({ data: new Uint8ClampedArray(5 * 4 * 4) }, 5, 4), null);
 });
