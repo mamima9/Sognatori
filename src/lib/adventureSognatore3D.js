@@ -23,6 +23,21 @@ export function sampleSognatoreVoxelPixels(imageData, width, height, alphaThresh
   return pixels;
 }
 
+export function getSognatoreAlphaBounds(imageData, width, height, alphaThreshold = 48) {
+  if (!imageData?.data || width <= 0 || height <= 0) return null;
+  let minX = width, minY = height, maxX = -1, maxY = -1;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (imageData.data[(y * width + x) * 4 + 3] < alphaThreshold) continue;
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    }
+  }
+  return maxX < minX ? null : { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
+}
+
 export function createSognatoreVoxelModel(THREE, image, options = {}) {
   if (!THREE || !image) return null;
   const width = options.width || 28;
@@ -42,7 +57,23 @@ export function createSognatoreVoxelModel(THREE, image, options = {}) {
   context.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
   let pixels;
   try {
-    pixels = sampleSognatoreVoxelPixels(context.getImageData(0, 0, width, height), width, height);
+    const initialPixels = context.getImageData(0, 0, width, height);
+    const bounds = getSognatoreAlphaBounds(initialPixels, width, height);
+    if (!bounds) return null;
+    // Remove transparent canvas padding so each Sognatore uses its own visible
+    // silhouette area while preserving the original pixel-art edges.
+    const cropped = document.createElement("canvas");
+    cropped.width = width;
+    cropped.height = height;
+    const croppedContext = cropped.getContext("2d", { willReadFrequently: true });
+    if (!croppedContext) return null;
+    const scale = Math.min((width * 0.92) / bounds.width, (height * 0.92) / bounds.height);
+    const outputWidth = bounds.width * scale;
+    const outputHeight = bounds.height * scale;
+    croppedContext.imageSmoothingEnabled = false;
+    croppedContext.drawImage(canvas, bounds.x, bounds.y, bounds.width, bounds.height,
+      (width - outputWidth) / 2, (height - outputHeight) / 2, outputWidth, outputHeight);
+    pixels = sampleSognatoreVoxelPixels(croppedContext.getImageData(0, 0, width, height), width, height);
   } catch {
     return null;
   }
