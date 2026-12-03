@@ -104,7 +104,7 @@ Questa passata certifica il collegamento e la copertura del sistema casa/libro n
 
 ## Habitat authored dei Sognatori selvatici — porting 3 dicembre 2026
 
-- [x] Recuperata dal vecchio `Avventura.jsx` la mappa authored dei micro-habitat per 32 Sognatori (28 scene distinte) e gli 11 cataloghi di landmark/lore site di fazione.
+- [x] Recuperata dal vecchio `Avventura.jsx` la mappa authored dei micro-habitat per 32 Sognatori (29 scene distinte) e gli 11 cataloghi di landmark/lore site di fazione.
 - [x] Portato il renderer Canvas originale in `src/lib/legacySognatoreHabitats.js`, mantenendo palette, forme e scene specifiche invece di sostituirle con geometrie procedurali nuove.
 - [x] La scena 3D crea una tavola ambientale trasparente sul terreno accanto a ciascun Sognatore selvatico mappato; il dialogo dell'incontro riporta il landmark authored associato.
 - [x] Aggiunti test di copertura roster, scene e landmark per impedire regressioni.
