@@ -61,3 +61,25 @@ Questo registro distingue ciò che è presente nel codice da ciò che è stato v
 - Non dichiarare una migrazione applicata senza conferma dal database.
 - Un commit su `main` non equivale a un deploy Production READY; controllare separatamente Vercel.
 - Nessun playtest browser, dispositivo o multiplayer va dichiarato se non è stato effettivamente eseguito.
+
+
+## Recupero del dungeon narrativo storico di Lumequieto — audit 3 dicembre 2026
+
+Il confronto diretto con `src/pages/CooperativeCity14.jsx` ha identificato una catena storica di quattro capitoli che non va confusa con la semplice presenza di quattro scene nel renderer:
+
+1. **Piazza delle Lanterne**: esplorazione, due indizi NPC, almeno una stanza/area esplorata e attivazione del portale runico.
+2. **Bosco dei Sussurri**: esplorazione, due indizi, sconfitta del Custode delle Radici e attivazione del portale. Il tesoro del bosco, dopo la sconfitta del guardiano, assegna 20 monete, una Pozione del Bosco e 4 HP a ogni componente.
+3. **Archivio Sommerso**: due indizi, esplorazione dell'archivio, sconfitta della Sentinella e attivazione del portale.
+4. **Sala del Sigillo**: arena finale contro il Sigillo Vivente, con seconda fase al 50% degli HP; vittoria con Reliquia di Lumequieto, 100 monete e 100 XP.
+
+Nel renderer 3D esistono geometrie, NPC, casse e portali per Bosco, Archivio e Sala del Sigillo. La route unificata però monta la città con `stage={0}`: la catena completa, i gate condizionati da indizi/esplorazione, il tesoro con ricompense e la progressione finale non risultano ancora collegati come dungeon giocabile end-to-end nella nuova Avventura.
+
+| Contenuto storico Lumequieto | Stato 3D |
+|---|---|
+| Quattro ambienti/capitoli riconoscibili | PARZIALE — scene e geometrie presenti, non prova di progressione collegata |
+| Requisiti di indizi/esplorazione e portali tra capitoli | DA IMPLEMENTARE |
+| Custode delle Radici e Sentinella dell'Archivio come incontri di capitolo | DA IMPLEMENTARE / DA VERIFICARE |
+| Tesoro del Bosco con ricompense originali | DA IMPLEMENTARE |
+| Sigillo Vivente con seconda fase e ricompense finali | DA IMPLEMENTARE / DA VERIFICARE |
+
+Questa catena diventa il primo riferimento di porting dungeon: conservare i requisiti e le ricompense authored, ma tradurre le vecchie azioni a turni in interazioni real-time e stato condiviso di sessione. Non riattivare il vecchio reset locale né usare il suo inventario locale come fonte autorevole multiplayer.
