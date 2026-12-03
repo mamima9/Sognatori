@@ -118,7 +118,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const material=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08});
    const sprite=new THREE.Mesh(new THREE.PlaneGeometry(1.55,1.95),material);sprite.position.y=1.02;group.add(sprite);
    const label=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:"#c8f2b5"}));label.position.set(0,2.25,0);scene.add(label);markers.push(label);
-   if(sognatore.img){new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;material.map=texture;material.needsUpdate=true;},undefined,()=>{});}
+   if(sognatore.img){new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;const voxelModel=createSognatoreVoxelModel(THREE,texture.image,{targetHeight:1.9,width:28,height:36,depth:.18});if(voxelModel){group.add(voxelModel);sprite.visible=false;}else{material.map=texture;material.needsUpdate=true;}},undefined,()=>{});}
    interactables.push({type:"wild-sognatore",id:"wild-"+sognatore.id,name:sognatore.nome,dialogue:sognatore.nome+" ti ha notato vicino a "+(habitat?.loreSite||"un sentiero selvaggio")+". Il suo habitat è "+(habitat?.habitatId||"non catalogato")+". Avvicinati per incontrarlo e provare a convincerlo a unirsi al viaggio.",rosterId:sognatore.id,recruitable:true,faction:sognatore.tipo||sognatore.fazione,cityId:city?.id,habitatId:habitat?.habitatId||null,habitatLoreSite:habitat?.loreSite||null,position:group.position});
    colliders.push({x,z,r:.58});
   }
@@ -391,19 +391,20 @@ let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.
   if(!plane||!rig)return;
   plane.visible=false;rig.visible=true;
   if(!avatarCharacter?.img)return;
-  let cancelled=false;
+  let cancelled=false,voxelModel=null;
   const loader=new THREE.TextureLoader();
   loader.load(avatarCharacter.img,(texture)=>{
     if(cancelled){texture.dispose();return;}
     texture.colorSpace=THREE.SRGBColorSpace;
-    const image=texture.image,ratio=image?.width&&image?.height?image.width/image.height:.65;
-    plane.scale.set(2.25*ratio,2.25,1);
-    plane.material.map=texture;plane.material.needsUpdate=true;plane.visible=true;rig.visible=false;
-    characterTextureRef.current=texture;
+    const image=texture.image;
+    voxelModel=createSognatoreVoxelModel(THREE,image,{targetHeight:2.15,width:28,height:36,depth:.2});
+    if(voxelModel){plane.parent.add(voxelModel);plane.visible=false;}else{const ratio=image?.width&&image?.height?image.width/image.height:.65;plane.scale.set(2.25*ratio,2.25,1);plane.material.map=texture;plane.material.needsUpdate=true;plane.visible=true;}
+    rig.visible=false;characterTextureRef.current=texture;
   },undefined,()=>{if(!cancelled){plane.visible=false;rig.visible=true;}});
   return ()=>{
     cancelled=true;
     if(characterTextureRef.current){characterTextureRef.current.dispose();characterTextureRef.current=null;}
+    if(voxelModel){voxelModel.traverse((node)=>{if(node.isInstancedMesh){node.geometry.dispose();node.material.dispose();}});voxelModel.parent?.remove(voxelModel);voxelModel=null;}
     if(plane.material.map){plane.material.map=null;plane.material.needsUpdate=true;}
     plane.visible=false;rig.visible=true;
   };
