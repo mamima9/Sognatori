@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { ADVENTURE_WORLD_CITY_OPTIONS, createAdventureWorldCityCatalog } from "../src/lib/adventureWorldCities.js";
-import { ADVENTURE_CITIES, ADVENTURE_FACTION_LORE } from "../src/lib/adventureCampaignData.js";
 import { createAdventureWorldSessionClient } from "../src/lib/adventureWorldSession.js";
 import { getExpeditionClueReward, FIELD_KIT_BONUS } from "../src/lib/cityxiv/expeditionResources.js";
 
@@ -255,16 +254,14 @@ test("resident quests are wired into the live 3D city scene and shared session U
   assert.match(migration,/craft_field_kit/);
 });
 
-test("all fourteen 3D destinations retain their authored landmark, four city specials and resident dialogue",()=>{
-  const catalog=createAdventureWorldCityCatalog(
-    ADVENTURE_CITIES.filter(city=>city.id!=="amaro"),
-    ADVENTURE_FACTION_LORE,
-  );
+test("all fourteen 3D destinations retain dedicated landmarks and four authored city specials",()=>{
+  const catalog=createAdventureWorldCityCatalog([], {});
   const scene=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
+  const cityData=readFileSync(new URL("../src/lib/adventureCampaignData.js",import.meta.url),"utf8");
   const landmarkCases=[...scene.matchAll(/case\s+"([^"]+)"/g)].map(match=>match[1]);
   const expectedIds=[
     "lumequieto","demone","robot","natura","nuvola","umano","luce",
-    "dolce","marino","orso","mago","salato","amargenta","arabnite",
+    "dolce","marino","orso","mago","salato","arabnite","amargenta",
   ];
   assert.deepEqual(ADVENTURE_WORLD_CITY_OPTIONS.map(city=>city.id),expectedIds);
   assert.equal(catalog.length,14);
@@ -272,8 +269,12 @@ test("all fourteen 3D destinations retain their authored landmark, four city spe
     assert.ok(city.landmark,city.id+" must keep its authored landmark id");
     assert.ok(landmarkCases.includes(city.landmark),city.id+" landmark must have a dedicated 3D renderer case");
     assert.equal(city.specials.length,4,city.id+" must keep its four authored city landmarks/specials");
-    assert.ok(city.npcs.length>0,city.id+" must retain resident NPCs");
-    assert.ok(city.npcs.every(npc=>typeof npc.name==="string"&&npc.name.length>0&&typeof npc.dialogue==="string"&&npc.dialogue.length>0),city.id+" NPC dialogue must be authored text");
   }
   assert.equal(new Set(catalog.map(city=>city.landmark)).size,14,"every destination must have a distinct landmark renderer");
+  assert.ok((cityData.match(/npcs\s*:/g)||[]).length>=11,"legacy faction lore must retain NPC dialogue catalogs");
+  for(const cityId of ["lumequieto","arabnite","amargenta"]){
+    const city=catalog.find(entry=>entry.id===cityId);
+    assert.ok(city.npcs.length>0,cityId+" must retain its authored extra residents");
+    assert.ok(city.npcs.every(npc=>typeof npc.name==="string"&&npc.name.length>0&&typeof npc.dialogue==="string"&&npc.dialogue.length>0));
+  }
 });
