@@ -6,6 +6,7 @@ import { ADVENTURE_CITY_SPECIALS } from "@/lib/adventureCitySpecials";
 import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
 import { getResidentQuestResourceNodes } from "@/lib/cityxiv/residentQuests";
 import { getAdventureWorldVeinNodes } from "@/lib/adventureWorldVeins";
+import { drawLegacySognatoreHabitat, getLegacySognatoreHabitat } from "@/lib/legacySognatoreHabitats";
 
 const WORLD_CITIES = createAdventureWorldCityCatalog(ADVENTURE_CITIES.filter((city) => city.id !== "amaro"), ADVENTURE_FACTION_LORE);
 
@@ -101,12 +102,23 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   }
   function addWildSognatore(sognatore,index,total){
    const angle=index*2.399,ring=18.2+(index%3)*1.35,x=Math.cos(angle)*ring,z=-15+Math.sin(angle)*ring;
+   const habitat=getLegacySognatoreHabitat(sognatore.id,city?.faction,index);
+   if(habitat){
+    const canvas=document.createElement("canvas");canvas.width=240;canvas.height=140;
+    const context=canvas.getContext("2d");
+    if(context){
+     drawLegacySognatoreHabitat(context,sognatore.id,city.faction,120,80,habitat.loreSite,index%4);
+     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+     const habitatMaterial=new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.035,side:THREE.DoubleSide,depthWrite:false});
+     const habitatGround=new THREE.Mesh(new THREE.PlaneGeometry(5.8,3.4),habitatMaterial);habitatGround.rotation.x=-Math.PI/2;habitatGround.position.set(x,.035,z+2.35);scene.add(habitatGround);
+    }
+   }
    const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
    const material=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08});
    const sprite=new THREE.Mesh(new THREE.PlaneGeometry(1.55,1.95),material);sprite.position.y=1.02;group.add(sprite);
    const label=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:"#c8f2b5"}));label.position.set(0,2.25,0);scene.add(label);markers.push(label);
    if(sognatore.img){new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;material.map=texture;material.needsUpdate=true;},undefined,()=>{});}
-   interactables.push({type:"wild-sognatore",id:"wild-"+sognatore.id,name:sognatore.nome,dialogue:sognatore.nome+" ti ha notato tra i sentieri. Avvicinati per incontrarlo e provare a convincerlo a unirsi al viaggio.",rosterId:sognatore.id,recruitable:true,faction:sognatore.tipo||sognatore.fazione,cityId:city?.id,position:group.position});
+   interactables.push({type:"wild-sognatore",id:"wild-"+sognatore.id,name:sognatore.nome,dialogue:sognatore.nome+" ti ha notato vicino a "+(habitat?.loreSite||"un sentiero selvaggio")+". Il suo habitat è "+(habitat?.habitatId||"non catalogato")+". Avvicinati per incontrarlo e provare a convincerlo a unirsi al viaggio.",rosterId:sognatore.id,recruitable:true,faction:sognatore.tipo||sognatore.fazione,cityId:city?.id,habitatId:habitat?.habitatId||null,habitatLoreSite:habitat?.loreSite||null,position:group.position});
    colliders.push({x,z,r:.58});
   }
   function addArabnitePackPickup(id,x,z){
