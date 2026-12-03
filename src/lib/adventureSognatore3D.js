@@ -1,0 +1,81 @@
+/**
+ * Builds a lightweight, genuinely volumetric voxel silhouette from a Sognatore
+ * artwork. Pixel colors and silhouette come from the original individual art;
+ * the depth extrusion makes the character readable from oblique camera angles.
+ */
+export function sampleSognatoreVoxelPixels(imageData, width, height, alphaThreshold = 48) {
+  const pixels = [];
+  if (!imageData || !imageData.data || width <= 0 || height <= 0) return pixels;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4;
+      const alpha = imageData.data[offset + 3];
+      if (alpha < alphaThreshold) continue;
+      pixels.push({
+        x, y,
+        r: imageData.data[offset] / 255,
+        g: imageData.data[offset + 1] / 255,
+        b: imageData.data[offset + 2] / 255,
+        alpha: alpha / 255,
+      });
+    }
+  }
+  return pixels;
+}
+
+export function createSognatoreVoxelModel(THREE, image, options = {}) {
+  if (!THREE || !image) return null;
+  const width = options.width || 28;
+  const height = options.height || 36;
+  const targetHeight = options.targetHeight || 2.15;
+  const depth = options.depth || 0.16;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  context.clearRect(0, 0, width, height);
+  const ratio = Math.min(width / (image.width || width), height / (image.height || height));
+  const drawWidth = (image.width || width) * ratio;
+  const drawHeight = (image.height || height) * ratio;
+  context.imageSmoothingEnabled = false;
+  context.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
+  let pixels;
+  try {
+    pixels = sampleSognatoreVoxelPixels(context.getImageData(0, 0, width, height), width, height);
+  } catch {
+    return null;
+  }
+  if (!pixels.length) return null;
+
+  const cell = targetHeight / height;
+  const geometry = new THREE.BoxGeometry(cell * 0.94, cell * 0.94, depth);
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0.02, vertexColors: true });
+  const voxels = new THREE.InstancedMesh(geometry, material, pixels.length);
+  const transform = new THREE.Object3D();
+  const color = new THREE.Color();
+  const aspect = width / height;
+  const modelWidth = targetHeight * aspect;
+  pixels.forEach((pixel, index) => {
+    transform.position.set(
+      (pixel.x + 0.5 - width / 2) * cell,
+      (height - pixel.y - 0.5) * cell,
+      0
+    );
+    transform.updateMatrix();
+    voxels.setMatrixAt(index, transform.matrix);
+    color.setRGB(pixel.r, pixel.g, pixel.b);
+    voxels.setColorAt(index, color);
+  });
+  voxels.instanceMatrix.needsUpdate = true;
+  if (voxels.instanceColor) voxels.instanceColor.needsUpdate = true;
+  voxels.castShadow = true;
+  voxels.receiveShadow = true;
+  const group = new THREE.Group();
+  group.add(voxels);
+  group.userData.sognatoreVoxel = true;
+  group.userData.voxelCount = pixels.length;
+  group.userData.modelWidth = modelWidth;
+  group.position.y = 0;
+  return group;
+}
