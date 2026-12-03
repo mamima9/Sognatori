@@ -64,3 +64,11 @@ test("unknown and malformed character IDs never receive a fabricated ability", (
     pending: [],
   });
 });
+
+test("the full 64-character field-ability audit stays explicit", () => {
+  const coverage = getAdventureWorldAbilityCoverage(ROSTER);
+  assert.equal(ROSTER.length, 64, "the canonical character roster must remain intact");
+  assert.equal(coverage.implemented.length, 7);
+  assert.equal(coverage.pending.length, 57);
+  assert.equal(coverage.implemented.length + coverage.pending.length, 64);
+});
