@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sampleSognatoreVoxelPixels, getSognatoreAlphaBounds } from "../src/lib/adventureSognatore3D.js";
+import { sampleSognatoreVoxelPixels, getSognatoreAlphaBounds, getSognatoreVoxelQuality } from "../src/lib/adventureSognatore3D.js";
 
 test("voxel sampling preserves opaque artwork pixels and their colors", () => {
   const data = new Uint8ClampedArray([
@@ -66,4 +66,16 @@ test("visible silhouette bounds exclude transparent artwork padding", () => {
 test("silhouette bounds safely reject fully transparent or missing artwork", () => {
   assert.equal(getSognatoreAlphaBounds(null, 5, 4), null);
   assert.equal(getSognatoreAlphaBounds({ data: new Uint8ClampedArray(5 * 4 * 4) }, 5, 4), null);
+});
+
+test("mobile voxel profile keeps model sampling lightweight", () => {
+  assert.deepEqual(getSognatoreVoxelQuality(390), { width: 28, height: 36, depth: 0.2 });
+});
+
+test("desktop voxel profile increases silhouette detail without changing model depth", () => {
+  assert.deepEqual(getSognatoreVoxelQuality(1440), { width: 36, height: 46, depth: 0.2 });
+});
+
+test("unknown viewport uses the conservative desktop-safe profile", () => {
+  assert.deepEqual(getSognatoreVoxelQuality(undefined), { width: 36, height: 46, depth: 0.2 });
 });
