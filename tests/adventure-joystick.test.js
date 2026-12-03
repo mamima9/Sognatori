@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getAdventureJoystickInput } from "../src/lib/adventureJoystick.js";
+import { getAdventureJoystickInput, getCameraRelativeAdventureVector } from "../src/lib/adventureJoystick.js";
 
 test("joystick dragged upward moves forward like W / ArrowUp", () => {
   const input = getAdventureJoystickInput(0, -34, 34);
@@ -22,4 +22,20 @@ test("diagonal joystick input is clamped to the unit circle", () => {
 test("neutral or invalid joystick radius never moves the player", () => {
   assert.deepEqual(getAdventureJoystickInput(0, 0, 34), { x: 0, z: 0 });
   assert.deepEqual(getAdventureJoystickInput(10, -10, 0), { x: 0, z: 0 });
+});
+
+test("camera-relative up always moves away from the third-person camera", () => {
+  for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2, 0.73]) {
+    const forward = getCameraRelativeAdventureVector(0, -1, angle);
+    const cameraBehind = { x: Math.sin(angle), z: Math.cos(angle) };
+    const dot = forward.x * cameraBehind.x + forward.z * cameraBehind.z;
+    assert.ok(dot < -0.999999, `forward must oppose camera offset at angle ${angle}`);
+  }
+});
+
+test("camera-relative left and right remain perpendicular to forward", () => {
+  const left = getCameraRelativeAdventureVector(-1, 0, 0.8);
+  const forward = getCameraRelativeAdventureVector(0, -1, 0.8);
+  assert.ok(Math.abs(left.x * forward.x + left.z * forward.z) < 1e-9);
+  assert.ok(Math.abs(Math.hypot(left.x, left.z) - 1) < 1e-9);
 });
