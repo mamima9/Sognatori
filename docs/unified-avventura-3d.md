@@ -191,3 +191,39 @@ La verifica del branch `automation/resident-quests-check-20261202` mostra che il
 La PR #68 propone una seconda implementazione parallela (`adventureWorldQuests.js` e RPC separate `adventure_world_resident_quest_action`, `adventure_world_collect_faction_material`, `adventure_world_craft_field_kit`) e modifica nuovamente i componenti 3D già aggiornati su `main`. Il branch è divergente (2 commit avanti e 14 indietro al controllo del 3 dicembre 2026). Non va unito né cherry-pickato integralmente: duplicherebbe la logica di progressione e rischierebbe di sovrascrivere gli aggiornamenti mobile e le vene nascoste. La PR #62 resta separata e non viene unita.
 
 È stato aggiunto un test di regressione che collega catalogo quest, nodi 3D, eventi residenti, UI della sessione e guardrail SQL. La presenza dei file migration nel repository non prova la loro applicazione sul progetto Supabase remoto; verificare separatamente 004, 005 e 006 prima di dichiarare il loop operativo sul database remoto.
+
+
+## Recupero sistemi narrativi storici — 3 dicembre 2026
+
+Audit della versione precedente di `AdventureWorldSystems.jsx` tramite cronologia Git (implementazione presente prima del commit che disattivò temporaneamente eventi e attività, 16 novembre 2026). I dati originali sono stati conservati in `src/lib/legacyAdventureWorldContent.js` senza riattivare il vecchio salvataggio locale:
+
+- 11 quest narrative a scelta, una per ciascuna città fazione;
+- 5 archetipi di evento temporaneo (Pioggia di stelle, Mercante itinerante, Vento anomalo, Eco notturna, Festa di fazione);
+- 11 indizi segreti, inclusi riferimenti a stanza dimenticata, sorgente, ponte, ingresso sommerso, camera runica e varco tra minerali.
+
+Questi contenuti sono **recuperati come dati authored, non ancora giocabili nella nuova Avventura 3D**. Il vecchio componente usava `localStorage`, timer derivati dall'orologio locale e scelte salvate soltanto sul dispositivo; riattivarlo direttamente in multiplayer produrrebbe progressi divergenti tra membri. Prima della riattivazione occorrono stato condiviso server-authoritative, regole di idempotenza, finestre temporali determinate dal server e UI realtime. Il test `tests/legacy-adventure-world-content.test.js` protegge conteggio, identità e testi essenziali, e impedisce di confondere l'archivio con una feature attiva.
+
+### Checklist storica per città
+
+Legenda: **presente** = contenuto/identità già collegati alla scena 3D; **parziale** = esiste una parte, non l'intero sistema storico; **da portare** = dati recuperati ma non giocabili; **audit aperto** = non ancora individuato/verificato un contenuto authored completo. Nessuna voce dungeon/puzzle/minigioco viene marcata completa sulla sola base di un placeholder.
+
+| Città originale | Identità/POI e roster | Quest residente e risorse | Quest narrativa a scelta | Eventi/segretI | Dungeon, puzzle, minigiochi |
+|---|---|---|---|---|---|
+| Braciombra | presente | presente | da portare | da portare | audit aperto |
+| Ferrovia | presente | presente | da portare | da portare | audit aperto |
+| Verdelume | presente | presente | da portare | da portare | audit aperto |
+| Altacielo | presente | presente | da portare | da portare | audit aperto |
+| Crocevia | presente | presente | da portare | da portare | audit aperto |
+| Auroria | presente | presente | da portare | da portare | audit aperto |
+| Zuccherìa | presente | presente | da portare | da portare | audit aperto |
+| Marequieto | presente | presente | da portare | da portare | audit aperto |
+| Zannaforte | presente | presente | da portare | da portare | audit aperto |
+| Arcania | presente | presente | da portare | da portare | audit aperto |
+| Salmastra | presente | presente | da portare | da portare | audit aperto |
+| Lumequieto | presente | parziale | — | audit aperto | audit aperto |
+| Amargenta | presente, accesso ristretto | sistemi specifici da verificare | — | audit aperto | audit aperto |
+| Arabnite (destinazione aggiunta) | presente, accesso ristretto | bazar/vasetti/album presenti | — | audit aperto | audit aperto |
+
+**Precisazione sull'audit dungeon:** la ricerca nel tree corrente non ha individuato moduli/file dedicati con nomi dungeon, puzzle, minigame, scrigni o grotte. Questo non prova che non esistano dati incorporati in componenti più grandi o asset: la ricognizione di `Avventura.jsx`, `Amargenta3D.jsx` e degli asset deve continuare con estrazione mirata. Le celle restano aperte fino a verifica di layout, trigger, ricompense e comportamento nella nuova scena.
+
+**Sicurezza contenuti speciali:** le nuove righe documentano Arabnite e Amargenta senza ampliare autorizzazioni; i relativi controlli server-side e restrizioni esistenti non vengono modificati.
