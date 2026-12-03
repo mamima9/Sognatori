@@ -83,3 +83,12 @@ Nel renderer 3D esistono geometrie, NPC, casse e portali per Bosco, Archivio e S
 | Sigillo Vivente con seconda fase e ricompense finali | DA IMPLEMENTARE / DA VERIFICARE |
 
 Questa catena diventa il primo riferimento di porting dungeon: conservare i requisiti e le ricompense authored, ma tradurre le vecchie azioni a turni in interazioni real-time e stato condiviso di sessione. Non riattivare il vecchio reset locale né usare il suo inventario locale come fonte autorevole multiplayer.
+
+## Copertura abilità di campo del roster — verifica 3 dicembre 2026
+
+- Il roster canonico contiene 64 Sognatori; il catalogo delle abilità di campo in `src/lib/adventureWorldAbilities.js` ne implementa esplicitamente 7: Talpitrippa, Ripple, Moci-Moci, Piocino, Cervio, Gunvallo e Rullino.
+- Restano 57 personaggi senza un'abilità di campo verificata nel nuovo mondo. Non assegnare comportamenti inventati: recuperare prima le abilità authored dal vecchio sistema e dalle schede ufficiali, poi portarle una alla volta con feedback e test.
+- Aggiunta regressione che blocca la copertura del roster a 64 personaggi e rende esplicito il conteggio 7 implementati / 57 da auditare. Questo conteggio non dichiara completato il sistema abilità.
+- La conversione artwork→voxel usa attualmente due profili di campionamento: 28×36 sotto 720 px e 36×46 da desktop/tablet largo; lo spessore resta 0,2. È una silhouette estrusa volumetrica, non ancora un modello anatomico con arti/accessori separati.
+- GitHub Actions run #744 sul commit `cd1d76b` ha concluso con esito **success**; il run #743 sul commit precedente era fallito. Il risultato positivo conferma la pipeline automatica per quel commit, non sostituisce test visivi su dispositivo o multiplayer autenticato.
+- Il dungeon di Lumequieto resta un gap concreto: la route unificata monta `Lumequieto3D` con `stage={0}` e non gestisce ancora l'evento `portal`; la catena dei quattro capitoli, i gate, il tesoro del Bosco e il boss finale non sono quindi ripristinati end-to-end.
