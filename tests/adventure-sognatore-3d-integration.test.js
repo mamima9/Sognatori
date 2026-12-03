@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
 
 test("unified 3D adventure imports the shared volumetric Sognatore builder", () => {
-  assert.match(source, /import \{ createSognatoreVoxelModel \} from ["']@\/lib\/adventureSognatore3D["']/);
+  assert.match(source, /import \{ createSognatoreVoxelModel, getSognatoreVoxelQuality \} from ["']@\/lib\/adventureSognatore3D["']/);
 });
 
 test("wild Sognatori use volumetric models and retain a sprite fallback", () => {
