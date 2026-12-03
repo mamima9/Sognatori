@@ -210,6 +210,13 @@ export function createAdventureWorldSessionClient(supabase) {
       return rpc("adventure_world_apply_progression",{p_session_id:sessionId,p_action:action,p_city_id:cityId,p_node_id:nodeId});
     },
 
+    claimCityTreasure(sessionId,{cityId,treasureId}={}) {
+      assertSessionId(sessionId);
+      if(!RESIDENT_QUEST_CITY_IDS.includes(cityId))throw new TypeError("Città senza scrigni di fazione.");
+      if(treasureId!==cityId+"-city-chest")throw new TypeError("Scrigno di città non valido.");
+      return rpc("adventure_world_claim_city_treasure",{p_session_id:sessionId,p_city_id:cityId,p_treasure_id:treasureId});
+    },
+
     discoverHiddenVein(sessionId,{cityId,zoneId}={}) {
       assertSessionId(sessionId);
       if(!RESIDENT_QUEST_CITY_IDS.includes(cityId))throw new TypeError("Città senza vene nascoste.");
