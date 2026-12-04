@@ -7,6 +7,7 @@ const scene = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.
 const route = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
 const campaign = readFileSync(new URL("../src/components/game/AdventureCampaign.jsx", import.meta.url), "utf8");
 const session = readFileSync(new URL("../src/lib/adventureWorldSession.js", import.meta.url), "utf8");
+const arena = readFileSync(new URL("../src/components/game/AdventureBattleArena.jsx", import.meta.url), "utf8");
 
 test("all three Lumequieto chapter bosses are real 3D interactions routed into Arcade", () => {
   for (const id of ["forest-guardian", "archive-sentinel", "living-seal"]) {
@@ -48,6 +49,14 @@ test("authored Lumequieto rewards persist in shared progression without touching
   assert.match(migration, /lumequieto_items/);
   assert.match(migration, /lumequieto_party_heal/);
   assert.doesNotMatch(migration, /delete from|truncate|drop table|update public\.(profiles|sognatore_cards|sognatore_card_instances)/i);
+});
+
+test("the Living Seal enters its second phase when the enemy team reaches half HP", () => {
+  assert.match(campaign, /dungeonBossId=\{encounter\.dungeonBossId \|\| null\}/);
+  assert.match(arena, /dungeonBossId === "living-seal"/);
+  assert.match(arena, /remainingBossHp<=totalBossHp\*\.5/);
+  assert.match(arena, /setLivingSealPhase\(2\)/);
+  assert.match(arena, /ATT e VEL della squadra/);
 });
 
 test("typed session client exposes only the three known Lumequieto boss IDs", () => {
