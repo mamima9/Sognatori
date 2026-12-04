@@ -648,7 +648,7 @@ export default function UnifiedAvventura3D() {
             avatarCharacter={activeCharacter}
             worldAbilityCharacterId={activeCharacter?.id}
             onWorldAbilityFeedback={setAbilityToast}
-             controlsHidden={campaignPaused || !!challengerEncounter || !!wildEncounter || !!houseInterior || arabniteAlbumOpen || !!residentQuestDialog || !!hiddenVeinDialog}
+             controlsHidden={campaignPaused || !!challengerEncounter || !!wildEncounter || !!houseInterior || arabniteAlbumOpen || !!residentQuestDialog || !!hiddenVeinDialog || !!cityActivityDialog}
              onAdventureEvent={handleAdventureEvent}
             remotePlayers={remotePlayers}
             collectedResourceNodeIds={collectedResourceNodeIds}
@@ -668,6 +668,7 @@ export default function UnifiedAvventura3D() {
               {" · KIT "+fieldKits+"/3"}
             </div>}
             <div className="adventure-status-detail" style={{color:MUTED,marginTop:4}}>MATERIALI DI FAZIONE · {materialCount} · KIT {fieldKits}/3</div>
+            <div className="adventure-status-detail" style={{color:"#e5bd7c",marginTop:4}}>SIGILLI DELLE CITTÀ · {cityActivityMarks}/14</div>
             {canCraftFieldKit&&<button style={{...buttonStyle,padding:"6px 9px",fontSize:10,marginTop:7}} onClick={handleCraftFieldKit} disabled={busy}>CREA KIT DA CAMPO · 3 MATERIALI</button>}
           </div>
           <div className="adventure-actions">
@@ -694,6 +695,7 @@ export default function UnifiedAvventura3D() {
         />
         {houseInterior && <AdventureHouseInterior house={houseInterior} onExit={() => setHouseInterior(null)} />}
         {arabniteAlbumOpen && <ArabniteCollectionPanel onClose={() => setArabniteAlbumOpen(false)} />}
+        <AdventureWorldSystems activity={cityActivityDialog} landmark={cityActivityDialog?.landmark} busy={busy} result={cityActivityResult} onAnswer={handleCityActivityAnswer} onClose={() => { setCityActivityDialog(null); setCityActivityResult(null); }} />
         {residentQuestDialog&&residentQuestDialogCopy&&(
           <div role="dialog" aria-modal="true" aria-labelledby="resident-quest-title" style={{position:"absolute",inset:0,zIndex:30,display:"grid",placeItems:"center",padding:18,background:"rgba(4,9,7,.68)"}}>
             <section style={{...panelStyle,width:"min(100%,520px)",color:TEXT}}>
