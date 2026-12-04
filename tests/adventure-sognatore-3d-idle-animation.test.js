@@ -25,5 +25,5 @@ test("remote extruded avatars receive idle and movement bob without changing syn
 });
 
 test("remote model geometry and materials are disposed on departure and scene teardown", () => {
-  assert.equal((source.match(/disposeAdventureModel\(entry\.model\)/g)||[]).length, 2);
+  assert.equal((source.match(/disposeAdventureModel\(entry\.model\)/g)||[]).length, 3);
 });
