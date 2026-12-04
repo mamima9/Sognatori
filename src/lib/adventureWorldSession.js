@@ -234,6 +234,27 @@ export function createAdventureWorldSessionClient(supabase) {
       });
     },
 
+    completeCityDungeonBoss(sessionId, cityId, bossId) {
+      assertSessionId(sessionId);
+      if (typeof cityId !== "string" || !ADVENTURE_WORLD_CITY_IDS.includes(cityId) || cityId === "lumequieto") {
+        throw new TypeError("Città del dungeon non riconosciuta.");
+      }
+      if (typeof bossId !== "string" || bossId !== ({
+        demone:"braciombra-warden",robot:"ferrovia-warden",natura:"verdelume-warden",
+        nuvola:"altacielo-warden",umano:"crocevia-warden",luce:"auroria-warden",
+        dolce:"zuccheria-warden",marino:"marequieto-warden",orso:"zannaforte-warden",
+        mago:"arcania-warden",salato:"salmastra-warden",arabnite:"arabnite-warden",
+        amargenta:"amargenta-warden",
+      })[cityId]) {
+        throw new TypeError("Boss del dungeon cittadino non riconosciuto.");
+      }
+      return rpc("adventure_world_complete_city_dungeon_boss", {
+        p_session_id: sessionId,
+        p_city_id: cityId,
+        p_boss_id: bossId,
+      });
+    },
+
     claimCityActivity(sessionId, cityId, answerIndex) {
       assertSessionId(sessionId);
       if (typeof cityId !== "string" || !ADVENTURE_WORLD_CITY_IDS.includes(cityId)) {
