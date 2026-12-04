@@ -22,18 +22,25 @@ test("faction treasure client only accepts the matching authored city chest", as
     name: "adventure_world_claim_city_treasure",
     args: { p_session_id: SESSION_ID, p_city_id: "demone", p_treasure_id: "demone-city-chest" },
   }]);
-  assert.throws(() => client.claimCityTreasure(SESSION_ID, { cityId: "arabnite", treasureId: "arabnite-city-chest" }), /Città senza scrigni/);
+  for (const [cityId, material] of [["lumequieto","lumequieto-city-chest"],["arabnite","arabnite-city-chest"],["amargenta","amargenta-city-chest"]]) {
+    await client.claimCityTreasure(SESSION_ID, { cityId, treasureId: material });
+  }
+  assert.equal(calls.length, 4);
   assert.throws(() => client.claimCityTreasure(SESSION_ID, { cityId: "demone", treasureId: "other-chest" }), /Scrigno di città non valido/);
 });
 
 test("city treasure migration is additive, membership-checked and idempotent", async () => {
   const sql = await readFile(new URL("../supabase/migrations/202612030001_adventure_world_city_treasures.sql", import.meta.url), "utf8");
+  const reconciliation = await readFile(new URL("../supabase/migrations/202612050001_reconcile_adventure_world_progression.sql", import.meta.url), "utf8");
   assert.match(sql, /for update/i);
   assert.match(sql, /NOT_A_SESSION_MEMBER/);
   assert.match(sql, /already_claimed/);
   assert.match(sql, /v_claimed \? p_treasure_id/);
   assert.match(sql, /grant execute .* to authenticated/i);
   assert.doesNotMatch(sql, /delete from|truncate|drop table|update public\.(profiles|sognatore_cards)/i);
+  assert.match(reconciliation, /public\.adventure_world_claim_city_treasure/);
+  for (const cityId of ["lumequieto","arabnite","amargenta"]) assert.ok(reconciliation.includes("'"+cityId+"'"));
+  for (const material of ["Lanterne","Caramelle","Chicchi"]) assert.ok(reconciliation.includes("'"+material+"'"));
 });
 
 test("only the faction-city chest carries a claimable city identity", async () => {
