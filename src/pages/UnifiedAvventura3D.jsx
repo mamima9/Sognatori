@@ -341,6 +341,15 @@ export default function UnifiedAvventura3D() {
 
   const handleAdventureEvent = useCallback((event) => {
     if (!event || typeof event !== "object") return;
+    if(event.type==="portal"&&activeCityId==="lumequieto"&&Number.isInteger(event.targetStage)){
+      if(!sessionId){setError("La progressione di Lumequieto richiede una sessione Avventura attiva.");return;}
+      const currentStage=Number(session?.world_state?.progression?.lumequieto_dungeon?.stage)||0;
+      if(event.targetStage!==currentStage+1){setAbilityToast("Questo portale non è il prossimo passaggio della squadra.");return;}
+      worldSession.advanceLumequietoStage(sessionId,currentStage,event.targetStage)
+        .then(async result=>{await refreshSession();setAbilityToast("Capitolo "+(result?.stage??event.targetStage+1)+" sbloccato per tutta la squadra.");})
+        .catch(stageError=>setError(stageError?.message||"Il portale non è ancora disponibile."));
+      return;
+    }
     if(event.type==="resident-quest"&&event.cityId===activeCityId&&event.faction){setResidentQuestDialog(event);return;}
     if(event.type==="hidden-vein"&&event.cityId===activeCityId&&event.zoneId){
       if(!sessionId){setError("La scoperta richiede una sessione Avventura attiva.");return;}
@@ -555,7 +564,7 @@ export default function UnifiedAvventura3D() {
         <div style={{ position: "absolute", inset: 0 }}>
           <Lumequieto3D
             cityId={activeCityId}
-            stage={0}
+            stage={Number(session?.world_state?.progression?.lumequieto_dungeon?.stage)||0}
             restorePosition={position}
             restoreKey={restoreKey}
             avatarCharacter={activeCharacter}
