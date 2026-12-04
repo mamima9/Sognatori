@@ -118,15 +118,17 @@ export function createSognatoreRiggedModel(THREE, character, options = {}) {
     thigh.add(capsule(THREE, 0.13, 0.22, main, `${label}-upper-leg`));
     knee.add(capsule(THREE, 0.095, 0.22, shade, `${label}-lower-leg`));
     sphere(0.14, shade, `${label}-foot`, [0, -0.02, 0.09], [1, 0.62, 1.45], ankle);
-    limbs[label] = { shoulder, elbow, thigh, knee };
+    limbs[label] = { shoulder, elbow, hand, thigh, knee, ankle };
   }
 
   const skeleton = new THREE.Skeleton([
     hips, spine, chest, neck, head,
-    limbs.left.shoulder, limbs.left.elbow, limbs.left.shoulder.children.find((part) => part.isBone) || bone(limbs.left.elbow, "left-hand", [0, 0, 0]),
-    limbs.right.shoulder, limbs.right.elbow, limbs.right.shoulder.children.find((part) => part.isBone) || bone(limbs.right.elbow, "right-hand", [0, 0, 0]),
-    limbs.left.thigh, limbs.left.knee, limbs.right.thigh, limbs.right.knee,
+    limbs.left.shoulder, limbs.left.elbow, limbs.left.hand,
+    limbs.right.shoulder, limbs.right.elbow, limbs.right.hand,
+    limbs.left.thigh, limbs.left.knee, limbs.left.ankle,
+    limbs.right.thigh, limbs.right.knee, limbs.right.ankle,
   ]);
+  skeleton.calculateInverses();
   rig.userData.skeleton = skeleton;
   rig.userData.bones = { hips, spine, chest, neck, head, limbs };
   root.userData.sognatoreModel = true;
