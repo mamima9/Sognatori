@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sampleSognatoreVoxelPixels, getSognatoreAlphaBounds, getSognatoreVoxelQuality } from "../src/lib/adventureSognatore3D.js";
+import { sampleSognatoreVoxelPixels, getSognatoreAlphaBounds, getSognatoreVoxelQuality, getSognatoreVoxelLayers } from "../src/lib/adventureSognatore3D.js";
 import { ROSTER, getSognatoreNumero } from "../src/lib/sognatoriData.js";
 
 test("voxel sampling preserves opaque artwork pixels and their colors", () => {
@@ -88,4 +88,19 @@ test("all 64 official Sognatori have unique identities, card numbers and individ
   assert.equal(new Set(ROSTER.map((entry, index) => getSognatoreNumero(entry, index))).size, 64);
   assert.ok(ROSTER.every((entry) => typeof entry.img === "string" && entry.img.startsWith("/images/")));
   assert.ok(["cardinero", "belligonghi-umami", "flame"].every((id) => ROSTER.some((entry) => entry.id === id && entry.img)));
+});
+
+
+test("each artwork voxel model uses three shaded depth layers with a brighter front", () => {
+  const layers = getSognatoreVoxelLayers(0.42);
+  assert.deepEqual(layers.map(({ id }) => id), ["rear", "core", "front"]);
+  assert.ok(layers.every((layer) => layer.thickness > 0));
+  assert.ok(Math.abs(layers.reduce((sum, layer) => sum + layer.thickness, 0) - 0.42) < 1e-9);
+  assert.ok(layers[0].z < layers[1].z && layers[1].z < layers[2].z);
+  assert.ok(layers[0].shade < layers[1].shade && layers[1].shade < layers[2].shade);
+});
+
+test("voxel depth layers safely fall back for invalid depth values", () => {
+  assert.deepEqual(getSognatoreVoxelLayers(0), getSognatoreVoxelLayers(0.42));
+  assert.deepEqual(getSognatoreVoxelLayers(Number.NaN), getSognatoreVoxelLayers(0.42));
 });
