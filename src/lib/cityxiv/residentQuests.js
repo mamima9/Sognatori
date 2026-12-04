@@ -1,7 +1,7 @@
 import { EXPEDITION_MATERIAL_BY_FACTION } from "./expeditionResources.js";
 
 export const RESIDENT_QUEST_MATERIAL_BY_FACTION = Object.freeze({
-  ...RESIDENT_QUEST_MATERIAL_BY_FACTION,
+  ...EXPEDITION_MATERIAL_BY_FACTION,
   Lumequieto: "Lanterne",
   Arabnite: "Caramelle",
   Amaro: "Chicchi",
