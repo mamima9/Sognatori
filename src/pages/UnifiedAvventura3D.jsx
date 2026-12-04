@@ -5,9 +5,11 @@ import { supabase } from "@/lib/supabase";
 import Lumequieto3D from "@/components/Lumequieto3D";
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import AdventureHouseInterior from "@/components/game/AdventureHouseInterior";
+import AdventureWorldSystems from "@/components/game/AdventureWorldSystems";
 import ArabniteCollectionPanel from "@/components/game/ArabniteCollectionPanel";
 import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
 import { ROSTER } from "@/lib/sognatoriData";
+import { getAdventureCityActivity } from "@/lib/adventureCityActivities";
 import { getResidentQuestCopy, getResidentQuestView } from "@/lib/cityxiv/residentQuests";
 import { getAdventureWorldVeinClue, getAdventureWorldVeinZoneName } from "@/lib/adventureWorldVeins";
 import { EXPEDITION_MATERIAL_BY_FACTION, getHiddenVeinPresentation, getKitRecipe } from "@/lib/cityxiv/expeditionResources";
@@ -103,6 +105,8 @@ export default function UnifiedAvventura3D() {
   const [arabniteAlbumOpen, setArabniteAlbumOpen] = useState(false);
   const [residentQuestDialog, setResidentQuestDialog] = useState(null);
   const [hiddenVeinDialog, setHiddenVeinDialog] = useState(null);
+  const [cityActivityDialog, setCityActivityDialog] = useState(null);
+  const [cityActivityResult, setCityActivityResult] = useState(null);
   const hydratedSessionRef = useRef(null);
   const citySessionRef = useRef(null);
   const lastCityRef = useRef(null);
@@ -244,6 +248,7 @@ export default function UnifiedAvventura3D() {
     return Object.keys(collected).filter(nodeId=>nodeId.startsWith(activeCityId+"-resource-"));
   },[progression.collected_nodes,activeCityId]);
   const fieldKits=Number.isInteger(progression.field_kits)?Math.max(0,Math.min(3,progression.field_kits)):0;
+  const cityActivityMarks=Number.isInteger(progression.city_activity_marks)?Math.max(0,progression.city_activity_marks):0;
   const expeditionMaterials=progression.materials&&typeof progression.materials==="object"&&!Array.isArray(progression.materials)?progression.materials:{};
   const kitRecipe=useMemo(()=>getKitRecipe(expeditionMaterials),[progression.materials]);
   const materialCount=Object.entries(expeditionMaterials).reduce((total,[name,count])=>{
@@ -254,7 +259,7 @@ export default function UnifiedAvventura3D() {
   const residentQuestDialogView=residentQuestDialog?getResidentQuestView(residentQuestRecords,residentQuestDialog.cityId,residentQuestDialog.faction):null;
   const residentQuestDialogCopy=residentQuestDialog?getResidentQuestCopy(residentQuestDialog.faction):null;
 
-  useEffect(()=>{setResidentQuestDialog(null);},[activeCityId]);
+  useEffect(()=>{setResidentQuestDialog(null);setCityActivityDialog(null);setCityActivityResult(null);},[activeCityId]);
 
   useEffect(()=>{
     const pending=progression.pending_hidden_vein;
