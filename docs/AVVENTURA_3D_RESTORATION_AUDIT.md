@@ -187,3 +187,11 @@ Non si presume che le modifiche contenute in una PR aperta siano presenti in Pro
 - Il numero di campioni resta quello del profilo qualità già previsto (28×36 mobile, 36×46 desktop); la geometria usa tre `InstancedMesh` per mantenere il rendering raggruppato anziché creare un mesh indipendente per pixel.
 - Aggiunti test sulla profondità totale, sull'ordine dei piani e sul fallback per valori non validi.
 - **Limite invariato:** è ancora un modello voxel estruso dall'artwork, non un rig anatomico con arti/accessori separati né un set di animazioni specifiche per ciascuno dei 64. Non segnare il roster 3D come completato.
+
+
+## Porting Lumequieto — evento persistente e primo gate (4 dicembre 2026)
+
+- Aggiunta la RPC `adventure_world_record_lumequieto_event`: zone esplorate e indizi residenti vengono registrati nel JSONB della sessione con membership, città, capitolo e allowlist verificati lato server; gli eventi duplicati non vengono aggiunti due volte.
+- Il client invia gli eventi `zone` e `npc` generati dalla scena Lumequieto alla RPC e aggiorna la UI dopo il refresh della sessione.
+- Il portale Piazza → Bosco ora richiede almeno una zona esplorata e i due indizi authored di Custode delle Lanterne e Guida di Lumequieto; il controllo è eseguito nella stessa RPC che avanza lo stage, sotto lock della riga sessione.
+- Limite: i gate dei capitoli Bosco, Archivio e Sala del Sigillo non sono ancora completi perché incontri/indizi authored devono essere collegati alla progressione condivisa. La migrazione `202612040002_adventure_world_lumequieto_events.sql` deve essere applicata dopo `202612040001`; il comportamento remoto non è ancora verificato.
