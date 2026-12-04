@@ -77,8 +77,10 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     Dolce:{wall:"#d7a1bd",trim:"#ffe5ed",wood:"#83536f",roof:"#a96691"},
     Orso:{wall:"#947858",trim:"#e2c99a",wood:"#513e2e",roof:"#65513c"},
     Salato:{wall:"#c6d0c7",trim:"#f4ecd5",wood:"#64736f",roof:"#879b96"},
-    Umano:{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:"#8b5540"},\n    Arabnite:{wall:"#d5a56d",trim:"#f4d18c",wood:"#70452f",roof:"#b56d45"},\n    Amaro:{wall:"#a9b88c",trim:"#f1d4a0",wood:"#654b34",roof:"#6b8758"}
-   }[faction]||{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:activeCity?.accent||"#8b5540"};
+    Umano:{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:"#8b5540"},
+    Arabnite:{wall:"#d5a56d",trim:"#f4d18c",wood:"#70452f",roof:"#b56d45"},
+    Amaro:{wall:"#a9b88c",trim:"#f1d4a0",wood:"#654b34",roof:"#6b8758"}
+   }[faction]||{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:city?.accent||"#8b5540"};
    const wall=mat(palette.wall),trim=mat(palette.trim),wood=mat(palette.wood),roofMat=mat(palette.roof),glass=new THREE.MeshStandardMaterial({color:"#f8e9b5",emissive:"#d68d3e",emissiveIntensity:.24,roughness:.3});
    const foundation=new THREE.Mesh(new THREE.BoxGeometry(4.35,.42,4.35),stone);foundation.position.set(x,.22,z);scene.add(foundation);
    const b=new THREE.Mesh(new THREE.BoxGeometry(4,3,4),wall);b.position.set(x,1.72,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);
