@@ -38,11 +38,12 @@ test("contextual interact button appears only for a nearby visible interactable 
   assert.match(source, /mount\.current\?\.__setCamera\?\.\(dx\*\.008,-dy\*\.006\)/);
 });
 
-test("vertical camera pitch is clamped and can be changed by drag and on-screen controls", () => {
+test("vertical camera pitch is clamped and touch dragging controls the camera without CAM buttons", () => {
   assert.match(source, /cameraPitch=\.52/);
   assert.match(source, /__setCamera=\(deltaYaw,deltaPitch=0\)/);
-  assert.match(source, /dy\*\.006/);
-  assert.match(source, /aria-label=.*telecamera/);
+  assert.match(source, /onPointerMove=\{camMove\}/);
+  assert.match(source, /mount\.current\?\.__setCamera\?\.\(dx\*\.008,-dy\*\.006\)/);
+  assert.doesNotMatch(source, /aria-label=.*telecamera/);
 });
 
 test("the camera orbit uses the shared pitch helper to change its vertical position", () => {
