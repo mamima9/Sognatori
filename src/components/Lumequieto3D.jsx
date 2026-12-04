@@ -6,7 +6,7 @@ import { ADVENTURE_CITY_SPECIALS } from "@/lib/adventureCitySpecials";
 import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
 import { getResidentQuestResourceNodes } from "@/lib/cityxiv/residentQuests";
 import { getAdventureWorldVeinNodes } from "@/lib/adventureWorldVeins";
-import { drawLegacySognatoreHabitat, getLegacySognatoreHabitat } from "@/lib/legacySognatoreHabitats";
+import { getLegacySognatoreHabitat } from "@/lib/legacySognatoreHabitats";
 import { getAdventureJoystickInput, getCameraRelativeAdventureVector } from "@/lib/adventureJoystick";
 import { createSognatoreExtrudedModel, getSognatoreModelQuality } from "@/lib/adventureSognatore3D";
 import { clampAdventureCameraPitch, getAdventureCameraOffset } from "@/lib/adventureCamera";
@@ -129,13 +129,17 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const angle=index*2.399,ring=18.2+(index%3)*1.35,x=Math.cos(angle)*ring,z=-15+Math.sin(angle)*ring;
    const habitat=getLegacySognatoreHabitat(sognatore.id,city?.faction,index);
    if(habitat){
-    const canvas=document.createElement("canvas");canvas.width=240;canvas.height=140;
-    const context=canvas.getContext("2d");
-    if(context){
-     drawLegacySognatoreHabitat(context,sognatore.id,city.faction,120,80,habitat.loreSite,index%4);
-     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-     const habitatMaterial=new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.035,side:THREE.DoubleSide,depthWrite:false});
-     const habitatGround=new THREE.Mesh(new THREE.PlaneGeometry(5.8,3.4),habitatMaterial);habitatGround.rotation.x=-Math.PI/2;habitatGround.position.set(x,.035,z+2.35);scene.add(habitatGround);
+    // Habitat 3D con forme fisiche: nessuna grafica piatta o testo stampato sul terreno.
+    const habitatBase=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.55,.22,12),stone);habitatBase.position.set(x,.12,z+1.5);scene.add(habitatBase);
+    const habitatAccent=new THREE.MeshStandardMaterial({color:city.accent,emissive:city.accent,emissiveIntensity:.22,roughness:.42});
+    if(["cloud","crystal","mountain"].includes(city.biome)){
+     for(let k=0;k<3;k++){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.42+k*.12),habitatAccent);crystal.position.set(x+(k-1)*.62,.65+(k%2)*.25,z+1.5);crystal.scale.y=1.5;scene.add(crystal);}
+    }else if(["forest","coffee"].includes(city.biome)){
+     const stem=new THREE.Mesh(new THREE.CylinderGeometry(.09,.16,.9,7),trunk);stem.position.set(x,.55,z+1.5);scene.add(stem);
+     for(let k=0;k<3;k++){const bloom=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),k%2?leaf:habitatAccent);bloom.position.set(x+(k-1)*.48,1.1+(k%2)*.2,z+1.5);scene.add(bloom);}
+    }else{
+     const ring=new THREE.Mesh(new THREE.TorusGeometry(.9,.1,8,24),habitatAccent);ring.rotation.x=Math.PI/2;ring.position.set(x,.32,z+1.5);scene.add(ring);
+     const orb=new THREE.Mesh(new THREE.SphereGeometry(.38,14,12),habitatAccent);orb.position.set(x,.95,z+1.5);scene.add(orb);
     }
    }
    const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
@@ -269,7 +273,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const road=new THREE.Mesh(new THREE.PlaneGeometry(8,60),pathMat);road.rotation.x=-Math.PI/2;road.position.set(0,.035,-16);scene.add(road);
    const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const residents=activeCity.npcs||[];
-   const houseSpots=ADVENTURE_WORLD_CITY_HOUSE_SPOTS;
+   const houseSpots=[[-13,-9],[13,-9],[-13,1],[13,1],[-8,11],[8,11]];
    houseSpots.forEach(([x,z],i)=>{
     building(x,z);
     const trim=new THREE.Mesh(new THREE.BoxGeometry(4.5,.16,4.5),wallMat);trim.position.set(x,3.15,z);scene.add(trim);
