@@ -31,18 +31,21 @@ const cities = [
   { id: "orso", faction: "Orso" },
   { id: "mago", faction: "Mago" },
   { id: "salato", faction: "Salato" },
+  { id: "lumequieto", faction: "Lumequieto" },
+  { id: "arabnite", faction: "Arabnite" },
+  { id: "amargenta", faction: "Amaro" },
 ];
 
 function acceptedQuest(cityId = "natura", faction = "Natura") {
   return acceptResidentQuest({}, cityId, faction, cities);
 }
 
-test("all eleven standard factions have authored resident requests", () => {
+test("all fourteen cities have authored resident requests", () => {
   const copies = cities.map((city) => getResidentQuestCopy(city.faction));
-  assert.equal(copies.length, 11);
+  assert.equal(copies.length, 14);
   assert.ok(copies.every((copy) => copy && copy.title && copy.request && copy.completion));
-  assert.equal(new Set(copies.map((copy) => copy.title)).size, 11);
-  assert.equal(getResidentQuestCopy("Amaro"), null);
+  assert.equal(new Set(copies.map((copy) => copy.title)).size, 14);
+  assert.ok(getResidentQuestCopy("Amaro"));
   assert.equal(RESIDENT_QUEST_TARGET, 3);
 });
 
@@ -55,7 +58,7 @@ test("a resident request starts once for a matching standard city", () => {
   });
   assert.equal(acceptResidentQuest(accepted, "natura", "Natura", cities), null);
   assert.equal(acceptResidentQuest({}, "natura", "Demone", cities), null);
-  assert.equal(acceptResidentQuest({}, "amaro", "Amaro", cities), null);
+  assert.equal(acceptResidentQuest({}, "amargenta", "Amaro", cities).amargenta.material, "Chicchi");
 });
 
 test("quest restore rejects malformed, mismatched and private-city records", () => {
@@ -66,12 +69,14 @@ test("quest restore rejects malformed, mismatched and private-city records", () 
     nuvola: { status: "accepted", progress: 4, material: "Filamenti" },
     umano: { status: "completed", progress: 2, material: "Relitti" },
     amaro: { status: "accepted", progress: 1, material: "Frammenti" },
+    amargenta: { status: "accepted", progress: 2, material: "Chicchi" },
     broken: null,
   }, cities);
 
   assert.deepEqual(restored, {
     natura: { status: "accepted", progress: 2, material: "Germogli" },
     demone: { status: "completed", progress: 3, material: "Braci" },
+    amargenta: { status: "accepted", progress: 2, material: "Chicchi" },
   });
   assert.deepEqual(normalizeResidentQuests([], cities), {});
   assert.deepEqual(normalizeResidentQuests(null, cities), {});
@@ -130,12 +135,14 @@ test("unknown and prototype-like city keys stay inert", () => {
 });
 
 test("quest copy and view safely handle unsupported factions and malformed completion", () => {
-  assert.deepEqual(getResidentQuestView({}, "amaro", "Amaro"), {
-    status: "unavailable",
+  assert.deepEqual(getResidentQuestView({}, "amargenta", "Amaro"), {
+    status: "available",
     progress: 0,
     target: 3,
-    material: null,
+    material: "Chicchi",
   });
+  assert.equal(getResidentQuestCopy("Lumequieto").title, "Le lanterne del ritorno");
+  assert.equal(getResidentQuestCopy("Arabnite").title, "Una scorta per il bazar");
   assert.deepEqual(getResidentQuestView({
     natura: { status: "completed", progress: 2, material: "Germogli" },
   }, "natura", "Natura"), {
@@ -157,19 +164,20 @@ test("quest copy and view safely handle unsupported factions and malformed compl
 });
 
 
-test("the eleven resident quest IDs map exactly to the eleven standard faction cities",()=>{
+test("the fourteen resident quest IDs map exactly to the fourteen cities",()=>{
   const catalog=ADVENTURE_WORLD_CITY_OPTIONS.filter(city=>RESIDENT_QUEST_CITY_FACTIONS[city.id]);
-  assert.equal(RESIDENT_QUEST_CITY_IDS.length,11);assert.equal(catalog.length,11);
+  assert.equal(RESIDENT_QUEST_CITY_IDS.length,14);assert.equal(catalog.length,14);
   for(const city of catalog){assert.equal(RESIDENT_QUEST_CITY_FACTIONS[city.id],city.faction);assert.ok(getResidentQuestCopy(city.faction));}
-  assert.deepEqual(getResidentQuestResourceNodes("amargenta","Amaro"),[]);
-  assert.deepEqual(getResidentQuestResourceNodes("arabnite","Arabnite"),[]);
+  assert.equal(getResidentQuestResourceNodes("amargenta","Amaro").length,3);
+  assert.equal(getResidentQuestResourceNodes("arabnite","Arabnite").length,3);
+  assert.equal(getResidentQuestResourceNodes("lumequieto","Lumequieto").length,3);
 });
 test("each faction city has three unique, correctly typed 3D resource nodes",()=>{
   const allNodes=RESIDENT_QUEST_CITY_IDS.flatMap(cityId=>{
     const city=ADVENTURE_WORLD_CITY_OPTIONS.find(entry=>entry.id===cityId);
     return getResidentQuestResourceNodes(cityId,city.faction);
   });
-  assert.equal(allNodes.length,33);assert.equal(new Set(allNodes.map(node=>node.id)).size,33);
+  assert.equal(allNodes.length,42);assert.equal(new Set(allNodes.map(node=>node.id)).size,42);
   for(const cityId of RESIDENT_QUEST_CITY_IDS){
     const city=ADVENTURE_WORLD_CITY_OPTIONS.find(entry=>entry.id===cityId);
     const nodes=getResidentQuestResourceNodes(cityId,city.faction);
@@ -202,12 +210,13 @@ test("the progression RPC client validates actions and exact resource-node IDs b
   assert.deepEqual(getExpeditionClueReward(0,1),{amount:4,kitUsed:true,kitBonus:3});
   assert.throws(()=>client.updateProgression(sessionId,{action:"collect_resource",cityId:"natura",nodeId:"demone-resource-01"}),/Nodo di raccolta/);
   assert.throws(()=>client.updateProgression(sessionId,{action:"delete_everything",cityId:"natura"}),/Azione di progressione/);
-  assert.throws(()=>client.updateProgression(sessionId,{action:"accept_quest",cityId:"amargenta"}),/Città senza incarichi/);
+  assert.throws(()=>client.updateProgression(sessionId,{action:"accept_quest",cityId:"unknown-city"}),/Città senza incarichi/);
   assert.equal(calls.length,4);
 });
 test("the session progression migration is member-only, city-bound, idempotent and non-destructive",()=>{
   const migration=readFileSync(new URL("../supabase/migrations/202612020004_adventure_world_resident_quests.sql",import.meta.url),"utf8");
   const expeditionMigration=readFileSync(new URL("../supabase/migrations/202612020005_adventure_world_expedition_inventory.sql",import.meta.url),"utf8");
+  const reconciliationMigration=readFileSync(new URL("../supabase/migrations/202612050001_reconcile_adventure_world_progression.sql",import.meta.url),"utf8");
   assert.ok(migration.includes("create or replace function public.adventure_world_apply_progression"));
   assert.ok(migration.includes("security definer"));
   assert.ok(migration.includes("auth.uid()"));
@@ -216,6 +225,8 @@ test("the session progression migration is member-only, city-bound, idempotent a
   assert.ok(migration.includes("resident_quests"));
   assert.ok(migration.includes("collected_nodes"));
   assert.ok(migration.includes("grant execute on function public.adventure_world_apply_progression(uuid, text, text, text) to authenticated"));
+  for(const cityId of ["lumequieto","arabnite","amargenta"])assert.ok(reconciliationMigration.includes("'"+cityId+"'"));
+  for(const material of ["Lanterne","Caramelle","Chicchi"])assert.ok(reconciliationMigration.includes("'"+material+"'"));
   assert.ok(expeditionMigration.includes("craft_field_kit"));
   assert.ok(expeditionMigration.includes("discovery_counts"));
   assert.ok(expeditionMigration.includes("v_reward_amount:=1+(v_discovery_count%2)"));
