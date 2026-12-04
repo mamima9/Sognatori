@@ -545,7 +545,7 @@ export default function UnifiedAvventura3D() {
       const result=await worldSession.claimCityActivity(sessionId,cityActivityDialog.cityId,answerIndex);
       if(result?.correct){
         await refreshSession();
-        setCityActivityResult({correct:true});
+        setCityActivityResult(result.already_claimed?{already_claimed:true}:{correct:true});
         if(!result.already_claimed)setAbilityToast("Prova completata! +1 Sigillo della Città.");
       }else{
         setCityActivityResult({correct:false});
