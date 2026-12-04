@@ -65,15 +65,34 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    colliders.push({x,z,r:1.05*s});
   }
   function building(x,z){
-   const wall=mat("#e7d6b3"),trim=mat("#a9784b"),wood=mat("#60432e"),glass=new THREE.MeshStandardMaterial({color:"#f8d994",emissive:"#d68d3e",emissiveIntensity:.42,roughness:.35});
+   const faction=city?.faction||"Umano";
+   const palette={
+    Nuvola:{wall:"#dcebf5",trim:"#8ca1a5",wood:"#607d91",roof:"#f7fbff"},
+    Natura:{wall:"#8fae78",trim:"#d4c38b",wood:"#654b34",roof:"#456c43"},
+    Robot:{wall:"#718b98",trim:"#b8d7d9",wood:"#344d5c",roof:"#3b5968"},
+    Demone:{wall:"#6c4147",trim:"#d58b65",wood:"#402b31",roof:"#34252d"},
+    Marino:{wall:"#76aeb1",trim:"#d0eee4",wood:"#315a67",roof:"#2d7888"},
+    Mago:{wall:"#655b86",trim:"#d9c9f3",wood:"#3e3459",roof:"#483c69"},
+    Luce:{wall:"#e4d59b",trim:"#fff1bb",wood:"#80653d",roof:"#b89b55"},
+    Dolce:{wall:"#d7a1bd",trim:"#ffe5ed",wood:"#83536f",roof:"#a96691"},
+    Orso:{wall:"#947858",trim:"#e2c99a",wood:"#513e2e",roof:"#65513c"},
+    Salato:{wall:"#c6d0c7",trim:"#f4ecd5",wood:"#64736f",roof:"#879b96"},
+    Umano:{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:"#8b5540"}
+   }[faction]||{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:activeCity?.accent||"#8b5540"};
+   const wall=mat(palette.wall),trim=mat(palette.trim),wood=mat(palette.wood),roofMat=mat(palette.roof),glass=new THREE.MeshStandardMaterial({color:"#f8e9b5",emissive:"#d68d3e",emissiveIntensity:.24,roughness:.3});
    const foundation=new THREE.Mesh(new THREE.BoxGeometry(4.35,.42,4.35),stone);foundation.position.set(x,.22,z);scene.add(foundation);
    const b=new THREE.Mesh(new THREE.BoxGeometry(4,3,4),wall);b.position.set(x,1.72,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);
-   const r=new THREE.Mesh(new THREE.ConeGeometry(3.15,1.95,4),roof);r.rotation.y=Math.PI/4;r.position.set(x,4.15,z);r.castShadow=true;scene.add(r);
+   const roofGeometry=faction==="Nuvola"?new THREE.ConeGeometry(3.05,2.1,6):faction==="Robot"?new THREE.CylinderGeometry(2.85,3.1,1.1,8):faction==="Demone"?new THREE.ConeGeometry(3.15,2.5,4):new THREE.ConeGeometry(3.15,1.95,4);
+   const r=new THREE.Mesh(roofGeometry,roofMat);r.rotation.y=Math.PI/4;r.position.set(x,faction==="Robot"?3.8:4.15,z);r.castShadow=true;scene.add(r);
    const eave=new THREE.Mesh(new THREE.BoxGeometry(4.65,.18,4.65),trim);eave.position.set(x,3.18,z);scene.add(eave);
    const door=new THREE.Mesh(new THREE.BoxGeometry(.88,1.72,.14),wood);door.position.set(x,.98,z+2.06);scene.add(door);
-   const doorFrame=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.94,.1),trim);doorFrame.position.set(x,.98,z+2.12);scene.add(doorFrame);doorFrame.position.z=z+2.02;door.position.z=z+2.1;
+   const doorFrame=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.94,.1),trim);doorFrame.position.set(x,.98,z+2.02);scene.add(doorFrame);
    for(const wx of [x-1.22,x+1.22]){const frame=new THREE.Mesh(new THREE.BoxGeometry(.82,1.05,.14),trim);frame.position.set(wx,1.95,z+2.08);scene.add(frame);const pane=new THREE.Mesh(new THREE.BoxGeometry(.62,.82,.08),glass);pane.position.set(wx,1.95,z+2.17);scene.add(pane);for(const side of [-1,1]){const shutter=new THREE.Mesh(new THREE.BoxGeometry(.18,.95,.12),wood);shutter.position.set(wx+side*.52,1.95,z+2.12);scene.add(shutter)}}
-   const chimney=new THREE.Mesh(new THREE.BoxGeometry(.55,1.35,.6),trim);chimney.position.set(x+1.15,4.1,z-.65);scene.add(chimney);
+   if(faction==="Nuvola"){for(let side of [-1,1]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,3.8,8),trim);pillar.position.set(x+side*2.15,1.9,z);scene.add(pillar);}}
+   else if(faction==="Robot"){const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.06,.12,1.5,8),trim);antenna.position.set(x,5,z);scene.add(antenna);const orb=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),glass);orb.position.set(x,5.8,z);scene.add(orb);}
+   else if(faction==="Natura"){for(let side of [-1,1]){const vine=new THREE.Mesh(new THREE.TorusGeometry(.8,.08,6,16),leaf);vine.position.set(x+side*1.9,2.7,z+1.9);scene.add(vine);}}
+   else if(faction==="Demone"){const spike=new THREE.Mesh(new THREE.ConeGeometry(.3,1.1,5),roofMat);spike.position.set(x,5.2,z);scene.add(spike);}
+   const chimney=new THREE.Mesh(new THREE.BoxGeometry(.55,1.1,.6),trim);chimney.position.set(x+1.15,4.1,z-.65);scene.add(chimney);
    colliders.push({x,z,r:2.8});climbableSurfaces.push({x,z,r:3.2,height:4.8});
   }
   function addNpc(id,name,x,z,bodyColor,hatColor,dialogue,type="npc",metadata={}){
