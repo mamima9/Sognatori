@@ -100,7 +100,9 @@ export function createAdventureWorldCityCatalog(cities = [], lore = {}) {
           dialogue,
         }))
       : (EXTRA_NPCS[option.id] || []).map(([name, dialogue], index) => ({
-          id: option.id + "-resident-" + index,
+          id: option.id === "lumequieto" && index === 0 ? "lanternKeeper"
+            : option.id === "lumequieto" && index === 1 ? "townGuide"
+              : option.id + "-resident-" + index,
           name,
           dialogue,
         }));
