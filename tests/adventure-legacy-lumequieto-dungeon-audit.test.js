@@ -35,7 +35,9 @@ test("3D scenery is not mistaken for a connected playable dungeon chain", () => 
   assert.match(scene, /Bosco dei Sussurri/);
   assert.match(scene, /Archivista delle Rune/);
   assert.match(scene, /Custode del Sigillo/);
-  assert.match(unified, /stage=\{0\}/);
+  assert.match(unified, /stage=\{Number\(session\?\.world_state\?\.progression\?\.lumequieto_dungeon\?\.stage\)\|\|0\}/);
+  assert.match(unified, /advanceLumequietoStage/);
+  assert.match(scene, /targetStage:stage\+1/);
   assert.match(audit, /non risultano ancora collegati come dungeon giocabile end-to-end/);
   assert.match(audit, /Requisiti di indizi\/esplorazione e portali tra capitoli \| DA IMPLEMENTARE/);
 });
