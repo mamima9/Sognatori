@@ -204,8 +204,9 @@ Non si presume che le modifiche contenute in una PR aperta siano presenti in Pro
 La migrazione additiva `202612040003_adventure_world_lumequieto_authored_gates.sql` sostituisce la funzione di avanzamento capitolo con controlli per ogni passaggio già supportato dal flusso client:
 
 - Piazza → Bosco: almeno una zona esplorata e indizi di Custode delle Lanterne e Guida di Lumequieto.
-- Bosco → Archivio: almeno una zona del Bosco esplorata e indizio della Cartografa.
-- Archivio → Sala del Sigillo: almeno una zona dell'Archivio esplorata e indizio dell'Archivista.
+- Bosco → Archivio: almeno uno dei marker authored del Bosco (`Bosco` o `Radura dei Sussurri`) e indizio della Cartografa.
+- Archivio → Sala del Sigillo: almeno uno dei marker authored dell'Archivio (`Archivio` o `Sala delle Rune`) e indizio dell'Archivista.
+- La lista delle zone esplorate è cumulativa: i gate successivi controllano marker specifici del capitolo corrente, non la sola presenza di una visita precedente.
 
 I controlli vengono eseguiti nella RPC con lock della sessione, verifica dell'utente autenticato, appartenenza alla sessione, stato `playing`, città corretta e stage atteso. Il client non può saltare i requisiti chiamando direttamente la funzione. La migrazione non modifica profili, inventari, carte, album o supply.
 
