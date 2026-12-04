@@ -127,3 +127,11 @@ La rilettura di `CooperativeCity14.jsx` conferma che il portale non era un sempl
 Il legacy generava inoltre i due guardiani con HP dipendenti dal numero di partecipanti (Custode: `20 + n*5`; Sentinella: `30 + n*6`) e il Sigillo con `70 + n*15`. Il porting deve conservare una difficoltà cooperativa equivalente, non necessariamente copiare questi numeri se il sistema Arcade moderno usa un bilanciamento diverso.
 
 **Stato:** requisiti e ricompense sono stati recuperati e fissati in regressione; nessuno di questi gate, incontri o premi è dichiarato portato nel nuovo mondo finché non è persistito e verificato via RPC. Gli scrigni legacy non devono essere instradati al claim generico delle casse di fazione: hanno identità, prerequisiti e premi differenti.
+
+
+## Verifica CI dell'audit Lumequieto — 4 dicembre 2026, 07:12 CET
+
+- Il commit `965b1d8489ab14b60843a1b9d63fe3fa1651eb35` (recupero dei requisiti authored di gate e ricompense) è stato verificato dalla GitHub Actions **run #759** (`Validate application build`): conclusione `success`.
+- Questo esito verifica il commit documentale e la pipeline associata; non dimostra che gate, boss, tesori o ricompense di Lumequieto siano già implementati nel runtime.
+- La PR #66 sulla vegetazione instanziata di Lumequieto resta separata da `main`: la sua Preview READY citata nella descrizione riguarda il commit `6b28ab3`, non costituisce verifica della produzione né autorizza il merge. Restano necessari i controlli manuali desktop/mobile e con cinque giocatori descritti nella PR.
+- La prossima modifica di gameplay deve partire da un audit puntuale dei componenti/props effettivi del renderer e del gestore Arcade in `main`; evitare di inventare nomi di eventi o instradare i tesori narrativi nelle RPC delle casse di fazione.
