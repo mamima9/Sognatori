@@ -72,12 +72,13 @@ Il confronto diretto con `src/pages/CooperativeCity14.jsx` ha identificato una c
 3. **Archivio Sommerso**: due indizi, esplorazione dell'archivio, sconfitta della Sentinella e attivazione del portale.
 4. **Sala del Sigillo**: arena finale contro il Sigillo Vivente, con seconda fase al 50% degli HP; vittoria con Reliquia di Lumequieto, 100 monete e 100 XP.
 
-Nel renderer 3D esistono geometrie, NPC, casse e portali per Bosco, Archivio e Sala del Sigillo. La route unificata però monta la città con `stage={0}`: la catena completa, i gate condizionati da indizi/esplorazione, il tesoro con ricompense e la progressione finale non risultano ancora collegati come dungeon giocabile end-to-end nella nuova Avventura.
+Nel renderer 3D esistono geometrie, NPC, casse e portali per Bosco, Archivio e Sala del Sigillo. La route unificata ora legge lo stage da `world_state.progression.lumequieto_dungeon.stage` e i portali dei primi tre capitoli richiedono una transizione sequenziale salvata dal server. Questo collega la navigazione condivisa dei capitoli, ma non equivale ancora alla catena completa: gate condizionati da indizi/esplorazione, incontri, tesoro con ricompense e progressione finale restano da portare.
 
 | Contenuto storico Lumequieto | Stato 3D |
 |---|---|
 | Quattro ambienti/capitoli riconoscibili | PARZIALE — scene e geometrie presenti, non prova di progressione collegata |
-| Requisiti di indizi/esplorazione e portali tra capitoli | DA IMPLEMENTARE |
+| Navigazione sequenziale e stage condiviso dei portali | PARZIALE — RPC server e regressione client presenti; migrazione remota da applicare |
+| Requisiti di indizi/esplorazione che condizionano i portali | DA IMPLEMENTARE |
 | Custode delle Radici e Sentinella dell'Archivio come incontri di capitolo | DA IMPLEMENTARE / DA VERIFICARE |
 | Tesoro del Bosco con ricompense originali | DA IMPLEMENTARE |
 | Sigillo Vivente con seconda fase e ricompense finali | DA IMPLEMENTARE / DA VERIFICARE |
@@ -91,7 +92,7 @@ Questa catena diventa il primo riferimento di porting dungeon: conservare i requ
 - Aggiunta regressione che blocca la copertura del roster a 64 personaggi e rende esplicito il conteggio 7 implementati / 57 da auditare. Questo conteggio non dichiara completato il sistema abilità.
 - La conversione artwork→voxel usa attualmente due profili di campionamento: 28×36 sotto 720 px e 36×46 da desktop/tablet largo; lo spessore resta 0,2. È una silhouette estrusa volumetrica, non ancora un modello anatomico con arti/accessori separati.
 - GitHub Actions run #744 sul commit `cd1d76b` ha concluso con esito **success**; il run #743 sul commit precedente era fallito. Il risultato positivo conferma la pipeline automatica per quel commit, non sostituisce test visivi su dispositivo o multiplayer autenticato.
-- Il dungeon di Lumequieto resta un gap concreto: la route unificata monta `Lumequieto3D` con `stage={0}` e non gestisce ancora l'evento `portal`; la catena dei quattro capitoli, i gate, il tesoro del Bosco e il boss finale non sono quindi ripristinati end-to-end.
+- Il dungeon di Lumequieto resta parziale: il primo passaggio di questa sessione collega i portali a uno stage condiviso e sequenziale, ma non implementa ancora requisiti/indizi, guardiani, tesoro reale o boss finale.
 
 
 ## Verifica implementazione 3D e dungeon Lumequieto — 4 dicembre 2026
@@ -100,8 +101,15 @@ Questa verifica corregge la distinzione tra codice già presente su `main` e con
 
 - **Incarichi residenti (11 città standard): porting codice presente su main.** `residentQuests.js` contiene gli undici testi authored, normalizzazione, accettazione una tantum, progressione 3/3, completamento, 33 nodi (3 per città) e regola premio kit/materiali. `UnifiedAvventura3D.jsx` apre il dialogo dal residente, invoca `worldSession.updateProgression`, raccoglie i nodi e aggiorna HUD e stato dalla sessione condivisa. `adventureWorldSession.js` valida le azioni e chiama `adventure_world_apply_progression`. Le migrazioni additive 004 e 005 implementano il controllo membership, il lock della sessione e lo stato JSONB condiviso. **Non dichiarare il flusso remoto verificato:** l'applicazione delle migrazioni sul progetto Supabase e un playtest multiutente autenticato non sono stati confermati in questa verifica.
 - **PR #62 resta Draft e non è stata unita.** Il codice riutilizzabile delle quest è già stato adattato/portato su main; non serve importare nuovamente i medesimi dati né copiare la vecchia logica locale a turni.
-- **Lumequieto — scene esistenti, progressione non collegata.** `Lumequieto3D.jsx` contiene quattro scene selezionabili tramite `stage`: piazza (0), bosco (1), archivio (2), arena del sigillo (3), con portali e scrigni scenici. La route `UnifiedAvventura3D.jsx` passa però sempre `stage={0}`; il suo handler non gestisce l'evento `portal`. I portali emettono quindi un evento non consumato e non cambiano capitolo.
+- **Lumequieto — navigazione capitoli parzialmente collegata.** `Lumequieto3D.jsx` emette il target sequenziale dei portali; `UnifiedAvventura3D.jsx` legge lo stage dal JSONB della sessione e gestisce l'evento; `adventureWorldSession.js` invoca una nuova RPC. La migrazione `202612040001_adventure_world_lumequieto_chapters.sql` valida membership, sessione attiva, città e transizione adiacente, quindi persiste lo stage per tutta la squadra. La migrazione è nel repository ma non è stata applicata/verificata sul database remoto.
 - **Boss e tesori di Lumequieto non sono ancora ricompense reali.** Il bosco e l'archivio aggiungono NPC e scrigni con testo, ma non viene emesso un evento di incontro per Custode delle Radici, Sentinella dell'Archivio o Sigillo Vivente. Gli scrigni di queste scene non includono il `cityId` richiesto dal gestore `treasure` della route, quindi non arrivano al claim RPC dei tesori di fazione. La seconda fase del Sigillo e le ricompense storiche (Pozione del Bosco, monete, cura, Reliquia, XP) non risultano collegate a uno stato condiviso.
 - **Sequenza consigliata per il porting:** prima introdurre stato dungeon server-authoritative per sessione e transizioni con gate validati; poi collegare indizi/esplorazione, incontri Arcade dei due guardiani e boss finale a due fasi; infine collegare tesoro e premi idempotenti. Ogni fase deve avere test SQL/RPC e regressioni UI; non sbloccare i portali solo per presenza scenica e non riusare i claim RPC delle casse di fazione per premi di Lumequieto.
 
 La distinzione tra “scene renderizzate” e “dungeon giocabile” resta obbligatoria nel checklist: al 4 dicembre il dungeon Lumequieto è **PARZIALE**, mentre gli incarichi residenti sono **portati nel codice ma non verificati sul database remoto/multiplayer reale**.
+
+
+## Avanzamento portali Lumequieto — 4 dicembre 2026
+
+- **Implementato nel codice:** i portali dei capitoli 0, 1 e 2 emettono il capitolo successivo; il client invia stage atteso e destinazione; la RPC blocca salti, regressioni, utenti non membri, sessioni non attive e sessioni fuori da Lumequieto. La transizione aggiorna soltanto `world_state.progression.lumequieto_dungeon.stage` e la revisione della sessione, senza toccare carte, inventari o salvataggi legacy.
+- **Regressioni:** aggiunti test per la validazione sequenziale del client e aggiornato il test storico che prima si aspettava erroneamente `stage={0}`. La prima esecuzione CI sul commit di test ha trovato due asserzioni obsolete/asincrone; sono state corrette in commit successivi. Il nuovo esito CI deve ancora essere confermato.
+- **Limite dichiarato:** questa fase collega solo la navigazione sequenziale. Non sblocca i portali in base a puzzle o boss, non attiva ancora gli incontri dei due guardiani o del Sigillo Vivente e non assegna il tesoro del Bosco/Archivio. La migrazione deve essere applicata prima di usare questa funzione su sessioni remote.
