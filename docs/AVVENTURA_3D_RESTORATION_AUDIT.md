@@ -78,7 +78,9 @@ Nel renderer 3D esistono geometrie, NPC, casse e portali per Bosco, Archivio e S
 |---|---|
 | Quattro ambienti/capitoli riconoscibili | PARZIALE — scene e geometrie presenti, non prova di progressione collegata |
 | Navigazione sequenziale e stage condiviso dei portali | PARZIALE — RPC server e regressione client presenti; migrazione remota da applicare |
-| Requisiti di indizi/esplorazione che condizionano i portali | DA IMPLEMENTARE |
+| Requisiti Piazza → Bosco | PARZIALE — indizi dei due residenti e zona esplorata verificati dal server |
+| Requisiti Bosco → Archivio | PARZIALE — cartografa e zona esplorata ora richiesti dal nuovo RPC; migrazione non ancora confermata sul database remoto |
+| Requisiti Archivio → Sala del Sigillo | PARZIALE — archivista e zona esplorata ora richiesti dal nuovo RPC; migrazione non ancora confermata sul database remoto |
 | Custode delle Radici e Sentinella dell'Archivio come incontri di capitolo | DA IMPLEMENTARE / DA VERIFICARE |
 | Tesoro del Bosco con ricompense originali | DA IMPLEMENTARE |
 | Sigillo Vivente con seconda fase e ricompense finali | DA IMPLEMENTARE / DA VERIFICARE |
@@ -195,3 +197,16 @@ Non si presume che le modifiche contenute in una PR aperta siano presenti in Pro
 - Il client invia gli eventi `zone` e `npc` generati dalla scena Lumequieto alla RPC e aggiorna la UI dopo il refresh della sessione.
 - Il portale Piazza → Bosco ora richiede almeno una zona esplorata e i due indizi authored di Custode delle Lanterne e Guida di Lumequieto; il controllo è eseguito nella stessa RPC che avanza lo stage, sotto lock della riga sessione.
 - Limite: i gate dei capitoli Bosco, Archivio e Sala del Sigillo non sono ancora completi perché incontri/indizi authored devono essere collegati alla progressione condivisa. La migrazione `202612040002_adventure_world_lumequieto_events.sql` deve essere applicata dopo `202612040001`; il comportamento remoto non è ancora verificato.
+
+
+## Gate server-authoritative dei capitoli Lumequieto — 4 dicembre 2026
+
+La migrazione additiva `202612040003_adventure_world_lumequieto_authored_gates.sql` sostituisce la funzione di avanzamento capitolo con controlli per ogni passaggio già supportato dal flusso client:
+
+- Piazza → Bosco: almeno una zona esplorata e indizi di Custode delle Lanterne e Guida di Lumequieto.
+- Bosco → Archivio: almeno una zona del Bosco esplorata e indizio della Cartografa.
+- Archivio → Sala del Sigillo: almeno una zona dell'Archivio esplorata e indizio dell'Archivista.
+
+I controlli vengono eseguiti nella RPC con lock della sessione, verifica dell'utente autenticato, appartenenza alla sessione, stato `playing`, città corretta e stage atteso. Il client non può saltare i requisiti chiamando direttamente la funzione. La migrazione non modifica profili, inventari, carte, album o supply.
+
+**Stato:** codice e test statici pubblicati su `main`; migrazione non applicata/verificata sul progetto Supabase remoto. Il gate della Sala del Sigillo, lo scontro finale a due fasi e le ricompense finali restano da implementare. Anche il guardiano del Bosco, la Sentinella dell'Archivio e il tesoro del Bosco non sono dichiarati completati.
