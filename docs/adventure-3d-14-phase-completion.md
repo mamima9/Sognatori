@@ -1,0 +1,39 @@
+# Avventura 3D — piano operativo in 14 fasi
+
+Questo registro riunisce i requisiti già concordati per completare l'Avventura 3D nelle 14 città. Gli stati descrivono il codice presente su `main`, non certificano l'applicazione delle migration sul database remoto né il collaudo manuale su dispositivi.
+
+## Vincoli non negoziabili
+
+- 14 città: Braciombra, Ferrovia, Verdelume, Altacielo, Crocevia, Auroria, Zuccherìa, Marequieto, Zannaforte, Arcania, Salmastra, Lumequieto, Arabnite e Amargenta.
+- Viaggio condiviso da 1 a 5 giocatori e trasferimento sincronizzato dell'intero gruppo.
+- Movimento libero nell'esplorazione; combattimenti a turni soltanto contro capi fazione e Sognatori nemici.
+- Le sette abilità già attive restano il perimetro di implementazione: Scavo (Talpitrippa), Pesca (Ripple), Arrampicata (Moci-Moci), Volo (Piocino), Scatto delle Dune (Cervio), Sparo di caramelle (Gunvallo), Pattinata (Rullino). Non anticipare le altre 57.
+- Nessuna perdita di profili, carte, inventari, sessioni o progressi esistenti.
+- Joystick analogico e telecamera libera con movimento relativo alla visuale in città, case, negozi, dungeon e ambienti interni.
+
+## Le 14 fasi
+
+| # | Fase | Stato rilevato |
+|---|---|---|
+| 1 | Catalogo canonico delle 14 città, biomi, spawn e viaggio condiviso | Implementato nel client; verifica database remota da fare |
+| 2 | Architettura 3D, landmark e quattro luoghi speciali per città | Presente nel renderer; da completare con attività giocabili città per città |
+| 3 | Sei residenti per città, dialoghi univoci e identità narrative | Sei residenti ora definiti per tutte le 14 città; test automatici in verifica |
+| 4 | Case, librerie, interni e controlli coerenti | Joystick/camera negli interni e dialoghi/libri personalizzati implementati; negozi e dungeon da allineare |
+| 5 | Incarichi e missioni originali per ogni città | Incarichi residenti presenti per le 11 fazioni standard; contenuti dedicati per Lumequieto, Arabnite e Amargenta da completare |
+| 6 | Esplorazione, risorse, segreti e scrigni persistenti | Risorse/vene per le 11 fazioni e scrigni per le città presenti; copertura delle tre città speciali da completare |
+| 7 | Habitat e incontri con Sognatori selvatici | Roster e habitat legacy presenti; copertura completa delle 14 destinazioni da verificare |
+| 8 | 64 modelli 3D dei Sognatori, con anatomia, rig e animazioni | Da completare: non considerare i modelli estrusi attuali come 64 personaggi articolati finiti |
+| 9 | Movimento, animazioni, telecamera e sette abilità attive | Sette abilità e controlli esterni/interni presenti; uniformare e collaudare tutti gli ambienti |
+| 10 | Combattimenti, capi fazione e boss cooperativi | Sfide dei capi delle 11 fazioni legacy presenti; copertura narrativa e di combattimento delle tre città speciali da definire |
+| 11 | Dungeon, enigmi, porte e progressione tra capitoli | Dungeon a capitoli di Lumequieto presente; dungeon dedicati alle altre città da realizzare |
+| 12 | Minigiochi, negozi, economia, ricompense e carte | Sistemi Arabnite e ricompense boss presenti; attività specifiche da completare nelle 14 città |
+| 13 | Cooperativa 1–5 giocatori, sincronizzazione e Modalità Infame | Sessioni e viaggio condiviso presenti; Modalità Infame e test multi-client da completare |
+| 14 | SQL, test di regressione, sicurezza dati, mobile e deploy | Migration di riconciliazione preparata; stato remoto Supabase e test reali ancora da verificare |
+
+## Dialoghi: criterio di accettazione
+
+Ogni residente deve avere nome e battuta scritta appositamente. Ogni casa deve avere un libro con titolo e testo identificabili per città, abitante e numero della casa. Anche luoghi speciali, mercanti, scrigni, habitat e personaggi incontrati devono mantenere la propria battuta specifica; non usare fallback narrativi generici quando esiste un contenuto canonico.
+
+## Regola per le migration
+
+Non eseguire SQL alla cieca e non cancellare righe di progressione. La migration `202612050001_reconcile_adventure_world_progression.sql` ripubblica soltanto definizioni RPC con `CREATE OR REPLACE`, permessi e refresh della cache PostgREST; va eseguita solo dopo aver verificato lo stato reale delle migration sul progetto Supabase.
