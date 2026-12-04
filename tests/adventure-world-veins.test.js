@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { RESIDENT_QUEST_CITY_FACTIONS } from "../src/lib/cityxiv/residentQuests.js";
+import { RESIDENT_QUEST_CITY_FACTIONS, STANDARD_RESIDENT_QUEST_CITY_IDS } from "../src/lib/cityxiv/residentQuests.js";
 import {
   ADVENTURE_WORLD_VEIN_ZONE_IDS,
   getAdventureWorldVeinClue,
@@ -15,7 +15,8 @@ const expectedZones = ["Prato dei Sogni", "Bosco delle Ombre", "Monti di Cenere"
 
 test("the 11 original faction cities each receive four unique Hidden Vein nodes", () => {
   const allNodes = [];
-  for (const [cityId, faction] of Object.entries(RESIDENT_QUEST_CITY_FACTIONS)) {
+  for (const cityId of STANDARD_RESIDENT_QUEST_CITY_IDS) {
+    const faction = RESIDENT_QUEST_CITY_FACTIONS[cityId];
     const nodes = getAdventureWorldVeinNodes(cityId, faction);
     assert.equal(nodes.length, 4, cityId + " must have one vein in each authored zone");
     assert.equal(new Set(nodes.map((node) => node.id)).size, 4);
@@ -33,7 +34,8 @@ test("the four 3D regions preserve the original Avventura zone names", () => {
 });
 
 test("all 33 faction clues are restored verbatim from the legacy Avventura source", () => {
-  for (const faction of Object.values(RESIDENT_QUEST_CITY_FACTIONS)) {
+  for (const cityId of STANDARD_RESIDENT_QUEST_CITY_IDS) {
+    const faction = RESIDENT_QUEST_CITY_FACTIONS[cityId];
     for (let clueIndex = 1; clueIndex <= 3; clueIndex += 1) {
       const clue = getAdventureWorldVeinClue(faction, clueIndex);
       assert.ok(clue, faction + " clue " + clueIndex + " must exist");
