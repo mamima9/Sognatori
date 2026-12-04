@@ -82,12 +82,10 @@ test("unknown viewport uses the conservative desktop-safe profile", () => {
 });
 
 
-test("the 64-character roster is mapped to unique card numbers and reports missing artwork honestly", () => {
+test("all 64 official Sognatori have unique identities, card numbers and individual artwork sources", () => {
   assert.equal(ROSTER.length, 64);
   assert.equal(new Set(ROSTER.map((entry) => entry.id)).size, 64);
   assert.equal(new Set(ROSTER.map((entry, index) => getSognatoreNumero(entry, index))).size, 64);
-  const withArtwork = ROSTER.filter((entry) => typeof entry.img === "string" && entry.img.startsWith("/images/"));
-  const missingArtwork = ROSTER.filter((entry) => !entry.img).map((entry) => entry.id).sort();
-  assert.equal(withArtwork.length, 61);
-  assert.deepEqual(missingArtwork, ["belligonghi-umami", "cardinero", "flame"]);
+  assert.ok(ROSTER.every((entry) => typeof entry.img === "string" && entry.img.startsWith("/images/")));
+  assert.ok(["cardinero", "belligonghi-umami", "flame"].every((id) => ROSTER.some((entry) => entry.id === id && entry.img)));
 });
