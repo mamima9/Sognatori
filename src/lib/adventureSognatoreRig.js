@@ -108,8 +108,10 @@ export function createSognatoreRiggedModel(THREE, character, options = {}) {
     const hand = bone(elbow, `${label}-hand`, [side * 0.25 * profile.limb, -0.02, 0]);
     shoulder.add(capsule(THREE, 0.105, 0.27, main, `${label}-upper-arm`));
     shoulder.children.at(-1).position.x = side * 0.15;
+    shoulder.children.at(-1).rotation.z = -side * Math.PI / 2;
     elbow.add(capsule(THREE, 0.082, 0.23, shade, `${label}-forearm`));
     elbow.children.at(-1).position.x = side * 0.12;
+    elbow.children.at(-1).rotation.z = -side * Math.PI / 2;
     sphere(0.105, main, `${label}-hand-mesh`, [0, 0, 0], [1, 0.8, 0.7], hand);
 
     const thigh = bone(hips, `${label}-thigh`, [side * 0.18, -0.12, 0]);
