@@ -68,7 +68,7 @@ export default function AdventureHouseInterior({house,onExit}){
  const roomName=["Salotto","Studio","Camera","Bottega","Sala comune","Officina"][variant];
  const residentName=house?.resident||"Abitante";
  const book=HOUSE_BOOKS[(houseNumber-1)%HOUSE_BOOKS.length];
- const bookTitle=book[0]+" · Casa "+houseNumber;
+ const bookTitle=book[0]+" · "+(house?.city?.city||"Città")+" · "+residentName+" · Casa "+houseNumber;
  const bookDialogue=book[1]+" "+lore[1]+" In questo volume, "+residentName+" ha lasciato una nota legata alla casa numero "+houseNumber+" di "+(house?.city?.city||"questa città")+".";
  const residentDialogue=(house?.dialogue||residentName+" ti dà il benvenuto nella sua casa di "+(house?.city?.city||"questa città")+".")+" "+HOUSE_RESIDENT_ASIDES[(houseNumber-1)%HOUSE_RESIDENT_ASIDES.length];
  useEffect(()=>{onExitRef.current=onExit},[onExit]);
