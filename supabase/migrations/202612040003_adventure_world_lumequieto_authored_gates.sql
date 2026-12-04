@@ -45,12 +45,16 @@ begin
     end if;
   elsif p_expected_stage=1 then
     v_required_clue:='cartographer';
-    if jsonb_array_length(v_explored)=0 or not (v_clues ? v_required_clue) then
+    -- Exploration is cumulative; require a forest-specific marker, not a plaza visit.
+    if not (v_explored ? 'Bosco' or v_explored ? 'Radura dei Sussurri')
+       or not (v_clues ? v_required_clue) then
       raise exception 'LUMEQUIETO_FOREST_REQUIREMENTS_NOT_MET';
     end if;
   elsif p_expected_stage=2 then
     v_required_clue:='archivist';
-    if jsonb_array_length(v_explored)=0 or not (v_clues ? v_required_clue) then
+    -- Do not let an earlier plaza/forest visit satisfy the archive chapter.
+    if not (v_explored ? 'Archivio' or v_explored ? 'Sala delle Rune')
+       or not (v_clues ? v_required_clue) then
       raise exception 'LUMEQUIETO_ARCHIVE_REQUIREMENTS_NOT_MET';
     end if;
   end if;
