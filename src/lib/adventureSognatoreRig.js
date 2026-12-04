@@ -99,7 +99,7 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
   for(const side of [-1,1]){const wing=makeBone(chest,(side<0?"left":"right")+"-wing",[side*.32,.12,-.12]);const mesh=add(wing,new THREE.SphereGeometry(.34,12,8),accent,"wing-"+side,[side*.2,.04,-.04],[1.25,.42,.18]);mesh.rotation.z=side*.38;limbs[side<0?"left":"right"].wing=wing}
  }
  if(p.type==="Robot"||p.type==="Salato"){
-  for(let i=0;i<3;i++){const spike=add(chest,new THREE.ConeGeometry(.1,.34,5),"undefined","back-spike-"+i,[0,.25-i*.18,-.38]);spike.rotation.x=-Math.PI/2}
+  for(let i=0;i<3;i++){const spike=add(chest,new THREE.ConeGeometry(.1,.34,5),accent,"back-spike-"+i,[0,.25-i*.18,-.38]);spike.rotation.x=-Math.PI/2}
  }
  // Preserve the original artwork as a textured 3D chest crest; the model stays volumetric around it.
  if(options.artworkTexture){
@@ -109,7 +109,7 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
   badge.scale.set(Math.min(1.05,p.torso[0]*1.65),Math.min(1.24,p.torso[1]*1.25),1);
  }
  const bones=[hips,spine,chest,neck,head,limbs.left.shoulder,limbs.left.elbow,limbs.left.hand,limbs.right.shoulder,limbs.right.elbow,limbs.right.hand,limbs.left.thigh,limbs.left.knee,limbs.left.ankle,limbs.right.thigh,limbs.right.knee,limbs.right.ankle];
- const skeleton=new THREE.Skeleton(bones);skeleton.calculateInverses();rig.userData.skeleton=skeleton;rig.userData.bones={hips,spine,chest,neck,head,limbs};
+ if(root.userData.tailBone)bones.push(root.userData.tailBone);\n const skeleton=new THREE.Skeleton(bones);skeleton.calculateInverses();rig.userData.skeleton=skeleton;rig.userData.bones={hips,spine,chest,neck,head,limbs};
  root.userData.sognatoreModel=true;root.userData.modelKind="individual-articulated-anatomy";root.userData.characterId=p.id;root.userData.profile=p;
  root.userData.updateAnimation=(time=0,moving=false)=>{
   const stride=moving?Math.sin(time*8.5)*.48:Math.sin(time*1.7)*.025;
