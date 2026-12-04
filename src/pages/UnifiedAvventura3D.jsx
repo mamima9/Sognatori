@@ -435,7 +435,7 @@ export default function UnifiedAvventura3D() {
         const character=factionRoster[index%Math.max(1,factionRoster.length)]||ROSTER[index];
         return {...character,id:character.id+"-dungeon-"+event.dungeonBossId+"-"+index,originalId:character.id};
       });
-      setChallengerEncounter({...event,kind:"dungeon",id:event.cityId+"-"+event.dungeonBossId,name:event.traveler||event.name,traveler:event.traveler||event.name,city:event.city||activeCity.city,team});
+      setChallengerEncounter({...event,kind:"dungeon",dungeonBossId:event.dungeonBossId,id:event.cityId+"-"+event.dungeonBossId,name:event.traveler||event.name,traveler:event.traveler||event.name,city:event.city||activeCity.city,team});
       return;
     }
     if (event.type === "boss" && event.cityId) {
