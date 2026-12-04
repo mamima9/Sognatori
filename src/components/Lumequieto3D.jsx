@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from "react";
 import * as THREE from "three";
 import { ADVENTURE_CITIES, ADVENTURE_FACTION_LORE, ADVENTURE_WILD_AREAS } from "@/lib/adventureCampaignData";
-import { ADVENTURE_WORLD_CITY_BOUNDS, ADVENTURE_WORLD_CITY_HOUSE_SPOTS, createAdventureWorldCityCatalog, getAdventureWorldCity } from "@/lib/adventureWorldCities";
+import { ADVENTURE_WORLD_CITY_BOUNDS, createAdventureWorldCityCatalog, getAdventureWorldCity } from "@/lib/adventureWorldCities";
 import { ADVENTURE_CITY_SPECIALS } from "@/lib/adventureCitySpecials";
 import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
 import { getResidentQuestResourceNodes } from "@/lib/cityxiv/residentQuests";
@@ -280,7 +280,6 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
      forest:[[-13,-10],[13,-10],[-15,1],[15,1],[-9,11],[9,11]],
      ocean:[[-14,-9],[14,-9],[-15,2],[15,2],[-9,12],[9,12]],
      desert:[[-14,-11],[14,-11],[-15,0],[15,0],[-9,12],[9,12]],
-     cloud:[[-14,-10],[14,-10],[-15,1],[15,1],[-10,11],[10,11]],
      candy:[[-13,-9],[13,-9],[-15,2],[15,2],[-9,12],[9,12]],
      mountain:[[-14,-10],[14,-10],[-15,1],[15,1],[-9,12],[9,12]],
      crystal:[[-14,-9],[14,-9],[-15,2],[15,2],[-9,12],[9,12]],
