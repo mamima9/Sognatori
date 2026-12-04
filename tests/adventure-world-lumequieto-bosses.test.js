@@ -53,7 +53,7 @@ test("authored Lumequieto rewards persist in shared progression without touching
 
 test("the Living Seal enters its second phase when the enemy team reaches half HP", () => {
   assert.match(campaign, /dungeonBossId=\{encounter\.dungeonBossId \|\| null\}/);
-  assert.match(arena, /dungeonBossId === "living-seal"/);
+  assert.match(arena, /dungeonBossId==="living-seal"/);
   assert.match(arena, /remainingBossHp<=totalBossHp\*\.5/);
   assert.match(arena, /setLivingSealPhase\(2\)/);
   assert.match(arena, /ATT e VEL della squadra/);
