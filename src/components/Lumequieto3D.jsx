@@ -10,6 +10,7 @@ import { getLegacySognatoreHabitat } from "@/lib/legacySognatoreHabitats";
 import { getAdventureJoystickInput, getCameraRelativeAdventureVector } from "@/lib/adventureJoystick";
 import { createSognatoreExtrudedModel, getSognatoreModelQuality } from "@/lib/adventureSognatore3D";
 import { clampAdventureCameraPitch, getAdventureCameraOffset } from "@/lib/adventureCamera";
+import { getAdventureCameraDragDelta, isAdventureCameraDrag } from "@/lib/adventureCameraGesture";
 import { getAdventureSognatoreDialogue } from "@/lib/adventureSognatoreDialogues";
 
 const WORLD_CITIES = createAdventureWorldCityCatalog(ADVENTURE_CITIES.filter((city) => city.id !== "amaro"), ADVENTURE_FACTION_LORE);
@@ -462,9 +463,9 @@ let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.
  const joystickEnd=()=>{control(0,0);setJoystick({x:0,y:0})};
  const camDrag=useRef({x:0,y:0,startX:0,startY:0,moved:false,active:false});
  useEffect(()=>{if(controlsHidden){control(0,0);camDrag.current.active=false;setJoystick({x:0,y:0})}},[controlsHidden]);
- const camStart=ev=>{if(controlsHidden||ev.target.closest?.("[data-camera-ignore]"))return;camDrag.current={x:ev.clientX,y:ev.clientY,startX:ev.clientX,startY:ev.clientY,moved:false,active:true};ev.currentTarget.setPointerCapture?.(ev.pointerId)};
- const camMove=ev=>{if(!controlsHidden&&camDrag.current.active){const dx=ev.clientX-camDrag.current.x,dy=ev.clientY-camDrag.current.y;camDrag.current.x=ev.clientX;camDrag.current.y=ev.clientY;if(Math.hypot(ev.clientX-camDrag.current.startX,ev.clientY-camDrag.current.startY)>8)camDrag.current.moved=true;mount.current?.__setCamera?.(dx*.008,-dy*.006)}};
- const camEnd=()=>{const wasTap=camDrag.current.active&&!camDrag.current.moved;camDrag.current.active=false;if(wasTap)mount.current?.__interact?.()};
+ const camStart=ev=>{if(controlsHidden||(ev.button!==0&&ev.pointerType!=="touch")||ev.target.closest?.("[data-camera-ignore]"))return;camDrag.current={x:ev.clientX,y:ev.clientY,startX:ev.clientX,startY:ev.clientY,moved:false,active:true};ev.currentTarget.setPointerCapture?.(ev.pointerId)};
+ const camMove=ev=>{if(!controlsHidden&&camDrag.current.active){const delta=getAdventureCameraDragDelta(camDrag.current,ev);camDrag.current.x=ev.clientX;camDrag.current.y=ev.clientY;if(isAdventureCameraDrag(camDrag.current,ev))camDrag.current.moved=true;mount.current?.__setCamera?.(delta.yaw,delta.pitch)}};
+ const camEnd=()=>{camDrag.current.active=false};
  const camCancel=()=>{camDrag.current.active=false};
  const activeWorldAbility=getAdventureWorldAbility(worldAbilityCharacterId);
  const size=mobile?72:116;
