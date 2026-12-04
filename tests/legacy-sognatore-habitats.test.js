@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ROSTER_AVVENTURA } from "../src/lib/sognatoriData.js";
-import { LEGACY_SOGNATORE_HABITATS, LEGACY_FACTION_LORE_SITES, getLegacySognatoreHabitat, drawLegacySognatoreHabitat } from "../src/lib/legacySognatoreHabitats.js";
+import { LEGACY_SOGNATORE_HABITATS, LEGACY_FACTION_LORE_SITES, getLegacySognatoreHabitat } from "../src/lib/legacySognatoreHabitats.js";
 import { readFileSync } from "node:fs";
 
 test("legacy habitat mapping references real roster members and 28 authored scenes",()=>{
@@ -20,10 +20,11 @@ test("each faction keeps its four authored habitat landmarks",()=>{
  assert.equal(getLegacySognatoreHabitat("bibito","Amaro",0),null);
 });
 
-test("the 3D wild encounter renders the original authored habitat decal and dialogue metadata",()=>{
+test("wild Sognatore habitats are assembled from 3D meshes, not flat ground decals",()=>{
  const source=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
- assert.match(source,/drawLegacySognatoreHabitat\(context,sognatore\.id,city\.faction/);
+ assert.match(source,/getLegacySognatoreHabitat\(sognatore\.id,city\?\.faction/);
+ assert.match(source,/new THREE\.CylinderGeometry\(1\.35,1\.55/);
+ assert.match(source,/new THREE\.OctahedronGeometry\(\.42\+k\*\.12\)/);
  assert.match(source,/habitatLoreSite:habitat\?\.loreSite/);
- assert.match(source,/new THREE\.CanvasTexture\(canvas\)/);
- assert.equal(typeof drawLegacySognatoreHabitat,"function");
+ assert.doesNotMatch(source,/new THREE\.PlaneGeometry\(5\.8,3\.4\)/);
 });
