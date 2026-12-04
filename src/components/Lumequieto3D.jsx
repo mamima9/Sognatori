@@ -240,7 +240,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    else if(["sail","windmill","carriage","stall","masks","cookie","lollipop","dunes","logbridge"].includes(type)){add(new THREE.BoxGeometry(2.8,.35,1.5),dark,0,.25,0);if(type==="sail"||type==="windmill"){post(0,2,0,3.5);for(let i=0;i<4;i++){const blade=add(new THREE.BoxGeometry(.22,1.9,.12),light,0,3,0,0,0,i*Math.PI/2);blade.position.y=3;}}else if(type==="carriage"){for(const px of [-.9,.9])add(new THREE.TorusGeometry(.38,.1,8,20),warm,px,.45,.5,Math.PI/2);}else{for(let i=0;i<3;i++)orb((i-1)*.65,1.2+(i%2)*.35,0,.38);}}
    else {add(new THREE.BoxGeometry(2,.8,1.4),dark,0,.45,0);orb(0,1.5,0,.5);}
    const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.17),new THREE.MeshBasicMaterial({color:"#fff0b5"}));marker.position.set(x,2.8,z);marker.userData.baseY=2.8;scene.add(marker);markers.push(marker);
-   interactables.push({type:"city-special",id:item.id,name:item.name,dialogue:item.dialogue,position:new THREE.Vector3(x,0,z)});
+   interactables.push({type:"city-special",id:item.id,name:item.name,dialogue:item.dialogue,cityId:activeCity.id,city:activeCity.city,position:new THREE.Vector3(x,0,z)});
    colliders.push({x,z,r:1.35});
   }
   function addResidentResourceNode(activeCity,node){
