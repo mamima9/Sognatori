@@ -43,5 +43,12 @@ test("camera-relative left and right remain perpendicular to forward", () => {
 test("non-finite pointer and camera values fail closed without NaN movement", () => {
   assert.deepEqual(getAdventureJoystickInput(Infinity, NaN, 34), { x: 0, z: 0 });
   assert.deepEqual(getCameraRelativeAdventureVector(Infinity, -1, 0), { x: 0, z: 0 });
-  assert.deepEqual(getCameraRelativeAdventureVector(0, -1, NaN), { x: 0, z: 1 });
+  assert.deepEqual(getCameraRelativeAdventureVector(0, -1, NaN), { x: 0, z: -1 });
+});
+
+test("camera-relative transform preserves analog magnitude and clamps diagonals", () => {
+  const half = getCameraRelativeAdventureVector(0, -0.5, 0.7);
+  assert.ok(Math.abs(Math.hypot(half.x, half.z) - 0.5) < 1e-9);
+  const diagonal = getCameraRelativeAdventureVector(1, -1, 0.7);
+  assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - 1) < 1e-9);
 });
