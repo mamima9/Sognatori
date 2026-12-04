@@ -4,13 +4,13 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
 
-test("unified adventure imports the extruded Sognatore model builder", () => {
-  assert.match(source, /createSognatoreExtrudedModel, getSognatoreModelQuality/);
+test("unified adventure imports the articulated Sognatore rig builder", () => {
+  assert.match(source, /createSognatoreRiggedModel/);
 });
 
-test("wild and selected Sognatori use extruded silhouette models with sprite fallback", () => {
-  assert.match(source, /createSognatoreExtrudedModel\(THREE,texture\.image/);
-  assert.match(source, /createSognatoreExtrudedModel\(THREE,image/);
+test("wild and selected Sognatori use the named anatomical rig builder", () => {
+  assert.match(source, /createSognatoreRiggedModel\(THREE,sognatore/);
+  assert.match(source, /createSognatoreRiggedModel\(THREE,avatarCharacter/);
   assert.match(source, /else\{material\.map=texture;material\.needsUpdate=true;\}/);
 });
 
