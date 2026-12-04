@@ -10,6 +10,7 @@ import { getLegacySognatoreHabitat } from "@/lib/legacySognatoreHabitats";
 import { getAdventureJoystickInput, getCameraRelativeAdventureVector } from "@/lib/adventureJoystick";
 import { createSognatoreExtrudedModel, getSognatoreModelQuality } from "@/lib/adventureSognatore3D";
 import { clampAdventureCameraPitch, getAdventureCameraOffset } from "@/lib/adventureCamera";
+import { getAdventureSognatoreDialogue } from "@/lib/adventureSognatoreDialogues";
 
 const WORLD_CITIES = createAdventureWorldCityCatalog(ADVENTURE_CITIES.filter((city) => city.id !== "amaro"), ADVENTURE_FACTION_LORE);
 
@@ -149,7 +150,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const sprite=new THREE.Mesh(new THREE.PlaneGeometry(1.55,1.95),material);sprite.position.y=1.02;group.add(sprite);
    const label=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:"#c8f2b5"}));label.position.set(0,2.25,0);scene.add(label);markers.push(label);
    if(sognatore.img){new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;const sognatoreModel=createSognatoreExtrudedModel(THREE,texture.image,{targetHeight:1.9,...getSognatoreModelQuality(window.innerWidth)});if(sognatoreModel){group.add(sognatoreModel);modelBillboards.push({group,phase:index*.73});sprite.visible=false;texture.dispose();}else{material.map=texture;material.needsUpdate=true;}},undefined,()=>{});}
-   interactables.push({type:"wild-sognatore",id:"wild-"+sognatore.id,name:sognatore.nome,dialogue:sognatore.nome+" ti ha notato vicino a "+(habitat?.loreSite||"un sentiero selvaggio")+". Il suo habitat è "+(habitat?.habitatId||"non catalogato")+". Avvicinati per incontrarlo e provare a convincerlo a unirsi al viaggio.",rosterId:sognatore.id,recruitable:true,faction:sognatore.tipo||sognatore.fazione,cityId:city?.id,habitatId:habitat?.habitatId||null,habitatLoreSite:habitat?.loreSite||null,position:group.position});
+   const characterDialogue=getAdventureSognatoreDialogue(sognatore)||sognatore.nome+" ti osserva in silenzio: avvicinati per conoscerlo.";
+   interactables.push({type:"wild-sognatore",id:"wild-"+sognatore.id,name:sognatore.nome,dialogue:characterDialogue+" Il suo habitat è "+(habitat?.loreSite||habitat?.habitatId||"un sentiero selvaggio")+".",rosterId:sognatore.id,recruitable:true,faction:sognatore.tipo||sognatore.fazione,cityId:city?.id,habitatId:habitat?.habitatId||null,habitatLoreSite:habitat?.loreSite||null,position:group.position});
    colliders.push({x,z,r:.58});
   }
   function addArabnitePackPickup(id,x,z){
