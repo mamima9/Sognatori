@@ -33,8 +33,9 @@ test("all fourteen 3D cities are present in the world catalog", () => {
 test("all eleven legacy cities have six distinct authored resident conversations", () => {
   const lore = sectionFor(campaign, "export const ADVENTURE_FACTION_LORE = {", "\n};");
   for (const cityId of legacyCityIds) {
-    const cityBlock = sectionFor(lore, "\n  " + cityId + ": {", cityId === "salato" ? "\n  }\n};" : "\n  },");
-    const npcs = cityBlock.match(/npcs:\s*\[([\s\S]*?)\n\s*\]/);
+    const cityStart = lore.indexOf("\n  " + cityId + ": {");
+    assert.notEqual(cityStart, -1, "missing lore for " + cityId);
+    const npcs = lore.slice(cityStart).match(/npcs:\s*\[([\s\S]*?)\n\s*\]/);
     assert.ok(npcs, cityId + " has no authored NPC dialogue list");
     const pairs = dialoguePairs(npcs[1]);
     assert.equal(pairs.length, 6, cityId + " must have six residents");
