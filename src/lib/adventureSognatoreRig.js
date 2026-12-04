@@ -109,7 +109,8 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
   badge.scale.set(Math.min(1.05,p.torso[0]*1.65),Math.min(1.24,p.torso[1]*1.25),1);
  }
  const bones=[hips,spine,chest,neck,head,limbs.left.shoulder,limbs.left.elbow,limbs.left.hand,limbs.right.shoulder,limbs.right.elbow,limbs.right.hand,limbs.left.thigh,limbs.left.knee,limbs.left.ankle,limbs.right.thigh,limbs.right.knee,limbs.right.ankle];
- if(root.userData.tailBone)bones.push(root.userData.tailBone);\n const skeleton=new THREE.Skeleton(bones);skeleton.calculateInverses();rig.userData.skeleton=skeleton;rig.userData.bones={hips,spine,chest,neck,head,limbs};
+ if(root.userData.tailBone)bones.push(root.userData.tailBone);
+ const skeleton=new THREE.Skeleton(bones);skeleton.calculateInverses();rig.userData.skeleton=skeleton;rig.userData.bones={hips,spine,chest,neck,head,limbs};
  root.userData.sognatoreModel=true;root.userData.modelKind="individual-articulated-anatomy";root.userData.characterId=p.id;root.userData.profile=p;
  root.userData.updateAnimation=(time=0,moving=false)=>{
   const stride=moving?Math.sin(time*8.5)*.48:Math.sin(time*1.7)*.025;
