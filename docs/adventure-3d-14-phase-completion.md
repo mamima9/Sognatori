@@ -27,7 +27,7 @@ Questo registro riunisce i requisiti già concordati per completare l'Avventura 
 | 10 | Combattimenti, capi fazione e boss cooperativi | 11 capi fazione legacy e tre boss narrativi di Lumequieto instradati nell'Arcade; vittorie dei boss Lumequieto persistite per sessione e ricompense idempotenti in progressione; test multiplayer reale ancora da fare |
 | 11 | Dungeon, enigmi, porte e progressione tra capitoli | Catena Lumequieto collegata: indizi/esplorazione, Custode delle Radici, Sentinella dell'Archivio, gate server-side e Sigillo Vivente con seconda fase al 50%; dungeon delle altre 13 città da realizzare |
 | 12 | Minigiochi, negozi, economia, ricompense e carte | Prova interattiva unica per tutte le 14 città, con risposta verificata dalla RPC e un Sigillo condiviso per città; restano da completare gli altri minigiochi, negozi ed economie locali |
-| 13 | Cooperativa 1–5 giocatori, sincronizzazione e Modalità Infame | Sessioni e viaggio condiviso presenti; Modalità Infame e test multi-client da completare |
+| 13 | Cooperativa 1–5 giocatori, sincronizzazione e Modalità Infame | Sessioni condivise 1–5 e viaggio sincronizzato presenti; selettore host Normale/Infame persistito nella sessione e nemici potenziati in Infame; playtest multi-client reale ancora da fare |
 | 14 | SQL, test di regressione, sicurezza dati, mobile e deploy | Migration di riconciliazione per 14 città e nuova migration boss Lumequieto; CI del nuovo incremento in verifica, applicazione remota Supabase e test reali ancora da verificare |
 
 ## Dialoghi: criterio di accettazione
@@ -36,4 +36,4 @@ Ogni residente deve avere nome e battuta scritta appositamente. I 64 Sognatori d
 
 ## Regola per le migration
 
-Non eseguire SQL alla cieca e non cancellare righe di progressione. Le migration `202612050001_reconcile_adventure_world_progression.sql`, `202612060001_adventure_world_lumequieto_bosses.sql` e `202612060002_adventure_world_city_activities.sql` estendono RPC e JSONB di sessione senza cancellare i dati esistenti; vanno applicate solo dopo aver verificato lo stato reale delle migration sul progetto Supabase.
+Non eseguire SQL alla cieca e non cancellare righe di progressione. Le migration `202612050001_reconcile_adventure_world_progression.sql`, `202612060001_adventure_world_lumequieto_bosses.sql` e `202612060002_adventure_world_city_activities.sql` e `202612060003_adventure_world_difficulty.sql` estendono RPC e JSONB di sessione senza cancellare i dati esistenti; vanno applicate solo dopo aver verificato lo stato reale delle migration sul progetto Supabase.
