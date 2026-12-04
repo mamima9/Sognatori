@@ -41,3 +41,15 @@ test("original artwork is passed into wild, selected and remote 3D character rig
   assert.match(source, /createSognatoreRiggedModel\(THREE,avatarCharacter,\{targetHeight:2\.15,artworkTexture:texture\}\)/);
   assert.match(source, /targetHeight:2\.05,artworkTexture:texture/);
 });
+
+test("signature characters retain dedicated anatomy profiles", () => {
+  const byId = Object.fromEntries(ROSTER.map((character) => [character.id, getSognatoreRigProfile(character)]));
+  assert.equal(byId.talpitrippa.special, "mole");
+  assert.equal(byId["moci-moci"].special, "candy");
+  assert.equal(byId.piocino.special, "bird");
+  assert.equal(byId.gunvallo.special, "elephant");
+  assert.equal(byId.brama.special, "gem-demon");
+  assert.equal(byId.lumen.special, "cat");
+  assert.equal(byId.sanlegno.special, "flame-tree");
+  assert.equal(byId.trix.special, "sprite");
+});
