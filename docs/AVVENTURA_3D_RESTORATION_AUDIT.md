@@ -234,3 +234,14 @@ La catena narrativa di Lumequieto ha ora un primo porting giocabile nel branch `
 Migration aggiunta: `202612060001_adventure_world_lumequieto_bosses.sql`. Va applicata soltanto dopo aver controllato lo storico reale delle migration Supabase. Non è stata eseguita sul database remoto in questo passaggio. La CI deve terminare con successo prima di considerare il codice verificato; resta necessario il playtest con due-cinque account reali.
 
 **Limite residuo:** questo chiude il primo dungeon completo di riferimento, non i dungeon delle altre città, né l'intero inventario storico di minigiochi e interni. I modelli 3D del roster restano silhouette/estrusioni 2.5D, non 64 rig anatomici individuali.
+
+## Incremento 5 dicembre 2026 — prove interattive in tutte le città
+
+La schermata `AdventureWorldSystems` è stata riattivata e collegata al renderer 3D. Ogni landmark speciale apre la prova della propria città; i 14 prompt sono scritti individualmente e hanno tre risposte. La risposta viene ricontrollata dalla RPC, non accettata sulla sola parola del client.
+
+- Un solo sigillo per città e per sessione; i tentativi errati non consumano ricompense.
+- Le vittorie vengono salvate in `world_state.progression.city_activity_claims`; il contatore condiviso è `city_activity_marks` (massimo 14).
+- La UI mostra il contatore, blocca i controlli di movimento mentre la prova è aperta e segnala quando un compagno ha già completato la prova.
+- Migration: `202612060002_adventure_world_city_activities.sql`.
+
+Questa è una prima attività breve comune a tutte le città, non sostituisce ancora i minigiochi specifici, i negozi e l'economia locale che restano nel backlog della fase 12. La migration deve essere applicata a Supabase dopo verifica dello storico remoto; la CI del commit corrente deve terminare prima di dichiarare il codice verificato.
