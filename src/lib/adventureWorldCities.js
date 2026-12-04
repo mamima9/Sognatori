@@ -76,12 +76,15 @@ const EXTRA_NPCS = {
     ["Trix", "I doppioni hanno ancora valore: portameli e ti darò una moneta."],
     ["Gunvallo", "Le mie caramelle sono precise. Mira ai barattoli e guarda cosa succede."],
     ["Lumen", "Le luci del bazar indicano i passaggi segreti."],
+    ["Custode delle Bustine", "Registro ogni bustina che attraversa il bazar. Alcune contengono un ricordo, altre l'inizio di una nuova collezione."],
   ],
   amargenta: [
     ["Bibito", "Amargenta custodisce esperimenti, serre e storie che non troverai altrove."],
     ["Zibelle", "La fontana segna il cuore della città. La torrefazione non chiude mai."],
     ["Cardinero", "Mi prendo cura dei giardini e dei sentieri sopra il fiume."],
     ["Lattelo", "Il latte di Amargenta va conservato al fresco, lontano dalle serre."],
+    ["Maestra Torrefattrice", "Ogni chicco ha un tempo preciso. Se anticipi la tostatura perdi l'aroma che racconta la sua serra."],
+    ["Custode delle Serre", "Le serre alte custodiscono piante rare. Non raccolgo mai il primo frutto: lo lascio maturare per chi verrà dopo."],
   ],
 };
 
