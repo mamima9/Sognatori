@@ -6,9 +6,10 @@ const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
 const page = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
 
 test("the production Avventura route and preview aliases render the unified world", () => {
-  assert.ok(app.includes('<Route path="/avventura" element={<UnifiedAvventura3D />} />'));
-  assert.ok(app.includes('<Route path="/avventuraprova" element={<UnifiedAvventura3D />} />'));
-  assert.ok(app.includes('<Route path="/avventura-3d" element={<UnifiedAvventura3D />} />'));
+  assert.match(app, /const SafeAdventure = \(\) => \(\s*<AdventureErrorBoundary>\s*<UnifiedAvventura3D \/>\s*<\/AdventureErrorBoundary>/);
+  for (const route of ["/avventura", "/avventuraprova", "/avventura-3d"]) {
+    assert.match(app, new RegExp('<Route path="' + route + '" element={<SafeAdventure />} />'));
+  }
 });
 
 test("the classic Avventura remains available as a fallback and cooperative route is preserved", () => {
