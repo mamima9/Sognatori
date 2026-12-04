@@ -24,11 +24,11 @@ Questo registro riunisce i requisiti già concordati per completare l'Avventura 
 | 7 | Habitat e incontri con Sognatori selvatici | Dialoghi individuali e prove di legame ora definite per tutti i 64 Sognatori; verifica della distribuzione degli habitat e degli incontri in tutte le aree ancora da fare |
 | 8 | 64 modelli 3D dei Sognatori, con anatomia, rig e animazioni | Da completare: non considerare i modelli estrusi attuali come 64 personaggi articolati finiti |
 | 9 | Movimento, animazioni, telecamera e sette abilità attive | Sette abilità e controlli esterni/interni presenti; uniformare e collaudare tutti gli ambienti |
-| 10 | Combattimenti, capi fazione e boss cooperativi | Sfide dei capi delle 11 fazioni legacy presenti; copertura narrativa e di combattimento delle tre città speciali da definire |
-| 11 | Dungeon, enigmi, porte e progressione tra capitoli | Dungeon a capitoli di Lumequieto presente; dungeon dedicati alle altre città da realizzare |
+| 10 | Combattimenti, capi fazione e boss cooperativi | 11 capi fazione legacy e tre boss narrativi di Lumequieto instradati nell'Arcade; vittorie dei boss Lumequieto persistite per sessione e ricompense idempotenti in progressione; test multiplayer reale ancora da fare |
+| 11 | Dungeon, enigmi, porte e progressione tra capitoli | Catena Lumequieto collegata: indizi/esplorazione, Custode delle Radici, Sentinella dell'Archivio, gate server-side e Sigillo Vivente con seconda fase al 50%; dungeon delle altre 13 città da realizzare |
 | 12 | Minigiochi, negozi, economia, ricompense e carte | Sistemi Arabnite e ricompense boss presenti; attività specifiche da completare nelle 14 città |
 | 13 | Cooperativa 1–5 giocatori, sincronizzazione e Modalità Infame | Sessioni e viaggio condiviso presenti; Modalità Infame e test multi-client da completare |
-| 14 | SQL, test di regressione, sicurezza dati, mobile e deploy | Migration di riconciliazione estesa a 14 incarichi e versioni duplicate risolte nel repository; stato remoto Supabase e test reali ancora da verificare |
+| 14 | SQL, test di regressione, sicurezza dati, mobile e deploy | Migration di riconciliazione per 14 città e nuova migration boss Lumequieto; CI del nuovo incremento in verifica, applicazione remota Supabase e test reali ancora da verificare |
 
 ## Dialoghi: criterio di accettazione
 
