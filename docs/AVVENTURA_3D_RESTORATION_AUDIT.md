@@ -219,3 +219,18 @@ I controlli vengono eseguiti nella RPC con lock della sessione, verifica dell'ut
 - Il vecchio pulsante visibile **E · INTERAGISCI** è stato rimosso. Per interagire si tocca il mondo vicino a NPC/oggetti; su desktop resta disponibile il tasto E. I tocchi lontani non aprono più finestre d'azione obsolete.
 - Il sistema di interazione rimane real-time: parlare con residenti, aprire scrigni e raccogliere risorse continua a passare dagli eventi già esistenti.
 - La nuova mesh dei Sognatori è una sagoma estrusa dall'artwork, non un modello anatomico riggato. Il lavoro sui modelli 3D individuali rimane aperto e non va segnato come completato.
+
+## Incremento 5 dicembre 2026 — dungeon Lumequieto collegato alla sessione condivisa
+
+La catena narrativa di Lumequieto ha ora un primo porting giocabile nel branch `main`:
+
+- **Piazza:** i residenti Custode delle Lanterne e Guida del Bosco usano gli ID esatti richiesti dal gate server-side; il residente incaricato della raccolta è separato dai due clue-giver. Gli NPC ordinari non vengono più inviati alla RPC come indizi non autorizzati.
+- **Bosco:** il Custode delle Radici è un incontro Arcade dedicato. La vittoria viene registrata nella progressione della sessione e sblocca il passaggio all'Archivio insieme agli indizi e all'esplorazione.
+- **Archivio:** la Sentinella dell'Archivio è un secondo incontro Arcade dedicato. La vittoria viene registrata e richiesta dal gate prima di accedere alla Sala del Sigillo.
+- **Sala del Sigillo:** il Sigillo Vivente è un incontro dedicato; al 50% degli HP complessivi rimasti della squadra nemica entra nella seconda fase e riceve un incremento di attacco e velocità.
+- **Ricompense:** la nuova RPC idempotente registra nel JSONB condiviso monete, XP, oggetti e cura della squadra secondo le ricompense storiche. Le carte e gli inventari preesistenti non vengono modificati.
+- **Sicurezza:** la RPC controlla autenticazione, membership, sessione attiva, città e capitolo corretto; le transizioni ai capitoli successivi richiedono anche il boss precedente sconfitto. Le vittorie ripetute restituiscono la ricevuta esistente senza duplicare ricompense.
+
+Migration aggiunta: `202612060001_adventure_world_lumequieto_bosses.sql`. Va applicata soltanto dopo aver controllato lo storico reale delle migration Supabase. Non è stata eseguita sul database remoto in questo passaggio. La CI deve terminare con successo prima di considerare il codice verificato; resta necessario il playtest con due-cinque account reali.
+
+**Limite residuo:** questo chiude il primo dungeon completo di riferimento, non i dungeon delle altre città, né l'intero inventario storico di minigiochi e interni. I modelli 3D del roster restano silhouette/estrusioni 2.5D, non 64 rig anatomici individuali.
