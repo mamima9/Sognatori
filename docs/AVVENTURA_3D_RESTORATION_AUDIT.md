@@ -228,7 +228,7 @@ La catena narrativa di Lumequieto ha ora un primo porting giocabile nel branch `
 - **Bosco:** il Custode delle Radici è un incontro Arcade dedicato. La vittoria viene registrata nella progressione della sessione e sblocca il passaggio all'Archivio insieme agli indizi e all'esplorazione.
 - **Archivio:** la Sentinella dell'Archivio è un secondo incontro Arcade dedicato. La vittoria viene registrata e richiesta dal gate prima di accedere alla Sala del Sigillo.
 - **Sala del Sigillo:** il Sigillo Vivente è un incontro dedicato; al 50% degli HP complessivi rimasti della squadra nemica entra nella seconda fase e riceve un incremento di attacco e velocità.
-- **Ricompense:** la nuova RPC idempotente registra nel JSONB condiviso monete, XP, oggetti e cura della squadra secondo le ricompense storiche. Le carte e gli inventari preesistenti non vengono modificati.
+- **Ricompense:** la nuova RPC idempotente registra nel JSONB condiviso monete, XP, oggetti e un contatore condiviso di cura secondo le ricompense storiche. Le carte e gli inventari preesistenti non vengono modificati.
 - **Sicurezza:** la RPC controlla autenticazione, membership, sessione attiva, città e capitolo corretto; le transizioni ai capitoli successivi richiedono anche il boss precedente sconfitto. Le vittorie ripetute restituiscono la ricevuta esistente senza duplicare ricompense.
 
 Migration aggiunta: `202612060001_adventure_world_lumequieto_bosses.sql`. Va applicata soltanto dopo aver controllato lo storico reale delle migration Supabase. Non è stata eseguita sul database remoto in questo passaggio. La CI deve terminare con successo prima di considerare il codice verificato; resta necessario il playtest con due-cinque account reali.
