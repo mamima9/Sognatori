@@ -38,6 +38,16 @@ export function getSognatoreAlphaBounds(imageData, width, height, alphaThreshold
   return maxX < minX ? null : { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
 }
 
+export function getSognatoreVoxelLayers(depth = 0.42) {
+  const safeDepth = Number.isFinite(depth) && depth > 0 ? depth : 0.42;
+  const thickness = safeDepth / 3;
+  return [
+    { id: "rear", z: -thickness, thickness, shade: 0.68 },
+    { id: "core", z: 0, thickness, shade: 0.86 },
+    { id: "front", z: thickness, thickness, shade: 1 },
+  ];
+}
+
 export function createSognatoreVoxelModel(THREE, image, options = {}) {
   if (!THREE || !image) return null;
   const width = options.width || 28;
@@ -80,32 +90,41 @@ export function createSognatoreVoxelModel(THREE, image, options = {}) {
   if (!pixels.length) return null;
 
   const cell = targetHeight / height;
-  const geometry = new THREE.BoxGeometry(cell * 0.94, cell * 0.94, depth);
-  const material = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0.02, vertexColors: true });
-  const voxels = new THREE.InstancedMesh(geometry, material, pixels.length);
+  const layers = getSognatoreVoxelLayers(depth);
   const transform = new THREE.Object3D();
   const color = new THREE.Color();
   const aspect = width / height;
   const modelWidth = targetHeight * aspect;
-  pixels.forEach((pixel, index) => {
-    transform.position.set(
-      (pixel.x + 0.5 - width / 2) * cell,
-      (height - pixel.y - 0.5) * cell,
-      0
-    );
-    transform.updateMatrix();
-    voxels.setMatrixAt(index, transform.matrix);
-    color.setRGB(pixel.r, pixel.g, pixel.b);
-    voxels.setColorAt(index, color);
-  });
-  voxels.instanceMatrix.needsUpdate = true;
-  if (voxels.instanceColor) voxels.instanceColor.needsUpdate = true;
-  voxels.castShadow = true;
-  voxels.receiveShadow = true;
   const group = new THREE.Group();
-  group.add(voxels);
+
+  // Three aligned voxel slices give the artwork a readable front, shaded
+  // side-wall and rear surface instead of one flat extruded slab.
+  for (const layer of layers) {
+    const geometry = new THREE.BoxGeometry(cell * 0.94, cell * 0.94, layer.thickness * 1.035);
+    const material = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0.02, vertexColors: true });
+    const voxels = new THREE.InstancedMesh(geometry, material, pixels.length);
+    pixels.forEach((pixel, index) => {
+      transform.position.set(
+        (pixel.x + 0.5 - width / 2) * cell,
+        (height - pixel.y - 0.5) * cell,
+        layer.z
+      );
+      transform.updateMatrix();
+      voxels.setMatrixAt(index, transform.matrix);
+      color.setRGB(pixel.r, pixel.g, pixel.b).multiplyScalar(layer.shade);
+      voxels.setColorAt(index, color);
+    });
+    voxels.instanceMatrix.needsUpdate = true;
+    if (voxels.instanceColor) voxels.instanceColor.needsUpdate = true;
+    voxels.castShadow = true;
+    voxels.receiveShadow = true;
+    voxels.userData.depthLayer = layer.id;
+    group.add(voxels);
+  }
   group.userData.sognatoreVoxel = true;
-  group.userData.voxelCount = pixels.length;
+  group.userData.voxelCount = pixels.length * layers.length;
+  group.userData.sourcePixelCount = pixels.length;
+  group.userData.depthLayers = layers.length;
   group.userData.modelWidth = modelWidth;
   group.position.y = 0;
   return group;
