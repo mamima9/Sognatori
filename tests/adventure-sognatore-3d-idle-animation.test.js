@@ -4,26 +4,26 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
 
-test("wild volumetric Sognatori receive deterministic, subtle idle motion", () => {
-  assert.match(source, /voxelBillboards\.push\(\{group,phase:index\*\.73\}\)/);
+test("wild extruded Sognatori receive deterministic subtle idle motion", () => {
+  assert.match(source, /modelBillboards\.push\(\{group,phase:index\*\.73\}\)/);
   assert.match(source, /group\.position\.y=\.045\+Math\.sin\(t\*\.002\+phase\)\*\.045/);
 });
 
-test("selected volumetric avatar follows the same body bob as its movement rig", () => {
-  assert.match(source, /characterVoxelRef\.current\.position\.y=rig\.position\.y/);
-  assert.match(source, /characterVoxelRef\.current=voxelModel/);
+test("selected extruded avatar follows the movement rig bob", () => {
+  assert.match(source, /characterModelRef\.current\.position\.y=rig\.position\.y/);
+  assert.match(source, /characterModelRef\.current=sognatoreModel/);
 });
 
-test("selected voxel model reference is cleared when its model is disposed", () => {
-  assert.match(source, /if\(characterVoxelRef\.current===voxelModel\)characterVoxelRef\.current=null/);
+test("selected model reference is cleared after disposal", () => {
+  assert.match(source, /if\(characterModelRef\.current===sognatoreModel\)characterModelRef\.current=null/);
 });
 
-test("remote volumetric avatars receive deterministic idle and movement bob without changing synced root position", () => {
+test("remote extruded avatars receive idle and movement bob without changing synced root position", () => {
   assert.match(source, /phase:\[\.\.\.String\(id\)\]\.reduce/);
   assert.match(source, /entry\.moving=entry\.lastX!==null/);
-  assert.match(source, /if\(entry\.voxel\)entry\.voxel\.position\.y=Math\.sin/);
+  assert.match(source, /if\(entry\.model\)entry\.model\.position\.y=Math\.sin/);
 });
 
-test("remote voxel geometry and material are disposed both on departure and scene teardown", () => {
-  assert.equal((source.match(/entry\.voxel\?\.traverse\(node=>\{if\(node\.isInstancedMesh\)\{node\.geometry\.dispose\(\);node\.material\.dispose\(\)\}\}\)/g)||[]).length,2);
+test("remote model geometry and materials are disposed on departure and scene teardown", () => {
+  assert.equal((source.match(/disposeAdventureModel\(entry\.model\)/g)||[]).length, 2);
 });
