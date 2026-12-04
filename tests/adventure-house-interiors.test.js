@@ -16,7 +16,7 @@ test("all 14 destinations use six faction-biome house entry spots",()=>{
 });
 
 test("each of the 14 city factions has its own 3D interior palette",()=>{
- const themes=interior.match(/^\s{1,2}(Natura|Robot|Demone|Nuvola|Umano|Luce|Dolce|Marino|Orso|Mago|Salato|Lumequieto|Arabnite|Amaro):\s*\{/gm)||[];
+ const themes=interior.match(/^\s{1,2}(Natura|Robot|Demone|Nuvola|Umano|Luce|Dolce|Marino|Orso|Mago|Salato|Lumequieto|Arabnite|Amargenta):\s*\{/gm)||[];
  assert.equal(themes.length,14);
 });
 
