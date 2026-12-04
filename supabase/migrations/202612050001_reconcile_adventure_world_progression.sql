@@ -628,3 +628,6 @@ end;
 $$;
 revoke all on function public.adventure_world_claim_city_treasure(uuid,text,text) from public,anon;
 grant execute on function public.adventure_world_claim_city_treasure(uuid,text,text) to authenticated;
+
+-- Reload PostgREST after every RPC replacement in this reconciliation migration.
+notify pgrst, 'reload schema';
