@@ -185,6 +185,19 @@ export function createAdventureWorldSessionClient(supabase) {
       return rpc("adventure_world_set_city", { p_session_id: sessionId, p_city_id: cityId });
     },
 
+    advanceLumequietoStage(sessionId, expectedStage, nextStage) {
+      assertSessionId(sessionId);
+      if (!Number.isInteger(expectedStage) || !Number.isInteger(nextStage)
+        || expectedStage < 0 || expectedStage > 2 || nextStage !== expectedStage + 1) {
+        throw new TypeError("Passaggio di capitolo Lumequieto non valido.");
+      }
+      return rpc("adventure_world_advance_lumequieto_stage", {
+        p_session_id: sessionId,
+        p_expected_stage: expectedStage,
+        p_next_stage: nextStage,
+      });
+    },
+
     updatePosition(sessionId, position) {
       assertSessionId(sessionId);
       const safePosition = normalizeWorldPosition(position);
