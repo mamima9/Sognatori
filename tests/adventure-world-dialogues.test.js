@@ -125,7 +125,7 @@ test("all 64 Sognatori have a distinct three-step recruitment conversation", () 
   const start = campaign.indexOf("const WILD_RECRUIT_QUESTS = {");
   const end = campaign.indexOf("\n};", start);
   const questBlock = campaign.slice(start, end);
-  const quests = [...questBlock.matchAll(/^\s*"([^"]+)":\s*\\{ clue: "([^"]+)", task: "([^"]+)", choices:/gm)]
+  const quests = [...questBlock.matchAll(/^\s*"([^"]+)":\s*\{ clue: "([^"]+)", task: "([^"]+)", choices:/gm)]
     .map((match) => ({ id: match[1], clue: match[2], task: match[3] }));
   assert.equal(quests.length, 64);
   assert.deepEqual(new Set(quests.map((quest) => quest.id)), new Set(rosterIds));
