@@ -1,4 +1,5 @@
 export const FIELD_KIT_BONUS = 3;
+export const EXTRA_CITY_EXPEDITION_MATERIALS = Object.freeze(["Lanterne", "Caramelle", "Chicchi"]);
 
 /**
  * Calculate the exact material payout for the next catalogued clue.
@@ -105,7 +106,7 @@ export function getHiddenVeinPresentation(faction, material = "risorsa") {
   };
 }
 
-const EXPEDITION_MATERIALS = new Set(Object.values(EXPEDITION_MATERIAL_BY_FACTION));
+const EXPEDITION_MATERIALS = new Set([...Object.values(EXPEDITION_MATERIAL_BY_FACTION), ...EXTRA_CITY_EXPEDITION_MATERIALS]);
 
 export function normalizeExpeditionMaterials(bag) {
   if (!bag || typeof bag !== "object" || Array.isArray(bag)) return {};
@@ -183,7 +184,7 @@ export function getKitRecipe(bag) {
   const normalizedBag = normalizeExpeditionMaterials(bag);
 
   for (const [name, count] of Object.entries(normalizedBag)) {
-    // Only the eleven authored faction materials are valid crafting ingredients.
+    // Only the authored faction and three special-city materials are valid crafting ingredients.
     // Unknown legacy inventory entries are preserved but never silently consumed.
     const spendable = EXPEDITION_MATERIALS.has(name);
     const spent = spendable ? Math.min(count, remaining) : 0;
