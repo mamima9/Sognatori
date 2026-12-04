@@ -437,6 +437,14 @@ export default function UnifiedAvventura3D() {
       });
       return;
     }
+    if(event.type==="city-special"&&event.cityId===activeCityId){
+      const activity=getAdventureCityActivity(event.cityId);
+      if(!activity)return;
+      const claims=progression.city_activity_claims&&typeof progression.city_activity_claims==="object"?progression.city_activity_claims:{};
+      setCityActivityDialog({...activity,cityId:event.cityId,landmark:event.name||activeCity.city});
+      setCityActivityResult(claims[event.cityId]?{already_claimed:true}:null);
+      return;
+    }
     if (event.type === "wild-sognatore" && event.rosterId) {
       setWildEncounter({ ...event, recruitable: event.recruitable !== false });
     }
