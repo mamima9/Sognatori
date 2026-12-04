@@ -10,18 +10,19 @@ const migration=readFileSync(new URL("../supabase/migrations/202612060004_advent
 const campaign=readFileSync(new URL("../src/components/game/AdventureCampaign.jsx",import.meta.url),"utf8");
 
 const ids=["demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato","arabnite","amargenta"];
+const bossLines=bossData.split("\n");
 test("thirteen non-Lumequieto cities have one authored dungeon boss and reward",()=>{
   for(const id of ids){
     assert.match(bossData,new RegExp(id+": Object\\.freeze"));
-    const entry=bossData.match(new RegExp("^\\\\s*"+id+": Object\\\\.freeze\\\\(\\\\{ id:\\"([^\\\"]+)\\\"","m"));
+    const entry=bossLines.find(line=>line.trim().startsWith(id+":"));
     assert.ok(entry, "missing authored boss for "+id);
-    assert.match(entry[1],/-warden$/);
+    assert.match(entry, /id:"[^"]+-warden"/);
   }
   assert.equal((bossData.match(/reward:\{coins:/g)||[]).length,13);
 });
 test("each city spawns an interactable dungeon warden routed to a cooperative battle",()=>{
   assert.match(scene,/getAdventureCityDungeonBoss\(activeCity\.id\)/);
-  assert.match(scene,/type:"dungeon-boss"/);
+  assert.match(scene,/"dungeon-boss",\\{dungeonBossId:/);
   assert.match(route,/event\.type==="dungeon-boss"&&event\.cityId===activeCityId/);
   assert.match(route,/kind:"dungeon",dungeonBossId:event\.dungeonBossId/);
   assert.match(campaign,/outcome === "win" && encounter\?\.dungeonBossId/);
