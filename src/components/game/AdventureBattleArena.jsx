@@ -668,7 +668,7 @@ while (remainingActions.length > 0) {
       );
     });
 
-    if(dungeonBossId==="living-seal"&&livingSealPhase===1){
+    if(dungeonBossId&&livingSealPhase===1){
       const remainingBossHp=[...finalEActive,...finalEBench].reduce((sum,s)=>sum+(s&&!s.fainted?Math.max(0,s.hp):0),0);
       const totalBossHp=enemyTeam.reduce((sum,s)=>sum+(Number(s.hpMax)||Number(s.hp)||20),0);
       if(remainingBossHp>0&&remainingBossHp<=totalBossHp*.5){
@@ -677,7 +677,7 @@ while (remainingActions.length > 0) {
           s.statMods={...(s.statMods||{}),att:(s.statMods?.att||0)+2,vel:(s.statMods?.vel||0)+1};
         });
         setLivingSealPhase(2);
-        setLog(prev=>[...prev,"Il Sigillo Vivente risveglia la seconda fase: la sua energia aumenta ATT e VEL della squadra!"]);
+        setLog(prev=>[...prev,dungeonBossId==="living-seal"?"Il Sigillo Vivente risveglia la seconda fase: la sua energia aumenta ATT e VEL della squadra!":"Il guardiano rivela la sua vera forma: la squadra nemica aumenta ATT e VEL!"]);
       }
     }
 
