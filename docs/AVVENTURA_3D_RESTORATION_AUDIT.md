@@ -245,3 +245,13 @@ La schermata `AdventureWorldSystems` è stata riattivata e collegata al renderer
 - Migration: `202612060002_adventure_world_city_activities.sql`.
 
 Questa è una prima attività breve comune a tutte le città, non sostituisce ancora i minigiochi specifici, i negozi e l'economia locale che restano nel backlog della fase 12. La migration deve essere applicata a Supabase dopo verifica dello storico remoto; la CI del commit corrente deve terminare prima di dichiarare il codice verificato.
+
+## Incremento 5 dicembre 2026 — Modalità Infame condivisa
+
+La sessione Avventura ora ha un campo difficoltà persistito in `world_state.difficulty`. Il selettore è disponibile all'host mentre la sessione è attiva; tutti i partecipanti vedono la stessa modalità. La RPC richiede autenticazione, membership, sessione attiva e host effettivo.
+
+- **Normale:** statistiche originali dei nemici.
+- **Infame:** +25% HP, +2 ATT, +2 DIF e +1 VEL a ogni squadra nemica degli incontri della campagna.
+- Il Sigillo Vivente conserva inoltre la sua seconda fase al 50% degli HP nemici rimanenti.
+
+Migration: `202612060003_adventure_world_difficulty.sql`. La modalità è condivisa e il combattimento rimane locale al client di ciascun partecipante; il sistema non è ancora una simulazione di battaglia server-authoritative.
