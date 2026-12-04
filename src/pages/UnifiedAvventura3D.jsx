@@ -538,6 +538,22 @@ export default function UnifiedAvventura3D() {
     }catch(bossError){setError(bossError?.message||"Non è stato possibile registrare la vittoria del dungeon.");}
   },[sessionId,refreshSession]);
 
+  const handleCityActivityAnswer = useCallback(async (answerIndex) => {
+    if(!cityActivityDialog||!sessionId||busy)return;
+    setBusy(true);setError("");
+    try{
+      const result=await worldSession.claimCityActivity(sessionId,cityActivityDialog.cityId,answerIndex);
+      if(result?.correct){
+        await refreshSession();
+        setCityActivityResult({correct:true});
+        if(!result.already_claimed)setAbilityToast("Prova completata! +1 Sigillo della Città.");
+      }else{
+        setCityActivityResult({correct:false});
+      }
+    }catch(activityError){setError(activityError?.message||"La prova della città non è disponibile.");}
+    finally{setBusy(false);}
+  },[cityActivityDialog,sessionId,busy,refreshSession]);
+
   const handleLeaderDefeated = useCallback(async (leaderId) => {
     setAbilityToast("Capo fazione sconfitto! Sto assegnando la carta Default…");
     const { data, error: rewardError } = await supabase.rpc("sognatore_adventure_boss_reward", {
