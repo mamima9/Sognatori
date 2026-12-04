@@ -1,5 +1,12 @@
 import { EXPEDITION_MATERIAL_BY_FACTION } from "./expeditionResources.js";
 
+export const RESIDENT_QUEST_MATERIAL_BY_FACTION = Object.freeze({
+  ...RESIDENT_QUEST_MATERIAL_BY_FACTION,
+  Lumequieto: "Lanterne",
+  Arabnite: "Caramelle",
+  Amaro: "Chicchi",
+});
+
 export const RESIDENT_QUEST_TARGET = 3;
 
 const RESIDENT_QUEST_COPY = Object.freeze({
@@ -58,6 +65,21 @@ const RESIDENT_QUEST_COPY = Object.freeze({
     request: "Saleh sta consolidando un passaggio tra le distese saline. Raccogli 3 Sale compatto per rendere stabile il tratto più fragile.",
     completion: "Il ponte riflette il cielo e il passaggio è di nuovo sicuro.",
   }),
+  Lumequieto: Object.freeze({
+    title: "Le lanterne del ritorno",
+    request: "Il Custode delle Lanterne vuole riaccendere i segnavia del Bosco dei Sussurri. Recupera 3 Lanterne integre: ogni luce deve guidare anche chi viaggia da solo.",
+    completion: "Le lanterne tornano a brillare lungo il sentiero. «Ora chiunque potrà trovare la strada di casa».",
+  }),
+  Arabnite: Object.freeze({
+    title: "Una scorta per il bazar",
+    request: "Adli deve preparare una nuova scorta per le bancarelle. Raccogli 3 Caramelle del bazar: non tutte sono dolci, alcune custodiscono piccoli ricordi.",
+    completion: "Le bancarelle riaprono e il bazar si riempie di colori. «Una buona merce vale di più quando porta con sé una storia».",
+  }),
+  Amaro: Object.freeze({
+    title: "La prima tostatura",
+    request: "Bibito sta preparando una miscela speciale per la torrefazione di Amargenta. Porta 3 Chicchi maturi, scelti dalle serre senza danneggiare le piante.",
+    completion: "La torrefazione diffonde un nuovo aroma per tutta la città. «Il raccolto migliore nasce dalla pazienza».",
+  }),
 });
 
 const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
@@ -81,7 +103,7 @@ export function normalizeResidentQuests(saved, availableCities = []) {
   if (!isRecord(saved) || !Array.isArray(availableCities)) return {};
 
   const validCities = new Map(availableCities
-    .filter((city) => city && typeof city.id === "string" && hasOwn(EXPEDITION_MATERIAL_BY_FACTION, city.faction))
+    .filter((city) => city && typeof city.id === "string" && hasOwn(RESIDENT_QUEST_MATERIAL_BY_FACTION, city.faction))
     .map((city) => [city.id, city]));
   const entries = [];
 
@@ -89,7 +111,7 @@ export function normalizeResidentQuests(saved, availableCities = []) {
     const city = validCities.get(cityId);
     if (!city || !isRecord(record)) continue;
 
-    const material = EXPEDITION_MATERIAL_BY_FACTION[city.faction];
+    const material = RESIDENT_QUEST_MATERIAL_BY_FACTION[city.faction];
     if (record.material !== material) continue;
     if (record.status !== "accepted" && record.status !== "completed") continue;
     if (!Number.isInteger(record.progress) || record.progress < 0 || record.progress > RESIDENT_QUEST_TARGET) continue;
@@ -106,8 +128,8 @@ export function normalizeResidentQuests(saved, availableCities = []) {
 }
 
 export function getResidentQuestView(quests, cityId, faction) {
-  const material = hasOwn(EXPEDITION_MATERIAL_BY_FACTION, faction)
-    ? EXPEDITION_MATERIAL_BY_FACTION[faction]
+  const material = hasOwn(RESIDENT_QUEST_MATERIAL_BY_FACTION, faction)
+    ? RESIDENT_QUEST_MATERIAL_BY_FACTION[faction]
     : null;
   if (!material) return { status: "unavailable", progress: 0, target: RESIDENT_QUEST_TARGET, material: null };
 
@@ -136,7 +158,7 @@ export function getResidentQuestView(quests, cityId, faction) {
 
 export function acceptResidentQuest(quests, cityId, faction, availableCities = []) {
   const city = findCity(cityId, availableCities);
-  if (!city || city.faction !== faction || !hasOwn(EXPEDITION_MATERIAL_BY_FACTION, faction)) return null;
+  if (!city || city.faction !== faction || !hasOwn(RESIDENT_QUEST_MATERIAL_BY_FACTION, faction)) return null;
 
   const normalized = normalizeResidentQuests(quests, availableCities);
   if (hasOwn(normalized, cityId)) return null;
@@ -146,7 +168,7 @@ export function acceptResidentQuest(quests, cityId, faction, availableCities = [
     [cityId]: {
       status: "accepted",
       progress: 0,
-      material: EXPEDITION_MATERIAL_BY_FACTION[faction],
+      material: RESIDENT_QUEST_MATERIAL_BY_FACTION[faction],
     },
   };
 }
@@ -157,8 +179,8 @@ export function acceptResidentQuest(quests, cityId, faction, availableCities = [
  */
 export function advanceResidentQuest(quests, cityId, faction, material, amount, availableCities = []) {
   const city = findCity(cityId, availableCities);
-  if (!city || city.faction !== faction || !hasOwn(EXPEDITION_MATERIAL_BY_FACTION, faction)
-    || material !== EXPEDITION_MATERIAL_BY_FACTION[faction]) return null;
+  if (!city || city.faction !== faction || !hasOwn(RESIDENT_QUEST_MATERIAL_BY_FACTION, faction)
+    || material !== RESIDENT_QUEST_MATERIAL_BY_FACTION[faction]) return null;
   if (!Number.isInteger(amount) || amount <= 0) return null;
 
   const normalized = normalizeResidentQuests(quests, availableCities);
@@ -199,6 +221,7 @@ export function completeResidentQuest(quests, cityId, availableCities = []) {
 export const RESIDENT_QUEST_CITY_FACTIONS = Object.freeze({
   demone:"Demone",robot:"Robot",natura:"Natura",nuvola:"Nuvola",umano:"Umano",
   luce:"Luce",dolce:"Dolce",marino:"Marino",orso:"Orso",mago:"Mago",salato:"Salato",
+  lumequieto:"Lumequieto",arabnite:"Arabnite",amargenta:"Amaro",
 });
 export const RESIDENT_QUEST_CITY_IDS=Object.freeze(Object.keys(RESIDENT_QUEST_CITY_FACTIONS));
 const RESIDENT_QUEST_RESOURCE_POSITIONS=Object.freeze([
@@ -210,8 +233,8 @@ const RESIDENT_QUEST_RESOURCE_LABELS=Object.freeze({
   Conchiglie:"Conchiglia",Pelli:"Pelle",Rune:"Runa",Sale:"Sale compatto",
 });
 export function getResidentQuestResourceNodes(cityId,faction){
-  if(!hasOwn(RESIDENT_QUEST_CITY_FACTIONS,cityId)||RESIDENT_QUEST_CITY_FACTIONS[cityId]!==faction||!hasOwn(EXPEDITION_MATERIAL_BY_FACTION,faction))return [];
-  const material=EXPEDITION_MATERIAL_BY_FACTION[faction],label=RESIDENT_QUEST_RESOURCE_LABELS[material]||material;
+  if(!hasOwn(RESIDENT_QUEST_CITY_FACTIONS,cityId)||RESIDENT_QUEST_CITY_FACTIONS[cityId]!==faction||!hasOwn(RESIDENT_QUEST_MATERIAL_BY_FACTION,faction))return [];
+  const material=RESIDENT_QUEST_MATERIAL_BY_FACTION[faction],label=RESIDENT_QUEST_RESOURCE_LABELS[material]||material;
   return RESIDENT_QUEST_RESOURCE_POSITIONS.map((position,index)=>Object.freeze({
     id:cityId+"-resource-"+String(index+1).padStart(2,"0"),cityId,faction,material,
     name:label+" "+(index+1),position:Object.freeze({...position}),
