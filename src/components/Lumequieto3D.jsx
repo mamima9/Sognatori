@@ -77,7 +77,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     Dolce:{wall:"#d7a1bd",trim:"#ffe5ed",wood:"#83536f",roof:"#a96691"},
     Orso:{wall:"#947858",trim:"#e2c99a",wood:"#513e2e",roof:"#65513c"},
     Salato:{wall:"#c6d0c7",trim:"#f4ecd5",wood:"#64736f",roof:"#879b96"},
-    Umano:{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:"#8b5540"}
+    Umano:{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:"#8b5540"},\n    Arabnite:{wall:"#d5a56d",trim:"#f4d18c",wood:"#70452f",roof:"#b56d45"},\n    Amaro:{wall:"#a9b88c",trim:"#f1d4a0",wood:"#654b34",roof:"#6b8758"}
    }[faction]||{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:activeCity?.accent||"#8b5540"};
    const wall=mat(palette.wall),trim=mat(palette.trim),wood=mat(palette.wood),roofMat=mat(palette.roof),glass=new THREE.MeshStandardMaterial({color:"#f8e9b5",emissive:"#d68d3e",emissiveIntensity:.24,roughness:.3});
    const foundation=new THREE.Mesh(new THREE.BoxGeometry(4.35,.42,4.35),stone);foundation.position.set(x,.22,z);scene.add(foundation);
@@ -273,7 +273,23 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const road=new THREE.Mesh(new THREE.PlaneGeometry(8,60),pathMat);road.rotation.x=-Math.PI/2;road.position.set(0,.035,-16);scene.add(road);
    const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const residents=activeCity.npcs||[];
-   const houseSpots=[[-13,-9],[13,-9],[-13,1],[13,1],[-8,11],[8,11]];
+   const HOUSE_LAYOUTS={
+     cloud:[[-14,-10],[14,-10],[-15,1],[15,1],[-10,11],[10,11]],
+     lava:[[-13,-11],[13,-11],[-15,0],[15,0],[-9,12],[9,12]],
+     circuit:[[-14,-9],[14,-9],[-14,2],[14,2],[-8,12],[8,12]],
+     forest:[[-13,-10],[13,-10],[-15,1],[15,1],[-9,11],[9,11]],
+     ocean:[[-14,-9],[14,-9],[-15,2],[15,2],[-9,12],[9,12]],
+     desert:[[-14,-11],[14,-11],[-15,0],[15,0],[-9,12],[9,12]],
+     cloud:[[-14,-10],[14,-10],[-15,1],[15,1],[-10,11],[10,11]],
+     candy:[[-13,-9],[13,-9],[-15,2],[15,2],[-9,12],[9,12]],
+     mountain:[[-14,-10],[14,-10],[-15,1],[15,1],[-9,12],[9,12]],
+     crystal:[[-14,-9],[14,-9],[-15,2],[15,2],[-9,12],[9,12]],
+     arcane:[[-13,-11],[13,-11],[-15,0],[15,0],[-9,12],[9,12]],
+     prairie:[[-13,-9],[13,-9],[-15,2],[15,2],[-9,12],[9,12]],
+     sun:[[-14,-10],[14,-10],[-15,1],[15,1],[-9,12],[9,12]],
+     coffee:[[-13,-10],[13,-10],[-15,1],[15,1],[-9,12],[9,12]]
+    };
+    const houseSpots=HOUSE_LAYOUTS[activeCity.biome]||[[-13,-9],[13,-9],[-13,1],[13,1],[-8,11],[8,11]];
    houseSpots.forEach(([x,z],i)=>{
     building(x,z);
     const trim=new THREE.Mesh(new THREE.BoxGeometry(4.5,.16,4.5),wallMat);trim.position.set(x,3.15,z);scene.add(trim);
