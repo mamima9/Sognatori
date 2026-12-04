@@ -85,9 +85,9 @@ test("all 64 official Sognatori have their own authored encounter dialogue", () 
 
 test("wild encounters display the Sognatore's authored dialogue rather than a generic template", () => {
   const world = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
-  assert.match(world, /getAdventureSognatoreDialogue\\(sognatore\\)/);
+  assert.match(world, /getAdventureSognatoreDialogue\(sognatore\)/);
   assert.match(world, /dialogue:characterDialogue/);
-  assert.doesNotMatch(world, /sognatore\\.nome\+" ti ha notato vicino a "/);
+  assert.doesNotMatch(world, /sognatore\.nome\+" ti ha notato vicino a "/);
 });
 
 test("the wild encounter panel visibly presents the authored Sognatore dialogue", () => {
