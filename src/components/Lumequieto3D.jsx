@@ -420,7 +420,8 @@ let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.
  useEffect(()=>{if(controlsHidden){control(0,0);camDrag.current.active=false;setJoystick({x:0,y:0})}},[controlsHidden]);
  const camStart=ev=>{if(controlsHidden||ev.target.closest?.("[data-camera-ignore]"))return;camDrag.current={x:ev.clientX,y:ev.clientY,startX:ev.clientX,startY:ev.clientY,moved:false,active:true};ev.currentTarget.setPointerCapture?.(ev.pointerId)};
  const camMove=ev=>{if(!controlsHidden&&camDrag.current.active){const dx=ev.clientX-camDrag.current.x,dy=ev.clientY-camDrag.current.y;camDrag.current.x=ev.clientX;camDrag.current.y=ev.clientY;if(Math.hypot(ev.clientX-camDrag.current.startX,ev.clientY-camDrag.current.startY)>8)camDrag.current.moved=true;mount.current?.__setCamera?.(dx*.008,-dy*.006)}};
- const camEnd=()=>{const wasTap=camDrag.current.active&&!camDrag.current.moved;camDrag.current.active=false;if(wasTap)mount.current?.__interact?.()};\n const camCancel=()=>{camDrag.current.active=false};
+ const camEnd=()=>{const wasTap=camDrag.current.active&&!camDrag.current.moved;camDrag.current.active=false;if(wasTap)mount.current?.__interact?.()};
+ const camCancel=()=>{camDrag.current.active=false};
  const activeWorldAbility=getAdventureWorldAbility(worldAbilityCharacterId);
  const size=mobile?72:116;
  const padStyle={background:"#14251dcc",color:"#fff",border:"1px solid #ffffff55",borderRadius:"50%",backdropFilter:"blur(6px)",touchAction:"none",pointerEvents:"auto",width:size,height:size,position:"relative",userSelect:"none",display:"grid",placeItems:"center"};
