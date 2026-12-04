@@ -89,3 +89,9 @@ test("wild encounters display the Sognatore's authored dialogue rather than a ge
   assert.match(world, /dialogue:characterDialogue/);
   assert.doesNotMatch(world, /sognatore\\.nome\+" ti ha notato vicino a "/);
 });
+
+test("the wild encounter panel visibly presents the authored Sognatore dialogue", () => {
+  const encounter = readFileSync(new URL("../src/components/game/AdventureCampaign.jsx", import.meta.url), "utf8");
+  assert.match(encounter, /wildEncounter\.dialogue\s*&&\s*<p/);
+  assert.match(encounter, /\{wildEncounter\.dialogue\}/);
+});
