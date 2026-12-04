@@ -44,6 +44,7 @@ test("non-finite pointer and camera values fail closed without NaN movement", ()
   assert.deepEqual(getAdventureJoystickInput(Infinity, NaN, 34), { x: 0, z: 0 });
   assert.deepEqual(getCameraRelativeAdventureVector(Infinity, -1, 0), { x: 0, z: 0 });
   assert.deepEqual(getCameraRelativeAdventureVector(0, -1, NaN), { x: 0, z: -1 });
+  assert.deepEqual(getCameraRelativeAdventureVector(0, -1, Infinity), { x: 0, z: -1 });
 });
 
 test("camera-relative transform preserves analog magnitude and clamps diagonals", () => {
