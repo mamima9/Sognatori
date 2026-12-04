@@ -25,3 +25,19 @@ test("the adventure scene no longer routes Sognatori through the extruded silhou
   assert.doesNotMatch(source, /createSognatoreExtrudedModel/);
   assert.match(source, /updateAnimation/);
 });
+
+test("all 64 entries receive stable individual anatomy and a type-specific body silhouette", () => {
+  const profiles = ROSTER.map(getSognatoreRigProfile);
+  assert.equal(new Set(profiles.map((profile) => profile.id)).size, 64);
+  assert.ok(new Set(profiles.map((profile) => profile.body)).size >= 6);
+  assert.ok(new Set(profiles.map((profile) => profile.appendage)).size >= 6);
+  assert.ok(profiles.every((profile) => profile.seed > 0 && profile.torso.every((value) => value > 0)));
+});
+
+test("original artwork is passed into wild, selected and remote 3D character rigs", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  assert.match(source, /createSognatoreRiggedModel\(THREE,sognatore,\{targetHeight:1\.9,artworkTexture:texture\}\)/);
+  assert.match(source, /createSognatoreRiggedModel\(THREE,avatarCharacter,\{targetHeight:2\.15,artworkTexture:texture\}\)/);
+  assert.match(source, /targetHeight:2\.05,artworkTexture:texture/);
+});
