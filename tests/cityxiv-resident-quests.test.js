@@ -126,6 +126,24 @@ test("only a ready request can be completed and completion is one-time", () => {
   assert.equal(acceptResidentQuest(completed, "natura", "Natura", cities), null);
 });
 
+test("the three special-city quests persist distinct materials and complete normally", () => {
+  const cases = [
+    ["lumequieto", "Lumequieto", "Lanterne"],
+    ["arabnite", "Arabnite", "Caramelle"],
+    ["amargenta", "Amaro", "Chicchi"],
+  ];
+  for (const [cityId, faction, material] of cases) {
+    const accepted = acceptResidentQuest({}, cityId, faction, cities);
+    assert.equal(accepted[cityId].material, material);
+    const ready = advanceResidentQuest(accepted, cityId, faction, material, 3, cities);
+    assert.equal(ready.ready, true);
+    const completed = completeResidentQuest(ready.quests, cityId, cities);
+    assert.equal(completed[cityId].status, "completed");
+    assert.equal(completed[cityId].material, material);
+    assert.equal(getResidentQuestView(completed, cityId, faction).status, "completed");
+  }
+});
+
 test("unknown and prototype-like city keys stay inert", () => {
   const saved = JSON.parse('{"__proto__":{"status":"accepted","progress":3,"material":"Germogli"},"constructor":{"status":"accepted","progress":3,"material":"Germogli"}}');
   const normalized = normalizeResidentQuests(saved, cities);
