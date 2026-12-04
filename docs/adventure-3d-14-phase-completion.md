@@ -21,7 +21,7 @@ Questo registro riunisce i requisiti già concordati per completare l'Avventura 
 | 4 | Case, librerie, interni e controlli coerenti | Joystick/camera negli interni e dialoghi/libri personalizzati implementati; negozi e dungeon da allineare |
 | 5 | Incarichi e missioni originali per ogni città | Incarichi residenti univoci e tre nodi di raccolta previsti per tutte le 14 città; RPC condivisa estesa ai tre materiali speciali, test automatici superati, applicazione remota da verificare |
 | 6 | Esplorazione, risorse, segreti e scrigni persistenti | Materiali e scrigni condivisi previsti in tutte le 14 città; le vene nascoste restano nelle 11 città di fazione; test scrigni superati, segreti specifici delle tre città speciali da completare |
-| 7 | Habitat e incontri con Sognatori selvatici | Roster e habitat legacy presenti; copertura completa delle 14 destinazioni da verificare |
+| 7 | Habitat e incontri con Sognatori selvatici | Dialoghi individuali e prove di legame ora definite per tutti i 64 Sognatori; verifica della distribuzione degli habitat e degli incontri in tutte le aree ancora da fare |
 | 8 | 64 modelli 3D dei Sognatori, con anatomia, rig e animazioni | Da completare: non considerare i modelli estrusi attuali come 64 personaggi articolati finiti |
 | 9 | Movimento, animazioni, telecamera e sette abilità attive | Sette abilità e controlli esterni/interni presenti; uniformare e collaudare tutti gli ambienti |
 | 10 | Combattimenti, capi fazione e boss cooperativi | Sfide dei capi delle 11 fazioni legacy presenti; copertura narrativa e di combattimento delle tre città speciali da definire |
