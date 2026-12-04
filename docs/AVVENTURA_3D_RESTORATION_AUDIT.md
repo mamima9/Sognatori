@@ -92,7 +92,7 @@ Questa catena diventa il primo riferimento di porting dungeon: conservare i requ
 - Il roster canonico contiene 64 Sognatori; il catalogo delle abilità di campo in `src/lib/adventureWorldAbilities.js` ne implementa esplicitamente 7: Talpitrippa, Ripple, Moci-Moci, Piocino, Cervio, Gunvallo e Rullino.
 - Restano 57 personaggi senza un'abilità di campo verificata nel nuovo mondo. Non assegnare comportamenti inventati: recuperare prima le abilità authored dal vecchio sistema e dalle schede ufficiali, poi portarle una alla volta con feedback e test.
 - Aggiunta regressione che blocca la copertura del roster a 64 personaggi e rende esplicito il conteggio 7 implementati / 57 da auditare. Questo conteggio non dichiara completato il sistema abilità.
-- La conversione artwork→voxel usa attualmente due profili di campionamento: 28×36 sotto 720 px e 36×46 da desktop/tablet largo; lo spessore resta 0,2. È una silhouette estrusa volumetrica, non ancora un modello anatomico con arti/accessori separati.
+- La conversione artwork→mesh usa una sagoma alpha ripulita dal fondale connesso ai bordi, tracciata e estrusa con materiale laterale e artwork pixel-art su entrambe le facce. I profili sono 32×40 su mobile e 48×60 su desktop; profondità 0,18/0,22. Non genera più cubi voxel neri, ma resta una silhouette 2.5D: non è ancora un modello anatomico con arti/accessori separati e rig individuale.
 - GitHub Actions run #744 sul commit `cd1d76b` ha concluso con esito **success**; il run #743 sul commit precedente era fallito. Il risultato positivo conferma la pipeline automatica per quel commit, non sostituisce test visivi su dispositivo o multiplayer autenticato.
 - Il dungeon di Lumequieto resta parziale: il primo passaggio di questa sessione collega i portali a uno stage condiviso e sequenziale, ma non implementa ancora requisiti/indizi, guardiani, tesoro reale o boss finale.
 
@@ -211,3 +211,11 @@ La migrazione additiva `202612040003_adventure_world_lumequieto_authored_gates.s
 I controlli vengono eseguiti nella RPC con lock della sessione, verifica dell'utente autenticato, appartenenza alla sessione, stato `playing`, città corretta e stage atteso. Il client non può saltare i requisiti chiamando direttamente la funzione. La migrazione non modifica profili, inventari, carte, album o supply.
 
 **Stato:** codice e test statici pubblicati su `main`; migrazione non applicata/verificata sul progetto Supabase remoto. Il gate della Sala del Sigillo, lo scontro finale a due fasi e le ricompense finali restano da implementare. Anche il guardiano del Bosco, la Sentinella dell'Archivio e il tesoro del Bosco non sono dichiarati completati.
+
+
+## Camera e controlli real-time — 4 dicembre 2026
+
+- La telecamera third-person ora supporta orbit verticale e orizzontale: trascinamento verticale/orizzontale sul mondo, due pulsanti CAM ↑/↓ e pitch limitato per evitare inversioni.
+- Il vecchio pulsante visibile **E · INTERAGISCI** è stato rimosso. Per interagire si tocca il mondo vicino a NPC/oggetti; su desktop resta disponibile il tasto E. I tocchi lontani non aprono più finestre d'azione obsolete.
+- Il sistema di interazione rimane real-time: parlare con residenti, aprire scrigni e raccogliere risorse continua a passare dagli eventi già esistenti.
+- La nuova mesh dei Sognatori è una sagoma estrusa dall'artwork, non un modello anatomico riggato. Il lavoro sui modelli 3D individuali rimane aperto e non va segnato come completato.
