@@ -22,7 +22,7 @@ test("remote players receive and dispose their extruded Sognatore models", () =>
 
 test("the obsolete action button is removed while tapping the world still interacts", () => {
   assert.doesNotMatch(source, /E · INTERAGISCI/);
-  assert.match(source, /if\(wasTap\)mount\.current\?\.__interact\?\.\(\)/);
+  assert.match(source, /const camStart=ev=>/);\n  assert.match(source, /const camMove=ev=>/);\n  assert.match(source, /mount\.current\?\.__setCamera\?\.\(delta\.yaw,delta\.pitch\)/);
 });
 
 test("the scene does not create black voxel InstancedMesh characters", () => {
@@ -35,7 +35,7 @@ test("contextual interact button appears only for a nearby visible interactable 
   assert.match(source, /nearbyInteractable&&<button/);
   assert.match(source, /onClick=\{\(\)=>mount\.current\?\.__interact\?\.\(\)\}/);
   assert.doesNotMatch(source, />CAM</);
-  assert.match(source, /mount\.current\?\.__setCamera\?\.\(dx\*\.008,-dy\*\.006\)/);
+  assert.match(source, /isAdventureCameraDrag\(camDrag\.current,ev\)/);\n  assert.match(source, /onPointerMove=\{camMove\}/);
 });
 
 test("vertical camera pitch is clamped and touch dragging controls the camera without CAM buttons", () => {
