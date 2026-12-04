@@ -11,9 +11,10 @@ declare
   v_allowed boolean:=false; v_already boolean:=false;
 begin
   if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
-  if p_event_type not in ('explore','clue') or p_stage not between 0 and 3 then
+  if p_event_type is null or p_event_type not in ('explore','clue') or p_stage is null or p_stage not between 0 and 3 then
     raise exception 'INVALID_LUMEQUIETO_EVENT';
   end if;
+  if p_event_id is null or length(p_event_id)>80 then raise exception 'INVALID_LUMEQUIETO_EVENT'; end if;
   if p_event_type='explore' then
     v_allowed:=case p_stage
       when 0 then p_event_id in ('Piazza','Sentiero delle Lanterne')
@@ -101,9 +102,14 @@ begin
   if p_expected_stage=0 then
     v_explored:=coalesce(v_dungeon->'explored','[]'::jsonb);
     v_clues:=coalesce(v_dungeon->'clues','[]'::jsonb);
-    if jsonb_typeof(v_explored) is distinct from 'array' or jsonb_array_length(v_explored)=0
-       or jsonb_typeof(v_clues) is distinct from 'array'
-       or not (v_clues ? 'lanternKeeper') or not (v_clues ? 'townGuide') then
+    if jsonb_typeof(v_explored) is distinct from 'array' then
+      raise exception 'INVALID_LUMEQUIETO_EXPLORATION_STATE';
+    end if;
+    if jsonb_array_length(v_explored)=0 then raise exception 'LUMEQUIETO_PLAZA_REQUIREMENTS_NOT_MET'; end if;
+    if jsonb_typeof(v_clues) is distinct from 'array' then
+      raise exception 'INVALID_LUMEQUIETO_CLUE_STATE';
+    end if;
+    if not (v_clues ? 'lanternKeeper') or not (v_clues ? 'townGuide') then
       raise exception 'LUMEQUIETO_PLAZA_REQUIREMENTS_NOT_MET';
     end if;
   end if;
