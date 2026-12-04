@@ -7,7 +7,7 @@ const migrationFiles = readdirSync(migrationDirectory).filter((file) => file.end
 
 test("every Supabase migration has a unique 12-digit version", () => {
   const versions = migrationFiles.map((file) => file.slice(0, 12));
-  assert.ok(versions.every((version) => /^\d{14}$/.test(version)));
+  assert.ok(versions.every((version) => /^\d{12}$/.test(version)));
   assert.equal(new Set(versions).size, versions.length, "duplicate Supabase migration version detected");
 });
 
