@@ -28,7 +28,7 @@ const LORE={
  marino:["Il Faro delle Maree","Un faro custodisce le rotte di chi torna a casa."],
  orso:["La Gara della Gentilezza","La vittoria appartiene a chi protegge i più fragili."],
  mago:["Le Lettere Mai Consegnate","Lettere senza destinatario alimentano uno scambio misterioso."],
- salato:["Il Manuale delle Pietre che Cantano","Pietre diverse si uniscono per creare una melodia."]
+ salato:["Il Manuale delle Pietre che Cantano","Pietre diverse si uniscono per creare una melodia."],\n lumequieto:["Le Lanterne che Ricordano","Ogni lanterna custodisce la voce di chi ha attraversato la piazza."],\n arabnite:["Il Registro dei Cinque Barattoli","I mercanti trasformarono la mira gentile in una ricompensa condivisa."],\n amargenta:["Il Giardino del Retrogusto","Il primo giardino insegna che il raccolto migliore nasce dalla cura condivisa."]
 };
 function mat(color,roughness=.82,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
 function box(scene,x,y,z,w,h,d,material,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m;}
