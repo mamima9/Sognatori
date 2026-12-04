@@ -30,7 +30,7 @@ test("the scene does not create black voxel InstancedMesh characters", () => {
   assert.doesNotMatch(source, /isInstancedMesh/);
 });
 
-test("vertical camera pitch is clamped and can be changed by drag and on-screen controls", () => {
+test("contextual interact button appears only for a nearby visible interactable and CAM buttons are gone", () => {\n  assert.match(source, /find\(o=>o\.distance<4\.2\)/);\n  assert.match(source, /nearbyInteractable&&<button/);\n  assert.match(source, /onClick=\{\(\)=>mount\.current\?\.__interact\?\.\(\)\}/);\n  assert.doesNotMatch(source, />CAM</);\n  assert.match(source, /mount\.current\?\.__setCamera\?\.\(dx\*\.008,-dy\*\.006\)/);\n});\n\ntest("vertical camera pitch is clamped and can be changed by drag and on-screen controls", () => {
   assert.match(source, /cameraPitch=\.52/);
   assert.match(source, /__setCamera=\(deltaYaw,deltaPitch=0\)/);
   assert.match(source, /dy\*\.006/);
