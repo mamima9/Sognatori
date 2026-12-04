@@ -235,6 +235,7 @@ export default function UnifiedAvventura3D() {
     }
     return () => setMusicMode("main");
   }, [sessionId, isPlaying, activeCityId]);
+  const adventureDifficulty=session?.world_state?.difficulty==="infame"?"infame":"normale";
   const progression=session?.world_state?.progression&&typeof session.world_state.progression==="object"&&!Array.isArray(session.world_state.progression)?session.world_state.progression:{};
   const residentQuestRecords=progression.resident_quests||{};
   const residentQuestView=getResidentQuestView(residentQuestRecords,activeCityId,activeCity.faction);
@@ -343,6 +344,11 @@ export default function UnifiedAvventura3D() {
     if (!isHost || !sessionId || busy || nextCityId === activeCityId) return;
     return runSessionAction(() => worldSession.setCity(sessionId, nextCityId));
   }, [isHost, sessionId, busy, activeCityId, runSessionAction]);
+
+  const changeDifficulty = useCallback((nextDifficulty) => {
+    if(!isHost||!sessionId||busy||!["normale","infame"].includes(nextDifficulty))return;
+    return runSessionAction(()=>worldSession.setDifficulty(sessionId,nextDifficulty));
+  },[isHost,sessionId,busy,runSessionAction]);
 
   const handleAdventureEvent = useCallback((event) => {
     if (!event || typeof event !== "object") return;
@@ -663,6 +669,7 @@ export default function UnifiedAvventura3D() {
             <div className="adventure-status-title" style={{ color: GOLD, fontWeight: 900, letterSpacing: 1 }}>SOGNATORI · AVVENTURA</div>
             <div className="adventure-status-zone" style={{ fontWeight: 850 }}>{zone}</div>
             <div className="adventure-status-meta" style={{ color: MUTED }}>{onlinePlayers.length}/{session.max_players} GIOCATORI · {connection}</div>
+            <div className="adventure-status-detail" style={{color:adventureDifficulty==="infame"?"#ffb38b":MUTED,marginTop:3}}>DIFFICOLTÀ · {adventureDifficulty.toUpperCase()}</div>
             {residentQuestCopy && <div className="adventure-status-detail" style={{color:"#d8e6c9",marginTop:4}}>
               {residentQuestView.status==="completed"?"INCARICO COMPLETATO":residentQuestView.status==="available"?"INCARICO DISPONIBILE · PARLA CON IL RESIDENTE":"INCARICO "+residentQuestView.progress+"/3 · "+residentQuestView.material}
               {" · KIT "+fieldKits+"/3"}
@@ -672,6 +679,7 @@ export default function UnifiedAvventura3D() {
             {canCraftFieldKit&&<button style={{...buttonStyle,padding:"6px 9px",fontSize:10,marginTop:7}} onClick={handleCraftFieldKit} disabled={busy}>CREA KIT DA CAMPO · 3 MATERIALI</button>}
           </div>
           <div className="adventure-actions">
+            {isHost && <select aria-label="Difficoltà per tutto il gruppo" value={adventureDifficulty} onChange={(event)=>changeDifficulty(event.target.value)} disabled={busy} style={{maxWidth:105,border:"1px solid #d6b77a88",borderRadius:12,padding:"9px 7px",background:"#17241f",color:TEXT,fontWeight:850,fontSize:11}}><option value="normale">NORMALE</option><option value="infame">INFAME</option></select>}
             {isHost && <select aria-label="Cambia città per tutto il gruppo" value={activeCityId} onChange={(event) => changeCity(event.target.value)} disabled={busy} className="adventure-city-select" style={{ maxWidth: 150, border: "1px solid #d6b77a88", borderRadius: 12, padding: "9px 8px", background: "#17241f", color: TEXT, fontWeight: 850, fontSize: 11 }}>
               {ADVENTURE_WORLD_CITY_OPTIONS.map((city) => <option key={city.id} value={city.id} disabled={["arabnite", "amargenta"].includes(city.id) && !isPersonalTester}>{city.city}{["arabnite", "amargenta"].includes(city.id) && !isPersonalTester ? " · SIGILLATA" : ""}</option>)}
             </select>}
@@ -691,6 +699,7 @@ export default function UnifiedAvventura3D() {
           onPauseChange={setCampaignPaused}
           onLeaderDefeated={handleLeaderDefeated}
           onDungeonBossDefeated={handleDungeonBossDefeated}
+          difficulty={adventureDifficulty}
           grantAllFactionGems={isPersonalTester}
         />
         {houseInterior && <AdventureHouseInterior house={houseInterior} onExit={() => setHouseInterior(null)} />}
