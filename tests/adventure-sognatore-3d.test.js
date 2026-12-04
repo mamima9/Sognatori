@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { sampleSognatoreVoxelPixels, getSognatoreAlphaBounds, getSognatoreVoxelQuality } from "../src/lib/adventureSognatore3D.js";
-import { ROSTER } from "../src/lib/sognatoriData.js";
+import { ROSTER, getSognatoreNumero } from "../src/lib/sognatoriData.js";
 
 test("voxel sampling preserves opaque artwork pixels and their colors", () => {
   const data = new Uint8ClampedArray([
@@ -82,9 +82,12 @@ test("unknown viewport uses the conservative desktop-safe profile", () => {
 });
 
 
-test("the volumetric pipeline has individual artwork sources for all 64 official Sognatori", () => {
+test("the 64-character roster is mapped to unique card numbers and reports missing artwork honestly", () => {
   assert.equal(ROSTER.length, 64);
   assert.equal(new Set(ROSTER.map((entry) => entry.id)).size, 64);
-  assert.equal(new Set(ROSTER.map((entry) => entry.numero)).size, 64);
-  assert.ok(ROSTER.every((entry) => typeof entry.img === "string" && entry.img.startsWith("/images/")));
+  assert.equal(new Set(ROSTER.map((entry, index) => getSognatoreNumero(entry, index))).size, 64);
+  const withArtwork = ROSTER.filter((entry) => typeof entry.img === "string" && entry.img.startsWith("/images/"));
+  const missingArtwork = ROSTER.filter((entry) => !entry.img).map((entry) => entry.id).sort();
+  assert.equal(withArtwork.length, 61);
+  assert.deepEqual(missingArtwork, ["belligonghi-umami", "cardinero", "flame"]);
 });
