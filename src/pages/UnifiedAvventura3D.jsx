@@ -342,10 +342,19 @@ export default function UnifiedAvventura3D() {
   const handleAdventureEvent = useCallback((event) => {
     if (!event || typeof event !== "object") return;
     if(activeCityId==="lumequieto"&&(event.type==="zone"||event.type==="npc")){
+      const stage=Number.isInteger(event.stage)?event.stage:0;
       const eventType=event.type==="zone"?"explore":"clue";
       const eventId=event.type==="zone"?String(event.name||""):String(event.id||"");
+      const authoredEvents={
+        0:{explore:["Piazza","Sentiero delle Lanterne"],clue:["lanternKeeper","townGuide"]},
+        1:{explore:["Bosco","Radura dei Sussurri"],clue:["cartographer"]},
+        2:{explore:["Archivio","Sala delle Rune"],clue:["archivist"]},
+        3:{explore:["Sala del Sigillo","Cerchio Vivente"],clue:["sealWatcher"]},
+      };
+      const allowed=authoredEvents[stage]?.[eventType]||[];
+      if(!allowed.includes(eventId))return;
       if(sessionId){
-        worldSession.recordLumequietoEvent(sessionId,{eventType,stage:Number.isInteger(event.stage)?event.stage:0,eventId})
+        worldSession.recordLumequietoEvent(sessionId,{eventType,stage,eventId})
           .then(async result=>{
             await refreshSession();
             if(result?.already_recorded)return;
