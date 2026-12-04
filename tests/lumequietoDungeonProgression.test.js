@@ -20,6 +20,6 @@ test("Lumequieto stage advance only accepts the next sequential chapter", async 
   assert.deepEqual(calls[0],{name:"adventure_world_advance_lumequieto_stage",args:{
     p_session_id:sessionId,p_expected_stage:0,p_next_stage:1,
   }});
-  await assert.rejects(()=>client.advanceLumequietoStage(sessionId,0,2),/Passaggio di capitolo/);
-  await assert.rejects(()=>client.advanceLumequietoStage(sessionId,3,4),/Passaggio di capitolo/);
+  assert.throws(()=>client.advanceLumequietoStage(sessionId,0,2),/Passaggio di capitolo/);
+  assert.throws(()=>client.advanceLumequietoStage(sessionId,3,4),/Passaggio di capitolo/);
 });
