@@ -185,6 +185,19 @@ export function createAdventureWorldSessionClient(supabase) {
       return rpc("adventure_world_set_city", { p_session_id: sessionId, p_city_id: cityId });
     },
 
+    recordLumequietoEvent(sessionId,{eventType,stage,eventId}={}) {
+      assertSessionId(sessionId);
+      if(!["explore","clue"].includes(eventType))throw new TypeError("Evento Lumequieto non valido.");
+      if(!Number.isInteger(stage)||stage<0||stage>3)throw new TypeError("Capitolo Lumequieto non valido.");
+      const allowed=eventType==="explore"
+        ? ["Piazza","Sentiero delle Lanterne","Bosco","Radura dei Sussurri","Archivio","Sala delle Rune","Sala del Sigillo","Cerchio Vivente"]
+        : ["lanternKeeper","townGuide","cartographer","archivist","sealWatcher"];
+      if(typeof eventId!=="string"||!allowed.includes(eventId))throw new TypeError("Indizio o zona Lumequieto non riconosciuti.");
+      return rpc("adventure_world_record_lumequieto_event",{
+        p_session_id:sessionId,p_event_type:eventType,p_stage:stage,p_event_id:eventId,
+      });
+    },
+
     advanceLumequietoStage(sessionId, expectedStage, nextStage) {
       assertSessionId(sessionId);
       if (!Number.isInteger(expectedStage) || !Number.isInteger(nextStage)
