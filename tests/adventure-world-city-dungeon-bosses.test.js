@@ -13,7 +13,9 @@ const ids=["demone","robot","natura","nuvola","umano","luce","dolce","marino","o
 test("thirteen non-Lumequieto cities have one authored dungeon boss and reward",()=>{
   for(const id of ids){
     assert.match(bossData,new RegExp(id+": Object\\.freeze"));
-    assert.match(bossData,new RegExp(id+"-warden"));
+    const entry=bossData.match(new RegExp("^\\\\s*"+id+": Object\\\\.freeze\\\\(\\\\{ id:\\"([^\\\"]+)\\\"","m"));
+    assert.ok(entry, "missing authored boss for "+id);
+    assert.match(entry[1],/-warden$/);
   }
   assert.equal((bossData.match(/reward:\{coins:/g)||[]).length,13);
 });
