@@ -66,3 +66,26 @@ test("house books and resident conversations use city, resident and house identi
   assert.match(houses, /title:bookTitle,text:bookDialogue/);
   assert.match(houses, /title:residentName\+" · Casa "\+houseNumber,text:residentDialogue/);
 });
+
+test("all 64 official Sognatori have their own authored encounter dialogue", () => {
+  const rosterSource = readFileSync(new URL("../src/lib/sognatoriData.js", import.meta.url), "utf8");
+  const rosterBlock = rosterSource.split("export const ROSTER = [")[1]?.split("\\n];")[0] || "";
+  const rosterIds = [...rosterBlock.matchAll(/id:\\s*"([^"]+)"/g)].map((match) => match[1]);
+  const dialogueSource = readFileSync(new URL("../src/lib/adventureSognatoreDialogues.js", import.meta.url), "utf8");
+  const dialogueBlock = dialogueSource.split("export const ADVENTURE_SOGNATORE_DIALOGUES = Object.freeze({")[1]?.split("\\n});")[0] || "";
+  const dialogueEntries = [...dialogueBlock.matchAll(/^\\s*(?:"([^"]+)"|([a-z0-9-]+)):\\s*"([^"]+)",?$/gm)]
+    .map((match) => ({ id: match[1] || match[2], dialogue: match[3] }));
+
+  assert.equal(rosterIds.length, 64, "the official roster must remain 64 Sognatori");
+  assert.equal(dialogueEntries.length, 64, "every Sognatore must have an authored line");
+  assert.deepEqual(new Set(dialogueEntries.map((entry) => entry.id)), new Set(rosterIds));
+  assert.equal(new Set(dialogueEntries.map((entry) => entry.dialogue)).size, 64, "Sognatore dialogues must all be unique");
+  for (const entry of dialogueEntries) assert.ok(entry.dialogue.length >= 50, entry.id + " dialogue is too short");
+});
+
+test("wild encounters display the Sognatore's authored dialogue rather than a generic template", () => {
+  const world = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  assert.match(world, /getAdventureSognatoreDialogue\\(sognatore\\)/);
+  assert.match(world, /dialogue:characterDialogue/);
+  assert.doesNotMatch(world, /sognatore\\.nome\+" ti ha notato vicino a "/);
+});
