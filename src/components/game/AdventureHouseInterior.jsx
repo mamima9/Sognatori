@@ -33,6 +33,22 @@ const LORE={
  arabnite:["Il Registro dei Cinque Barattoli","I mercanti trasformarono la mira gentile in una ricompensa condivisa."],
  amargenta:["Il Giardino del Retrogusto","Il primo giardino insegna che il raccolto migliore nasce dalla cura condivisa."]
 };
+const HOUSE_BOOKS=[
+ ["Il quaderno delle piccole promesse","Tra queste pagine sono annotate le promesse mantenute dagli abitanti."],
+ ["La mappa dei sentieri dimenticati","Questa mappa racconta una scorciatoia che appare soltanto a chi osserva con pazienza."],
+ ["Ricette per giornate impossibili","Ogni ricetta nasce da un ricordo e cambia leggermente con chi la prepara."],
+ ["Il diario delle cose invisibili","L'autore descrive dettagli che quasi tutti attraversano senza notarli."],
+ ["Cronache di una notte speciale","Una notte, qualcuno lasciò qui un messaggio che cambiò il quartiere."],
+ ["Atlante dei sogni condivisi","Le annotazioni mostrano come un sogno possa diventare un luogo per tutti."]
+];
+const HOUSE_RESIDENT_ASIDES=[
+ "Da allora custodisco questa storia come un piccolo segreto di famiglia.",
+ "Se tornerai, forse potrò raccontarti ciò che manca tra queste righe.",
+ "Ho imparato che anche un gesto minuscolo può cambiare il destino di una città.",
+ "Questa casa è il posto in cui raccolgo le tracce dei viaggiatori.",
+ "Non tutto ciò che conta si trova sulle mappe: alcune cose si scoprono parlando.",
+ "Ogni oggetto qui dentro mi ricorda una persona che ha attraversato la città."
+];
 function mat(color,roughness=.82,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
 function box(scene,x,y,z,w,h,d,material,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m;}
 function addResident(scene,theme,x,z){
@@ -47,8 +63,14 @@ export default function AdventureHouseInterior({house,onExit}){
  const pos=useRef(new THREE.Vector3(0,0,3)),keys=useRef({}),onExitRef=useRef(onExit),touchMove=useRef({x:0,y:0}),lookPointer=useRef(null),cameraOrbit=useRef({yaw:0,pitch:.42,distance:10});
  const faction=house?.city?.faction||"Umano",theme=THEMES[faction]||THEMES.Umano;
  const cityId=house?.city?.id||"umano",lore=LORE[cityId]||["Cronache della città","Un volume raccoglie storie e testimonianze di questo luogo."];
- const variant=(Number(house?.number)||1)%6;
+ const houseNumber=Math.max(1,Number(house?.number)||1);
+ const variant=(houseNumber-1)%6;
  const roomName=["Salotto","Studio","Camera","Bottega","Sala comune","Officina"][variant];
+ const residentName=house?.resident||"Abitante";
+ const book=HOUSE_BOOKS[(houseNumber-1)%HOUSE_BOOKS.length];
+ const bookTitle=book[0]+" · Casa "+houseNumber;
+ const bookDialogue=book[1]+" "+lore[1]+" In questo volume, "+residentName+" ha lasciato una nota legata alla casa numero "+houseNumber+" di "+(house?.city?.city||"questa città")+".";
+ const residentDialogue=(house?.dialogue||residentName+" ti dà il benvenuto nella sua casa di "+(house?.city?.city||"questa città")+".")+" "+HOUSE_RESIDENT_ASIDES[(houseNumber-1)%HOUSE_RESIDENT_ASIDES.length];
  useEffect(()=>{onExitRef.current=onExit},[onExit]);
  useEffect(()=>{
   const root=host.current;if(!root)return;
@@ -109,7 +131,7 @@ export default function AdventureHouseInterior({house,onExit}){
    camera.position.lerp(new THREE.Vector3(player.position.x+Math.sin(orbit.yaw)*horizontal,player.position.y+1+vertical,player.position.z+Math.cos(orbit.yaw)*horizontal),.16);
    camera.lookAt(player.position.x,1,player.position.z);renderer.render(scene,camera);raf=requestAnimationFrame(animate);
   };const nearRef={current:""};raf=requestAnimationFrame(animate);
-  const interaction=()=>{const p=player.position;const exitNear=p.z>4.05&&Math.abs(p.x)<1.2,bookNear=Math.hypot(p.x+4.1,p.z+1.4)<1.65,npcNear=Math.hypot(p.x,p.z+1.2)<1.65;if(exitNear){onExitRef.current?.();return;}if(bookNear)setDialogue({title:lore[0],text:lore[1]+" "+(house?.dialogue||"Le pagine custodiscono le memorie della città.")});else if(npcNear)setDialogue({title:house?.resident||"Abitante",text:house?.dialogue||"Benvenuto. Questa casa custodisce una storia della città."});};
+  const interaction=()=>{const p=player.position;const exitNear=p.z>4.05&&Math.abs(p.x)<1.2,bookNear=Math.hypot(p.x+4.1,p.z+1.4)<1.65,npcNear=Math.hypot(p.x,p.z+1.2)<1.65;if(exitNear){onExitRef.current?.();return;}if(bookNear)setDialogue({title:bookTitle,text:bookDialogue});else if(npcNear)setDialogue({title:residentName+" · Casa "+houseNumber,text:residentDialogue});};
   root.__interact=interaction;
   return()=>{alive=false;cancelAnimationFrame(raf);window.removeEventListener("resize",resize);renderer.domElement.removeEventListener("pointerdown",onLookDown);renderer.domElement.removeEventListener("pointermove",onLookMove);renderer.domElement.removeEventListener("pointerup",onLookUp);renderer.domElement.removeEventListener("pointercancel",onLookUp);delete root.__interact;scene.traverse(o=>{o.geometry?.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.filter(Boolean).forEach(m=>m.dispose());});renderer.dispose();if(renderer.domElement.parentNode===root)root.removeChild(renderer.domElement);};
  },[house,theme,cityId,lore]);
