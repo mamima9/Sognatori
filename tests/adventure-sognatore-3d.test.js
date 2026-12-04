@@ -86,11 +86,11 @@ test("the legacy silhouette utility remains isolated from the live articulated a
 test("all player and wild Sognatore paths use the articulated rig builder", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
-  assert.match(source, /createSognatoreRiggedModel\\(THREE,texture\\.image/);
-  const { readFile } = await import("node:fs/promises");
-  const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
-  assert.match(source, /createSognatoreExtrudedModel\(THREE,texture\.image/);
-  assert.match(source, /createSognatoreRiggedModel\(THREE,avatarCharacter/);
-  assert.match(source, /entry\.model=model;entry\.group\.add\(model\)/);
-  assert.match(source, /disposeAdventureModel\(entry\.model\)/);
+  assert.match(source, /createSognatoreRiggedModel\\(THREE,sognatore/);
+  assert.match(source, /createSognatoreRiggedModel\\(THREE,avatarCharacter/);
+  assert.match(source, /ROSTER\\.find/);
+  assert.match(source, /updateAnimation/);
+  assert.match(source, /entry\\.model=model;entry\\.group\\.add\\(model\\)/);
+  assert.match(source, /disposeAdventureModel\\(entry\\.model\\)/);
+  assert.doesNotMatch(source, /createSognatoreExtrudedModel/);
 });
