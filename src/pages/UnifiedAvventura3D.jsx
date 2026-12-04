@@ -410,6 +410,18 @@ export default function UnifiedAvventura3D() {
         .catch(treasureError=>setError(treasureError?.message||"Non è stato possibile aprire lo scrigno."));
       return;
     }
+    if(event.type==="dungeon-boss"&&event.cityId==="lumequieto"&&event.dungeonBossId){
+      const dungeon=progression.lumequieto_dungeon||{};
+      const defeated=Array.isArray(dungeon.bosses)?dungeon.bosses:[];
+      if(defeated.includes(event.dungeonBossId)){setAbilityToast("Questo guardiano è già stato sconfitto dalla squadra.");return;}
+      const factionRoster=ROSTER.filter(character=>(character.tipo||character.fazione)===event.faction);
+      const team=Array.from({length:4},(_,index)=>{
+        const character=factionRoster[index%Math.max(1,factionRoster.length)]||ROSTER[index];
+        return {...character,id:character.id+"-dungeon-"+event.dungeonBossId+"-"+index,originalId:character.id};
+      });
+      setChallengerEncounter({...event,kind:"dungeon",id:"lumequieto-"+event.dungeonBossId,name:event.traveler||event.name,traveler:event.traveler||event.name,city:"Lumequieto",team});
+      return;
+    }
     if (event.type === "boss" && event.cityId) {
       setChallengerEncounter({
         ...event,
@@ -498,6 +510,20 @@ export default function UnifiedAvventura3D() {
       setError(choiceError?.message||"Scelta della vena non riuscita.");
     }finally{setBusy(false);}
   },[hiddenVeinDialog,sessionId,busy,refreshSession]);
+
+  const handleDungeonBossDefeated = useCallback(async (bossId) => {
+    if(!sessionId){setError("La vittoria del dungeon richiede una sessione attiva.");return;}
+    try{
+      const result=await worldSession.completeLumequietoBoss(sessionId,bossId);
+      await refreshSession();
+      const reward=result?.reward||{};
+      const parts=[];
+      if(reward.coins)parts.push("+"+reward.coins+" monete");
+      if(reward.xp)parts.push("+"+reward.xp+" XP");
+      if(Array.isArray(reward.items))parts.push(...reward.items);
+      setAbilityToast("Guardiano sconfitto! "+(parts.join(" · ")||"Progressione condivisa aggiornata."));
+    }catch(bossError){setError(bossError?.message||"Non è stato possibile registrare la vittoria del dungeon.");}
+  },[sessionId,refreshSession]);
 
   const handleLeaderDefeated = useCallback(async (leaderId) => {
     setAbilityToast("Capo fazione sconfitto! Sto assegnando la carta Default…");
@@ -634,6 +660,7 @@ export default function UnifiedAvventura3D() {
           onWildClose={handleWildClose}
           onPauseChange={setCampaignPaused}
           onLeaderDefeated={handleLeaderDefeated}
+          onDungeonBossDefeated={handleDungeonBossDefeated}
           grantAllFactionGems={isPersonalTester}
         />
         {houseInterior && <AdventureHouseInterior house={houseInterior} onExit={() => setHouseInterior(null)} />}
