@@ -223,6 +223,21 @@ export function createAdventureWorldSessionClient(supabase) {
       });
     },
 
+    claimCityActivity(sessionId, cityId, answerIndex) {
+      assertSessionId(sessionId);
+      if (typeof cityId !== "string" || !ADVENTURE_WORLD_CITY_IDS.includes(cityId)) {
+        throw new TypeError("Città della prova non riconosciuta.");
+      }
+      if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex > 2) {
+        throw new TypeError("Risposta della prova non valida.");
+      }
+      return rpc("adventure_world_claim_city_activity", {
+        p_session_id: sessionId,
+        p_city_id: cityId,
+        p_answer_index: answerIndex,
+      });
+    },
+
     updatePosition(sessionId, position) {
       assertSessionId(sessionId);
       const safePosition = normalizeWorldPosition(position);
