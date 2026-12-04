@@ -213,6 +213,19 @@ test("field-kit crafting ignores and preserves unknown legacy inventory entries"
   assert.deepEqual(legacyOnly.nextBag, { Frammenti: 3 });
 });
 
+test("special-city quest materials can also be converted into a field kit", () => {
+  const recipe = getKitRecipe({ Lanterne: 1, Caramelle: 1, Chicchi: 1 });
+  assert.deepEqual(recipe, {
+    nextBag: {},
+    consumed: [
+      { name: "Lanterne", amount: 1 },
+      { name: "Caramelle", amount: 1 },
+      { name: "Chicchi", amount: 1 },
+    ],
+    remaining: 0,
+  });
+});
+
 test("inventory normalization rejects booleans and empty values but keeps numeric strings", () => {
   assert.deepEqual(normalizeExpeditionMaterials({
     Germogli: true,
