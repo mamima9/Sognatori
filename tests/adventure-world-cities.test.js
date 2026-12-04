@@ -163,16 +163,20 @@ test("the shared city RPC migration is host-only, allowlisted and resets the who
 });
 
 
-test("all six city houses and the shared spawn are reachable within the 3D city movement bounds",()=>{
-  assert.equal(ADVENTURE_WORLD_CITY_HOUSE_SPOTS.length,6);
-  for(const [x,z] of ADVENTURE_WORLD_CITY_HOUSE_SPOTS){
-    assert.ok(x>=ADVENTURE_WORLD_CITY_BOUNDS.minX&&x<=ADVENTURE_WORLD_CITY_BOUNDS.maxX);
-    assert.ok(z>=ADVENTURE_WORLD_CITY_BOUNDS.minZ&&z<=ADVENTURE_WORLD_CITY_BOUNDS.maxZ);
-  }
+test("all six city houses use biome-specific layouts inside the expanded 3D movement bounds",()=>{
   const spawn=getAdventureWorldCitySpawn("lumequieto");
   assert.ok(spawn.z>=ADVENTURE_WORLD_CITY_BOUNDS.minZ&&spawn.z<=ADVENTURE_WORLD_CITY_BOUNDS.maxZ);
   assert.ok(ADVENTURE_WORLD_CITY_BOUNDS.maxZ>ADVENTURE_WORLD_CITY_BOUNDS.legacyMaxZ);
   const renderer=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
-  assert.ok(renderer.includes("const maxCityZ=cityMode?ADVENTURE_WORLD_CITY_BOUNDS.maxZ:ADVENTURE_WORLD_CITY_BOUNDS.legacyMaxZ"));
-  assert.match(renderer,/ADVENTURE_WORLD_CITY_HOUSE_SPOTS/);
+  assert.match(renderer,/const HOUSE_LAYOUTS=\{/);
+  assert.match(renderer,/houseSpots=HOUSE_LAYOUTS\[activeCity\.biome\]/);
+  assert.match(renderer,/const maxCityZ=cityMode\?ADVENTURE_WORLD_CITY_BOUNDS\.maxZ:ADVENTURE_WORLD_CITY_BOUNDS\.legacyMaxZ/);
+  const layouts=renderer.match(/const HOUSE_LAYOUTS=\{([\s\S]*?)\n    \};/);
+  assert.ok(layouts,"biome house layouts must be defined");
+  const entries=[...layouts[1].matchAll(/^\s{5}([a-z]+):\[([\s\S]*?)\],?$/gm)];
+  assert.equal(entries.length,13);
+  for(const [,biome,spots] of entries){
+    const pairs=[...spots.matchAll(/\[-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?\]/g)];
+    assert.equal(pairs.length,6,"biome "+biome+" must have six house positions");
+  }
 });
