@@ -255,3 +255,16 @@ La sessione Avventura ora ha un campo difficoltà persistito in `world_state.dif
 - Il Sigillo Vivente conserva inoltre la sua seconda fase al 50% degli HP nemici rimanenti.
 
 Migration: `202612060003_adventure_world_difficulty.sql`. La modalità è condivisa e il combattimento rimane locale al client di ciascun partecipante; il sistema non è ancora una simulazione di battaglia server-authoritative.
+
+
+## Estensione dei dungeon cittadini e della modalità cooperativa — 5 dicembre 2026
+
+Aggiornamento del branch `main` successivo all'audit precedente:
+
+- **Lumequieto:** i tre incontri authored (Custode delle Radici, Sentinella dell'Archivio, Sigillo Vivente) sono collegati al combattimento Arcade; la vittoria è registrata nella progressione della sessione con ricompensa idempotente. Il Sigillo Vivente ha una seconda fase.
+- **Altre 13 città:** aggiunti tredici guardiani unici, uno per città, con arena circolare 3D dedicata, quattro pilastri, NPC interagibile e squadra nemica instradata al combattimento cooperativo. Tutti i boss dungeon entrano in una seconda fase quando la squadra nemica scende al 50% HP.
+- **Ricompense:** la migration `202612060004_adventure_world_city_dungeon_bosses.sql` verifica utente autenticato, membership, sessione attiva, città corrente e ID boss atteso; registra vittoria e ricompensa una sola volta nella progressione condivisa. La migration è nel repository; applicazione remota Supabase non confermata.
+- **Limite dungeon:** i tredici guardiani e le loro arene sono un primo livello giocabile di boss encounter, non equivalgono ancora a tredici dungeon completi con percorso interno, porte, puzzle, chiavi e stanze specifiche. Questi contenuti restano PARZIALI/DA IMPLEMENTARE.
+- **Modalità Infame:** il selettore host e il valore condiviso sono presenti; gli avversari ricevono +25% HP, +2 ATT, +2 DIF e +1 VEL. Il combattimento resta calcolato sul client e non è anti-cheat/server-authoritative.
+- **Modelli 3D:** non dichiarare completati i 64 personaggi riggati: i modelli attuali sono silhouette 2.5D estruse, non anatomie separate con skeleton e animazioni individuali.
+- **Verifica automatica:** GitHub Actions run `47449687689` sul commit `66cdfd88` è concluso con esito success. Il successivo commit aggiunge le arene 3D; il relativo run va verificato separatamente. Non sostituisce test visivi e multiplayer reale.
