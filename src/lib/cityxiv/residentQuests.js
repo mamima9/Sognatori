@@ -223,6 +223,9 @@ export const RESIDENT_QUEST_CITY_FACTIONS = Object.freeze({
   luce:"Luce",dolce:"Dolce",marino:"Marino",orso:"Orso",mago:"Mago",salato:"Salato",
   lumequieto:"Lumequieto",arabnite:"Arabnite",amargenta:"Amaro",
 });
+export const STANDARD_RESIDENT_QUEST_CITY_IDS=Object.freeze([
+  "demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato",
+]);
 export const RESIDENT_QUEST_CITY_IDS=Object.freeze(Object.keys(RESIDENT_QUEST_CITY_FACTIONS));
 const RESIDENT_QUEST_RESOURCE_POSITIONS=Object.freeze([
   Object.freeze({x:-14,z:-18}),Object.freeze({x:14,z:-18}),Object.freeze({x:-14,z:6}),
