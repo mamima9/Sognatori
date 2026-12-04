@@ -20,7 +20,7 @@ test("remote players receive and dispose their extruded Sognatore models", () =>
   assert.match(source, /entry\.group\.rotation\.y=cameraAngle-/);
 });
 
-test("the scene does not create black voxel InstancedMesh characters", () => {
+test("the obsolete action button is removed while tapping the world still interacts", () => {\n  assert.doesNotMatch(source, /E · INTERAGISCI/);\n  assert.match(source, /if\\(wasTap\\)mount\\.current\\?\\.__interact\\?\\.\\(\\)/);\n});\n\ntest("the scene does not create black voxel InstancedMesh characters", () => {
   assert.doesNotMatch(source, /createSognatoreVoxelModel/);
   assert.doesNotMatch(source, /isInstancedMesh/);
 });
