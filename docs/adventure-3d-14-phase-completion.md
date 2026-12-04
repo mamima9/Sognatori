@@ -19,8 +19,8 @@ Questo registro riunisce i requisiti già concordati per completare l'Avventura 
 | 2 | Architettura 3D, landmark e quattro luoghi speciali per città | Presente nel renderer; da completare con attività giocabili città per città |
 | 3 | Sei residenti per città, dialoghi univoci e identità narrative | 84 residenti con battute univoche e 64 Sognatori con dialoghi individuali; pannello incontri collegato, test automatici in verifica |
 | 4 | Case, librerie, interni e controlli coerenti | Joystick/camera negli interni e dialoghi/libri personalizzati implementati; negozi e dungeon da allineare |
-| 5 | Incarichi e missioni originali per ogni città | Incarichi residenti presenti per le 11 fazioni standard; contenuti dedicati per Lumequieto, Arabnite e Amargenta da completare |
-| 6 | Esplorazione, risorse, segreti e scrigni persistenti | Risorse/vene per le 11 fazioni e scrigni per le città presenti; copertura delle tre città speciali da completare |
+| 5 | Incarichi e missioni originali per ogni città | Incarichi residenti univoci e tre nodi di raccolta ora previsti per tutte le 14 città; RPC condivisa estesa ai tre materiali speciali, applicazione remota da verificare |
+| 6 | Esplorazione, risorse, segreti e scrigni persistenti | Risorse/vene per le 11 fazioni, materiali degli incarichi per le tre città speciali e scrigni per le città presenti; segreti specifici da completare |
 | 7 | Habitat e incontri con Sognatori selvatici | Roster e habitat legacy presenti; copertura completa delle 14 destinazioni da verificare |
 | 8 | 64 modelli 3D dei Sognatori, con anatomia, rig e animazioni | Da completare: non considerare i modelli estrusi attuali come 64 personaggi articolati finiti |
 | 9 | Movimento, animazioni, telecamera e sette abilità attive | Sette abilità e controlli esterni/interni presenti; uniformare e collaudare tutti gli ambienti |
@@ -28,7 +28,7 @@ Questo registro riunisce i requisiti già concordati per completare l'Avventura 
 | 11 | Dungeon, enigmi, porte e progressione tra capitoli | Dungeon a capitoli di Lumequieto presente; dungeon dedicati alle altre città da realizzare |
 | 12 | Minigiochi, negozi, economia, ricompense e carte | Sistemi Arabnite e ricompense boss presenti; attività specifiche da completare nelle 14 città |
 | 13 | Cooperativa 1–5 giocatori, sincronizzazione e Modalità Infame | Sessioni e viaggio condiviso presenti; Modalità Infame e test multi-client da completare |
-| 14 | SQL, test di regressione, sicurezza dati, mobile e deploy | Migration di riconciliazione preparata; stato remoto Supabase e test reali ancora da verificare |
+| 14 | SQL, test di regressione, sicurezza dati, mobile e deploy | Migration di riconciliazione estesa a 14 incarichi e versioni duplicate risolte nel repository; stato remoto Supabase e test reali ancora da verificare |
 
 ## Dialoghi: criterio di accettazione
 
