@@ -421,16 +421,21 @@ export default function UnifiedAvventura3D() {
         .catch(treasureError=>setError(treasureError?.message||"Non è stato possibile aprire lo scrigno."));
       return;
     }
-    if(event.type==="dungeon-boss"&&event.cityId==="lumequieto"&&event.dungeonBossId){
-      const dungeon=progression.lumequieto_dungeon||{};
-      const defeated=Array.isArray(dungeon.bosses)?dungeon.bosses:[];
-      if(defeated.includes(event.dungeonBossId)){setAbilityToast("Questo guardiano è già stato sconfitto dalla squadra.");return;}
+    if(event.type==="dungeon-boss"&&event.cityId===activeCityId&&event.dungeonBossId){
+      const defeated=activeCityId==="lumequieto"
+        ? (Array.isArray(progression.lumequieto_dungeon?.bosses)?progression.lumequieto_dungeon.bosses:[])
+        : (progression.city_dungeon_bosses&&typeof progression.city_dungeon_bosses==="object"?progression.city_dungeon_bosses:{});
+      const alreadyDefeated=activeCityId==="lumequieto"
+        ? defeated.includes(event.dungeonBossId)
+        : defeated[activeCityId]===event.dungeonBossId;
+      if(alreadyDefeated){setAbilityToast("Questo guardiano è già stato sconfitto dalla squadra.");return;}
       const factionRoster=ROSTER.filter(character=>(character.tipo||character.fazione)===event.faction);
-      const team=Array.from({length:4},(_,index)=>{
+      const teamSize=event.faction==="Nuvola"?5:4;
+      const team=Array.from({length:teamSize},(_,index)=>{
         const character=factionRoster[index%Math.max(1,factionRoster.length)]||ROSTER[index];
         return {...character,id:character.id+"-dungeon-"+event.dungeonBossId+"-"+index,originalId:character.id};
       });
-      setChallengerEncounter({...event,kind:"dungeon",id:"lumequieto-"+event.dungeonBossId,name:event.traveler||event.name,traveler:event.traveler||event.name,city:"Lumequieto",team});
+      setChallengerEncounter({...event,kind:"dungeon",id:event.cityId+"-"+event.dungeonBossId,name:event.traveler||event.name,traveler:event.traveler||event.name,city:event.city||activeCity.city,team});
       return;
     }
     if (event.type === "boss" && event.cityId) {
@@ -533,16 +538,18 @@ export default function UnifiedAvventura3D() {
   const handleDungeonBossDefeated = useCallback(async (bossId) => {
     if(!sessionId){setError("La vittoria del dungeon richiede una sessione attiva.");return;}
     try{
-      const result=await worldSession.completeLumequietoBoss(sessionId,bossId);
+      const result=activeCityId==="lumequieto"
+        ? await worldSession.completeLumequietoBoss(sessionId,bossId)
+        : await worldSession.completeCityDungeonBoss(sessionId,activeCityId,bossId);
       await refreshSession();
       const reward=result?.reward||{};
       const parts=[];
       if(reward.coins)parts.push("+"+reward.coins+" monete");
       if(reward.xp)parts.push("+"+reward.xp+" XP");
       if(Array.isArray(reward.items))parts.push(...reward.items);
-      setAbilityToast("Guardiano sconfitto! "+(parts.join(" · ")||"Progressione condivisa aggiornata."));
+      setAbilityToast((result?.already_defeated?"La squadra aveva già sconfitto il guardiano. ":"Guardiano sconfitto! ")+(parts.join(" · ")||"Progressione condivisa aggiornata."));
     }catch(bossError){setError(bossError?.message||"Non è stato possibile registrare la vittoria del dungeon.");}
-  },[sessionId,refreshSession]);
+  },[sessionId,refreshSession,activeCityId]);
 
   const handleCityActivityAnswer = useCallback(async (answerIndex) => {
     if(!cityActivityDialog||!sessionId||busy)return;
