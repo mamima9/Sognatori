@@ -2,8 +2,11 @@ export function getAdventureJoystickInput(dx, dy, maxRadius) {
   const radius = Number(maxRadius);
   if (!Number.isFinite(radius) || radius <= 0) return { x: 0, z: 0 };
   const rawX = Number(dx), rawY = Number(dy);
-  const x = Number.isFinite(rawX) ? rawX : 0;
-  const y = Number.isFinite(rawY) ? rawY : 0;
+  // Pointer coordinates are one vector: if either axis is corrupt, reject
+  // the complete sample instead of allowing unintended one-axis movement.
+  if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) return { x: 0, z: 0 };
+  const x = rawX;
+  const y = rawY;
   const length = Math.hypot(x, y);
   if (!Number.isFinite(length) || length < 0.0001) return { x: 0, z: 0 };
   const scale = length > radius ? radius / length : 1;
