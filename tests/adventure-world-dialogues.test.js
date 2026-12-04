@@ -63,19 +63,15 @@ test("all 84 city residents have globally unique authored dialogue", () => {
   const legacyIds = ["demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato"];
   const allDialogues = [];
   for (const cityId of legacyIds) {
-    const start = campaignSource.indexOf("
-  " + cityId + ": {");
+    const start = campaignSource.indexOf("\n  " + cityId + ": {");
     const block = campaignSource.slice(start);
     const match = block.match(/npcs:\s*\[([\s\S]*?)\n\s*\]/);
     allDialogues.push(...dialoguePairs(match?.[1] || "").map((entry) => entry.dialogue));
   }
-  const extras = citySource.split("const EXTRA_NPCS = {")[1]?.split("
-};")[0] || "";
+  const extras = citySource.split("const EXTRA_NPCS = {")[1]?.split("\n};")[0] || "";
   for (const cityId of ["lumequieto","arabnite","amargenta"]) {
-    const start = extras.indexOf("
-  " + cityId + ": [");
-    const end = extras.indexOf("
-  ],", start);
+    const start = extras.indexOf("\n  " + cityId + ": [");
+    const end = extras.indexOf("\n  ],", start);
     allDialogues.push(...dialoguePairs(extras.slice(start, end)).map((entry) => entry.dialogue));
   }
   assert.equal(allDialogues.length, 84);
