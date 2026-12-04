@@ -22,7 +22,7 @@ test("thirteen non-Lumequieto cities have one authored dungeon boss and reward",
 });
 test("each city spawns an interactable dungeon warden routed to a cooperative battle",()=>{
   assert.match(scene,/getAdventureCityDungeonBoss\(activeCity\.id\)/);
-  assert.match(scene,/"dungeon-boss",\\{dungeonBossId:/);
+  assert.match(scene,/"dungeon-boss",\{dungeonBossId:/);
   assert.match(route,/event\.type==="dungeon-boss"&&event\.cityId===activeCityId/);
   assert.match(route,/kind:"dungeon",dungeonBossId:event\.dungeonBossId/);
   assert.match(campaign,/outcome === "win" && encounter\?\.dungeonBossId/);
