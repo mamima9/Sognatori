@@ -63,6 +63,7 @@ export default function AdventureBattleArena({
   opponentName,
   opponentTraveler,
   opponentFaction,
+  dungeonBossId = null,
 }) {
   useEffect(() => {
     setMusicMode("battle");
@@ -189,6 +190,7 @@ arcade_best_streak: newBest,
   const [animLogStart, setAnimLogStart] = useState(0);
   const [turnKey, setTurnKey] = useState(0);
   const [currentTurn, setCurrentTurn] = useState(0);
+  const [livingSealPhase, setLivingSealPhase] = useState(1);
 
   const groupedLog = (entries) => {
     const groups = [];
@@ -665,6 +667,19 @@ while (remainingActions.length > 0) {
         setLog(prev => [...prev, l])
       );
     });
+
+    if(dungeonBossId==="living-seal"&&livingSealPhase===1){
+      const remainingBossHp=[...finalEActive,...finalEBench].reduce((sum,s)=>sum+(s&&!s.fainted?Math.max(0,s.hp):0),0);
+      const totalBossHp=enemyTeam.reduce((sum,s)=>sum+(Number(s.hpMax)||Number(s.hp)||20),0);
+      if(remainingBossHp>0&&remainingBossHp<=totalBossHp*.5){
+        [...finalEActive,...finalEBench].forEach(s=>{
+          if(!s||s.fainted)return;
+          s.statMods={...(s.statMods||{}),att:(s.statMods?.att||0)+2,vel:(s.statMods?.vel||0)+1};
+        });
+        setLivingSealPhase(2);
+        setLog(prev=>[...prev,"Il Sigillo Vivente risveglia la seconda fase: la sua energia aumenta ATT e VEL della squadra!"]);
+      }
+    }
 
     setPlayerActive([...pActive]);
     setPlayerBench([...pBench]);
