@@ -200,7 +200,7 @@ function FactionMedal({ faction }) {
   return <svg viewBox="0 0 50 52" role="img" aria-label={"Medaglia " + faction} className="h-10 w-10 drop-shadow-[0_2px_5px_rgba(0,0,0,.55)]">{shape}</svg>;
 }
 
-export default function AdventureCampaign({ userKey, player, facing = { x: 0, y: -1 }, walking = false, encounter, wildEncounter, onClose, onWildClose, onPauseChange, onRestart, onLeaderDefeated, onDungeonBossDefeated, menuContent, grantAllFactionGems = false }) {
+export default function AdventureCampaign({ userKey, player, facing = { x: 0, y: -1 }, walking = false, encounter, wildEncounter, onClose, onWildClose, onPauseChange, onRestart, onLeaderDefeated, onDungeonBossDefeated, menuContent, grantAllFactionGems = false, difficulty = "normale" }) {
   const storageKey = "sognatori-adventure-v1-" + (userKey || "guest");
   const [save, setSave] = useState(() => loadSave(storageKey));
 
@@ -324,6 +324,18 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       : [],
     [encounter?.id, expectedCityTeamSize]
   );
+
+  const battleEnemyTeam = useMemo(() => {
+    if(difficulty!=="infame")return cityTeam;
+    return cityTeam.map((character)=>({
+      ...character,
+      hp:Math.ceil((Number(character.hp)||20)*1.25),
+      hpMax:Math.ceil((Number(character.hpMax)||Number(character.hp)||20)*1.25),
+      att:(Number(character.att)||0)+2,
+      dif:(Number(character.dif)||0)+2,
+      vel:(Number(character.vel)||0)+1,
+    }));
+  },[cityTeam,difficulty]);
   const rewards = useMemo(
     () => encounter ? getCityRewards(encounter).filter((s) => !save.ownedIds.includes(s.id)) : [],
     [encounter?.id, save.ownedIds]
@@ -732,6 +744,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
               </div>
               <div className="min-w-0 self-center py-3">
                 <div className="text-[9px] font-black uppercase tracking-[.28em] text-amber-200/65">{encounter.city} · {encounter.faction} · {encounter.dungeonBossId ? "PROVA DEL DUNGEON" : "CAPO FAZIONE"}</div>
+                {difficulty==="infame"&&<div className="mt-2 inline-flex rounded-full border border-orange-300/40 bg-orange-400/10 px-2 py-1 text-[9px] font-black tracking-widest text-orange-200">MODALITÀ INFAME · NEMICI POTENZIATI</div>}
                 <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-4xl">{encounter.traveler || encounter.name}</h2>
                 <div className="text-[10px] font-black uppercase tracking-widest text-amber-100/60">{encounter.title || "Custode della fazione"}</div>
                 <p className="mt-3 max-w-md text-xs leading-6 text-white/75 sm:text-sm">{encounter.lore || encounter.line || "Il capo fazione ti osserva in silenzio."}</p>
@@ -767,7 +780,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
           opponentFaction={encounter.faction}
           dungeonBossId={encounter.dungeonBossId || null}
           playerTeam={party}
-          enemyTeam={cityTeam}
+          enemyTeam={battleEnemyTeam}
           adventureMode
           onEnd={(outcome) => handleBattleFinish(outcome === "lose" ? "loss" : outcome === "abandon" ? "escape" : outcome)}
         />
