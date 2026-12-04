@@ -1,5 +1,9 @@
 import * as THREE_DEFAULT from "three";
 
+const CHARACTER_SPECIALS = {
+ adlimago:"wizard", aragostino:"lobster", nina:"angel", "dragociocco":"dragon", "ring-ape":"bear", "talpitrippa":"mole", "moci-moci":"candy", piocino:"bird", gunvallo:"elephant", brama:"gem-demon", lumen:"cat", sanlegno:"flame-tree", trix:"sprite", ripple:"fish", deb:"courier-robot", "fierononno":"elder-cloud", "pequeno":"seedling", cenere:"ember", "cocconn":"cocoon", "flypork":"winged-pig"
+};
+
 const TYPE_PROFILES = {
   Nuvola:{color:"#b9d8e9",body:"cloud",torso:[.76,.66,.55],head:.55,limb:.78,appendage:"cloud"},
   Dolce:{color:"#e8b6c8",body:"round",torso:[.68,.7,.62],head:.53,limb:.88,appendage:"ear"},
@@ -20,7 +24,7 @@ function hashId(value=""){return [...String(value)].reduce((h,c)=>((h*33)^c.char
 export function getSognatoreRigProfile(character={}){
  const seed=hashId(character.id||character.nome),shape=TYPE_PROFILES[character.tipo]||TYPE_PROFILES.Umano;
  const variation=(seed%17)/100;
- return {id:String(character.id||"unknown"),name:String(character.nome||"Sognatore"),type:String(character.tipo||"Umano"),color:shape.color,body:shape.body,appendage:shape.appendage,torso:shape.torso.map((v,i)=>v*(1+(((seed>>(i*3))&7)-3)*.025)),head:shape.head*(1+variation),limb:shape.limb*(1+variation*.35),variation,seed};
+ return {id:String(character.id||"unknown"),name:String(character.nome||"Sognatore"),type:String(character.tipo||"Umano"),color:shape.color,body:shape.body,appendage:shape.appendage,torso:shape.torso.map((v,i)=>v*(1+(((seed>>(i*3))&7)-3)*.025)),head:shape.head*(1+variation),limb:shape.limb*(1+variation*.35),variation,seed,special:CHARACTER_SPECIALS[String(character.id||"").toLowerCase()]||null};
 }
 function add(parent,geometry,material,name,pos=[0,0,0],scale=[1,1,1]){
  const mesh=new THREE_DEFAULT.Mesh(geometry,material);mesh.name=name;mesh.position.set(...pos);mesh.scale.set(...scale);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
@@ -28,6 +32,45 @@ function add(parent,geometry,material,name,pos=[0,0,0],scale=[1,1,1]){
 function makeBone(parent,name,pos){const b=new THREE_DEFAULT.Bone();b.name=name;b.position.set(...pos);parent.add(b);return b}
 function capsule(THREE,r,len,material,name){const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,8),material);m.name=name;m.castShadow=true;return m}
 function addAppendages(THREE,head,profile,main,accent){
+ const special=profile.special;
+ if(special==="wizard"){
+  const hat=add(head,new THREE.ConeGeometry(.28,.62,8),accent,"wizard-hat",[0,.56,0]);hat.rotation.z=-.12;
+  add(head,new THREE.TorusGeometry(.3,.045,6,16),main,"wizard-hat-brim",[0,.28,0]);
+ }else if(special==="lobster"){
+  for(const sign of [-1,1]){const claw=add(head,new THREE.SphereGeometry(.19,10,8),accent,"lobster-claw-"+sign,[sign*.62,-.25,.04],[1.3,.8,.65]);claw.rotation.z=sign*.4}
+ }else if(special==="angel"||special==="bird"||special==="dragon"){
+  for(const sign of [-1,1]){const wing=add(head,new THREE.SphereGeometry(.25,12,8),accent,"special-wing-"+sign,[sign*.56,-.02,-.08],[1.8,.65,.22]);wing.rotation.z=sign*.45}
+ }else if(special==="mole"){
+  add(head,new THREE.ConeGeometry(.13,.35,8),accent,"mole-snouth",[0,-.08,.46]);for(const sign of [-1,1])add(head,new THREE.ConeGeometry(.075,.2,5),accent,"digging-claw-"+sign,[sign*.26,-.32,.1]);
+ }else if(special==="candy"){
+  for(let i=0;i<3;i++){const candy=add(head,new THREE.SphereGeometry(.14,10,8),accent,"candy-orb-"+i,[(i-1)*.3,.52,0]);candy.scale.set(.85,1.15,.85)}
+ }else if(special==="elephant"){
+  const trunk=add(head,new THREE.CapsuleGeometry(.105,.5,5,8),main,"trunk",[0,-.32,.38]);trunk.rotation.x=-.8;
+  for(const sign of [-1,1])add(head,new THREE.ConeGeometry(.07,.28,6),accent,"tusk-"+sign,[sign*.2,-.25,.38]);
+ }else if(special==="gem-demon"){
+  const gem=add(head,new THREE.OctahedronGeometry(.2),accent,"forehead-gem",[0,.3,.38]);gem.rotation.y=.4;
+ }else if(special==="cat"){
+  for(const sign of [-1,1]){const ear=add(head,new THREE.ConeGeometry(.16,.42,5),accent,"cat-ear-"+sign,[sign*.3,.4,0]);ear.rotation.z=-sign*.24}
+ }else if(special==="flame-tree"||special==="ember"){
+  for(let i=0;i<5;i++){const flame=add(head,new THREE.ConeGeometry(.1,.45+(i%2)*.16,6),accent,"flame-crown-"+i,[(i-2)*.16,.45,-.02]);flame.rotation.z=(i-2)*-.15}
+ }else if(special==="fish"){
+  const fin=add(head,new THREE.ConeGeometry(.22,.5,5),accent,"fish-fin",[0,.38,-.1]);fin.rotation.z=Math.PI;
+ }else if(special==="courier-robot"){
+  const pack=add(head,new THREE.BoxGeometry(.4,.25,.24),accent,"courier-antenna-pack",[0,.42,-.22]);
+ }else if(special==="seedling"){
+  const sprout=add(head,new THREE.ConeGeometry(.1,.42,5),accent,"seedling-sprout",[0,.48,0]);
+ }else if(special==="elder-cloud"){
+  const moustache=add(head,new THREE.SphereGeometry(.18,10,8),accent,"elder-moustache",[0,-.2,.38],[1.8,.55,.55]);
+ }else if(special==="bear"){
+  const muzzle=add(head,new THREE.SphereGeometry(.2,10,8),accent,"bear-muzzle",[0,-.12,.42],[1.2,.8,.7]);
+ }else if(special==="cocoon"){
+  const shell=add(head,new THREE.SphereGeometry(.55,12,9),accent,"cocoon-shell",[0,-.04,-.2],[1.05,1.2,.48]);
+ }else if(special==="winged-pig"){
+  for(const sign of [-1,1]){const wing=add(head,new THREE.SphereGeometry(.2,10,8),accent,"pig-wing-"+sign,[sign*.48,.04,-.1],[1.6,.6,.2]);wing.rotation.z=sign*.4}
+ }else if(special==="sprite"){
+  for(const sign of [-1,1]){const antenna=add(head,new THREE.ConeGeometry(.08,.34,5),accent,"sprite-antenna-"+sign,[sign*.22,.43,0]);antenna.rotation.z=-sign*.28}
+ }
+
  const s=profile.seed,side=(s&1)?1:-1;
  const sphere=(name,pos,scale)=>add(head,new THREE.SphereGeometry(.22,12,9),accent,name,pos,scale);
  if(profile.appendage==="horn"||profile.appendage==="thorn"){
