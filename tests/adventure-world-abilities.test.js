@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 import { ROSTER } from "../src/lib/sognatoriData.js";
 import {
@@ -71,4 +73,13 @@ test("the full 64-character field-ability audit stays explicit", () => {
   assert.equal(coverage.implemented.length, 7);
   assert.equal(coverage.pending.length, 57);
   assert.equal(coverage.implemented.length + coverage.pending.length, 64);
+});
+
+
+test("the Amargenta touch ability button dispatches the same F key on press and release", () => {
+  const source = readFileSync(new URL("../src/pages/Amargenta3D.jsx", import.meta.url), "utf8");
+  assert.match(source, /onPointerDown=\{e=>\{e\.preventDefault\(\);if\(controlsLockedRef\.current\)return;window\.dispatchEvent\(new KeyboardEvent\("keydown",\{code:"KeyF"\}\)\);\}\}/);
+  assert.match(source, /onPointerUp=\{\(\)=>window\.dispatchEvent\(new KeyboardEvent\("keyup",\{code:"KeyF"\}\)\)\}/);
+  assert.match(source, /onPointerCancel=\{\(\)=>window\.dispatchEvent\(new KeyboardEvent\("keyup",\{code:"KeyF"\}\)\)\}/);
+  assert.match(source, /onLostPointerCapture=\{\(\)=>window\.dispatchEvent\(new KeyboardEvent\("keyup",\{code:"KeyF"\}\)\)\}/);
 });
