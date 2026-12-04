@@ -211,6 +211,18 @@ export function createAdventureWorldSessionClient(supabase) {
       });
     },
 
+    completeLumequietoBoss(sessionId, bossId) {
+      assertSessionId(sessionId);
+      const allowed = ["forest-guardian", "archive-sentinel", "living-seal"];
+      if (typeof bossId !== "string" || !allowed.includes(bossId)) {
+        throw new TypeError("Boss di Lumequieto non riconosciuto.");
+      }
+      return rpc("adventure_world_complete_lumequieto_boss", {
+        p_session_id: sessionId,
+        p_boss_id: bossId,
+      });
+    },
+
     updatePosition(sessionId, position) {
       assertSessionId(sessionId);
       const safePosition = normalizeWorldPosition(position);
