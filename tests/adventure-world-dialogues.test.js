@@ -34,7 +34,7 @@ test("all eleven legacy cities have six distinct authored resident conversations
   const lore = sectionFor(campaign, "export const ADVENTURE_FACTION_LORE = {", "\n};");
   for (const cityId of legacyCityIds) {
     const cityBlock = sectionFor(lore, "\n  " + cityId + ": {", "\n  },");
-    const npcs = cityBlock.match(/npcs:\s*\[([\s\S]*?)\]/);
+    const npcs = cityBlock.match(/npcs:\s*\[([\s\S]*?)\n\s*\]/);
     assert.ok(npcs, cityId + " has no authored NPC dialogue list");
     const pairs = dialoguePairs(npcs[1]);
     assert.equal(pairs.length, 6, cityId + " must have six residents");
