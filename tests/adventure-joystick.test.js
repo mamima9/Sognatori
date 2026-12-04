@@ -39,3 +39,9 @@ test("camera-relative left and right remain perpendicular to forward", () => {
   assert.ok(Math.abs(left.x * forward.x + left.z * forward.z) < 1e-9);
   assert.ok(Math.abs(Math.hypot(left.x, left.z) - 1) < 1e-9);
 });
+
+test("non-finite pointer and camera values fail closed without NaN movement", () => {
+  assert.deepEqual(getAdventureJoystickInput(Infinity, NaN, 34), { x: 0, z: 0 });
+  assert.deepEqual(getCameraRelativeAdventureVector(Infinity, -1, 0), { x: 0, z: 0 });
+  assert.deepEqual(getCameraRelativeAdventureVector(0, -1, NaN), { x: 0, z: 1 });
+});
