@@ -211,7 +211,7 @@ export function createSognatoreExtrudedModel(THREE, image, options = {}) {
   group.add(face);
   const backFace = new THREE.Mesh(face.geometry.clone(), face.material);
   backFace.position.z = -depth / 2 - 0.008;
-  backFace.rotation.y = Math.PI;
+  backFace.rotation.y = 0;
   backFace.renderOrder = 2;
   group.add(backFace);
   group.userData.sognatoreModel = true;
