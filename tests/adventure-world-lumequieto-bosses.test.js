@@ -13,7 +13,7 @@ test("all three Lumequieto chapter bosses are real 3D interactions routed into A
   for (const id of ["forest-guardian", "archive-sentinel", "living-seal"]) {
     assert.ok(scene.includes('dungeonBossId:"' + id + '"'));
   }
-  assert.match(scene, /type:"dungeon-boss"/);
+  assert.match(scene, /,"dungeon-boss",\{dungeonBossId:/);
   assert.match(scene, /dungeonBossId:nearby\.dungeonBossId/);
   assert.match(route, /event\.type==="dungeon-boss"/);
   assert.match(route, /onDungeonBossDefeated=\{handleDungeonBossDefeated\}/);
