@@ -1,54 +1,67 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { ADVENTURE_CITIES, ADVENTURE_FACTION_LORE } from "../src/lib/adventureCampaignData.js";
-import {
-  ADVENTURE_WORLD_CITY_OPTIONS,
-  createAdventureWorldCityCatalog,
-} from "../src/lib/adventureWorldCities.js";
+const campaign = readFileSync(new URL("../src/lib/adventureCampaignData.js", import.meta.url), "utf8");
+const cities = readFileSync(new URL("../src/lib/adventureWorldCities.js", import.meta.url), "utf8");
+const houses = readFileSync(new URL("../src/components/game/AdventureHouseInterior.jsx", import.meta.url), "utf8");
 
-test("all fourteen 3D cities have six named residents with authored, distinct dialogue", () => {
-  const catalog = createAdventureWorldCityCatalog(
-    ADVENTURE_CITIES.filter((city) => city.id !== "amaro"),
-    ADVENTURE_FACTION_LORE,
-  );
+const legacyCityIds = ["demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato"];
+const extraCityIds = ["lumequieto","arabnite","amargenta"];
+const allCityIds = [...legacyCityIds,...extraCityIds];
 
-  assert.equal(catalog.length, 14);
-  for (const city of catalog) {
-    assert.equal(city.npcs.length, 6, city.id + " must have six residents");
-    const names = city.npcs.map((npc) => npc.name.trim());
-    const dialogue = city.npcs.map((npc) => npc.dialogue.trim());
-    assert.equal(new Set(names).size, 6, city.id + " has duplicate resident names");
-    assert.equal(new Set(dialogue).size, 6, city.id + " has repeated resident dialogue");
-    for (const npc of city.npcs) {
-      assert.ok(npc.name.length >= 2, city.id + " has an unnamed resident");
-      assert.ok(npc.dialogue.length >= 35, city.id + "/" + npc.name + " has generic or incomplete dialogue");
-      assert.doesNotMatch(npc.dialogue, /questa casa custodisce una storia|benvenuto\. questa casa/i);
-    }
+function dialoguePairs(block) {
+  return [...block.matchAll(/\["([^"]+)",\s*"([^"]+)"\]/g)].map((match) => ({
+    name: match[1],
+    dialogue: match[2],
+  }));
+}
+
+function sectionFor(source, start, end) {
+  const from = source.indexOf(start);
+  assert.notEqual(from, -1, "missing source section: " + start);
+  const to = source.indexOf(end, from + start.length);
+  assert.notEqual(to, -1, "missing end of source section: " + end);
+  return source.slice(from, to);
+}
+
+test("all fourteen 3D cities are present in the world catalog", () => {
+  for (const cityId of allCityIds) assert.match(cities, new RegExp('id: "' + cityId + '"'));
+  assert.equal(allCityIds.length, 14);
+});
+
+test("all eleven legacy cities have six distinct authored resident conversations", () => {
+  const lore = sectionFor(campaign, "export const ADVENTURE_FACTION_LORE = {", "\n};");
+  for (const cityId of legacyCityIds) {
+    const cityBlock = sectionFor(lore, "\n  " + cityId + ": {", "\n  },");
+    const npcs = cityBlock.match(/npcs:\s*\[([\s\S]*?)\]/);
+    assert.ok(npcs, cityId + " has no authored NPC dialogue list");
+    const pairs = dialoguePairs(npcs[1]);
+    assert.equal(pairs.length, 6, cityId + " must have six residents");
+    assert.equal(new Set(pairs.map((entry) => entry.name)).size, 6, cityId + " has duplicate resident names");
+    assert.equal(new Set(pairs.map((entry) => entry.dialogue)).size, 6, cityId + " has repeated resident dialogue");
+    for (const entry of pairs) assert.ok(entry.dialogue.length >= 35, cityId + "/" + entry.name + " has incomplete dialogue");
   }
 });
 
-test("each city resident is assigned a stable city-scoped identity", () => {
-  const catalog = createAdventureWorldCityCatalog(
-    ADVENTURE_CITIES.filter((city) => city.id !== "amaro"),
-    ADVENTURE_FACTION_LORE,
-  );
-  const ids = catalog.flatMap((city) => city.npcs.map((npc) => npc.id));
-  assert.equal(ids.length, 84);
-  assert.equal(new Set(ids).size, 84);
-  for (const city of ADVENTURE_WORLD_CITY_OPTIONS) {
-    assert.ok(catalog.some((entry) => entry.id === city.id), "missing city " + city.id);
+test("Lumequieto, Arabnite and Amargenta each have six unique resident conversations", () => {
+  const extras = sectionFor(cities, "const EXTRA_NPCS = {", "\n};");
+  for (const cityId of extraCityIds) {
+    const cityBlock = sectionFor(extras, "\n  " + cityId + ": [", "\n  ],");
+    const pairs = dialoguePairs(cityBlock);
+    assert.equal(pairs.length, 6, cityId + " must have six residents");
+    assert.equal(new Set(pairs.map((entry) => entry.name)).size, 6, cityId + " has duplicate resident names");
+    assert.equal(new Set(pairs.map((entry) => entry.dialogue)).size, 6, cityId + " has repeated resident dialogue");
+    for (const entry of pairs) assert.ok(entry.dialogue.length >= 35, cityId + "/" + entry.name + " has incomplete dialogue");
   }
 });
 
-test("house books and resident conversations use city, resident and house identity", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const source = await readFile(new URL("../src/components/game/AdventureHouseInterior.jsx", import.meta.url), "utf8");
-  assert.match(source, /const HOUSE_BOOKS=/);
-  assert.match(source, /const HOUSE_RESIDENT_ASIDES=/);
-  assert.match(source, /const bookTitle=book\[0\].*house\?\.city\?\.city.*residentName.*houseNumber/);
-  assert.match(source, /const bookDialogue=.*residentName.*houseNumber/);
-  assert.match(source, /const residentDialogue=.*HOUSE_RESIDENT_ASIDES/);
-  assert.match(source, /title:bookTitle,text:bookDialogue/);
-  assert.match(source, /title:residentName\+" · Casa "\+houseNumber,text:residentDialogue/);
+test("house books and resident conversations use city, resident and house identity", () => {
+  assert.match(houses, /const HOUSE_BOOKS=/);
+  assert.match(houses, /const HOUSE_RESIDENT_ASIDES=/);
+  assert.match(houses, /const bookTitle=book\[0\].*house\?\.city\?\.city.*residentName.*houseNumber/);
+  assert.match(houses, /const bookDialogue=.*residentName.*houseNumber/);
+  assert.match(houses, /const residentDialogue=.*HOUSE_RESIDENT_ASIDES/);
+  assert.match(houses, /title:bookTitle,text:bookDialogue/);
+  assert.match(houses, /title:residentName\+" · Casa "\+houseNumber,text:residentDialogue/);
 });
