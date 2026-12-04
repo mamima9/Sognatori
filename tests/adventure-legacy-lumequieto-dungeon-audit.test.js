@@ -41,3 +41,18 @@ test("3D scenery is not mistaken for a connected playable dungeon chain", () => 
   assert.match(audit, /non equivale ancora alla catena completa/);
   assert.match(audit, /Requisiti di indizi\/esplorazione che condizionano i portali \| DA IMPLEMENTARE/);
 });
+
+
+test("legacy Lumequieto gate requirements and chapter rewards remain recoverable", () => {
+  assert.match(legacy, /stage===0&&\(!flags\.clue\|\|\(puzzle\[0\]\|\|0\)<2\|\|\(rooms\[0\]\|\|0\)<1\|\|!flags\["world:portal:0"\]\)/);
+  assert.match(legacy, /stage===1&&\(!flags\.forest\|\|\(puzzle\[1\]\|\|0\)<2\|\|enemy\?\.hp>0\|\|!flags\["world:portal:1"\]\)/);
+  assert.match(legacy, /stage===2&&\(!flags\.archive\|\|\(puzzle\[2\]\|\|0\)<2\|\|enemy\?\.hp>0\|\|!flags\["world:portal:2"\]\)/);
+  assert.match(legacy, /setGold\(g=>g\+\(isArchive\?30:20\)\)/);
+  assert.match(legacy, /Frammento delle Rune/);
+  assert.match(legacy, /setPs\(v=>v\.map\(p=>\(\{\.\.\.p,hp:Math\.min\(HP,p\.hp\+4\)\}\)\)\)/);
+  assert.match(legacy, /70\+n\*15/);
+  assert.match(legacy, /setGold\(g=>g\+100\)/);
+  assert.match(legacy, /xpGain\(100\)/);
+  assert.match(audit, /Requisiti authored Lumequieto recuperati dal legacy/);
+  assert.match(audit, /Frammento delle Rune/);
+});

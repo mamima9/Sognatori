@@ -113,3 +113,17 @@ La distinzione tra “scene renderizzate” e “dungeon giocabile” resta obbl
 - **Implementato nel codice:** i portali dei capitoli 0, 1 e 2 emettono il capitolo successivo; il client invia stage atteso e destinazione; la RPC blocca salti, regressioni, utenti non membri, sessioni non attive e sessioni fuori da Lumequieto. La transizione aggiorna soltanto `world_state.progression.lumequieto_dungeon.stage` e la revisione della sessione, senza toccare carte, inventari o salvataggi legacy.
 - **Regressioni:** aggiunti test per la validazione sequenziale del client e aggiornato il test storico che prima si aspettava erroneamente `stage={0}`. La prima esecuzione CI sul commit di test ha trovato due asserzioni obsolete/asincrone; sono state corrette in commit successivi. Il nuovo esito CI deve ancora essere confermato.
 - **Limite dichiarato:** questa fase collega solo la navigazione sequenziale. Non sblocca i portali in base a puzzle o boss, non attiva ancora gli incontri dei due guardiani o del Sigillo Vivente e non assegna il tesoro del Bosco/Archivio. La migrazione deve essere applicata prima di usare questa funzione su sessioni remote.
+
+
+## Requisiti authored Lumequieto recuperati dal legacy — 4 dicembre 2026
+
+La rilettura di `CooperativeCity14.jsx` conferma che il portale non era un semplice passaggio sequenziale. I gate originali richiedevano:
+
+- **Piazza:** almeno una zona esplorata, il flag dell'indizio iniziale, due indizi/parlate nel capitolo e il portale attivato.
+- **Bosco:** esplorazione della radura, due indizi, Custode delle Radici sconfitto e portale attivato. Solo dopo il combattimento lo scrigno assegna +20 monete, una Pozione del Bosco e +4 HP a ciascun membro della squadra.
+- **Archivio:** esplorazione delle rovine, due indizi, Sentinella dell'Archivio sconfitta e portale attivato. La cassa assegna +30 monete, Frammento delle Rune e Pozione del Bosco.
+- **Sala del Sigillo:** Sigillo Vivente; la fase due si attiva quando gli HP del boss scendono al 50%. La vittoria assegna +100 monete, 100 XP squadra e Reliquia di Lumequieto.
+
+Il legacy generava inoltre i due guardiani con HP dipendenti dal numero di partecipanti (Custode: `20 + n*5`; Sentinella: `30 + n*6`) e il Sigillo con `70 + n*15`. Il porting deve conservare una difficoltà cooperativa equivalente, non necessariamente copiare questi numeri se il sistema Arcade moderno usa un bilanciamento diverso.
+
+**Stato:** requisiti e ricompense sono stati recuperati e fissati in regressione; nessuno di questi gate, incontri o premi è dichiarato portato nel nuovo mondo finché non è persistito e verificato via RPC. Gli scrigni legacy non devono essere instradati al claim generico delle casse di fazione: hanno identità, prerequisiti e premi differenti.
