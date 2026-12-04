@@ -69,11 +69,11 @@ test("house books and resident conversations use city, resident and house identi
 
 test("all 64 official Sognatori have their own authored encounter dialogue", () => {
   const rosterSource = readFileSync(new URL("../src/lib/sognatoriData.js", import.meta.url), "utf8");
-  const rosterBlock = rosterSource.split("export const ROSTER = [")[1]?.split("\\n];")[0] || "";
-  const rosterIds = [...rosterBlock.matchAll(/id:\\s*"([^"]+)"/g)].map((match) => match[1]);
+  const rosterBlock = rosterSource.split("export const ROSTER = [")[1]?.split("\n];")[0] || "";
+  const rosterIds = [...rosterBlock.matchAll(/id:\s*"([^"]+)"/g)].map((match) => match[1]);
   const dialogueSource = readFileSync(new URL("../src/lib/adventureSognatoreDialogues.js", import.meta.url), "utf8");
-  const dialogueBlock = dialogueSource.split("export const ADVENTURE_SOGNATORE_DIALOGUES = Object.freeze({")[1]?.split("\\n});")[0] || "";
-  const dialogueEntries = [...dialogueBlock.matchAll(/^\\s*(?:"([^"]+)"|([a-z0-9-]+)):\\s*"([^"]+)",?$/gm)]
+  const dialogueBlock = dialogueSource.split("export const ADVENTURE_SOGNATORE_DIALOGUES = Object.freeze({")[1]?.split("\n});")[0] || "";
+  const dialogueEntries = [...dialogueBlock.matchAll(/^\s*(?:"([^"]+)"|([a-z0-9-]+)):\s*"([^"]+)",?$/gm)]
     .map((match) => ({ id: match[1] || match[2], dialogue: match[3] }));
 
   assert.equal(rosterIds.length, 64, "the official roster must remain 64 Sognatori");
