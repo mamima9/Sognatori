@@ -17,7 +17,7 @@ Questo registro riunisce i requisiti già concordati per completare l'Avventura 
 |---|---|---|
 | 1 | Catalogo canonico delle 14 città, biomi, spawn e viaggio condiviso | Implementato nel client; verifica database remota da fare |
 | 2 | Architettura 3D, landmark e quattro luoghi speciali per città | Presente nel renderer; da completare con attività giocabili città per città |
-| 3 | Sei residenti per città, dialoghi univoci e identità narrative | Sei residenti ora definiti per tutte le 14 città; test automatici in verifica |
+| 3 | Sei residenti per città, dialoghi univoci e identità narrative | 84 residenti con battute univoche e 64 Sognatori con dialoghi individuali; pannello incontri collegato, test automatici in verifica |
 | 4 | Case, librerie, interni e controlli coerenti | Joystick/camera negli interni e dialoghi/libri personalizzati implementati; negozi e dungeon da allineare |
 | 5 | Incarichi e missioni originali per ogni città | Incarichi residenti presenti per le 11 fazioni standard; contenuti dedicati per Lumequieto, Arabnite e Amargenta da completare |
 | 6 | Esplorazione, risorse, segreti e scrigni persistenti | Risorse/vene per le 11 fazioni e scrigni per le città presenti; copertura delle tre città speciali da completare |
@@ -32,7 +32,7 @@ Questo registro riunisce i requisiti già concordati per completare l'Avventura 
 
 ## Dialoghi: criterio di accettazione
 
-Ogni residente deve avere nome e battuta scritta appositamente. Ogni casa deve avere un libro con titolo e testo identificabili per città, abitante e numero della casa. Anche luoghi speciali, mercanti, scrigni, habitat e personaggi incontrati devono mantenere la propria battuta specifica; non usare fallback narrativi generici quando esiste un contenuto canonico.
+Ogni residente deve avere nome e battuta scritta appositamente. I 64 Sognatori devono avere una battuta propria mostrata nel loro incontro selvatico. Ogni casa deve avere un libro con titolo e testo identificabili per città, abitante e numero della casa. Anche luoghi speciali, mercanti, scrigni, habitat e personaggi incontrati devono mantenere la propria battuta specifica; non usare fallback narrativi generici quando esiste un contenuto canonico.
 
 ## Regola per le migration
 
