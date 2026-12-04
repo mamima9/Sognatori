@@ -57,6 +57,27 @@ test("Lumequieto, Arabnite and Amargenta each have six unique resident conversat
   }
 });
 
+test("all 84 city residents have globally unique authored dialogue", () => {
+  const campaignSource = readFileSync(new URL("../src/lib/adventureCampaignData.js", import.meta.url), "utf8");
+  const citySource = readFileSync(new URL("../src/lib/adventureWorldCities.js", import.meta.url), "utf8");
+  const legacyIds = ["demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato"];
+  const allDialogues = [];
+  for (const cityId of legacyIds) {
+    const start = campaignSource.indexOf("\\n  " + cityId + ": {");
+    const block = campaignSource.slice(start);
+    const match = block.match(/npcs:\\s*\\[([\\s\\S]*?)\\n\\s*\\]/);
+    allDialogues.push(...dialoguePairs(match?.[1] || "").map((entry) => entry.dialogue));
+  }
+  const extras = citySource.split("const EXTRA_NPCS = {")[1]?.split("\\n};")[0] || "";
+  for (const cityId of ["lumequieto","arabnite","amargenta"]) {
+    const start = extras.indexOf("\\n  " + cityId + ": [");
+    const end = extras.indexOf("\\n  ],", start);
+    allDialogues.push(...dialoguePairs(extras.slice(start, end)).map((entry) => entry.dialogue));
+  }
+  assert.equal(allDialogues.length, 84);
+  assert.equal(new Set(allDialogues).size, 84);
+});
+
 test("house books and resident conversations use city, resident and house identity", () => {
   assert.match(houses, /const HOUSE_BOOKS=/);
   assert.match(houses, /const HOUSE_RESIDENT_ASIDES=/);
