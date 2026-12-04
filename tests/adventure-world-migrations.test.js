@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import test from "node:test";
+
+const migrationDirectory = new URL("../supabase/migrations/", import.meta.url);
+const migrationFiles = readdirSync(migrationDirectory).filter((file) => file.endsWith(".sql"));
+
+test("every Supabase migration has a unique 14-digit version", () => {
+  const versions = migrationFiles.map((file) => file.slice(0, 14));
+  assert.ok(versions.every((version) => /^\d{14}$/.test(version)));
+  assert.equal(new Set(versions).size, versions.length, "duplicate Supabase migration version detected");
+});
+
+test("the reconciliation migration restores progression RPCs and reapplies final Lumequieto gates", () => {
+  const migration = readFileSync(
+    new URL("../supabase/migrations/202612050001_reconcile_adventure_world_progression.sql", import.meta.url),
+    "utf8",
+  );
+  for (const signature of [
+    "public.adventure_world_apply_progression(",
+    "public.adventure_world_discover_hidden_vein(",
+    "public.adventure_world_choose_hidden_vein(",
+    "public.adventure_world_record_lumequieto_event(",
+    "public.adventure_world_advance_lumequieto_stage(",
+  ]) assert.ok(migration.includes("create or replace function " + signature), "missing " + signature);
+
+  const firstStageDefinition = migration.indexOf("create or replace function public.adventure_world_advance_lumequieto_stage(");
+  const lastStageDefinition = migration.lastIndexOf("create or replace function public.adventure_world_advance_lumequieto_stage(");
+  assert.ok(firstStageDefinition >= 0);
+  assert.ok(lastStageDefinition > firstStageDefinition, "the final server-authoritative gate definition must be applied last");
+  assert.match(migration.slice(lastStageDefinition), /v_required_clue/);
+  assert.match(migration, /notify pgrst, 'reload schema'/i);
+});
+
+test("the reconciliation migration is additive and does not directly delete persisted data", () => {
+  const migration = readFileSync(
+    new URL("../supabase/migrations/202612050001_reconcile_adventure_world_progression.sql", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(migration, /^\s*(drop\s+table|truncate\s+table|delete\s+from)\b/gim);
+  assert.match(migration, /create or replace function/);
+  assert.match(migration, /grant execute on function/);
+});
