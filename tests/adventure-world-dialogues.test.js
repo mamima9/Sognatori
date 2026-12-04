@@ -119,17 +119,17 @@ test("the wild encounter panel visibly presents the authored Sognatore dialogue"
 
 test("all 64 Sognatori have a distinct three-step recruitment conversation", () => {
   const rosterSource = readFileSync(new URL("../src/lib/sognatoriData.js", import.meta.url), "utf8");
-  const rosterBlock = rosterSource.split("export const ROSTER = [")[1]?.split("\\n];")[0] || "";
-  const rosterIds = [...rosterBlock.matchAll(/id:\\s*"([^"]+)"/g)].map((match) => match[1]);
+  const rosterBlock = rosterSource.split("export const ROSTER = [")[1]?.split("\n];")[0] || "";
+  const rosterIds = [...rosterBlock.matchAll(/id:\s*"([^"]+)"/g)].map((match) => match[1]);
   const campaign = readFileSync(new URL("../src/components/game/AdventureCampaign.jsx", import.meta.url), "utf8");
   const start = campaign.indexOf("const WILD_RECRUIT_QUESTS = {");
-  const end = campaign.indexOf("\\n};", start);
+  const end = campaign.indexOf("\n};", start);
   const questBlock = campaign.slice(start, end);
-  const quests = [...questBlock.matchAll(/^\\s*"([^"]+)":\\s*\\{ clue: "([^"]+)", task: "([^"]+)", choices:/gm)]
+  const quests = [...questBlock.matchAll(/^\s*"([^"]+)":\s*\\{ clue: "([^"]+)", task: "([^"]+)", choices:/gm)]
     .map((match) => ({ id: match[1], clue: match[2], task: match[3] }));
   assert.equal(quests.length, 64);
   assert.deepEqual(new Set(quests.map((quest) => quest.id)), new Set(rosterIds));
   assert.equal(new Set(quests.map((quest) => quest.clue)).size, 64);
-  assert.match(campaign, /return WILD_RECRUIT_QUESTS\\[sognatore\\?\.id\\] \\|\\| null/);
-  assert.doesNotMatch(campaign, /WILD_RECRUIT_QUESTS\\.adlimago/);
+  assert.match(campaign, /return WILD_RECRUIT_QUESTS\[sognatore\?\.id\] \|\| null/);
+  assert.doesNotMatch(campaign, /WILD_RECRUIT_QUESTS\.adlimago/);
 });
