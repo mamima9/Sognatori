@@ -1,161 +1,127 @@
 import * as THREE_DEFAULT from "three";
 
-const TYPE_SHAPES = {
-  Nuvola: { torso: [0.78, 0.62, 0.48], head: 0.58, limb: 0.82, round: true },
-  Dolce: { torso: [0.68, 0.7, 0.58], head: 0.54, limb: 0.9, round: true },
-  Robot: { torso: [0.62, 0.72, 0.48], head: 0.5, limb: 0.92, angular: true },
-  Marino: { torso: [0.72, 0.62, 0.5], head: 0.48, limb: 0.94 },
-  Mago: { torso: [0.62, 0.88, 0.5], head: 0.5, limb: 0.88 },
-  Umano: { torso: [0.56, 0.78, 0.42], head: 0.46, limb: 1 },
+const TYPE_PROFILES = {
+  Nuvola:{color:"#b9d8e9",body:"cloud",torso:[.76,.66,.55],head:.55,limb:.78,appendage:"cloud"},
+  Dolce:{color:"#e8b6c8",body:"round",torso:[.68,.7,.62],head:.53,limb:.88,appendage:"ear"},
+  Robot:{color:"#91aab4",body:"box",torso:[.64,.72,.52],head:.48,limb:.9,appendage:"antenna"},
+  Marino:{color:"#5b9eb5",body:"taper",torso:[.7,.64,.5],head:.48,limb:.9,appendage:"fin"},
+  Mago:{color:"#8a78b8",body:"robe",torso:[.68,.84,.54],head:.48,limb:.86,appendage:"horn"},
+  Umano:{color:"#c89b75",body:"human",torso:[.56,.76,.42],head:.45,limb:1,appendage:"ear"},
+  Luce:{color:"#f0d98a",body:"glow",torso:[.62,.68,.5],head:.52,limb:.9,appendage:"halo"},
+  Demone:{color:"#a45d62",body:"taper",torso:[.64,.76,.5],head:.5,limb:.92,appendage:"horn"},
+  Natura:{color:"#83a66d",body:"organic",torso:[.68,.7,.55],head:.5,limb:.9,appendage:"leaf"},
+  Salato:{color:"#b9b9a5",body:"angular",torso:[.66,.72,.52],head:.48,limb:.94,appendage:"spike"},
+  Orso:{color:"#a7835d",body:"bear",torso:[.82,.78,.68],head:.59,limb:.78,appendage:"ear"},
+  Amaro:{color:"#87946a",body:"taper",torso:[.66,.76,.5],head:.48,limb:.9,appendage:"thorn"},
+  Umami:{color:"#b58b79",body:"organic",torso:[.7,.72,.56],head:.51,limb:.9,appendage:"fin"},
 };
 
-const TYPE_COLORS = {
-  Nuvola: "#b9d8e9", Dolce: "#e8b6a1", Robot: "#91aab4",
-  Marino: "#5b9eb5", Mago: "#8a78b8", Umano: "#c89b75",
-};
-
-function hashId(value = "") {
-  return [...String(value)].reduce((hash, char) => ((hash * 33) ^ char.charCodeAt(0)) >>> 0, 5381);
+function hashId(value=""){return [...String(value)].reduce((h,c)=>((h*33)^c.charCodeAt(0))>>>0,5381)}
+export function getSognatoreRigProfile(character={}){
+ const seed=hashId(character.id||character.nome),shape=TYPE_PROFILES[character.tipo]||TYPE_PROFILES.Umano;
+ const variation=(seed%17)/100;
+ return {id:String(character.id||"unknown"),name:String(character.nome||"Sognatore"),type:String(character.tipo||"Umano"),color:shape.color,body:shape.body,appendage:shape.appendage,torso:shape.torso.map((v,i)=>v*(1+(((seed>>(i*3))&7)-3)*.025)),head:shape.head*(1+variation),limb:shape.limb*(1+variation*.35),variation,seed};
 }
-
-export function getSognatoreRigProfile(character = {}) {
-  const shape = TYPE_SHAPES[character.tipo] || TYPE_SHAPES.Umano;
-  const seed = hashId(character.id || character.nome);
-  const variation = (seed % 9) / 100;
-  return {
-    id: String(character.id || "unknown"),
-    name: String(character.nome || "Sognatore"),
-    type: String(character.tipo || "Sognatore"),
-    torso: [...shape.torso],
-    head: shape.head * (1 + variation),
-    limb: shape.limb * (1 + variation * 0.5),
-    round: Boolean(shape.round),
-    angular: Boolean(shape.angular),
-    color: TYPE_COLORS[character.tipo] || "#a7b49a",
-    variation,
-  };
+function add(parent,geometry,material,name,pos=[0,0,0],scale=[1,1,1]){
+ const mesh=new THREE_DEFAULT.Mesh(geometry,material);mesh.name=name;mesh.position.set(...pos);mesh.scale.set(...scale);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
 }
-
-function addPart(parent, geometry, material, name, position, scale = [1, 1, 1]) {
-  const mesh = new THREE_DEFAULT.Mesh(geometry, material);
-  mesh.name = name;
-  mesh.position.set(...position);
-  mesh.scale.set(...scale);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
+function makeBone(parent,name,pos){const b=new THREE_DEFAULT.Bone();b.name=name;b.position.set(...pos);parent.add(b);return b}
+function capsule(THREE,r,len,material,name){const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,8),material);m.name=name;m.castShadow=true;return m}
+function addAppendages(THREE,head,profile,main,accent){
+ const s=profile.seed,side=(s&1)?1:-1;
+ const sphere=(name,pos,scale)=>add(head,new THREE.SphereGeometry(.22,12,9),accent,name,pos,scale);
+ if(profile.appendage==="horn"||profile.appendage==="thorn"){
+  for(const sign of [-1,1]){const horn=add(head,new THREE.ConeGeometry(.13,.58,7),accent,"horn-"+sign,[sign*.27,.42,0],[1,1,1]);horn.rotation.z=-sign*.34}
+ }else if(profile.appendage==="ear"){
+  for(const sign of [-1,1]){const ear=sphere("ear-"+sign,[sign*.42,.23,0],[.62,1.35,.55]);ear.rotation.z=-sign*.28}
+ }else if(profile.appendage==="antenna"){
+  const stem=add(head,new THREE.CylinderGeometry(.035,.05,.48,7),accent,"antenna-stem",[0,.48,0]);const tip=add(head,new THREE.SphereGeometry(.12,10,8),accent,"antenna-orb",[0,.75,0]);tip.userData.emissive=true;
+ }else if(profile.appendage==="fin"){
+  for(const sign of [-1,1]){const fin=add(head,new THREE.ConeGeometry(.2,.62,5),accent,"fin-"+sign,[sign*.42,-.02,-.04]);fin.rotation.z=sign*Math.PI/2}
+ }else if(profile.appendage==="leaf"){
+  for(const sign of [-1,1]){const leaf=add(head,new THREE.SphereGeometry(.2,10,8),accent,"leaf-ear-"+sign,[sign*.4,.26,0],[.55,1.35,.28]);leaf.rotation.z=-sign*.7}
+ }else if(profile.appendage==="spike"){
+  for(let i=0;i<3;i++){const spike=add(head,new THREE.ConeGeometry(.12,.38,5),accent,"crown-spike-"+i,[(i-1)*.22,.42,-.02]);spike.rotation.z=(i-1)*-.28}
+ }else if(profile.appendage==="halo"){
+  const halo=add(head,new THREE.TorusGeometry(.36,.055,7,24),accent,"luminous-halo",[0,.62,-.05]);halo.rotation.x=Math.PI/2;halo.rotation.y=.18;
+ }else if(profile.appendage==="cloud"){
+  for(let i=0;i<3;i++)sphere("cloud-puff-"+i,[(i-1)*.27,.34,0],[.95,.8,.8]);
+ }
+ // Individual seed-driven silhouette accents ensure each roster entry has a stable visual signature.
+ const count=1+(s%3);
+ for(let i=0;i<count;i++){
+  const fin=add(head,new THREE.ConeGeometry(.07,.22+(i%2)*.08,5),i%2?main:accent,"signature-crest-"+i,[(i-(count-1)/2)*.19,.25+(i%2)*.07,-.12]);
+  fin.rotation.z=(i-count/2)*.18;
+ }
 }
-
-function bone(parent, name, position) {
-  const item = new THREE_DEFAULT.Bone();
-  item.name = name;
-  item.position.set(...position);
-  parent.add(item);
-  return item;
+export function createSognatoreRiggedModel(THREE,character,options={}){
+ if(!THREE||!character)return null;
+ const p=getSognatoreRigProfile(character),root=new THREE.Group(),rig=new THREE.Group();
+ root.name="sognatore-rig-"+p.id;root.scale.setScalar((options.targetHeight||2.1)/2.1);root.add(rig);
+ const main=new THREE.MeshStandardMaterial({color:p.color,roughness:.78}),shade=new THREE.MeshStandardMaterial({color:new THREE.Color(p.color).multiplyScalar(.68),roughness:.86}),accent=new THREE.MeshStandardMaterial({color:new THREE.Color(p.color).multiplyScalar(1.22),roughness:.58,metalness:p.type==="Robot"?.48:.05});
+ const dark=new THREE.MeshStandardMaterial({color:"#25232b",roughness:.68});
+ const hips=makeBone(rig,"hips",[0,.84,0]),spine=makeBone(hips,"spine",[0,.18,0]),chest=makeBone(spine,"chest",[0,.2,0]),neck=makeBone(chest,"neck",[0,.38,0]),head=makeBone(neck,"head",[0,.12,0]);
+ let torsoGeometry;
+ if(p.body==="box"||p.body==="angular")torsoGeometry=new THREE.BoxGeometry(1,1,.78,3,3,2);
+ else if(p.body==="robe")torsoGeometry=new THREE.CylinderGeometry(.24,.56,.94,12,2);
+ else if(p.body==="taper")torsoGeometry=new THREE.CapsuleGeometry(.39,.42,5,12);
+ else if(p.body==="cloud")torsoGeometry=new THREE.SphereGeometry(.5,16,12);
+ else torsoGeometry=new THREE.SphereGeometry(.5,18,14);
+ add(chest,torsoGeometry,main,"torso",[0,.02,0],p.torso);
+ const headGeo=p.body==="box"?new THREE.BoxGeometry(.78,.78,.72):new THREE.SphereGeometry(p.head,16,12);
+ add(head,headGeo,main,"head-mesh",[0,0,0],[1,1.02,.92]);
+ addAppendages(THREE,head,p,main,accent);
+ // Face details: eyes, brows and mouth are separate meshes, not painted pixels.
+ for(const side of [-1,1]){
+  add(head,new THREE.SphereGeometry(.062,10,8),dark,"eye-"+(side<0?"left":"right"),[side*p.head*.34,.035,p.head*.82],[1,1,.55]);
+  const brow=add(head,new THREE.BoxGeometry(.16,.035,.035),shade,"brow-"+side,[side*p.head*.34,.13,p.head*.8]);brow.rotation.z=-side*.12;
+ }
+ add(head,new THREE.SphereGeometry(.045,8,6),dark,"mouth",[0,-.15,p.head*.88],[1,.55,.5]);
+ add(hips,new THREE.SphereGeometry(.3,12,9),shade,"pelvis",[0,0,0],[1.08,.72,.9]);
+ const limbs={};
+ for(const side of [-1,1]){
+  const label=side<0?"left":"right",shoulder=makeBone(chest,label+"-shoulder",[side*.34,.22,0]),elbow=makeBone(shoulder,label+"-elbow",[side*.3*p.limb,-.02,0]),hand=makeBone(elbow,label+"-hand",[side*.23*p.limb,-.02,0]);
+  const upper=capsule(THREE,.105,.27,main,label+"-upper-arm");upper.position.set(side*.14,0,0);upper.rotation.z=-side*Math.PI/2;shoulder.add(upper);
+  const fore=capsule(THREE,.08,.23,shade,label+"-forearm");fore.position.set(side*.11,0,0);fore.rotation.z=-side*Math.PI/2;elbow.add(fore);
+  add(hand,new THREE.SphereGeometry(.105,10,8),accent,label+"-hand",[0,0,0],[1,.82,.72]);
+  const thigh=makeBone(hips,label+"-thigh",[side*.18,-.12,0]),knee=makeBone(thigh,label+"-knee",[0,-.31*p.limb,0]),ankle=makeBone(knee,label+"-ankle",[0,-.3*p.limb,0]);
+  thigh.add(capsule(THREE,.125,.22,main,label+"-thigh-mesh"));knee.add(capsule(THREE,.09,.2,shade,label+"-shin-mesh"));
+  add(ankle,new THREE.SphereGeometry(.14,10,8),accent,label+"-foot",[0,-.02,.08],[1,.62,1.4]);
+  limbs[label]={shoulder,elbow,hand,thigh,knee,ankle};
+ }
+ // Character-specific secondary silhouette: tails, wings, shell or dorsal ridges.
+ if(["Marino","Umami","Natura","Orso","Demone"].includes(p.type)){
+  const tail=makeBone(hips,"tail-root",[0,.02,-.25]),tailTip=makeBone(tail,"tail-tip",[0,-.05,-.42]);
+  const tailMesh=add(tail,new THREE.ConeGeometry(.18,.7,8),accent,"tail",[0,0,-.22]);tailMesh.rotation.x=-Math.PI/2;
+  tailTip.userData.tail=true;root.userData.tailBone=tail;
+ }
+ if(p.type==="Luce"||p.type==="Nuvola"){
+  for(const side of [-1,1]){const wing=makeBone(chest,(side<0?"left":"right")+"-wing",[side*.32,.12,-.12]);const mesh=add(wing,new THREE.SphereGeometry(.34,12,8),accent,"wing-"+side,[side*.2,.04,-.04],[1.25,.42,.18]);mesh.rotation.z=side*.38;limbs[side<0?"left":"right"].wing=wing}
+ }
+ if(p.type==="Robot"||p.type==="Salato"){
+  for(let i=0;i<3;i++){const spike=add(chest,new THREE.ConeGeometry(.1,.34,5),"undefined","back-spike-"+i,[0,.25-i*.18,-.38]);spike.rotation.x=-Math.PI/2}
+ }
+ // Preserve the original artwork as a textured 3D chest crest; the model stays volumetric around it.
+ if(options.artworkTexture){
+  const tex=options.artworkTexture;tex.colorSpace=THREE.SRGBColorSpace;
+  const badgeMat=new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08});
+  const badge=add(chest,new THREE.PlaneGeometry(1.05,1.24),badgeMat,"original-artwork-crest",[0,.02,p.torso[2]*.5+.035]);
+  badge.scale.set(Math.min(1.05,p.torso[0]*1.65),Math.min(1.24,p.torso[1]*1.25),1);
+ }
+ const bones=[hips,spine,chest,neck,head,limbs.left.shoulder,limbs.left.elbow,limbs.left.hand,limbs.right.shoulder,limbs.right.elbow,limbs.right.hand,limbs.left.thigh,limbs.left.knee,limbs.left.ankle,limbs.right.thigh,limbs.right.knee,limbs.right.ankle];
+ const skeleton=new THREE.Skeleton(bones);skeleton.calculateInverses();rig.userData.skeleton=skeleton;rig.userData.bones={hips,spine,chest,neck,head,limbs};
+ root.userData.sognatoreModel=true;root.userData.modelKind="individual-articulated-anatomy";root.userData.characterId=p.id;root.userData.profile=p;
+ root.userData.updateAnimation=(time=0,moving=false)=>{
+  const stride=moving?Math.sin(time*8.5)*.48:Math.sin(time*1.7)*.025;
+  limbs.left.shoulder.rotation.z=stride*.7;limbs.right.shoulder.rotation.z=-stride*.7;
+  limbs.left.thigh.rotation.x=stride;limbs.right.thigh.rotation.x=-stride;
+  limbs.left.elbow.rotation.z=-.1;limbs.right.elbow.rotation.z=.1;
+  head.rotation.y=Math.sin(time*1.1+p.variation*20)*.05;
+  chest.rotation.z=Math.sin(time*2.1)*.014;
+  if(root.userData.tailBone)root.userData.tailBone.rotation.x=Math.sin(time*3)*.18;
+  for(const side of ["left","right"])if(limbs[side].wing)limbs[side].wing.rotation.z=Math.sin(time*5)*.12*(side==="left"?1:-1);
+ };
+ return root;
 }
-
-function capsule(THREE, radius, length, material, name) {
-  const geometry = new THREE.CapsuleGeometry(radius, length, 3, 7);
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = name;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-/**
- * Builds a genuinely articulated Three.js character rig from named bones and
- * independently attached anatomical meshes. The artwork remains the identity
- * reference; custom per-character sculpting is a separate asset-authoring step.
- */
-export function createSognatoreRiggedModel(THREE, character, options = {}) {
-  if (!THREE || !character) return null;
-  const profile = getSognatoreRigProfile(character);
-  const height = Number.isFinite(options.targetHeight) ? options.targetHeight : 2.1;
-  const scale = height / 2.1;
-  const root = new THREE.Group();
-  root.name = `sognatore-rig-${profile.id}`;
-  root.scale.setScalar(scale);
-  const rig = new THREE.Group();
-  rig.name = "anatomical-rig";
-  root.add(rig);
-
-  const main = new THREE.MeshStandardMaterial({ color: profile.color, roughness: 0.82 });
-  const shade = new THREE.MeshStandardMaterial({ color: new THREE.Color(profile.color).multiplyScalar(0.72), roughness: 0.9 });
-  const detail = new THREE.MeshStandardMaterial({ color: "#292b34", roughness: 0.7 });
-  const sphere = (radius, material, name, position, dimensions = [1, 1, 1], parent = rig) =>
-    addPart(parent, new THREE.SphereGeometry(radius, 12, 9), material, name, position, dimensions);
-  const hips = bone(rig, "hips", [0, 0.86, 0]);
-  const spine = bone(hips, "spine", [0, 0.18, 0]);
-  const chest = bone(spine, "chest", [0, 0.2, 0]);
-  const neck = bone(chest, "neck", [0, 0.38, 0]);
-  const head = bone(neck, "head", [0, 0.12, 0]);
-  const torsoGeometry = profile.angular
-    ? new THREE.BoxGeometry(1, 1, 0.78, 2, 2, 2)
-    : new THREE.SphereGeometry(0.5, 16, 12);
-  addPart(chest, torsoGeometry, main, "torso", [0, 0.02, 0], profile.angular ? profile.torso : profile.torso.map((v) => v * 1.15));
-  sphere(profile.head, main, "head-mesh", [0, 0, 0], [1, 1.05, 0.92], head);
-  sphere(0.075, detail, "eye-left", [-profile.head * 0.36, 0.04, profile.head * 0.78], [1, 1, 0.5], head);
-  sphere(0.075, detail, "eye-right", [profile.head * 0.36, 0.04, profile.head * 0.78], [1, 1, 0.5], head);
-  sphere(0.31, shade, "pelvis", [0, 0, 0], [1.05, 0.72, 0.9], hips);
-
-  const limbs = {};
-  for (const side of [-1, 1]) {
-    const label = side < 0 ? "left" : "right";
-    const shoulder = bone(chest, `${label}-shoulder`, [side * 0.34, 0.23, 0]);
-    const elbow = bone(shoulder, `${label}-elbow`, [side * 0.31 * profile.limb, -0.02, 0]);
-    const hand = bone(elbow, `${label}-hand`, [side * 0.25 * profile.limb, -0.02, 0]);
-    shoulder.add(capsule(THREE, 0.105, 0.27, main, `${label}-upper-arm`));
-    shoulder.children.at(-1).position.x = side * 0.15;
-    shoulder.children.at(-1).rotation.z = -side * Math.PI / 2;
-    elbow.add(capsule(THREE, 0.082, 0.23, shade, `${label}-forearm`));
-    elbow.children.at(-1).position.x = side * 0.12;
-    elbow.children.at(-1).rotation.z = -side * Math.PI / 2;
-    sphere(0.105, main, `${label}-hand-mesh`, [0, 0, 0], [1, 0.8, 0.7], hand);
-
-    const thigh = bone(hips, `${label}-thigh`, [side * 0.18, -0.12, 0]);
-    const knee = bone(thigh, `${label}-knee`, [0, -0.32 * profile.limb, 0]);
-    const ankle = bone(knee, `${label}-ankle`, [0, -0.31 * profile.limb, 0]);
-    thigh.add(capsule(THREE, 0.13, 0.22, main, `${label}-upper-leg`));
-    knee.add(capsule(THREE, 0.095, 0.22, shade, `${label}-lower-leg`));
-    sphere(0.14, shade, `${label}-foot`, [0, -0.02, 0.09], [1, 0.62, 1.45], ankle);
-    limbs[label] = { shoulder, elbow, hand, thigh, knee, ankle };
-  }
-
-  const skeleton = new THREE.Skeleton([
-    hips, spine, chest, neck, head,
-    limbs.left.shoulder, limbs.left.elbow, limbs.left.hand,
-    limbs.right.shoulder, limbs.right.elbow, limbs.right.hand,
-    limbs.left.thigh, limbs.left.knee, limbs.left.ankle,
-    limbs.right.thigh, limbs.right.knee, limbs.right.ankle,
-  ]);
-  skeleton.calculateInverses();
-  rig.userData.skeleton = skeleton;
-  rig.userData.bones = { hips, spine, chest, neck, head, limbs };
-  root.userData.sognatoreModel = true;
-  root.userData.modelKind = "articulated-anatomical-rig";
-  root.userData.characterId = profile.id;
-  root.userData.profile = profile;
-  root.userData.updateAnimation = (time = 0, moving = false) => {
-    const speed = moving ? 1 : 0.24;
-    const stride = moving ? Math.sin(time * 9) * 0.48 : Math.sin(time * 1.8) * 0.035;
-    limbs.left.shoulder.rotation.z = stride * 0.72;
-    limbs.right.shoulder.rotation.z = -stride * 0.72;
-    limbs.left.thigh.rotation.x = stride;
-    limbs.right.thigh.rotation.x = -stride;
-    limbs.left.elbow.rotation.z = -0.12 * speed;
-    limbs.right.elbow.rotation.z = 0.12 * speed;
-    head.rotation.y = Math.sin(time * 1.1) * 0.045;
-    chest.rotation.z = Math.sin(time * 2.1) * (moving ? 0.025 : 0.012);
-  };
-  return root;
-}
-
-export function getSognatoreRigBoneNames(character = {}) {
-  const model = createSognatoreRiggedModel(THREE_DEFAULT, character);
-  if (!model) return [];
-  const names = [];
-  model.traverse((node) => { if (node.isBone) names.push(node.name); });
-  return names;
-}
+export function getSognatoreRigBoneNames(character={}){const model=createSognatoreRiggedModel(THREE_DEFAULT,character);if(!model)return[];const names=[];model.traverse(n=>{if(n.isBone)names.push(n.name)});disposeModelForInspection(model);return names}
+function disposeModelForInspection(model){model.traverse(n=>{n.geometry?.dispose();if(n.material){for(const m of(Array.isArray(n.material)?n.material:[n.material]))m?.dispose?.()}})}
