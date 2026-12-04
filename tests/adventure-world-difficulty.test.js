@@ -10,6 +10,7 @@ const campaign = readFileSync(new URL("../src/components/game/AdventureCampaign.
 test("difficulty can only be changed by the active host in a live session", () => {
   assert.match(migration, /auth\.uid\(\)/);
   assert.match(migration, /HOST_ONLY/);
+  assert.match(migration, /NOT_A_SESSION_MEMBER/);
   assert.match(migration, /SESSION_NOT_ACTIVE/);
   assert.match(migration, /p_difficulty not in \('normale','infame'\)/);
   assert.match(migration, /world_state=v_next_state/);
