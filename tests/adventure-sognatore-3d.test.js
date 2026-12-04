@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { sampleSognatoreVoxelPixels, getSognatoreAlphaBounds, getSognatoreVoxelQuality } from "../src/lib/adventureSognatore3D.js";
+import { ROSTER } from "../src/lib/sognatoriData.js";
 
 test("voxel sampling preserves opaque artwork pixels and their colors", () => {
   const data = new Uint8ClampedArray([
@@ -69,13 +70,21 @@ test("silhouette bounds safely reject fully transparent or missing artwork", () 
 });
 
 test("mobile voxel profile keeps model sampling lightweight", () => {
-  assert.deepEqual(getSognatoreVoxelQuality(390), { width: 28, height: 36, depth: 0.2 });
+  assert.deepEqual(getSognatoreVoxelQuality(390), { width: 28, height: 36, depth: 0.42 });
 });
 
 test("desktop voxel profile increases silhouette detail without changing model depth", () => {
-  assert.deepEqual(getSognatoreVoxelQuality(1440), { width: 36, height: 46, depth: 0.2 });
+  assert.deepEqual(getSognatoreVoxelQuality(1440), { width: 36, height: 46, depth: 0.42 });
 });
 
 test("unknown viewport uses the conservative desktop-safe profile", () => {
-  assert.deepEqual(getSognatoreVoxelQuality(undefined), { width: 36, height: 46, depth: 0.2 });
+  assert.deepEqual(getSognatoreVoxelQuality(undefined), { width: 36, height: 46, depth: 0.42 });
+});
+
+
+test("the volumetric pipeline has individual artwork sources for all 64 official Sognatori", () => {
+  assert.equal(ROSTER.length, 64);
+  assert.equal(new Set(ROSTER.map((entry) => entry.id)).size, 64);
+  assert.equal(new Set(ROSTER.map((entry) => entry.numero)).size, 64);
+  assert.ok(ROSTER.every((entry) => typeof entry.img === "string" && entry.img.startsWith("/images/")));
 });
