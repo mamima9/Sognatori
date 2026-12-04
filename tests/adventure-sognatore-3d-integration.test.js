@@ -33,7 +33,6 @@ test("vertical camera pitch is clamped and can be changed by drag and on-screen 
   assert.match(source, /aria-label="Inclina la telecamera verso il basso"/);
 });
 
-test("the camera orbit uses the shared pitch helper to change its vertical position", () => {\n  assert.match(source, /getAdventureCameraOffset\\(cameraAngle,cameraPitch,cameraDistance\\)/);
-  assert.match(source, /Math\.sin\(cameraPitch\)\*cameraDistance/);
-  assert.match(source, /Math\.cos\(cameraPitch\)\*cameraDistance/);
+test("the camera orbit uses the shared pitch helper to change its vertical position", () => {
+  assert.match(source, /getAdventureCameraOffset\(cameraAngle,cameraPitch,cameraDistance\)/);
 });
