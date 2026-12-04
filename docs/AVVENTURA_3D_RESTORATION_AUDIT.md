@@ -179,3 +179,11 @@ Verifica puntuale dei file attualmente presenti su `main` (`src/components/Lumeq
 Non si presume che le modifiche contenute in una PR aperta siano presenti in Production o in `main`. Prima di ogni porting successivo confrontare il diff della PR con il branch corrente per evitare duplicazioni o sovrascritture.
 
 **Esito:** l'audit ha confermato con riferimenti al runtime che Lumequieto resta PARZIALE. Nessun incontro, gate narrativo o tesoro storico è stato promosso a PRESENTE. Nessuna migrazione remota o prova multiplayer autenticata è stata eseguita in questa verifica.
+
+
+## Incremento 4 dicembre 2026 — profondità voxel a tre strati
+
+- `adventureSognatore3D.js` ora costruisce ogni artwork con tre piani di voxel sovrapposti in profondità (retro, nucleo e fronte), con ombreggiatura progressiva. Il fronte conserva i colori originali; nucleo e retro sono attenuati per rendere leggibile il volume da angolazioni oblique.
+- Il numero di campioni resta quello del profilo qualità già previsto (28×36 mobile, 36×46 desktop); la geometria usa tre `InstancedMesh` per mantenere il rendering raggruppato anziché creare un mesh indipendente per pixel.
+- Aggiunti test sulla profondità totale, sull'ordine dei piani e sul fallback per valori non validi.
+- **Limite invariato:** è ancora un modello voxel estruso dall'artwork, non un rig anatomico con arti/accessori separati né un set di animazioni specifiche per ciascuno dei 64. Non segnare il roster 3D come completato.
