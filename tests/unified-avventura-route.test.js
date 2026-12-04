@@ -8,7 +8,7 @@ const page = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.
 test("the production Avventura route and preview aliases render the unified world", () => {
   assert.match(app, /const SafeAdventure = \(\) => \(\s*<AdventureErrorBoundary>\s*<UnifiedAvventura3D \/>\s*<\/AdventureErrorBoundary>/);
   for (const route of ["/avventura", "/avventuraprova", "/avventura-3d"]) {
-    assert.match(app, new RegExp('<Route path="' + route + '" element={<SafeAdventure />} />'));
+    assert.ok(app.includes('<Route path="' + route + '" element={<SafeAdventure />} />'), route + " must use the protected unified adventure wrapper");
   }
 });
 
