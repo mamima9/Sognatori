@@ -17,8 +17,11 @@ export function getAdventureJoystickInput(dx, dy, maxRadius) {
 
 export function getCameraRelativeAdventureVector(inputX, inputZ, cameraAngle) {
   const rawX = Number(inputX), rawZ = Number(inputZ), rawAngle = Number(cameraAngle);
-  const x = Number.isFinite(rawX) ? rawX : 0;
-  const z = Number.isFinite(rawZ) ? rawZ : 0;
+  // Reject the whole movement vector if either axis is corrupt; silently
+  // retaining the other axis could move the avatar after a broken pointer event.
+  if (!Number.isFinite(rawX) || !Number.isFinite(rawZ)) return { x: 0, z: 0 };
+  const x = rawX;
+  const z = rawZ;
   const angle = Number.isFinite(rawAngle) ? rawAngle : 0;
   const length = Math.hypot(x, z);
   if (!Number.isFinite(length) || length < 0.0001) return { x: 0, z: 0 };
