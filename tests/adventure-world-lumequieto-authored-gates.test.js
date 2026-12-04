@@ -4,17 +4,20 @@ import test from "node:test";
 
 const migration = readFileSync(new URL("../supabase/migrations/202612040003_adventure_world_lumequieto_authored_gates.sql", import.meta.url), "utf8");
 
-test("Lumequieto forest and archive chapter gates are server-authoritative", () => {
+test("Lumequieto gates require exploration and clues from the current chapter", () => {
   assert.match(migration, /adventure_world_advance_lumequieto_stage/);
+  assert.match(migration, /LUMEQUIETO_PLAZA_REQUIREMENTS_NOT_MET/);
   assert.match(migration, /LUMEQUIETO_FOREST_REQUIREMENTS_NOT_MET/);
   assert.match(migration, /LUMEQUIETO_ARCHIVE_REQUIREMENTS_NOT_MET/);
   assert.match(migration, /v_required_clue:='cartographer'/);
   assert.match(migration, /v_required_clue:='archivist'/);
-  assert.match(migration, /jsonb_array_length\(v_explored\)=0/);
-  assert.match(migration, /not \(v_clues \? v_required_clue\)/);
+  assert.match(migration, /v_explored \? 'Bosco' or v_explored \? 'Radura dei Sussurri'/);
+  assert.match(migration, /v_explored \? 'Archivio' or v_explored \? 'Sala delle Rune'/);
+  assert.doesNotMatch(migration, /p_expected_stage=1 then[\s\S]*?jsonb_array_length\(v_explored\)=0/);
+  assert.doesNotMatch(migration, /p_expected_stage=2 then[\s\S]*?jsonb_array_length\(v_explored\)=0/);
 });
 
-test("the stricter chapter gate preserves session authorization and additive scope", () => {
+test("the chapter gate preserves session authorization and additive scope", () => {
   assert.match(migration, /auth\.uid\(\)/);
   assert.match(migration, /NOT_A_SESSION_MEMBER/);
   assert.match(migration, /SESSION_NOT_ACTIVE/);
