@@ -185,6 +185,17 @@ export function createAdventureWorldSessionClient(supabase) {
       return rpc("adventure_world_set_city", { p_session_id: sessionId, p_city_id: cityId });
     },
 
+    setDifficulty(sessionId, difficulty) {
+      assertSessionId(sessionId);
+      if (difficulty !== "normale" && difficulty !== "infame") {
+        throw new TypeError("Difficoltà Avventura non valida.");
+      }
+      return rpc("adventure_world_set_difficulty", {
+        p_session_id: sessionId,
+        p_difficulty: difficulty,
+      });
+    },
+
     recordLumequietoEvent(sessionId,{eventType,stage,eventId}={}) {
       assertSessionId(sessionId);
       if(!["explore","clue"].includes(eventType))throw new TypeError("Evento Lumequieto non valido.");
