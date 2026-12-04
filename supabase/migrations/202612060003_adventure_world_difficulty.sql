@@ -19,6 +19,9 @@ begin
   if not found then raise exception 'SESSION_NOT_FOUND'; end if;
   if v_host is distinct from v_user then raise exception 'HOST_ONLY'; end if;
   if v_status is distinct from 'playing' then raise exception 'SESSION_NOT_ACTIVE'; end if;
+  if not exists(select 1 from public.adventure_world_players where session_id=p_session_id and user_id=v_user) then
+    raise exception 'NOT_A_SESSION_MEMBER';
+  end if;
   if coalesce(v_current_state->>'revision','')~'^[0-9]{1,9}$' then v_revision:=(v_current_state->>'revision')::integer; end if;
   v_next_state:=coalesce(v_current_state,'{}'::jsonb)||jsonb_build_object(
     'difficulty',p_difficulty,
