@@ -126,8 +126,8 @@ export function getSognatoreSilhouetteContours(imageData, width, height, alphaTh
     }
     if (area > 0 && simplified.length >= 3) contours.push(simplified);
   }
-  return contours.sort((a, b) => Math.abs(b.reduce((sum, p, i) => sum + p.x * a[(i + 1) % a.length].y - a[(i + 1) % a.length].x * p.y, 0)) -
-    Math.abs(a.reduce((sum, p, i) => sum + p.x * b[(i + 1) % b.length].y - b[(i + 1) % b.length].x * p.y, 0)));
+  const signedArea = (contour) => contour.reduce((sum, point, index) => { const next = contour[(index + 1) % contour.length]; return sum + point.x * next.y - next.x * point.y; }, 0) / 2;
+  return contours.sort((a, b) => Math.abs(signedArea(b)) - Math.abs(signedArea(a)));
 }
 
 export function getSognatoreModelQuality(viewportWidth) {
@@ -209,6 +209,11 @@ export function createSognatoreExtrudedModel(THREE, image, options = {}) {
   face.position.z = depth / 2 + 0.008;
   face.renderOrder = 2;
   group.add(face);
+  const backFace = new THREE.Mesh(face.geometry.clone(), face.material);
+  backFace.position.z = -depth / 2 - 0.008;
+  backFace.rotation.y = Math.PI;
+  backFace.renderOrder = 2;
+  group.add(backFace);
   group.userData.sognatoreModel = true;
   group.userData.modelKind = "extruded-artwork-silhouette";
   group.userData.contourCount = contours.length;
