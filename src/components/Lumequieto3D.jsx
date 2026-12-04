@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { ADVENTURE_CITIES, ADVENTURE_FACTION_LORE, ADVENTURE_WILD_AREAS } from "@/lib/adventureCampaignData";
 import { ADVENTURE_WORLD_CITY_BOUNDS, createAdventureWorldCityCatalog, getAdventureWorldCity } from "@/lib/adventureWorldCities";
 import { ADVENTURE_CITY_SPECIALS } from "@/lib/adventureCitySpecials";
+import { getAdventureCityDungeonBoss } from "@/lib/adventureCityDungeonBosses";
 import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
 import { getResidentQuestResourceNodes } from "@/lib/cityxiv/residentQuests";
 import { getAdventureWorldVeinNodes } from "@/lib/adventureWorldVeins";
@@ -315,6 +316,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    getResidentQuestResourceNodes(activeCity.id,activeCity.faction).forEach(node=>addResidentResourceNode(activeCity,node));
    getAdventureWorldVeinNodes(activeCity.id,activeCity.faction).forEach(node=>addHiddenVeinNode(activeCity,node));
    if(activeCity.leader&&!["lumequieto","arabnite","amargenta"].includes(activeCity.id)){addNpc("leader-"+activeCity.id,activeCity.leader,0,-27,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" La squadra del capo attende una sfida.", "boss",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,title:activeCity.leaderTitle,lore:activeCity.lore,district:activeCity.district,color:activeCity.accent,team:activeCity.leaderTeam});}
+   const cityDungeonBoss=getAdventureCityDungeonBoss(activeCity.id);
+   if(cityDungeonBoss){addNpc("dungeon-"+cityDungeonBoss.id,cityDungeonBoss.name,13,-28,cityDungeonBoss.color,activeCity.accent,cityDungeonBoss.lore,"dungeon-boss",{dungeonBossId:cityDungeonBoss.id,cityId:activeCity.id,city:activeCity.city,faction:cityDungeonBoss.faction,traveler:cityDungeonBoss.name,title:cityDungeonBoss.title,lore:cityDungeonBoss.lore,district:cityDungeonBoss.district,color:cityDungeonBoss.color});}
    (activeCity.wildRoster||[]).forEach((sognatore,index,total)=>addWildSognatore(sognatore,index,total));
    addChest(activeCity.id+"-city-chest","Scrigno di "+activeCity.city,0,-3,"Un dono custodito dagli abitanti di "+activeCity.city+".",{cityId:activeCity.id});
    addGate(0,-34);
