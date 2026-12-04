@@ -1,4 +1,5 @@
 -- Record a Lumequieto boss victory and its shared reward exactly once per session.
+-- Idempotent: a repeated request returns the original receipt without awarding again.
 -- This extends only adventure_world_sessions.world_state.progression.
 create or replace function public.adventure_world_complete_lumequieto_boss(
   p_session_id uuid, p_boss_id text
