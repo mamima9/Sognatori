@@ -146,3 +146,36 @@ Il legacy generava inoltre i due guardiani con HP dipendenti dal numero di parte
 - Il vecchio `CooperativeCity14.jsx` conferma che gli eventi di esplorazione generavano progressi di stanza e indizio; i dialoghi dei residenti aggiungevano indizi e 5 monete; i guardiani venivano avviati dall'esplorazione del Bosco/Archivio; i tesori erano bloccati fino alla vittoria e assegnavano premi specifici. Queste regole non vanno simulate con i vecchi state setter locali nel mondo multiplayer.
 - Prossimo incremento applicativo: introdurre eventi dungeon validati e persistenti nella progressione JSONB (esplorazione per capitolo, indizi, guardiani sconfitti, tesori reclamati), quindi far controllare alla RPC di avanzamento i prerequisiti per il capitolo successivo. Gli incontri devono emettere un esito server-authoritative dal flusso Arcade; nessun client deve poter auto-dichiarare la vittoria.
 - Nessuna migrazione remota è stata eseguita in questa verifica; nessun playtest browser/dispositivo/multiplayer autenticato è stato effettuato. PR #62 resta Draft e non viene unita.
+
+
+
+## Audit runtime Lumequieto: interazioni effettivamente collegate — 4 dicembre 2026, 09:34 CET
+
+Verifica puntuale dei file attualmente presenti su `main` (`src/components/Lumequieto3D.jsx`, `src/pages/UnifiedAvventura3D.jsx`, `src/lib/adventureWorldSession.js`, `AdventureCampaign.jsx`):
+
+- **Portali:** `addGate` crea un'interazione `portal` con `targetStage`; la route chiama `advanceLumequietoStage`. La RPC controlla membership, sessione attiva, città e transizione adiacente, ma non controlla indizi, esplorazione o boss sconfitti. Quindi è navigazione sequenziale condivisa, non un gate narrativo completo.
+- **Bosco:** il renderer aggiunge `Cartografa del Bosco` come NPC ordinario e `forestChest` come `treasure` senza `cityId`. Non esiste un'interazione `boss` per il Custode delle Radici.
+- **Archivio:** `Archivista delle Rune` è un NPC ordinario e `archiveCache` è un `treasure` senza `cityId`. Non esiste un'interazione `boss` per la Sentinella dell'Archivio.
+- **Sala del Sigillo:** la scena disegna l'arena, ma non emette un incontro boss dalla scena unificata.
+- **Gestore eventi:** la route instrada `boss` verso `AdventureCampaign`, il cui callback `onLeaderDefeated` assegna la carta Default di una fazione tramite `sognatore_adventure_boss_reward`. Non va riutilizzato per i tre boss narrativi: richiede un ramo dungeon separato, con ricompense e idempotenza proprie.
+- **Tesori:** l'handler `treasure` della route accetta soltanto eventi con `cityId` e chiama `adventure_world_claim_city_treasure`, RPC degli scrigni di fazione. I due scrigni di Lumequieto non hanno quel campo e non devono essere forzati dentro la RPC delle fazioni.
+
+### Sequenza tecnica corretta per il prossimo porting
+
+1. Definire un catalogo immutabile dei tre incontri narrativi e dei due scrigni, con ID distinti dagli ID delle fazioni.
+2. Aggiungere una progressione `lumequieto_dungeon` server-authoritative: esplorazione per capitolo, indizi NPC, stato incontro, boss sconfitti, tesori reclamati e fase del Sigillo.
+3. Collegare l'esito vittoria del sistema Arcade a una RPC dungeon specifica. Il client non deve poter dichiarare direttamente un boss sconfitto; il server deve verificare il risultato/autorizzazione dell'incontro prima di registrarlo.
+4. Far verificare alla RPC del portale i requisiti del capitolo corrente, non soltanto il numero di stage.
+5. Creare RPC di claim separate per tesoro Bosco, tesoro Archivio e premio finale, ciascuna idempotente e vincolata a prerequisiti persistenti. Il premio finale deve assegnare 100 monete, 100 XP e Reliquia senza duplicazioni.
+6. Aggiungere test SQL/client e regressioni per accessi fuori ordine, doppio claim, membri non autorizzati, riconnessione, fase due al 50% e conflitti concorrenti.
+
+### PR aperte osservate durante l'audit
+
+- PR #68 contiene ulteriori modifiche relative agli incarichi residenti e alle sei case, ma resta separata da `main`; non è stata unita durante questa verifica.
+- PR #67 riguarda la raggiungibilità delle sei case e resta separata da `main`.
+- PR #66 riguarda il polish scenografico e resta separata da `main`.
+- PR #62 resta Draft e non va unita.
+
+Non si presume che le modifiche contenute in una PR aperta siano presenti in Production o in `main`. Prima di ogni porting successivo confrontare il diff della PR con il branch corrente per evitare duplicazioni o sovrascritture.
+
+**Esito:** l'audit ha confermato con riferimenti al runtime che Lumequieto resta PARZIALE. Nessun incontro, gate narrativo o tesoro storico è stato promosso a PRESENTE. Nessuna migrazione remota o prova multiplayer autenticata è stata eseguita in questa verifica.
