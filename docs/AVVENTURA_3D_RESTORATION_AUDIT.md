@@ -135,3 +135,14 @@ Il legacy generava inoltre i due guardiani con HP dipendenti dal numero di parte
 - Questo esito verifica il commit documentale e la pipeline associata; non dimostra che gate, boss, tesori o ricompense di Lumequieto siano già implementati nel runtime.
 - La PR #66 sulla vegetazione instanziata di Lumequieto resta separata da `main`: la sua Preview READY citata nella descrizione riguarda il commit `6b28ab3`, non costituisce verifica della produzione né autorizza il merge. Restano necessari i controlli manuali desktop/mobile e con cinque giocatori descritti nella PR.
 - La prossima modifica di gameplay deve partire da un audit puntuale dei componenti/props effettivi del renderer e del gestore Arcade in `main`; evitare di inventare nomi di eventi o instradare i tesori narrativi nelle RPC delle casse di fazione.
+
+
+## Stato verificato CI e Production — 4 dicembre 2026, 08:40 CET
+
+- Il commit `5e2f971f316912cd89c1e9702e908b7d9bd2b73c` è il commit verificato di `main` in questa sessione.
+- GitHub Actions **Validate application build**, run **#760** (push sul commit indicato), conclusione **success**.
+- Vercel deployment `dpl_C2FkfmZwpCSd26MrsKP16yJb7UV6` è **READY**, target **production**, collegato allo stesso commit e al branch `main`. Questo conferma la pubblicazione del contenuto presente a quel commit, non l'applicazione delle migrazioni Supabase né il completamento del dungeon.
+- Ricontrollo del codice runtime: `adventure_world_advance_lumequieto_stage` valida membership, sessione attiva, città e passaggio adiacente, ma **non** verifica ancora indizi, esplorazione o sconfitta dei guardiani. La route può quindi avanzare sequenzialmente senza i requisiti narrativi legacy. Questo è un limite applicativo ancora aperto, non una regressione da nascondere con una modifica ai test.
+- Il vecchio `CooperativeCity14.jsx` conferma che gli eventi di esplorazione generavano progressi di stanza e indizio; i dialoghi dei residenti aggiungevano indizi e 5 monete; i guardiani venivano avviati dall'esplorazione del Bosco/Archivio; i tesori erano bloccati fino alla vittoria e assegnavano premi specifici. Queste regole non vanno simulate con i vecchi state setter locali nel mondo multiplayer.
+- Prossimo incremento applicativo: introdurre eventi dungeon validati e persistenti nella progressione JSONB (esplorazione per capitolo, indizi, guardiani sconfitti, tesori reclamati), quindi far controllare alla RPC di avanzamento i prerequisiti per il capitolo successivo. Gli incontri devono emettere un esito server-authoritative dal flusso Arcade; nessun client deve poter auto-dichiarare la vittoria.
+- Nessuna migrazione remota è stata eseguita in questa verifica; nessun playtest browser/dispositivo/multiplayer autenticato è stato effettuato. PR #62 resta Draft e non viene unita.
