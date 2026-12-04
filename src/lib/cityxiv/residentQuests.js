@@ -96,7 +96,7 @@ export function getResidentQuestCopy(faction) {
 }
 
 /**
- * Restore only one-time resident requests belonging to the eleven standard cities.
+ * Restore only one-time resident requests belonging to the fourteen authored cities.
  * Progress is stored separately from the material bag, so crafting cannot erase it.
  */
 export function normalizeResidentQuests(saved, availableCities = []) {
@@ -231,6 +231,7 @@ const RESIDENT_QUEST_RESOURCE_LABELS=Object.freeze({
   Germogli:"Germoglio",Braci:"Brace",Circuiti:"Circuito",Filamenti:"Filamento",
   Relitti:"Relitto",Cristalli:"Cristallo",Zuccheri:"Zucchero cristallino",
   Conchiglie:"Conchiglia",Pelli:"Pelle",Rune:"Runa",Sale:"Sale compatto",
+  Lanterne:"Lanterna",Caramelle:"Caramella",Chicchi:"Chicco di caffè",
 });
 export function getResidentQuestResourceNodes(cityId,faction){
   if(!hasOwn(RESIDENT_QUEST_CITY_FACTIONS,cityId)||RESIDENT_QUEST_CITY_FACTIONS[cityId]!==faction||!hasOwn(RESIDENT_QUEST_MATERIAL_BY_FACTION,faction))return [];
