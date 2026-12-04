@@ -341,6 +341,20 @@ export default function UnifiedAvventura3D() {
 
   const handleAdventureEvent = useCallback((event) => {
     if (!event || typeof event !== "object") return;
+    if(activeCityId==="lumequieto"&&(event.type==="zone"||event.type==="npc")){
+      const eventType=event.type==="zone"?"explore":"clue";
+      const eventId=event.type==="zone"?String(event.name||""):String(event.id||"");
+      if(sessionId){
+        worldSession.recordLumequietoEvent(sessionId,{eventType,stage:Number.isInteger(event.stage)?event.stage:0,eventId})
+          .then(async result=>{
+            await refreshSession();
+            if(result?.already_recorded)return;
+            setAbilityToast(eventType==="clue"?"Indizio registrato per la squadra.":"Zona di Lumequieto esplorata.");
+          })
+          .catch(progressError=>setError(progressError?.message||"Progressione di Lumequieto non aggiornata."));
+      }
+      return;
+    }
     if(event.type==="portal"&&activeCityId==="lumequieto"&&Number.isInteger(event.targetStage)){
       if(!sessionId){setError("La progressione di Lumequieto richiede una sessione Avventura attiva.");return;}
       const currentStage=Number(session?.world_state?.progression?.lumequieto_dungeon?.stage)||0;
