@@ -100,7 +100,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const inner=new THREE.Mesh(new THREE.TorusGeometry(2.15,.18,14,56),new THREE.MeshStandardMaterial({color:stage===3?"#d7aaff":"#8fe7d2",emissive:stage===3?"#a45ce8":"#43cba8",emissiveIntensity:1.15,roughness:.25}));inner.position.set(x,2.6,z);scene.add(inner);
    const rune=new THREE.Mesh(new THREE.TorusGeometry(1.72,.045,8,48),new THREE.MeshBasicMaterial({color:"#fff0c6"}));rune.position.set(x,2.6,z+.04);scene.add(rune);
    const portalLight=new THREE.PointLight(stage===3?"#bd91ff":"#7cebd2",2.2,12);portalLight.position.set(x,2.7,z);scene.add(portalLight);
-   if(stage<3)interactables.push({type:"portal",id:"runeGate-"+stage,name:"Porta delle Rune",dialogue:"La squadra può avanzare al capitolo successivo. Il passaggio viene salvato nella sessione condivisa.",targetStage:stage+1,position:new THREE.Vector3(x,0,z)});
+   if(stage<3)interactables.push({type:"portal",id:"runeGate-"+stage,name:"Porta delle Rune",dialogue:stage===0?"Per aprire il Bosco, esplorate almeno una zona della piazza e raccogliete gli indizi del Custode delle Lanterne e della Guida. Il passaggio viene salvato per tutta la squadra.":"Il passaggio viene verificato e salvato nella sessione condivisa.",targetStage:stage+1,position:new THREE.Vector3(x,0,z)});
   }
   function addWildSognatore(sognatore,index,total){
    const angle=index*2.399,ring=18.2+(index%3)*1.35,x=Math.cos(angle)*ring,z=-15+Math.sin(angle)*ring;
