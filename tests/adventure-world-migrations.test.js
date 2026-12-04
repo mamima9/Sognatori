@@ -5,9 +5,9 @@ import test from "node:test";
 const migrationDirectory = new URL("../supabase/migrations/", import.meta.url);
 const migrationFiles = readdirSync(migrationDirectory).filter((file) => file.endsWith(".sql"));
 
-test("every Supabase migration has a unique 12-digit version", () => {
-  const versions = migrationFiles.map((file) => file.slice(0, 12));
-  assert.ok(versions.every((version) => /^\d{12}$/.test(version)));
+test("every Supabase migration has a unique timestamp version", () => {
+  const versions = migrationFiles.map((file) => file.match(/^(\d{12}|\d{14})_/)?.[1] || "");
+  assert.ok(versions.every(Boolean), "every SQL migration must start with a 12- or 14-digit version");
   assert.equal(new Set(versions).size, versions.length, "duplicate Supabase migration version detected");
 });
 
