@@ -75,21 +75,22 @@ test("all 64 official Sognatori retain unique identities, serial numbers and art
   assert.ok(ROSTER.every((entry) => typeof entry.img === "string" && entry.img.startsWith("/images/")));
 });
 
-test("the 3D builder uses extruded silhouette geometry and a transparent pixel-art face, not voxel cubes", async () => {
+test("the legacy silhouette utility remains isolated from the live articulated adventure rig", async () => {
   const { readFile } = await import("node:fs/promises");
-  const source = await readFile(new URL("../src/lib/adventureSognatore3D.js", import.meta.url), "utf8");
-  assert.match(source, /new THREE\.ExtrudeGeometry/);
-  assert.match(source, /new THREE\.CanvasTexture/);
-  assert.match(source, /removeBorderConnectedBackground/);
-  assert.doesNotMatch(source, /new THREE\.InstancedMesh/);
-  assert.doesNotMatch(source, /new THREE\.BoxGeometry/);
+  const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  assert.match(source, /createSognatoreRiggedModel/);
+  assert.doesNotMatch(source, /createSognatoreExtrudedModel/);
+  assert.doesNotMatch(source, /new THREE\\.InstancedMesh/);
 });
 
-test("all player and wild Sognatore paths use the extruded model builder", async () => {
+test("all player and wild Sognatore paths use the articulated rig builder", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  assert.match(source, /createSognatoreRiggedModel\\(THREE,texture\\.image/);
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
   assert.match(source, /createSognatoreExtrudedModel\(THREE,texture\.image/);
-  assert.match(source, /createSognatoreExtrudedModel\(THREE,image/);
+  assert.match(source, /createSognatoreRiggedModel\(THREE,avatarCharacter/);
   assert.match(source, /entry\.model=model;entry\.group\.add\(model\)/);
   assert.match(source, /disposeAdventureModel\(entry\.model\)/);
 });
