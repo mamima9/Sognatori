@@ -624,6 +624,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
             {wildSognatore ? <>
               <div className="my-3 flex justify-center"><AdventureSognatoreSprite s={wildSognatore} size={220} walking={false} crisp /></div>
               <h2 className="text-3xl font-black">{wildSognatore.nome}</h2>
+              {wildEncounter.dialogue && <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-cyan-50/85">{wildEncounter.dialogue}</p>}
               <div className="mt-1 text-[10px] font-black uppercase tracking-widest text-cyan-100/60">{wildSognatore.tipo || wildSognatore.fazione}</div>
               {wildAlreadyOwned ? (
                 <div className="mt-4 rounded-xl border border-emerald-200/20 bg-emerald-950/30 p-4 text-sm leading-6 text-emerald-100">Hai già stretto un legame con {wildSognatore.nome}. Gli altri esemplari della stessa specie restano liberi nel loro habitat, ma non possono essere arruolati una seconda volta.</div>
