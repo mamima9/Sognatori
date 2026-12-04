@@ -30,12 +30,13 @@ begin
  if p_action='craft_field_kit' then
   if p_city_id is null or not(p_city_id=any(array['lumequieto','demone','robot','natura','nuvola','umano','luce','dolce','marino','orso','mago','salato','arabnite','amargenta']::text[])) then raise exception 'INVALID_CRAFTING_CITY';end if;
  else
-  if p_city_id is null or not(p_city_id=any(array['demone','robot','natura','nuvola','umano','luce','dolce','marino','orso','mago','salato']::text[])) then raise exception 'INVALID_RESIDENT_QUEST_CITY';end if;
+  if p_city_id is null or not(p_city_id=any(array['demone','robot','natura','nuvola','umano','luce','dolce','marino','orso','mago','salato','lumequieto','arabnite','amargenta']::text[])) then raise exception 'INVALID_RESIDENT_QUEST_CITY';end if;
   v_material:=case p_city_id
    when 'demone' then 'Braci' when 'robot' then 'Circuiti' when 'natura' then 'Germogli'
    when 'nuvola' then 'Filamenti' when 'umano' then 'Relitti' when 'luce' then 'Cristalli'
    when 'dolce' then 'Zuccheri' when 'marino' then 'Conchiglie' when 'orso' then 'Pelli'
-   when 'mago' then 'Rune' when 'salato' then 'Sale' end;
+   when 'mago' then 'Rune' when 'salato' then 'Sale'
+  when 'lumequieto' then 'Lanterne' when 'arabnite' then 'Caramelle' when 'amargenta' then 'Chicchi' end;
  end if;
  select status,world_state into v_status,v_world_state from public.adventure_world_sessions where id=p_session_id for update;
  if not found then raise exception 'SESSION_NOT_FOUND';end if;
