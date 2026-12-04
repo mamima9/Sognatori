@@ -39,7 +39,7 @@ test("3D scenery is not mistaken for a connected playable dungeon chain", () => 
   assert.match(unified, /advanceLumequietoStage/);
   assert.match(scene, /targetStage:stage\+1/);
   assert.match(audit, /non equivale ancora alla catena completa/);
-  assert.match(audit, /Requisiti di indizi\/esplorazione che condizionano i portali \| DA IMPLEMENTARE/);
+  assert.match(audit, /Requisiti Piazza → Bosco \\| PARZIALE/);\n  assert.match(audit, /Requisiti Bosco → Archivio \\| PARZIALE/);
 });
 
 
