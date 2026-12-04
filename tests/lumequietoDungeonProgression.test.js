@@ -23,3 +23,17 @@ test("Lumequieto stage advance only accepts the next sequential chapter", async 
   assert.throws(()=>client.advanceLumequietoStage(sessionId,0,2),/Passaggio di capitolo/);
   assert.throws(()=>client.advanceLumequietoStage(sessionId,3,4),/Passaggio di capitolo/);
 });
+
+
+test("Lumequieto authored exploration and clue events use the shared progression RPC", async () => {
+  const {client,calls}=clientWithRpc();
+  await client.recordLumequietoEvent(sessionId,{eventType:"explore",stage:0,eventId:"Piazza"});
+  await client.recordLumequietoEvent(sessionId,{eventType:"clue",stage:0,eventId:"lanternKeeper"});
+  assert.deepEqual(calls.map(call=>call.name),[
+    "adventure_world_record_lumequieto_event",
+    "adventure_world_record_lumequieto_event",
+  ]);
+  assert.deepEqual(calls[0].args,{p_session_id:sessionId,p_event_type:"explore",p_stage:0,p_event_id:"Piazza"});
+  assert.throws(()=>client.recordLumequietoEvent(sessionId,{eventType:"clue",stage:0,eventId:"invented"}),/non riconosciuti/);
+  assert.throws(()=>client.recordLumequietoEvent(sessionId,{eventType:"explore",stage:4,eventId:"Piazza"}),/Capitolo/);
+});
