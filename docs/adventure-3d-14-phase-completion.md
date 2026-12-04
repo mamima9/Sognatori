@@ -26,8 +26,8 @@ Questo registro riunisce i requisiti già concordati per completare l'Avventura 
 | 9 | Movimento, animazioni, telecamera e sette abilità attive | Sette abilità e controlli esterni/interni presenti; uniformare e collaudare tutti gli ambienti |
 | 10 | Combattimenti, capi fazione e boss cooperativi | 11 capi fazione legacy e tre boss narrativi di Lumequieto instradati nell'Arcade; vittorie dei boss Lumequieto persistite per sessione e ricompense idempotenti in progressione; test multiplayer reale ancora da fare |
 | 11 | Dungeon, enigmi, porte e progressione tra capitoli | Catena Lumequieto collegata: indizi/esplorazione, Custode delle Radici, Sentinella dell'Archivio, gate server-side e Sigillo Vivente con seconda fase al 50%; dungeon delle altre 13 città da realizzare |
-| 12 | Minigiochi, negozi, economia, ricompense e carte | Prova interattiva unica per tutte le 14 città, con risposta verificata dalla RPC e un Sigillo condiviso per città; restano da completare gli altri minigiochi, negozi ed economie locali |
-| 13 | Cooperativa 1–5 giocatori, sincronizzazione e Modalità Infame | Sessioni condivise 1–5 e viaggio sincronizzato presenti; selettore host Normale/Infame persistito nella sessione e nemici potenziati in Infame; playtest multi-client reale ancora da fare |
+| 12 | Minigiochi, negozi, economia, ricompense e carte | Prova interattiva unica per tutte le 14 città, con risposta verificata dalla RPC e un Sigillo condiviso per città; build e regressioni superate; restano da completare gli altri minigiochi, negozi ed economie locali |
+| 13 | Cooperativa 1–5 giocatori, sincronizzazione e Modalità Infame | Sessioni condivise 1–5 e viaggio sincronizzato presenti; selettore host Normale/Infame persistito, nemici con +25% HP, +2 ATT/DIF e +1 VEL; build e regressioni superate, playtest multi-client reale ancora da fare |
 | 14 | SQL, test di regressione, sicurezza dati, mobile e deploy | Migration di riconciliazione per 14 città e nuova migration boss Lumequieto; CI del nuovo incremento in verifica, applicazione remota Supabase e test reali ancora da verificare |
 
 ## Dialoghi: criterio di accettazione
