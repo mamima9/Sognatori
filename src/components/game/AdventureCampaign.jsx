@@ -200,7 +200,7 @@ function FactionMedal({ faction }) {
   return <svg viewBox="0 0 50 52" role="img" aria-label={"Medaglia " + faction} className="h-10 w-10 drop-shadow-[0_2px_5px_rgba(0,0,0,.55)]">{shape}</svg>;
 }
 
-export default function AdventureCampaign({ userKey, player, facing = { x: 0, y: -1 }, walking = false, encounter, wildEncounter, onClose, onWildClose, onPauseChange, onRestart, onLeaderDefeated, menuContent, grantAllFactionGems = false }) {
+export default function AdventureCampaign({ userKey, player, facing = { x: 0, y: -1 }, walking = false, encounter, wildEncounter, onClose, onWildClose, onPauseChange, onRestart, onLeaderDefeated, onDungeonBossDefeated, menuContent, grantAllFactionGems = false }) {
   const storageKey = "sognatori-adventure-v1-" + (userKey || "guest");
   const [save, setSave] = useState(() => loadSave(storageKey));
 
@@ -281,7 +281,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       setWildQuestFeedback("");
       setPhase("wildTalk");
     } else if (encounter) {
-      const alreadyDefeated = (save.conqueredLeaders || []).includes(encounter.id);
+      const alreadyDefeated = encounter.dungeonBossId ? Boolean(encounter.alreadyDefeated) : (save.conqueredLeaders || []).includes(encounter.id);
       setPhase(alreadyDefeated ? "completed" : "traveler");
       if (alreadyDefeated && previousBossEncounterRef.current !== encounter.id) {
         previousBossEncounterRef.current = encounter.id;
@@ -294,7 +294,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       if (!save.introDone) setPhase("intro");
       else if (phase !== "intro") setPhase("idle");
     }
-  }, [encounter?.id, wildEncounter?.id, save.conqueredLeaders, onLeaderDefeated]);
+  }, [encounter?.id, encounter?.dungeonBossId, encounter?.alreadyDefeated, wildEncounter?.id, save.conqueredLeaders, onLeaderDefeated]);
 
   useEffect(() => {
     if (phase === "reward" && currentReward) {
@@ -398,6 +398,11 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
   };
 
   const handleBattleFinish = (outcome) => {
+    if (outcome === "win" && encounter?.dungeonBossId) {
+      onDungeonBossDefeated?.(encounter.dungeonBossId);
+      setPhase("rewardDone");
+      return;
+    }
     if (outcome === "win") {
       // Ogni Capo fazione sconfitto consegna una sola gemma del colore
       // della propria fazione: nessun Sognatore viene assegnato come premio.
@@ -726,13 +731,13 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
                 <div className="absolute bottom-0 left-1/2 h-px w-24 -translate-x-1/2 bg-gradient-to-r from-transparent via-amber-200/50 to-transparent" />
               </div>
               <div className="min-w-0 self-center py-3">
-                <div className="text-[9px] font-black uppercase tracking-[.28em] text-amber-200/65">{encounter.city} · {encounter.faction} · CAPO FAZIONE</div>
+                <div className="text-[9px] font-black uppercase tracking-[.28em] text-amber-200/65">{encounter.city} · {encounter.faction} · {encounter.dungeonBossId ? "PROVA DEL DUNGEON" : "CAPO FAZIONE"}</div>
                 <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-4xl">{encounter.traveler || encounter.name}</h2>
                 <div className="text-[10px] font-black uppercase tracking-widest text-amber-100/60">{encounter.title || "Custode della fazione"}</div>
                 <p className="mt-3 max-w-md text-xs leading-6 text-white/75 sm:text-sm">{encounter.lore || encounter.line || "Il capo fazione ti osserva in silenzio."}</p>
                 <p className="mt-2 max-w-md text-[10px] leading-5 text-white/45">{encounter.district}</p>
                 <div className="mt-4 flex items-center gap-2 text-[9px] font-black uppercase tracking-[.2em] text-white/35">
-                  <span className="h-px w-7 bg-amber-200/50" /> PROVA DEL CAPO FAZIONE
+                  <span className="h-px w-7 bg-amber-200/50" /> {encounter.dungeonBossId ? "BOSS DEL CAPITOLO" : "PROVA DEL CAPO FAZIONE"}
                 </div>
               </div>
             </div>
@@ -747,7 +752,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
             </div>
             <div className="grid grid-cols-2 gap-2 p-4 sm:px-7 sm:pb-7">
               <button onClick={() => { onClose?.(); setPhase("idle"); }} className="rounded-xl border border-white/10 bg-white/5 py-3 text-xs font-bold text-white/70 transition hover:bg-white/10">TORNA A ESPLORARE</button>
-              <button disabled={party.length < 2 || cityTeam.length !== expectedCityTeamSize} onClick={startCityBattle} className="rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 py-3 text-xs font-black tracking-wide text-[#241b16] shadow-lg shadow-amber-950/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35">{party.length < 2 ? "SERVONO 2 COMPAGNI" : "SFIDA IL CAPO FAZIONE"}</button>
+              <button disabled={party.length < 2 || cityTeam.length !== expectedCityTeamSize} onClick={startCityBattle} className="rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 py-3 text-xs font-black tracking-wide text-[#241b16] shadow-lg shadow-amber-950/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35">{party.length < 2 ? "SERVONO 2 COMPAGNI" : encounter.dungeonBossId ? "AFFRONTA IL BOSS" : "SFIDA IL CAPO FAZIONE"}</button>
             </div>
           </div>
         </div>
@@ -820,8 +825,8 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       {encounter && phase === "rewardDone" && (
         <div className="absolute inset-0 z-[90] flex items-center justify-center bg-black/80 p-4">
           <div className="w-full max-w-md rounded-3xl border border-emerald-200/20 bg-slate-950 p-6 text-center text-white">
-            <div className="text-4xl">✧</div><h2 className="mt-2 text-2xl font-black">La città ti accoglie</h2>
-            <p className="mt-2 text-sm text-white/65">Hai sconfitto il Capo fazione di {encounter.city}. La città riconosce il tuo valore e la tua vittoria.</p>
+            <div className="text-4xl">✧</div><h2 className="mt-2 text-2xl font-black">{encounter.dungeonBossId ? "Capitolo conquistato" : "La città ti accoglie"}</h2>
+            <p className="mt-2 text-sm text-white/65">{encounter.dungeonBossId ? "Hai superato la prova di " + (encounter.traveler || encounter.name) + ". La ricompensa della squadra è stata registrata nella progressione condivisa." : "Hai sconfitto il Capo fazione di " + encounter.city + ". La città riconosce il tuo valore e la tua vittoria."}</p>
             <button onClick={() => { setPhase("idle"); onClose?.(); }} className="mt-5 w-full rounded-xl bg-emerald-300 py-3 font-black text-black">TORNA ALL'AVVENTURA</button>
           </div>
         </div>
