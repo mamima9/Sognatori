@@ -307,7 +307,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    legacySpecials.forEach((item,index)=>addLegacyCitySpecial(activeCity,item,index));
    residents.slice(0,6).forEach((resident,index)=>{
     const angle=index*Math.PI/3-Math.PI/2,radius=index%2?10:7.8;
-    const questGiver=index===0&&getResidentQuestResourceNodes(activeCity.id,activeCity.faction).length>0;
+    const questGiver=index===(activeCity.id==="lumequieto"?2:0)&&getResidentQuestResourceNodes(activeCity.id,activeCity.faction).length>0;
     const npcX=questGiver?-9:Math.cos(angle)*radius,npcZ=questGiver?-22:-15+Math.sin(angle)*radius;
     addNpc(resident.id,resident.name,npcX,npcZ,activeCity.accent,index%2?"#654b78":"#80583d",resident.dialogue,questGiver?"resident-quest":"npc",questGiver?{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction}:{});
    });
