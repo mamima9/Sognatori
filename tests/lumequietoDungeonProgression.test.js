@@ -46,11 +46,11 @@ const lumequietoEventsMigration = await readFile(
 );
 
 test("Lumequieto event RPC is authenticated, session-scoped and allowlisted", () => {
-  assert.match(lumequietoEventsMigration,/auth\\.uid\\(\\)/);
+  assert.match(lumequietoEventsMigration,/auth\.uid\(\)/);
   assert.match(lumequietoEventsMigration,/NOT_A_SESSION_MEMBER/);
   assert.match(lumequietoEventsMigration,/UNKNOWN_LUMEQUIETO_EVENT/);
   assert.match(lumequietoEventsMigration,/adventure_world_record_lumequieto_event/);
-  assert.match(lumequietoEventsMigration,/grant execute on function public\\.adventure_world_record_lumequieto_event[^;]+to authenticated/i);
+  assert.match(lumequietoEventsMigration,/grant execute on function public\.adventure_world_record_lumequieto_event[^;]+to authenticated/i);
 });
 
 test("the first Lumequieto portal requires exploration and both authored plaza clues", () => {
