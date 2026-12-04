@@ -34,14 +34,17 @@ test("silhouette bounds exclude transparent padding", () => {
 test("uniform black background connected to the border is made transparent without erasing enclosed black details", () => {
   const width = 5, height = 5, data = new Uint8ClampedArray(width * height * 4);
   for (let i = 0; i < width * height; i += 1) { data[i * 4] = 0; data[i * 4 + 1] = 0; data[i * 4 + 2] = 0; data[i * 4 + 3] = 255; }
+  for (let y = 1; y <= 3; y += 1) for (let x = 1; x <= 3; x += 1) {
+    const i = (y * width + x) * 4;
+    data[i] = 240; data[i + 1] = 40; data[i + 2] = 20;
+  }
   const center = (2 * width + 2) * 4;
-  data[center] = 240; data[center + 1] = 40; data[center + 2] = 20;
-  const innerBlack = (2 * width + 1) * 4;
-  data[innerBlack] = 0; data[innerBlack + 1] = 0; data[innerBlack + 2] = 0;
+  data[center] = 0; data[center + 1] = 0; data[center + 2] = 0;
+  const redDetail = (1 * width + 1) * 4;
   const cleaned = removeBorderConnectedBackground({ data }, width, height);
   assert.equal(cleaned[3], 0);
+  assert.equal(cleaned[redDetail + 3], 255);
   assert.equal(cleaned[center + 3], 255);
-  assert.equal(cleaned[innerBlack + 3], 255);
 });
 
 test("silhouette tracing returns a closed outer contour for one connected pixel", () => {
