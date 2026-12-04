@@ -22,12 +22,16 @@ export function getCameraRelativeAdventureVector(inputX, inputZ, cameraAngle) {
   const angle = Number.isFinite(rawAngle) ? rawAngle : 0;
   const length = Math.hypot(x, z);
   if (!Number.isFinite(length) || length < 0.0001) return { x: 0, z: 0 };
+  // Clamp combined keyboard/touch input to the unit circle without erasing
+  // analog magnitude: a half-tilted stick must move at half speed.
+  const scale = length > 1 ? 1 / length : 1;
+  const normalizedX = x * scale;
+  const normalizedZ = z * scale;
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   // Camera sits behind the avatar. Negative inputZ is forward (W / stick up).
-  const worldX = x * cos + z * sin;
-  const worldZ = -x * sin + z * cos;
-  const worldLength = Math.hypot(worldX, worldZ);
-  if (!Number.isFinite(worldLength) || worldLength < 0.0001) return { x: 0, z: 0 };
-  return { x: worldX / worldLength, z: worldZ / worldLength };
+  return {
+    x: normalizedX * cos + normalizedZ * sin,
+    z: -normalizedX * sin + normalizedZ * cos,
+  };
 }
