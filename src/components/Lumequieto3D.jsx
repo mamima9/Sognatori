@@ -154,6 +154,13 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     // Zannaforte and Salmastra: stone buttresses and mineral roof spires.
     for(const side of [-1,1]){facade(new THREE.ConeGeometry(.42,2.1,5),stone,x+side*2.05,1.15,front+.05);facade(new THREE.OctahedronGeometry(.42),glow,x+side*1.65,4.45,z-.3);}
     facade(new THREE.BoxGeometry(4.45,.24,.32),trim,x,3.35,front+.1);
+   }else if(city?.biome==="prairie"){
+    // Crocevia: welcoming guild-house frontage with timber braces, notice board and travel pennants.
+    for(const side of [-1,1]){facade(new THREE.BoxGeometry(.2,2.8,.2),wood,x+side*1.82,1.7,front+.16);facade(new THREE.BoxGeometry(.95,.14,.16),trim,x+side*1.35,2.95,front+.16);}
+    facade(new THREE.BoxGeometry(1.75,1.05,.16),wood,x,2.05,front+.2);
+    facade(new THREE.BoxGeometry(1.42,.72,.08),glass,x,2.05,front+.3);
+    facade(new THREE.BoxGeometry(3.55,.18,.9),trim,x,3.35,front+.48);
+    for(let pennant=0;pennant<3;pennant++){const flag=facade(new THREE.ConeGeometry(.28,.62,3),pennant%2?accent:roofMat,x+(pennant-1)*.72,4.35,z-.2);flag.rotation.z=Math.PI;}
    }else if(city?.biome==="arcane"){
     // Arcania: rune arch and levitating-looking crystal crown.
     facade(new THREE.TorusGeometry(.78,.11,10,28),glow,x,2.25,front+.18,Math.PI/2);
