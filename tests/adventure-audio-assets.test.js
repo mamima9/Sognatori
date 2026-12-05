@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile, stat } from "node:fs/promises";
+import { resolve } from "node:path";
+
+const playerPath = new URL("../src/components/game/GlobalMusicPlayer.jsx", import.meta.url);
+const audioRoot = resolve(new URL("../public/audio/", import.meta.url).pathname);
+
+test("every soundtrack referenced by the global player exists as a non-empty public audio asset", async () => {
+  const source = await readFile(playerPath, "utf8");
+  const urls = [...source.matchAll(/["'](\/audio\/[^"']+\.(?:mp3|ogg|wav|m4a))["']/gi)]
+    .map((match) => match[1]);
+  const uniqueUrls = [...new Set(urls)];
+
+  assert.ok(uniqueUrls.length >= 15, "the soundtrack catalog should retain its original music library");
+  for (const url of uniqueUrls) {
+    const filePath = resolve(audioRoot, url.slice("/audio/".length));
+    const file = await stat(filePath).catch(() => null);
+    assert.ok(file?.isFile() && file.size > 1024, `Missing or empty soundtrack asset: ${url}`);
+  }
+});
+
+test("city soundtrack definitions keep stable unique city identifiers", async () => {
+  const source = await readFile(playerPath, "utf8");
+  const adventureSection = source.match(/const ADVENTURE_TRACKS = \[([\s\S]*?)\n\];/);
+  assert.ok(adventureSection, "adventure soundtrack catalog is present");
+  const cityIds = [...adventureSection[1].matchAll(/cityId:\s*"([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(cityIds.length >= 11, "the original city soundtrack coverage is retained");
+  assert.equal(new Set(cityIds).size, cityIds.length, "each city soundtrack entry must have a unique cityId");
+});
