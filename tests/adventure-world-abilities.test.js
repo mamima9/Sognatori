@@ -64,6 +64,9 @@ test("unknown and malformed character IDs never receive a fabricated ability", (
     total: 0,
     implemented: [],
     pending: [],
+    implementedCount: 0,
+    pendingCount: 0,
+    coverage: 0,
   });
 });
 
@@ -82,4 +85,25 @@ test("the Amargenta touch ability button dispatches the same F key on press and 
   assert.match(source, /onPointerUp=\{\(\)=>window\.dispatchEvent\(new KeyboardEvent\("keyup",\{code:"KeyF"\}\)\)\}/);
   assert.match(source, /onPointerCancel=\{\(\)=>window\.dispatchEvent\(new KeyboardEvent\("keyup",\{code:"KeyF"\}\)\)\}/);
   assert.match(source, /onLostPointerCapture=\{\(\)=>window\.dispatchEvent\(new KeyboardEvent\("keyup",\{code:"KeyF"\}\)\)\}/);
+});
+
+
+test("ability coverage exposes exact counts and a zero-safe percentage", () => {
+  const coverage = getAdventureWorldAbilityCoverage(ROSTER);
+  assert.equal(coverage.implementedCount, coverage.implemented.length);
+  assert.equal(coverage.pendingCount, coverage.pending.length);
+  assert.equal(coverage.coverage, coverage.total ? coverage.implementedCount / coverage.total : 0);
+  assert.deepEqual(getAdventureWorldAbilityCoverage([]), {
+    total: 0, implemented: [], pending: [], implementedCount: 0, pendingCount: 0, coverage: 0,
+  });
+});
+
+test("ability coverage deduplicates repeated roster IDs without inflating the completion percentage", () => {
+  const coverage = getAdventureWorldAbilityCoverage([
+    { id: "talpitrippa" }, { id: "talpitrippa" }, { id: "not-yet-authored" },
+  ]);
+  assert.equal(coverage.total, 2);
+  assert.equal(coverage.implementedCount, 1);
+  assert.equal(coverage.pendingCount, 1);
+  assert.equal(coverage.coverage, 0.5);
 });
