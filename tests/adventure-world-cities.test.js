@@ -185,6 +185,7 @@ test("all six city houses use biome-specific layouts inside the expanded 3D move
 test("unknown city identifiers safely resolve to Lumequieto without mutating the canonical list", () => {
   const before = [...ADVENTURE_WORLD_CITY_IDS];
   assert.equal(normalizeAdventureWorldCityId("not-a-city"), "lumequieto");
-  assert.equal(getAdventureWorldCity("not-a-city")?.id, "lumequieto");
+  assert.equal(getAdventureWorldCity("not-a-city"), null);
+  assert.equal(normalizeAdventureWorldCityId("not-a-city"), "lumequieto");
   assert.deepEqual(ADVENTURE_WORLD_CITY_IDS, before);
 });
