@@ -240,6 +240,7 @@ export default function UnifiedAvventura3D() {
   }, [sessionId, isPlaying, activeCityId]);
   const adventureDifficulty=session?.world_state?.difficulty==="infame"?"infame":"normale";
   const progression=session?.world_state?.progression&&typeof session.world_state.progression==="object"&&!Array.isArray(session.world_state.progression)?session.world_state.progression:{};
+  const infameOutcome = progression.infame_outcome;
   const infameTraitStatus = progression.infame_traitor_assigned;
   useEffect(() => {
     if (session?.status !== "playing" || adventureDifficulty !== "infame" || typeof infameTraitStatus !== "boolean") {
@@ -772,6 +773,22 @@ export default function UnifiedAvventura3D() {
         {error && <div role="alert" style={{ position: "absolute", left: 12, right: 12, top: 74, background: "#632f2b", color: "#fff1e9", borderRadius: 10, padding: 9, fontSize: 12 }}>{error}</div>}
         {abilityToast && <div role="status" style={{ position: "absolute", left: "50%", bottom: 76, transform: "translateX(-50%)", background: "#17241fee", border: "1px solid #d6b77a", borderRadius: 12, padding: "10px 14px", color: TEXT, fontWeight: 850, fontSize: 13, boxShadow: "0 8px 24px #0008", whiteSpace: "nowrap", maxWidth: "calc(100vw - 24px)", overflow: "hidden", textOverflow: "ellipsis", pointerEvents: "none" }}>{abilityToast}</div>}
         <InfameRolePanel sessionId={sessionId} session={session} cityId={activeCityId} progression={progression} onChanged={refreshSession} />
+        {infameOutcome && (
+          <div role="dialog" aria-modal="true" aria-labelledby="infame-outcome-title" style={{ position: "absolute", inset: 0, zIndex: 60, display: "grid", placeItems: "center", padding: 18, background: "rgba(4,9,7,.84)", pointerEvents: "auto" }}>
+            <section style={{ ...panelStyle, width: "min(100%, 520px)", textAlign: "center", color: TEXT }}>
+              <div style={{ color: GOLD, fontSize: 10, fontWeight: 950, letterSpacing: 2 }}>MODALITÀ INFAME · ESITO FINALE</div>
+              <h2 id="infame-outcome-title" style={{ color: infameOutcome === "infame_won" ? "#ffb17e" : "#cfe5c5", fontSize: 24, fontWeight: 1000, margin: "12px 0" }}>
+                {infameOutcome === "infame_won" ? "IL CAPO FAZIONE HA PREVALSO" : "VITTORIA AVVENTURIERI"}
+              </h2>
+              <p style={{ color: MUTED, fontSize: 13, lineHeight: 1.6 }}>
+                {infameOutcome === "infame_won"
+                  ? "L'Infame ha completato il piano segreto prima che la squadra sconfiggesse tutti gli 11 Capi Fazione."
+                  : "La squadra ha sconfitto tutti gli 11 Capi Fazione prima che il piano segreto fosse completato."}
+              </p>
+              <button type="button" onClick={leaveSession} style={{ ...buttonStyle, width: "100%", marginTop: 12 }}>TORNA AL MENU</button>
+            </section>
+          </div>
+        )}
         <AdventureCampaign
           userKey={user?.id || user?.email}
           player={{ x: position.x || 0, y: position.z || 0 }}
