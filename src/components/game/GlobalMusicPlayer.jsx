@@ -42,7 +42,7 @@ const ADVENTURE_TRACKS = [
   { cityId: "demone", city: "Braciombra", name: "Dream Creature Path", url: "/audio/Dream Creature Path.mp3", northUrl: "/audio/Dream Creature Path.mp3", southUrl: "/audio/Dream Creature Path (1).mp3" },
   { cityId: "robot", city: "Ferrovia", name: "Verdelume Nord", url: "/audio/Lantern Deer.mp3", northUrl: "/audio/Lantern Deer.mp3", southUrl: "/audio/Lantern Deer.mp3" },
   { cityId: "nuvola", city: "Altacielo", name: "Arrivederci Roma", url: "/audio/001 Sognatori - Arrivederci Roma.mp3", northUrl: "/audio/001 Sognatori - Arrivederci Roma.mp3", southUrl: "/audio/002Sognatori - Dream Arena.mp3" },
-  { cityId: "umano", city: "Crocevia", name: "Come gocce di tiglio", url: "/audio/Come gocce di tiglio.mp3", northUrl: "/audio/Come gocce di tiglio.mp3", southUrl: "/audio/Dandadan.mp3" },
+  { cityId: "umano", city: "Crocevia", name: "Verdelume Sud", url: "/audio/Lantern Deer (1).mp3", northUrl: "/audio/Lantern Deer (1).mp3", southUrl: "/audio/Lantern Deer (1).mp3" },
   { cityId: "luce", city: "Auroria", name: "Sognatori Awakes", url: "/audio/Sognatori Awakes.mp3", northUrl: "/audio/Sognatori Awakes.mp3", southUrl: "/audio/Sognatori Awakes (1).mp3" },
   { cityId: "dolce", city: "Zuccherìa", name: "Verdelume Sud", url: "/audio/Lantern Deer (1).mp3", northUrl: "/audio/Lantern Deer (1).mp3", southUrl: "/audio/Lantern Deer (1).mp3" },
   { cityId: "marino", city: "Marequieto", name: "Lantern Deer", url: "/audio/Lantern Deer.mp3", northUrl: "/audio/Lantern Deer.mp3", southUrl: "/audio/Lantern Deer.mp3" },
