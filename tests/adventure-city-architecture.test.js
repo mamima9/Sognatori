@@ -24,3 +24,15 @@ test("architectural detail preserves the existing walkable house interaction and
   assert.match(world, /climbableSurfaces\.push\(\{x,z,r:3\.2,height:4\.8\}\)/);
   assert.match(world, /const front=z\+2\.18/);
 });
+
+test("city squares have connected house paths, street lighting, seating and planted public space", () => {
+  assert.match(world, /const addPath=\(x1,z1,x2,z2,width=2\.25\)=>/);
+  assert.match(world, /houseSpots\.forEach\(\(\[x,z\]\)=>addPath\(0,-15,x,z,2\.1\)\)/);
+  assert.match(world, /const addStreetLamp=\(x,z\)=>/);
+  assert.match(world, /for\(let i=0;i<8;i\+\+\)\{const angle=Math\.PI\*2\*i\/8;addStreetLamp/);
+  assert.match(world, /const addBench=\(x,z,rotation=0\)=>/);
+  assert.match(world, /addBench\(-7\.2,-15,Math\.PI\/2\)/);
+  assert.match(world, /const addPlanter=\(x,z\)=>/);
+  assert.match(world, /addPlanter\(x,z\)\)/);
+  assert.match(world, /colliders\.push\(\{x,z,r:\.95\}\)/);
+});
