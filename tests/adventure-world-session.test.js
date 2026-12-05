@@ -267,3 +267,14 @@ test("every SQL function in the world-session migration has a balanced dollar-qu
     assert.ok(declaration.includes(String.fromCharCode(10) + String.fromCharCode(36, 36) + ";"), `${functionName} must close its $$ function body`);
   }
 });
+
+
+test("remote presence rejects timestamps materially ahead of the local clock", () => {
+  const now = Date.parse("2026-12-05T20:00:00.000Z");
+  const rows = [
+   { user_id: "future", character_id: "talpitrippa", last_seen: new Date(now + 6000).toISOString(), position: { x: 0, z: 0 } },
+   { user_id: "skew", character_id: "talpitrippa", last_seen: new Date(now + 3000).toISOString(), position: { x: 1, z: 1 } },
+  ];
+  const remote = toRemoteWorldPlayers(rows, { now });
+  assert.deepEqual(remote.map((player) => player.id), ["skew"]);
+});
