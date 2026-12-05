@@ -298,7 +298,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     bench.position.set(x,0,z);bench.rotation.y=rotation;bench.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(bench);
    };
    const addPlanter=(x,z,scale=1)=>{
-    const box=addCityProp(new THREE.BoxGeometry(1.8*scale,.48*scale,1.35*scale),cityStone,x,.24*scale,z);
+    addCityProp(new THREE.BoxGeometry(1.8*scale,.48*scale,1.35*scale),cityStone,x,.24*scale,z);
     for(let n=0;n<4;n++){const a=n*Math.PI/2,plant=addCityProp(new THREE.IcosahedronGeometry(.42*scale,1),n%2?leaf:leaf2,x+Math.cos(a)*.38*scale,.68*scale,z+Math.sin(a)*.28*scale);plant.scale.y=1.35;}
    };
    [-23,-8,8,23].forEach(z=>{addLamp(-5.3,z);addLamp(5.3,z);});
@@ -310,27 +310,27 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     addCityProp(new THREE.CylinderGeometry(.3,.42,3.4,10),cityStone,gx,1.7,gz);
     addCityProp(new THREE.CylinderGeometry(.52,.52,.2,10),glow,gx,3.45,gz);
    }
-   const entryLintel=addCityProp(new THREE.BoxGeometry(11,.38,.55),cityStone,0,3.38,-36.2);
+   addCityProp(new THREE.BoxGeometry(11,.38,.55),cityStone,0,3.38,-36.2);
    const entryCrest=addCityProp(new THREE.OctahedronGeometry(.62),glow,0,4.05,-36.2);entryCrest.rotation.y=Math.PI/4;
    // Biome-specific dressing makes the same street plan feel different in every city.
    if(activeCity.biome==="forest"||activeCity.biome==="prairie"||activeCity.biome==="coffee"){
     for(const [x,z] of [[-21,-4],[21,-4],[-22,-25],[22,-25]])tree(x,z,.9);
    }else if(activeCity.biome==="lava"){
-    for(const [x,z] of [[-20,-4],[20,-4],[-21,-25],[21,-25]]){const rock=addCityProp(new THREE.DodecahedronGeometry(1.15),stone,x,.72,z);rock.scale.set(1,.7,1.2);const ember=addCityProp(new THREE.OctahedronGeometry(.2),glow,x,.9,z);}
+    for(const [x,z] of [[-20,-4],[20,-4],[-21,-25],[21,-25]]){const rock=addCityProp(new THREE.DodecahedronGeometry(1.15),stone,x,.72,z);rock.scale.set(1,.7,1.2);addCityProp(new THREE.OctahedronGeometry(.2),glow,x,.9,z);}
    }else if(activeCity.biome==="ocean"){
-    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){const post=addCityProp(new THREE.CylinderGeometry(.22,.3,1.9,8),cityWood,x,.95,z);const buoy=addCityProp(new THREE.SphereGeometry(.38,12,10),glow,x,2.05,z);}
+    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){addCityProp(new THREE.CylinderGeometry(.22,.3,1.9,8),cityWood,x,.95,z);addCityProp(new THREE.SphereGeometry(.38,12,10),glow,x,2.05,z);}
    }else if(activeCity.biome==="desert"){
-    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){const cactus=addCityProp(new THREE.CylinderGeometry(.24,.34,1.9,8),leaf2,x,.95,z);addCityProp(new THREE.SphereGeometry(.16,8,8),leaf2,x+.35,1.2,z);}
+    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){addCityProp(new THREE.CylinderGeometry(.24,.34,1.9,8),leaf2,x,.95,z);addCityProp(new THREE.SphereGeometry(.16,8,8),leaf2,x+.35,1.2,z);}
    }else if(activeCity.biome==="crystal"||activeCity.biome==="arcane"){
     for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){const shard=addCityProp(new THREE.OctahedronGeometry(1.05),glow,x,1.15,z);shard.scale.set(.7,1.8,.7);}
    }else if(activeCity.biome==="cloud"||activeCity.biome==="sun"){
-    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){const column=addCityProp(new THREE.CylinderGeometry(.35,.52,2.8,8),cityStone,x,1.4,z);addCityProp(new THREE.SphereGeometry(.42,12,10),glow,x,2.95,z);}
+    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){addCityProp(new THREE.CylinderGeometry(.35,.52,2.8,8),cityStone,x,1.4,z);addCityProp(new THREE.SphereGeometry(.42,12,10),glow,x,2.95,z);}
    }else if(activeCity.biome==="candy"){
-    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){const lollipop=addCityProp(new THREE.CylinderGeometry(.07,.1,1.5,8),cityWood,x,.75,z);addCityProp(new THREE.SphereGeometry(.58,12,10),glow,x,1.8,z);}
+    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){addCityProp(new THREE.CylinderGeometry(.07,.1,1.5,8),cityWood,x,.75,z);addCityProp(new THREE.SphereGeometry(.58,12,10),glow,x,1.8,z);}
    }else if(activeCity.biome==="mountain"){
     for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){const boulder=addCityProp(new THREE.DodecahedronGeometry(1.2),stone,x,.7,z);boulder.scale.set(1.25,.8,1);}
    }else if(activeCity.biome==="circuit"){
-    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){const pylon=addCityProp(new THREE.BoxGeometry(.65,2.8,.65),cityMetal,x,1.4,z);addCityProp(new THREE.BoxGeometry(.95,.18,.95),glow,x,2.8,z);}
+    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){addCityProp(new THREE.BoxGeometry(.65,2.8,.65),cityMetal,x,1.4,z);addCityProp(new THREE.BoxGeometry(.95,.18,.95),glow,x,2.8,z);}
    }
 
    const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
