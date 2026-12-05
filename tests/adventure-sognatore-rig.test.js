@@ -74,3 +74,12 @@ test("signature appendages and ornaments receive secondary animation", async () 
   assert.match(source, /part\.name\.includes\("candy"\)/);
   assert.match(source, /part\.name\.includes\("halo"\)/);
 });
+
+test("facial eyes and signature parts preserve their bind pose during animation", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/lib/adventureSognatoreRig.js", import.meta.url), "utf8");
+  assert.match(source, /node\.userData\.baseRotationZ=node\.rotation\.z/);
+  assert.match(source, /node\.userData\.baseScaleY=node\.scale\.y/);
+  assert.match(source, /part\.name\.startsWith\("eye-"\)/);
+  assert.match(source, /part\.userData\.baseRotationZ\+Math\.sin\(phase\)/);
+});
