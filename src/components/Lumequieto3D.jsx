@@ -242,7 +242,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    colliders.push({x,z,r:.58});
   }
   function addArabnitePackPickup(id,x,z){
-   const group=new THREE.Group();group.position.set(x,.62,z);scene.add(group);
+   const group=new THREE.Group();group.position.set(x,.62,z);scene.add(group);colliders.push({x,z,r:.52});
    const foil=mat("#159c91"),foilLight=mat("#70dfcf"),seal=mat("#f5a044");
    const body=new THREE.Mesh(new THREE.BoxGeometry(.92,.96,.16),foil);group.add(body);
    const top=new THREE.Mesh(new THREE.BoxGeometry(.98,.13,.2),seal);top.position.y=.5;group.add(top);
@@ -349,7 +349,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.17),new THREE.MeshBasicMaterial({color:"#a8e7a7"}));
    marker.position.set(node.position.x,1.9,node.position.z);marker.userData.baseY=1.9;
    const visible=!collectedResourceNodeIdsRef.current.has(node.id);group.visible=visible;marker.visible=visible;scene.add(marker);markers.push(marker);
-   resourceNodeGroupsRef.current.set(node.id,{group,marker});
+   resourceNodeGroupsRef.current.set(node.id,{group,marker});colliders.push({x:node.position.x,z:node.position.z,r:.92});
    interactables.push({type:"resident-resource",id:node.id,nodeId:node.id,name:node.name,dialogue:"Raccogli "+node.material+" per l'incarico del residente.",material:node.material,cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,position:group.position,group,marker});
   }
   function addHiddenVeinNode(activeCity,node){
@@ -401,7 +401,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const streetStone=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const wood=mat("#765238"),lampGlow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:.9,roughness:.24});
    const addStreetLamp=(x,z)=>{
-    const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.15,2.45,8),wood);post.position.set(x,1.25,z);post.castShadow=true;scene.add(post);
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.15,2.45,8),wood);post.position.set(x,1.25,z);post.castShadow=true;scene.add(post);colliders.push({x,z,r:.38});
     const collar=new THREE.Mesh(new THREE.CylinderGeometry(.22,.25,.16,8),streetStone);collar.position.set(x,2.35,z);scene.add(collar);
     const lantern=new THREE.Mesh(activeCity.biome==="circuit"?new THREE.OctahedronGeometry(.28):new THREE.SphereGeometry(.24,12,10),lampGlow);lantern.position.set(x,2.68,z);lantern.castShadow=true;scene.add(lantern);
     const hood=new THREE.Mesh(activeCity.biome==="ocean"?new THREE.ConeGeometry(.38,.28,8):new THREE.BoxGeometry(.52,.12,.52),streetStone);hood.position.set(x,2.98,z);scene.add(hood);
