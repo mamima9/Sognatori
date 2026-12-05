@@ -141,8 +141,10 @@ export function getAdventureWorldCity(catalogOrCityId, requestedCityId) {
       || catalogOrCityId.find((city) => city.id === "lumequieto")
       || null;
   }
-  const normalizedId = normalizeAdventureWorldCityId(catalogOrCityId);
-  return ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === normalizedId) || null;
+  const cityId = typeof catalogOrCityId === "string" && ADVENTURE_WORLD_CITY_IDS.includes(catalogOrCityId)
+    ? catalogOrCityId
+    : null;
+  return cityId ? ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === cityId) || null : null;
 }
 
 export function normalizeAdventureWorldCityId(cityId) {
