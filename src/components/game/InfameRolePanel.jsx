@@ -30,6 +30,7 @@ export default function InfameRolePanel({ sessionId, session, cityId, progressio
   const [role, setRole] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const isInfameCampaign = session?.world_state?.difficulty === "infame";
 
   const loadRole = useCallback(async () => {
@@ -76,6 +77,7 @@ export default function InfameRolePanel({ sessionId, session, cityId, progressio
     if (!canSabotage || busy) return;
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       const { data, error: actionError } = await supabase.rpc("adventure_world_infame_sabotage", {
         p_session_id: sessionId,
@@ -84,8 +86,11 @@ export default function InfameRolePanel({ sessionId, session, cityId, progressio
       if (actionError) throw actionError;
       await loadRole();
       onChanged?.();
-      if (data?.completed) setError("Piano segreto completato: gli avventurieri sono stati sabotati in tre città.");
+      setNotice(data?.completed
+        ? "Piano segreto completato: hai sabotato tre città."
+        : "Sabotaggio riuscito: una risorsa è tornata disponibile e l'incarico ha perso un progresso.");
     } catch (actionError) {
+      setNotice("");
       setError(actionError?.message || "Sabotaggio non riuscito.");
     } finally {
       setBusy(false);
@@ -99,7 +104,7 @@ export default function InfameRolePanel({ sessionId, session, cityId, progressio
       <div style={{ color: "#ffb17e", fontSize: 10, fontWeight: 950, letterSpacing: 2 }}>✦ RUOLO SEGRETO · SOLO TU</div>
       <h2 style={{ margin: "5px 0 7px", fontSize: 20, fontWeight: 1000 }}>SEI L'INFAME</h2>
       <p style={{ margin: "0 0 11px", color: "#f0d7c6", fontSize: 12, lineHeight: 1.5 }}>
-        Sei alleato segretamente del Capo Fazione. Sabota gli incarichi degli avventurieri in tre città diverse senza farti scoprire.
+        Sei alleato segretamente del Capo Fazione. Sabota gli incarichi degli avventurieri in tre città diverse senza farti scoprire. Ogni sabotaggio annulla un progresso e fa ricomparire una risorsa da raccogliere.
       </p>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, marginBottom: 8 }}>
         <span>PIANO SEGRETO</span>
@@ -128,7 +133,8 @@ export default function InfameRolePanel({ sessionId, session, cityId, progressio
           </button>
         </>
       )}
-      {error && <p role="status" style={{ margin: "9px 0 0", color: "#ffd1b8", fontSize: 11, lineHeight: 1.4 }}>{error}</p>}
+      {notice && <p role="status" style={{ margin: "9px 0 0", color: "#b9e5bd", fontSize: 11, lineHeight: 1.4 }}>{notice}</p>}
+      {error && <p role="alert" style={{ margin: "9px 0 0", color: "#ffd1b8", fontSize: 11, lineHeight: 1.4 }}>{error}</p>}
     </aside>
   );
 }
