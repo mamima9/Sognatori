@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ROSTER } from "../src/lib/sognatoriData.js";
-import { getSognatoreRigProfile, getSognatoreRigBoneNames } from "../src/lib/adventureSognatoreRig.js";
+import * as THREE from "three";
+import { createSognatoreRiggedModel, getSognatoreRigProfile, getSognatoreRigBoneNames } from "../src/lib/adventureSognatoreRig.js";
 
 test("the 64 official identities receive stable individual rig profiles", () => {
   const profiles = ROSTER.map(getSognatoreRigProfile);
@@ -116,4 +117,38 @@ test("eye blinking uses a shared timed pulse instead of frame-random flicker", a
   assert.match(source, /const blinkPhase=\(time\+p\.variation\*3\.1\)%4\.2/);
   assert.match(source, /const blinkAmount=blinkPhase<\.16\?Math\.sin\(\(blinkPhase\/\.16\)\*Math\.PI\):0/);
   assert.match(source, /baseScaleY\*\(1-\.88\*blinkAmount\)/);
+});
+
+test("all 64 rigs use weighted SkinnedMesh geometry for the torso and eight limb segments", () => {
+  const requiredMeshes = [
+    "torso-skinned",
+    "left-upper-arm-skinned", "left-forearm-skinned",
+    "right-upper-arm-skinned", "right-forearm-skinned",
+    "left-thigh-skinned", "left-shin-skinned",
+    "right-thigh-skinned", "right-shin-skinned",
+  ];
+  for (const character of ROSTER) {
+    const model = createSognatoreRiggedModel(THREE, character);
+    const skinnedMeshes = [];
+    model.traverse((node) => { if (node.isSkinnedMesh) skinnedMeshes.push(node); });
+    assert.equal(skinnedMeshes.length, 9, character.nome);
+    for (const name of requiredMeshes) {
+      const mesh = model.getObjectByName(name);
+      assert.ok(mesh?.isSkinnedMesh, `${character.nome}: ${name} must be a SkinnedMesh`);
+      assert.ok(mesh.skeleton.bones.length >= 17, `${character.nome}: ${name} must bind to the full rig`);
+      const weights = mesh.geometry.getAttribute("skinWeight");
+      const indices = mesh.geometry.getAttribute("skinIndex");
+      assert.ok(weights && indices, `${character.nome}: ${name} needs skin attributes`);
+      for (let vertex = 0; vertex < weights.count; vertex++) {
+        const total = weights.getX(vertex) + weights.getY(vertex) + weights.getZ(vertex) + weights.getW(vertex);
+        assert.ok(Math.abs(total - 1) < 1e-5, `${character.nome}: ${name} vertex ${vertex} has invalid weights ${total}`);
+      }
+    }
+    const materials = new Set();
+    model.traverse((node) => {
+      node.geometry?.dispose();
+      if (node.material) for (const material of (Array.isArray(node.material) ? node.material : [node.material])) materials.add(material);
+    });
+    materials.forEach((material) => material.dispose());
+  }
 });
