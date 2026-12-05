@@ -44,3 +44,15 @@ test("house interiors are opened from the unified real-time world event",()=>{
  assert.match(route,/setHouseInterior\(event\.house\)/);
  assert.match(route,/<AdventureHouseInterior house=\{houseInterior\}/);
 });
+
+test("the house protagonist is the same selected character used in the overworld",()=>{
+ assert.match(interior,/import \{ createSognatoreRiggedModel \} from ["']@\/lib\/adventureSognatoreRig["']/);
+ assert.match(interior,/function AdventureHouseInterior\(\{house,avatarCharacter=null,onExit\}\)/);
+ assert.match(interior,/createSognatoreRiggedModel\(THREE,avatarCharacter/);
+ assert.match(interior,/playerModel\?\.userData\?\.updateAnimation/);
+ assert.match(route,/<AdventureHouseInterior house=\{houseInterior\} avatarCharacter=\{activeCharacter\}/);
+});
+test("the free-movement status banner is removed from the overworld HUD",()=>{
+ assert.doesNotMatch(route,/MOVIMENTO LIBERO · NESSUN TURNO/);
+ assert.doesNotMatch(route,/adventure-bottom-status/);
+});
