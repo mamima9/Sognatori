@@ -91,7 +91,7 @@ test("overworld and house render loops respect the adaptive frame-rate budget", 
     readFile(new URL("../src/components/game/AdventureHouseInterior.jsx", import.meta.url), "utf8"),
   ]);
   assert.match(overworld, /t-lastFrame<1000\/renderProfile\.maxFps/);
-  assert.match(house, /now-lastFrame<1000\/renderProfile\.maxFps/);
+  assert.match(house, /now\s*-\s*lastFrame\s*<\s*1000\s*\/\s*renderProfile\.maxFps/);
 });
 
 test("ArcadeWorld uses the shared adaptive quality and frame-rate profile", async () => {
@@ -99,7 +99,7 @@ test("ArcadeWorld uses the shared adaptive quality and frame-rate profile", asyn
   assert.match(arcade, /getAdventureRenderProfile/);
   assert.match(arcade, /renderer\.setPixelRatio\(renderProfile\.pixelRatio\)/);
   assert.match(arcade, /now-lastFrame<1000\/renderProfile\.maxFps/);
-  assert.match(arcade, /renderProfile=getAdventureRenderProfile/);
+  assert.match(arcade, /renderProfile\s*=\s*getAdventureRenderProfile/);
 });
 
 test("Amargenta and Arabnite share adaptive device quality and frame pacing", async () => {
