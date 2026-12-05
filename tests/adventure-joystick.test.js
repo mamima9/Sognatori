@@ -99,3 +99,13 @@ test("joystick dead zone response is radial and equal on horizontal and vertical
   assert.equal(vertical.x, 0);
   assert.deepEqual(getAdventureJoystickInput(0, 9, 100, 0.1), { x: 0, z: 0 });
 });
+
+test("joystick dead-zone response is monotonic and reaches full input at the rim", () => {
+  const low = getAdventureJoystickInput(20, 0, 100, 0.1);
+  const mid = getAdventureJoystickInput(50, 0, 100, 0.1);
+  const full = getAdventureJoystickInput(100, 0, 100, 0.1);
+  assert.ok(low.x > 0);
+  assert.ok(mid.x > low.x);
+  assert.equal(full.x, 1);
+  assert.equal(full.z, 0);
+});
