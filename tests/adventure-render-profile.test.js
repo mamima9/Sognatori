@@ -69,3 +69,15 @@ test("overworld and house scenes use adaptive rendering, resize observation and 
     assert.match(source, /resizeObserver\?\.disconnect\(\)/);
   }
 });
+
+test("constrained devices disable realtime shadows in both 3D scenes", async () => {
+  const [overworld, house] = await Promise.all([
+    readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/components/game/AdventureHouseInterior.jsx", import.meta.url), "utf8"),
+  ]);
+  assert.match(overworld, /renderer\.shadowMap\.enabled=!renderProfile\.constrained/);
+  assert.match(overworld, /sun\.castShadow=!renderProfile\.constrained/);
+  assert.match(house, /renderer\.shadowMap\.enabled=!renderProfile\.constrained/);
+  assert.match(house, /lamp\.castShadow=!renderProfile\.constrained/);
+  assert.match(house, /sun\.castShadow=!renderProfile\.constrained/);
+});
