@@ -36,3 +36,11 @@ test("city squares have connected house paths, street lighting, seating and plan
   assert.match(world, /addPlanter\(x,z\)\)/);
   assert.match(world, /colliders\.push\(\{x,z,r:\.95\}\)/);
 });
+
+test("city market specials render usable stalls with counters, awnings and displayed goods", () => {
+  assert.match(world, /else if\(type==="stall"\)/);
+  assert.match(world, /real walk-up market stall/);
+  assert.match(world, /striped canopy/);
+  assert.match(world, /for\(let stock=0;stock<3;stock\+\+\)/);
+  assert.match(world, /type==="stall"/);
+});
