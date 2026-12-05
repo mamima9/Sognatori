@@ -4,12 +4,19 @@ import { readFile } from "node:fs/promises";
 
 const helper = await readFile(new URL("../src/lib/adventureGLBModels.js", import.meta.url), "utf8");
 const scene = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+const roster = await readFile(new URL("../src/lib/sognatoriData.js", import.meta.url), "utf8");
+const cities = await readFile(new URL("../src/lib/adventureWorldCities.js", import.meta.url), "utf8");
 
 test("Biglia and Brama use dedicated GLB assets in Adventure", () => {
   assert.match(helper, /biglia:\s*"\/models\/biglia\.glb"/);
   assert.match(helper, /brama:\s*"\/models\/brama\.glb"/);
   assert.match(scene, /loadAdventureGLBModel\(sognatore\.id/);
   assert.match(scene, /loadAdventureGLBModel\(avatarCharacter\.id/);
+});
+
+test("Biglia and Brama are included in Amargenta's wild Sognatori roster", () => {
+  assert.match(roster, /\["biglia",\s*"brama"\]\.includes\(sognatore\.id\)/);
+  assert.match(cities, /option\.id === "amargenta" \? ROSTER_AMARGENTA/);
 });
 
 test("GLB character loading normalizes scale and grounds models on the world floor", () => {
