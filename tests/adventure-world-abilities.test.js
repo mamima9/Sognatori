@@ -64,6 +64,9 @@ test("unknown and malformed character IDs never receive a fabricated ability", (
     total: 0,
     implemented: [],
     pending: [],
+    implementedCount: 0,
+    pendingCount: 0,
+    coverage: 0,
   });
 });
 
