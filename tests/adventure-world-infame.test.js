@@ -41,7 +41,8 @@ test("the Infame can sabotage an accepted quest only once in each city and has a
   assert.match(migration, /respawned_node_id/);
   assert.match(migration, /v_nodes := v_nodes - v_node_id/);
   assert.match(migration, /INFAME_NO_RESOURCE_TO_SABOTAGE/);
-  assert.match(migration, /cardinality\(v_role\.sabotaged_city_ids\) \+ 1 >= 3/);
+  assert.match(migration, /v_plan_progress := cardinality\(v_role\.sabotaged_city_ids\) \+ 1/);
+  assert.match(migration, /v_plan_progress >= 3/);
   assert.match(panel, /RUOLO SEGRETO · SOLO TU/);
   assert.match(panel, /role\?\.is_infame/);
   assert.match(panel, /adventure_world_infame_sabotage/);
