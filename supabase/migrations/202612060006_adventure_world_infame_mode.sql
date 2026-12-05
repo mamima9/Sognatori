@@ -1,6 +1,6 @@
--- Modalità Infame: private server-side traitor assignment and quest sabotage.
--- The role is stored outside world_state and is readable only through a SECURITY DEFINER
--- RPC that returns the current user's own role. No legacy tables or saves are modified.
+-- Modalità Infame and cooperative faction-campaign progression.
+-- The secret role is never stored in the member-readable world_state JSON.
+-- All role reads and role actions are scoped to auth.uid() through SECURITY DEFINER RPCs.
 
 create table if not exists public.adventure_world_infame_roles (
   session_id uuid not null references public.adventure_world_sessions(id) on delete cascade,
@@ -16,8 +16,8 @@ create table if not exists public.adventure_world_infame_roles (
 alter table public.adventure_world_infame_roles enable row level security;
 revoke all on table public.adventure_world_infame_roles from public, anon, authenticated;
 
--- Replace the start RPC without changing its existing ready/presence checks.
--- Infame is assigned only in 3+ player sessions and only after a server-side 50% roll.
+-- Host starts the room. In Infame mode, 3+ connected participants trigger
+-- a server-side 50% roll; a successful roll secretly selects exactly one player.
 create or replace function public.adventure_world_start_session(p_session_id uuid)
 returns boolean
 language plpgsql
@@ -56,11 +56,8 @@ begin
   end if;
 
   if coalesce(v_session.world_state->>'difficulty', 'normale') = 'infame' then
-    if v_count < 3 then
-      raise exception 'INFAME_REQUIRES_THREE_PLAYERS';
-    end if;
+    if v_count < 3 then raise exception 'INFAME_REQUIRES_THREE_PLAYERS'; end if;
 
-    -- Exactly one secret ally is selected on a successful roll.
     if random() < 0.5 then
       select user_id into v_infame_user
       from public.adventure_world_players
@@ -87,6 +84,7 @@ begin
 end
 $$;
 
+-- Returns only the authenticated player's own secret assignment.
 create or replace function public.adventure_world_get_infame_role(p_session_id uuid)
 returns jsonb
 language plpgsql
@@ -96,15 +94,11 @@ as $$
 declare
   v_user uuid := auth.uid();
   v_role public.adventure_world_infame_roles;
-  v_status text;
 begin
   if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
-
-  select status into v_status
-  from public.adventure_world_sessions
-  where id = p_session_id;
-
-  if not found then raise exception 'SESSION_NOT_FOUND'; end if;
+  if not exists (
+    select 1 from public.adventure_world_sessions where id = p_session_id
+  ) then raise exception 'SESSION_NOT_FOUND'; end if;
   if not exists (
     select 1 from public.adventure_world_players
     where session_id = p_session_id and user_id = v_user
@@ -133,8 +127,76 @@ begin
 end
 $$;
 
+-- Faction boss defeats are shared across the cooperative room.
+create or replace function public.adventure_world_record_leader_defeat(
+  p_session_id uuid,
+  p_leader_id text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_world_state jsonb;
+  v_progression jsonb;
+  v_defeated jsonb;
+  v_revision integer := 0;
+  v_next_state jsonb;
+begin
+  if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
+  if p_leader_id is null or not (p_leader_id = any(array[
+    'demone','robot','natura','nuvola','umano','luce',
+    'dolce','marino','orso','mago','salato'
+  ]::text[])) then
+    raise exception 'INVALID_FACTION_LEADER';
+  end if;
+
+  select world_state into v_world_state
+  from public.adventure_world_sessions
+  where id = p_session_id and status = 'playing'
+  for update;
+  if not found then raise exception 'SESSION_NOT_ACTIVE'; end if;
+  if not exists (
+    select 1 from public.adventure_world_players
+    where session_id = p_session_id and user_id = v_user
+  ) then raise exception 'NOT_A_SESSION_MEMBER'; end if;
+
+  v_progression := v_world_state->'progression';
+  if v_progression is null or v_progression = 'null'::jsonb then v_progression := '{}'::jsonb; end if;
+  if jsonb_typeof(v_progression) is distinct from 'object' then raise exception 'INVALID_PROGRESSION_STATE'; end if;
+
+  v_defeated := v_progression->'defeated_faction_leaders';
+  if v_defeated is null or v_defeated = 'null'::jsonb then v_defeated := '[]'::jsonb; end if;
+  if jsonb_typeof(v_defeated) is distinct from 'array' then raise exception 'INVALID_FACTION_LEADER_PROGRESS'; end if;
+
+  if not (v_defeated @> jsonb_build_array(p_leader_id)) then
+    v_defeated := v_defeated || jsonb_build_array(p_leader_id);
+  end if;
+
+  v_progression := jsonb_set(v_progression, '{defeated_faction_leaders}', v_defeated, true);
+  if coalesce(v_world_state->>'revision', '') ~ '^[0-9]{1,9}$' then
+    v_revision := (v_world_state->>'revision')::integer;
+  end if;
+  v_next_state := jsonb_set(v_world_state, '{progression}', v_progression, true);
+  v_next_state := jsonb_set(v_next_state, '{revision}', to_jsonb(v_revision + 1), true);
+
+  update public.adventure_world_sessions
+  set world_state = v_next_state, updated_at = clock_timestamp()
+  where id = p_session_id;
+
+  return jsonb_build_object(
+    'ok', true,
+    'defeated_faction_leaders', v_defeated,
+    'defeated_count', jsonb_array_length(v_defeated),
+    'campaign_won', jsonb_array_length(v_defeated) >= 11
+  );
+end
+$$;
+
 -- The Infame can sabotage an accepted resident quest once per city.
--- One progress point is removed; the shared campaign remains playable and recoverable.
+-- One quest point and one collected node are rolled back, so the party can recover.
 create or replace function public.adventure_world_infame_sabotage(
   p_session_id uuid,
   p_city_id text
@@ -152,18 +214,20 @@ declare
   v_quests jsonb;
   v_nodes jsonb;
   v_quest jsonb;
-  v_node_id text;
-  v_candidate text;
   v_role public.adventure_world_infame_roles;
+  v_defeated jsonb;
   v_progress integer;
   v_revision integer := 0;
   v_next_state jsonb;
+  v_node_id text;
+  v_candidate text;
+  v_sabotage_count integer := 0;
 begin
   if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
-  if p_city_id is null or p_city_id <> all(array[
+  if p_city_id is null or not (p_city_id = any(array[
     'lumequieto','demone','robot','natura','nuvola','umano','luce',
     'dolce','marino','orso','mago','salato','arabnite','amargenta'
-  ]::text[]) then
+  ]::text[])) then
     raise exception 'INVALID_INFAME_CITY';
   end if;
 
@@ -198,32 +262,30 @@ begin
 
   v_progression := v_world_state->'progression';
   if v_progression is null or v_progression = 'null'::jsonb then v_progression := '{}'::jsonb; end if;
-  if jsonb_typeof(v_progression) is distinct from 'object' then
-    raise exception 'INVALID_PROGRESSION_STATE';
+  if jsonb_typeof(v_progression) is distinct from 'object' then raise exception 'INVALID_PROGRESSION_STATE'; end if;
+
+  v_defeated := v_progression->'defeated_faction_leaders';
+  if jsonb_typeof(v_defeated) = 'array' and jsonb_array_length(v_defeated) >= 11 then
+    raise exception 'INFAME_CAMPAIGN_ALREADY_WON';
   end if;
-  v_quests := coalesce(v_progression->'resident_quests', '{}'::jsonb);
+
+  v_quests := v_progression->'resident_quests';
+  if v_quests is null or v_quests = 'null'::jsonb then v_quests := '{}'::jsonb; end if;
   v_nodes := v_progression->'collected_nodes';
   if v_nodes is null or v_nodes = 'null'::jsonb then v_nodes := '{}'::jsonb; end if;
-  if jsonb_typeof(v_quests) is distinct from 'object' then
-    raise exception 'INVALID_RESIDENT_QUEST_STATE';
-  end if;
-  if jsonb_typeof(v_nodes) is distinct from 'object' then
-    raise exception 'INVALID_COLLECTED_RESOURCE_NODES';
-  end if;
+  if jsonb_typeof(v_quests) is distinct from 'object' then raise exception 'INVALID_RESIDENT_QUEST_STATE'; end if;
+  if jsonb_typeof(v_nodes) is distinct from 'object' then raise exception 'INVALID_COLLECTED_RESOURCE_NODES'; end if;
 
   v_quest := v_quests->p_city_id;
   if jsonb_typeof(v_quest) is distinct from 'object'
     or v_quest->>'status' is distinct from 'accepted' then
     raise exception 'INFAME_NO_ACTIVE_QUEST';
   end if;
+  if coalesce(v_quest->>'progress', '') !~ '^[0-3]$' then raise exception 'INVALID_RESIDENT_QUEST_PROGRESS'; end if;
 
-  if coalesce(v_quest->>'progress', '') !~ '^[0-3]$' then
-    raise exception 'INVALID_RESIDENT_QUEST_PROGRESS';
-  end if;
   v_progress := (v_quest->>'progress')::integer;
   if v_progress < 1 then raise exception 'INFAME_QUEST_NOT_SABOTAGEABLE'; end if;
 
-  -- Roll back one collected resource as well as one quest point, so the party can recover.
   foreach v_candidate in array array[
     p_city_id || '-resource-03', p_city_id || '-resource-02', p_city_id || '-resource-01'
   ]::text[] loop
@@ -235,11 +297,17 @@ begin
   if v_node_id is null then raise exception 'INFAME_NO_RESOURCE_TO_SABOTAGE'; end if;
   v_nodes := v_nodes - v_node_id;
 
+  if coalesce(v_quest->>'sabotage_count', '') ~ '^[0-9]{1,6}$' then
+    v_sabotage_count := (v_quest->>'sabotage_count')::integer;
+  end if;
   v_quest := jsonb_set(v_quest, '{progress}', to_jsonb(v_progress - 1), true);
   v_quest := v_quest || jsonb_build_object(
     'last_sabotaged_at', clock_timestamp(),
-    'sabotage_count', case
-      when coalesce(v_quest->>'sabotage_count', '') ~ '^[0-9]{1,6}
+    'sabotage_count', v_sabotage_count + 1
+  );
+  v_quests := jsonb_set(v_quests, array[p_city_id], v_quest, true);
+  v_progression := jsonb_set(v_progression, '{resident_quests}', v_quests, true);
+  v_progression := jsonb_set(v_progression, '{collected_nodes}', v_nodes, true);
 
   if coalesce(v_world_state->>'revision', '') ~ '^[0-9]{1,9}$' then
     v_revision := (v_world_state->>'revision')::integer;
@@ -269,51 +337,12 @@ $$;
 
 revoke all on function public.adventure_world_start_session(uuid) from public, anon;
 revoke all on function public.adventure_world_get_infame_role(uuid) from public, anon;
+revoke all on function public.adventure_world_record_leader_defeat(uuid, text) from public, anon;
 revoke all on function public.adventure_world_infame_sabotage(uuid, text) from public, anon;
+
 grant execute on function public.adventure_world_start_session(uuid) to authenticated;
 grant execute on function public.adventure_world_get_infame_role(uuid) to authenticated;
-grant execute on function public.adventure_world_infame_sabotage(uuid, text) to authenticated;
-
-notify pgrst, 'reload schema';
-
-        then (v_quest->>'sabotage_count')::integer + 1
-      else 1
-    end
-  );
-  v_quests := jsonb_set(v_quests, array[p_city_id], v_quest, true);
-  v_progression := jsonb_set(v_progression, '{resident_quests}', v_quests, true);
-  v_progression := jsonb_set(v_progression, '{collected_nodes}', v_nodes, true);
-
-  if coalesce(v_world_state->>'revision', '') ~ '^[0-9]{1,9}$' then
-    v_revision := (v_world_state->>'revision')::integer;
-  end if;
-  v_next_state := jsonb_set(v_world_state, '{progression}', v_progression, true);
-  v_next_state := jsonb_set(v_next_state, '{revision}', to_jsonb(v_revision + 1), true);
-
-  update public.adventure_world_sessions
-  set world_state = v_next_state, updated_at = clock_timestamp()
-  where id = p_session_id;
-
-  update public.adventure_world_infame_roles
-  set sabotaged_city_ids = array_append(sabotaged_city_ids, p_city_id)
-  where session_id = p_session_id and user_id = v_user;
-
-  return jsonb_build_object(
-    'ok', true,
-    'city_id', p_city_id,
-    'quest_progress', v_progress - 1,
-    'plan_progress', cardinality(v_role.sabotaged_city_ids) + 1,
-    'plan_required', 3,
-    'completed', cardinality(v_role.sabotaged_city_ids) + 1 >= 3
-  );
-end
-$$;
-
-revoke all on function public.adventure_world_start_session(uuid) from public, anon;
-revoke all on function public.adventure_world_get_infame_role(uuid) from public, anon;
-revoke all on function public.adventure_world_infame_sabotage(uuid, text) from public, anon;
-grant execute on function public.adventure_world_start_session(uuid) to authenticated;
-grant execute on function public.adventure_world_get_infame_role(uuid) to authenticated;
+grant execute on function public.adventure_world_record_leader_defeat(uuid, text) to authenticated;
 grant execute on function public.adventure_world_infame_sabotage(uuid, text) to authenticated;
 
 notify pgrst, 'reload schema';
