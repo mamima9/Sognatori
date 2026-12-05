@@ -13,6 +13,7 @@ const client = readFileSync(new URL("../src/lib/adventureWorldSession.js", impor
 
 test("Infame role is private and cannot be read directly by authenticated clients", () => {
   assert.match(migration, /create table if not exists public\.adventure_world_infame_roles/);
+  assert.match(migration, /create unique index if not exists adventure_world_infame_one_traitor_per_session/);
   assert.match(migration, /enable row level security/);
   assert.match(migration, /revoke all on table public\.adventure_world_infame_roles from public, anon, authenticated/);
   assert.match(migration, /adventure_world_get_infame_role/);
@@ -66,6 +67,7 @@ test("Infame migration is additive and every security-definer function has a clo
   assert.match(route, /sharedDefeatedLeaderIds/);
   assert.match(campaign, /sharedDefeatedLeaderIds/);
   assert.match(campaign, /factionGemByLeader/);
+  assert.ok(campaign.indexOf('const [phase, setPhase]') < campaign.indexOf('const completedCount = new Set'));
   assert.match(panel, /VITTORIA INFAME/);
   assert.match(panel, /adventurersWon/);
   assert.match(panel, /202612060006_adventure_world_infame_mode\.sql/);
