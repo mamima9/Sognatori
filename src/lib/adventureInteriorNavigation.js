@@ -1,0 +1,29 @@
+const INTERIOR_LIMITS = { minX: -4.8, maxX: 4.8, minZ: -4.5, maxZ: 4.85 };
+const INTERIOR_OBSTACLES = [
+  // West-wall bookcase: keep the authored reading position at x=-4.1 clear.
+  { minX: -5.35, maxX: -4.42, minZ: -2.05, maxZ: -0.75 },
+  // Central table and legs: leave the approach to the resident unobstructed.
+  { minX: 1.62, maxX: 4.18, minZ: -2.48, maxZ: -0.92 },
+];
+
+function blocked(x, z, radius) {
+  return INTERIOR_OBSTACLES.some((obstacle) =>
+    x + radius > obstacle.minX &&
+    x - radius < obstacle.maxX &&
+    z + radius > obstacle.minZ &&
+    z - radius < obstacle.maxZ
+  );
+}
+
+/** Resolve one movement step with wall limits and axis sliding around solid furniture. */
+export function resolveAdventureInteriorMovement(x, z, dx, dz, radius = 0.28) {
+  const nextX = Math.max(INTERIOR_LIMITS.minX, Math.min(INTERIOR_LIMITS.maxX, x + dx));
+  const resolvedX = blocked(nextX, z, radius) ? x : nextX;
+  const nextZ = Math.max(INTERIOR_LIMITS.minZ, Math.min(INTERIOR_LIMITS.maxZ, z + dz));
+  const resolvedZ = blocked(resolvedX, nextZ, radius) ? z : nextZ;
+  return { x: resolvedX, z: resolvedZ };
+}
+
+export function isAdventureInteriorPositionBlocked(x, z, radius = 0.28) {
+  return blocked(x, z, radius);
+}
