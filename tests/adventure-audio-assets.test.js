@@ -28,3 +28,10 @@ test("city soundtrack definitions keep stable unique city identifiers", async ()
   assert.ok(cityIds.length >= 11, "the original city soundtrack coverage is retained");
   assert.equal(new Set(cityIds).size, cityIds.length, "each city soundtrack entry must have a unique cityId");
 });
+
+test("global music player defers full audio downloads until playback is requested", async () => {
+  const source = await readFile(playerPath, "utf8");
+  assert.match(source, /sharedMusicAudio\.preload\s*=\s*"metadata"/);
+  assert.match(source, /audio\.play\(\)/);
+  assert.match(source, /audio\.load\(\)/);
+});
