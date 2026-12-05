@@ -69,7 +69,7 @@ function createWeightedSegment(THREE,rig,skeleton,bones,startBone,endBone,radius
  rig.add(mesh);rig.updateMatrixWorld(true);mesh.bind(skeleton);
  return mesh;
 }
-function addAppendages(THREE,head,profile,main,accent){
+function addAppendages(THREE,head,profile,main,accent,shade){
  const special=profile.special;
  if(special==="wizard"){
   const hat=add(head,new THREE.ConeGeometry(.28,.62,8),accent,"wizard-hat",[0,.56,0]);hat.rotation.z=-.12;
@@ -168,7 +168,7 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
 
  const headGeo=p.body==="box"?new THREE.BoxGeometry(.78,.78,.72):new THREE.SphereGeometry(p.head,16,12);
  add(head,headGeo,main,"head-mesh",[0,0,0],[1,1.02,.92]);
- addAppendages(THREE,head,p,main,accent);
+ addAppendages(THREE,head,p,main,accent,shade);
  // Face details: eyes, brows and mouth are separate meshes, not painted pixels.
  for(const side of [-1,1]){
   add(head,new THREE.SphereGeometry(.062,10,8),dark,"eye-"+(side<0?"left":"right"),[side*p.head*.34,.035,p.head*.82],[1,1,.55]);
