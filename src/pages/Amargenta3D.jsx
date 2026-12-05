@@ -3,6 +3,7 @@ import * as THREE from "three";
 import AdventureBattle from "@/components/game/AdventureBattle";
 import { ROSTER, ROSTER_AMARGENTA } from "@/lib/sognatoriData";
 import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
+import { getCameraRelativeAdventureVector } from "@/lib/adventureJoystick";
 import ArabniteOnlineMarket from "@/components/game/ArabniteOnlineMarket";
 import { useAuth } from "@/lib/AuthContext";
 import { loadArabniteCollection } from "@/lib/arabniteCards";
@@ -2854,18 +2855,17 @@ arabniteScene=new THREE.Scene();arabniteScene.background=new THREE.Color("#17132
         if(controlsLockedRef.current) keys.clear();
         const activeForward=controlsLockedRef.current?0:forward;
         const activeSide=controlsLockedRef.current?0:side;
-        const inputLength=Math.min(1,Math.hypot(activeForward,activeSide));
+        const cameraRelativeInput=getCameraRelativeAdventureVector(activeSide,-activeForward,yaw);
+        const inputLength=Math.hypot(cameraRelativeInput.x,cameraRelativeInput.z);
         const sprint=(keys.has("ShiftLeft")||keys.has("ShiftRight"))&&inputLength>.05;
         const onIce=isArabniteIceAt(player.position.x,player.position.z);
         const isRullino=characterState.active==="rullino"&&arabniteActive;
         const isCervio=characterState.active==="cervio"&&arabniteActive;
         desiredMovement.set(0,0,0);
         if(inputLength>.05){
-          const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
-          const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
           const baseSpeed=isCervio?11.4:isRullino?8.2:6.1;
           const speed=baseSpeed*(sprint?(isCervio?1.32:1.5):1);
-          desiredMovement.copy(dir).multiplyScalar(activeForward).addScaledVector(right,activeSide).normalize().multiplyScalar(speed);
+          desiredMovement.set(cameraRelativeInput.x,0,cameraRelativeInput.z).multiplyScalar(speed);
         }
         // Sul ghiaccio senza Rullino la trazione crolla: si continua a scivolare e sterzare tardi.
         const acceleration=onIce&&!isRullino?(inputLength>.05?1.65:.38):isRullino?11.5:inputLength>.05?7.2:9.5;
