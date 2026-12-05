@@ -3,7 +3,7 @@ import * as THREE from "three";
 import AdventureBattle from "@/components/game/AdventureBattle";
 import { ROSTER, ROSTER_AMARGENTA } from "@/lib/sognatoriData";
 import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
-import { getCameraRelativeAdventureVector } from "@/lib/adventureJoystick";
+import { getAdventureJoystickInput, getCameraRelativeAdventureVector } from "@/lib/adventureJoystick";
 import ArabniteOnlineMarket from "@/components/game/ArabniteOnlineMarket";
 import { useAuth } from "@/lib/AuthContext";
 import { loadArabniteCollection } from "@/lib/arabniteCards";
@@ -3386,8 +3386,8 @@ arabniteScene=new THREE.Scene();arabniteScene.background=new THREE.Color("#17132
     />}
     {!menuOpen&&<>{nearby&&!dialogue&&<button className="amargenta-interact" onClick={()=>{if(nearby.action)nearby.action();else setDialogue({title:nearby.title,text:nearby.text});}} style={{position:"absolute",left:"50%",bottom:30,transform:"translateX(-50%)",padding:"10px 16px",borderRadius:12,background:"#18221eef",border:"1px solid #e1c28d",fontSize:13,boxShadow:"0 8px 30px #0008",whiteSpace:"nowrap",color:"#f5ead7",cursor:"pointer"}}><strong style={{color:"#f0c98d"}}>E · INTERAGISCI</strong><span style={{marginLeft:10}}>{nearby.title}</span></button>}
     <div className="amargenta-joystick" aria-label="Joystick analogico" style={{position:"absolute",left:24,bottom:24,width:132,height:132,borderRadius:"50%",border:"2px solid #e1c28d99",background:"radial-gradient(circle,#314638dd 0%,#18221edb 72%)",boxShadow:"0 8px 28px #0008",touchAction:"none",display:"grid",placeItems:"center",zIndex:12}}
-      onPointerDown={e=>{if(controlsLockedRef.current)return;e.currentTarget.setPointerCapture(e.pointerId);const r=e.currentTarget.getBoundingClientRect();const x=(e.clientX-(r.left+r.width/2))/(r.width*.34);const y=(e.clientY-(r.top+r.height/2))/(r.height*.34);const v={x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))};touchStickRef.current=v;setTouchStick(v);}}
-      onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;const r=e.currentTarget.getBoundingClientRect();const x=(e.clientX-(r.left+r.width/2))/(r.width*.34);const y=(e.clientY-(r.top+r.height/2))/(r.height*.34);const len=Math.hypot(x,y);const scale=len>1?1/len:1;const v={x:x*scale,y:y*scale};touchStickRef.current=v;setTouchStick(v);}}
+      onPointerDown={e=>{if(controlsLockedRef.current)return;e.currentTarget.setPointerCapture(e.pointerId);const r=e.currentTarget.getBoundingClientRect();const v=getAdventureJoystickInput(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2),r.width*.34);const stick={x:v.x,y:v.z};touchStickRef.current=stick;setTouchStick(stick);}}
+      onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;const r=e.currentTarget.getBoundingClientRect();const v=getAdventureJoystickInput(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2),r.width*.34);const stick={x:v.x,y:v.z};touchStickRef.current=stick;setTouchStick(stick);}}
       onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);touchStickRef.current={x:0,y:0};setTouchStick({x:0,y:0});}}
       onPointerCancel={()=>{touchStickRef.current={x:0,y:0};setTouchStick({x:0,y:0});}}
       onLostPointerCapture={()=>{touchStickRef.current={x:0,y:0};setTouchStick({x:0,y:0});}}>
