@@ -71,7 +71,9 @@ export default function InfameRolePanel({ sessionId, session, cityId, progressio
     [role?.sabotaged_city_ids],
   );
   const alreadySabotaged = sabotagedCities.includes(cityId);
-  const canSabotage = quest?.status === "accepted" && questProgress > 0 && !alreadySabotaged && !role?.completed;
+  const defeatedBosses = Array.isArray(progression?.defeated_faction_leaders) ? progression.defeated_faction_leaders : [];
+  const adventurersWon = defeatedBosses.length >= 11;
+  const canSabotage = quest?.status === "accepted" && questProgress > 0 && !alreadySabotaged && !role?.completed && !adventurersWon;
 
   const sabotage = async () => {
     if (!canSabotage || busy) return;
@@ -113,9 +115,13 @@ export default function InfameRolePanel({ sessionId, session, cityId, progressio
       <div style={{ height: 7, borderRadius: 99, background: "#ffffff20", overflow: "hidden", marginBottom: 12 }}>
         <div style={{ width: Math.min(100, (Number(role.plan_progress) || 0) / 3 * 100) + "%", height: "100%", background: "#f39a68", transition: "width .2s ease" }} />
       </div>
-      {role.completed ? (
+      {adventurersWon ? (
+        <div style={{ borderRadius: 10, padding: 10, background: "#632f2b", color: "#ffe0d7", fontSize: 12, fontWeight: 850 }}>
+          SCONFITTA · Gli avventurieri hanno sconfitto tutti gli 11 Capi Fazione.
+        </div>
+      ) : role.completed ? (
         <div style={{ borderRadius: 10, padding: 10, background: "#31543c", color: "#d7f3d9", fontSize: 12, fontWeight: 850 }}>
-          PIANO COMPLETATO · Il Capo Fazione ha guadagnato tempo.
+          VITTORIA INFAME · Il tuo piano è riuscito prima della caduta dei Capi Fazione.
         </div>
       ) : (
         <>
