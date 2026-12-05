@@ -10,6 +10,14 @@ export default class AdventureErrorBoundary extends React.Component {
     return { error };
   }
 
+  componentDidUpdate(previousProps) {
+    const previousKeys = previousProps.resetKeys || [];
+    const nextKeys = this.props.resetKeys || [];
+    const resetRequested = previousKeys.length !== nextKeys.length
+      || nextKeys.some((key, index) => !Object.is(key, previousKeys[index]));
+    if (this.state.error && resetRequested) this.setState({ error: null });
+  }
+
   componentDidCatch(error, info) {
     console.error("[Sognatori Avventura] Errore runtime:", error, info?.componentStack);
   }
