@@ -257,14 +257,22 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
   const [panel, setPanel] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [phase, setPhase] = useState("idle");
+  // La celebrazione finale è un evento one-shot: il completamento resta salvato,
+  // ma la schermata non deve riaprirsi dopo che il giocatore è tornato nel mondo.
+  const campaignCelebrationKey = storageKey + "-campaign-celebration-dismissed";
+  const [campaignCelebrationDismissed, setCampaignCelebrationDismissed] = useState(() => {
+    try { return localStorage.getItem(campaignCelebrationKey) === "true"; } catch { return false; }
+  });
 
   useEffect(() => {
     const completedCount = new Set([
       ...(save.conqueredLeaders || []),
       ...(Array.isArray(sharedDefeatedLeaderIds) ? sharedDefeatedLeaderIds : []),
     ].filter((id) => id !== "amaro")).size;
-    if (completedCount >= 11 && phase !== "campaignWon") setPhase("campaignWon");
-  }, [save.conqueredLeaders, sharedDefeatedLeaderIds, phase]);
+    if (completedCount >= 11 && !campaignCelebrationDismissed && phase !== "campaignWon") {
+      setPhase("campaignWon");
+    }
+  }, [save.conqueredLeaders, sharedDefeatedLeaderIds, phase, campaignCelebrationDismissed]);
   const previousBossEncounterRef = useRef(null);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState([]);
@@ -609,7 +617,11 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
               <button onClick={() => {
                 const freshSave = { ownedIds: [], partyIds: [], starterIds: [], completedCities: [], conqueredLeaders: [], factionGems: [], introDone: false };
                 setSave(freshSave);
-                try { localStorage.removeItem(storageKey); } catch {}
+                try {
+                  localStorage.removeItem(storageKey);
+                  localStorage.removeItem(campaignCelebrationKey);
+                } catch {}
+                setCampaignCelebrationDismissed(false);
                 setConfirmRestart(false);
                 setMenuOpen(false);
                 setPanel("");
@@ -869,7 +881,12 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
             <div className="my-5 grid grid-cols-4 gap-2 text-[10px] font-black text-amber-100/75 sm:grid-cols-6">
               {["DEMONE","ROBOT","NATURA","NUVOLA","UMANO","LUCE","DOLCE","MARINO","ORSO","MAGO","SALATO"].map((f) => <div key={f} className="rounded-lg border border-white/10 bg-white/5 px-1 py-3">{f}</div>)}
             </div>
-            <button onClick={() => { setPhase("idle"); onClose?.(); }} className="w-full rounded-xl bg-amber-200 py-3 font-black text-[#211b2a]">TORNA NEL MONDO</button>
+            <button onClick={() => {
+              setCampaignCelebrationDismissed(true);
+              try { localStorage.setItem(campaignCelebrationKey, "true"); } catch {}
+              setPhase("idle");
+              onClose?.();
+            }} className="w-full rounded-xl bg-amber-200 py-3 font-black text-[#211b2a]">TORNA NEL MONDO</button>
           </div>
         </div>
       )}
