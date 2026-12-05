@@ -26,9 +26,11 @@ export function getSognatoreRigProfile(character={}){
  const special=CHARACTER_SPECIALS[String(character.id||"").toLowerCase()]||null;
  // Signature characters override the broad faction palette: their silhouette must
  // remain recognizable even when the same Natura rig is used by many residents.
- const signatureShape=special==="mole"
-  ? {color:"#9a8064",body:"round",torso:[.82,.66,.68],head:.57,limb:.76,appendage:"mole"}
-  : special==="candy"
+ const signatureShape=special==="wizard"
+  ? {color:"#34463b",body:"robe",torso:[.72,.88,.62],head:.52,limb:.84,appendage:"wizard"}
+  : special==="mole"
+   ? {color:"#9a8064",body:"round",torso:[.82,.66,.68],head:.57,limb:.76,appendage:"mole"}
+   : special==="candy"
    ? {color:"#e6a8c9",body:"round",torso:[.76,.72,.64],head:.55,limb:.82,appendage:"candy"}
    : null;
  const shape=signatureShape||base;
@@ -91,8 +93,31 @@ function createWeightedSegment(THREE,rig,skeleton,bones,startBone,endBone,radius
 function addAppendages(THREE,head,profile,main,accent,shade){
  const special=profile.special;
  if(special==="wizard"){
-  const hat=add(head,new THREE.ConeGeometry(.28,.62,8),accent,"wizard-hat",[0,.56,0]);hat.rotation.z=-.12;
-  add(head,new THREE.TorusGeometry(.3,.045,6,16),main,"wizard-hat-brim",[0,.28,0]);
+  const blue=new THREE.MeshStandardMaterial({color:"#1459d8",roughness:.48,metalness:.08});
+  const white=new THREE.MeshStandardMaterial({color:"#f4f4ee",roughness:.72});
+  const leafDark=new THREE.MeshStandardMaterial({color:"#304f2d",roughness:.9});
+  const leafMid=new THREE.MeshStandardMaterial({color:"#52753b",roughness:.86});
+  const leafLight=new THREE.MeshStandardMaterial({color:"#78934a",roughness:.82});
+  const hat=add(head,new THREE.ConeGeometry(.34,.66,12),blue,"wizard-hat",[0,.57,0]);hat.rotation.z=-.12;
+  add(head,new THREE.CylinderGeometry(.39,.39,.075,24),blue,"wizard-hat-brim",[0,.27,0]);
+  add(head,new THREE.TorusGeometry(.315,.026,6,24),white,"wizard-hat-white-band",[0,.43,0]);
+  add(head,new THREE.TorusGeometry(.22,.018,6,20),white,"wizard-hat-stripe",[0,.64,0]);
+  add(head,new THREE.CircleGeometry(.105,20),white,"wizard-taomark-crest",[0,.34,.315]);
+  add(head,new THREE.CircleGeometry(.076,20),blue,"wizard-taomark-center",[0,.34,.319]);
+  for(let row=0;row<5;row++){
+   const width=.42-row*.045,y=-.2-row*.16;
+   for(let col=-2;col<=2;col++){
+    const x=col*width*.38;
+    const leaf=add(head,new THREE.SphereGeometry(1,14,10),row%2?leafMid:leafDark,"adli-beard-leaf-"+row+"-"+col,[x,y,.34+Math.max(0,2-Math.abs(col))*.025],[.105+row*.012,.235,.075]);
+    leaf.rotation.z=-col*.18+(row%2?.08:-.06);
+    const tip=add(head,new THREE.ConeGeometry(.07,.18,7),row%2?leafLight:leafMid,"adli-beard-tip-"+row+"-"+col,[x-col*.025,y-.18,.35],[.78,1,.72]);
+    tip.rotation.z=-col*.18+Math.PI;
+   }
+  }
+  for(const sign of [-1,1]){
+   const moustache=add(head,new THREE.SphereGeometry(1,16,12),leafLight,"adli-moustache-"+sign,[sign*.19,-.12,.46],[.25,.105,.09]);
+   moustache.rotation.z=-sign*.24;
+  }
  }else if(special==="lobster"){
   for(const sign of [-1,1]){const claw=add(head,new THREE.SphereGeometry(.19,10,8),accent,"lobster-claw-"+sign,[sign*.62,-.25,.04],[1.3,.8,.65]);claw.rotation.z=sign*.4}
  }else if(special==="angel"||special==="bird"||special==="dragon"){
@@ -199,8 +224,9 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  add(head,headGeo,main,p.special==="mole"?"mole-head-sculpt":"head-mesh",[0,0,0],[1,1.02,.92]);
  addAppendages(THREE,head,p,main,accent,shade);
  // Face details: eyes, brows and mouth are separate meshes, not painted pixels.
+ const eyeMaterial=p.special==="wizard"?new THREE.MeshStandardMaterial({color:"#24baff",emissive:"#0876ff",emissiveIntensity:1.15,roughness:.2}):dark;
  for(const side of [-1,1]){
-  add(head,new THREE.SphereGeometry(.062,10,8),dark,"eye-"+(side<0?"left":"right"),[side*p.head*.34,.035,p.head*.82],[1,1,.55]);
+  add(head,new THREE.SphereGeometry(p.special==="wizard"?.075:.062,14,10),eyeMaterial,"eye-"+(side<0?"left":"right"),[side*p.head*.34,.035,p.head*.82],[1,1,.55]);
   const brow=add(head,new THREE.BoxGeometry(.16,.035,.035),shade,"brow-"+side,[side*p.head*.34,.13,p.head*.8]);brow.rotation.z=-side*.12;
  }
  add(head,new THREE.SphereGeometry(.045,8,6),dark,"mouth",[0,-.15,p.head*.88],[1,.55,.5]);
@@ -219,6 +245,17 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
    const foot=add(ankle,new THREE.SphereGeometry(.14,16,12),accent,label+"-foot",[0,-.02,.08],[1,.62,1.4]);
    foot.userData.groundContactRadius=.087;
    limbs[label]={shoulder,elbow,hand,thigh,knee,ankle,foot};
+ }
+ if(p.special==="wizard"){
+  const wand=limbs.right.hand;
+  const wood=new THREE.MeshStandardMaterial({color:"#4a3022",roughness:.76});
+  const gold=new THREE.MeshStandardMaterial({color:"#ffd447",emissive:"#ff9d00",emissiveIntensity:.55,roughness:.35,metalness:.22});
+  const shaft=add(wand,new THREE.CylinderGeometry(.025,.038,.82,8),wood,"adli-wand-shaft",[.02,.34,.02]);shaft.rotation.z=-.22;
+  const starShape=new THREE.Shape();
+  for(let i=0;i<10;i++){const angle=Math.PI/2+i*Math.PI/5,r=i%2===0?.17:.075,x=Math.cos(angle)*r,y=Math.sin(angle)*r;if(i===0)starShape.moveTo(x,y);else starShape.lineTo(x,y);}
+  starShape.closePath();
+  add(wand,new THREE.ShapeGeometry(starShape),gold,"adli-wand-star",[.2,.78,.035]);
+  for(let i=0;i<4;i++){const sparkle=add(wand,new THREE.OctahedronGeometry(.035),gold,"adli-wand-sparkle-"+i,[.2+Math.cos(i*Math.PI/2)*.25,.78+Math.sin(i*Math.PI/2)*.25,.04]);sparkle.scale.setScalar(i%2?.7:1);}
  }
  // Character-specific secondary silhouette: tails, wings, shell or dorsal ridges.
  if(p.special==="mole"){
