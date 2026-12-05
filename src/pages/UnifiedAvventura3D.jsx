@@ -86,6 +86,7 @@ export default function UnifiedAvventura3D() {
   const testerAllowed = user?.user_metadata?.sognatori_arcade_completed === true || isPersonalTester || isManguAccount;
   const [selectedCharacter, setSelectedCharacter] = useState(ROSTER[0]?.id || "");
   const [maxPlayers, setMaxPlayers] = useState(5);
+  const [selectedDifficulty, setSelectedDifficulty] = useState("normale");
   const [roomCode, setRoomCode] = useState("");
   const [sessionId, setSessionId] = useState(null);
   const [session, setSession] = useState(null);
@@ -318,6 +319,7 @@ export default function UnifiedAvventura3D() {
     playerName: getPlayerName(user),
     characterId: selectedCharacter,
     maxPlayers,
+    difficulty: selectedDifficulty,
   }));
 
   const joinSession = () => runSessionAction(() => worldSession.joinSession({
@@ -345,10 +347,6 @@ export default function UnifiedAvventura3D() {
     return runSessionAction(() => worldSession.setCity(sessionId, nextCityId));
   }, [isHost, sessionId, busy, activeCityId, runSessionAction]);
 
-  const changeDifficulty = useCallback((nextDifficulty) => {
-    if(!isHost||!sessionId||busy||!["normale","infame"].includes(nextDifficulty))return;
-    return runSessionAction(()=>worldSession.setDifficulty(sessionId,nextDifficulty));
-  },[isHost,sessionId,busy,runSessionAction]);
 
   const handleAdventureEvent = useCallback((event) => {
     if (!event || typeof event !== "object") return;
@@ -686,7 +684,6 @@ export default function UnifiedAvventura3D() {
             {canCraftFieldKit&&<button style={{...buttonStyle,padding:"6px 9px",fontSize:10,marginTop:7}} onClick={handleCraftFieldKit} disabled={busy}>CREA KIT DA CAMPO · 3 MATERIALI</button>}
           </div>
           <div className="adventure-actions">
-            {isHost && <select aria-label="Difficoltà per tutto il gruppo" value={adventureDifficulty} onChange={(event)=>changeDifficulty(event.target.value)} disabled={busy} style={{maxWidth:105,border:"1px solid #d6b77a88",borderRadius:12,padding:"9px 7px",background:"#17241f",color:TEXT,fontWeight:850,fontSize:11}}><option value="normale">NORMALE</option><option value="infame">INFAME</option></select>}
             {isHost && <select aria-label="Cambia città per tutto il gruppo" value={activeCityId} onChange={(event) => changeCity(event.target.value)} disabled={busy} className="adventure-city-select" style={{ maxWidth: 150, border: "1px solid #d6b77a88", borderRadius: 12, padding: "9px 8px", background: "#17241f", color: TEXT, fontWeight: 850, fontSize: 11 }}>
               {ADVENTURE_WORLD_CITY_OPTIONS.map((city) => <option key={city.id} value={city.id} disabled={["arabnite", "amargenta"].includes(city.id) && !isPersonalTester}>{city.city}{["arabnite", "amargenta"].includes(city.id) && !isPersonalTester ? " · SIGILLATA" : ""}</option>)}
             </select>}
@@ -788,6 +785,12 @@ export default function UnifiedAvventura3D() {
           <section style={{ ...panelStyle, minHeight: 270, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
             <div><h2 style={{ color: GOLD, fontSize: 13, fontWeight: 950, marginTop: 0, letterSpacing: 2 }}>02 / CREA UN MONDO</h2>
             <p style={{ color: MUTED, fontSize: 13, lineHeight: 1.6, margin: "0 0 18px" }}>Diventa host e invita fino a quattro amici nella tua partita.</p>
+            <label htmlFor="adventure-difficulty" style={{ display: "block", color: MUTED, fontSize: 12, margin: "0 0 7px" }}>Difficoltà · scelta prima di iniziare</label>
+            <select id="adventure-difficulty" value={selectedDifficulty} onChange={(event) => setSelectedDifficulty(event.target.value)} style={{ ...inputStyle, marginBottom: 16 }}>
+              <option value="normale">Normale</option>
+              <option value="infame">Infame</option>
+            </select>
+            <p style={{ color: MUTED, fontSize: 11, lineHeight: 1.45, margin: "-7px 0 15px" }}>La difficoltà viene fissata quando crei il mondo e non si può cambiare durante l'avventura.</p>
             <label htmlFor="adventure-max-players" style={{ display: "block", color: MUTED, fontSize: 12, marginBottom: 7 }}>Numero massimo giocatori</label>
             <select id="adventure-max-players" value={maxPlayers} onChange={(event) => setMaxPlayers(Number(event.target.value))} style={inputStyle}>
               {[1, 2, 3, 4, 5].map((count) => <option key={count} value={count}>{count} {count === 1 ? "giocatore" : "giocatori"}</option>)}
