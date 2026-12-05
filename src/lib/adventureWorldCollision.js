@@ -13,6 +13,7 @@ function isBlocked(x,z,colliders,radius){
 }
 /** Swept axis-separated movement prevents tunnelling and supports wall sliding. */
 export function resolveAdventureWorldMovement(x,z,dx,dz,colliders=[],options={}){
+ if(!Number.isFinite(x)||!Number.isFinite(z))return {x:0,z:0};
  const startX=Number.isFinite(x)?x:0,startZ=Number.isFinite(z)?z:0,moveX=Number.isFinite(dx)?dx:0,moveZ=Number.isFinite(dz)?dz:0;
  const radius=Number.isFinite(options.radius)?Math.max(0,options.radius):DEFAULT_RADIUS,step=Number.isFinite(options.step)&&options.step>0?options.step:DEFAULT_STEP;
  const bounds={minX:Number.isFinite(options.minX)?options.minX:-Infinity,maxX:Number.isFinite(options.maxX)?options.maxX:Infinity,minZ:Number.isFinite(options.minZ)?options.minZ:-Infinity,maxZ:Number.isFinite(options.maxZ)?options.maxZ:Infinity};
