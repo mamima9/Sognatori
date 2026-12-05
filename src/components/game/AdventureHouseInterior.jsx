@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from "react";
 import * as THREE from "three";
+import { createSognatoreRiggedModel } from "@/lib/adventureSognatoreRig";
 
 const THEMES={
  Natura:{wall:"#496b4d",floor:"#a6a17a",trim:"#d7d09b",accent:"#78a85b",light:"#d8e6b0"},
@@ -58,7 +59,7 @@ function addResident(scene,theme,x,z){
  const eyes=mat("#29242a");for(const ex of [-.09,.09]){const e=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),eyes);e.position.set(ex,1.68,.245);g.add(e);}
  g.position.set(x,0,z);scene.add(g);return g;
 }
-export default function AdventureHouseInterior({house,onExit}){
+export default function AdventureHouseInterior({house,avatarCharacter=null,onExit}){
  const host=useRef(null),[near,setNear]=useState(""),[dialogue,setDialogue]=useState(null),[tick,setTick]=useState(0);
  const pos=useRef(new THREE.Vector3(0,0,3)),keys=useRef({}),onExitRef=useRef(onExit),touchMove=useRef({x:0,y:0}),lookPointer=useRef(null),cameraOrbit=useRef({yaw:0,pitch:.42,distance:10});
  const faction=house?.city?.faction||"Umano",theme=THEMES[faction]||THEMES.Umano;
@@ -110,7 +111,7 @@ export default function AdventureHouseInterior({house,onExit}){
   else if(cityId==="marino"){const pool=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,.2,32),new THREE.MeshStandardMaterial({color:"#49a6b5",transparent:true,opacity:.75,roughness:.2}));pool.position.set(-3.5,.12,2.8);scene.add(pool);}
   // Resident and player are genuine 3D meshes, not a canvas overlay.
   const resident=addResident(scene,theme,0,-1.2);
-  const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.3,.72,5,10),mat("#d36b3f"));body.position.y=.86;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),mat("#efc49a"));head.position.y=1.58;player.add(head);const hat=new THREE.Mesh(new THREE.ConeGeometry(.31,.48,9),mat("#33272a"));hat.position.y=1.98;player.add(hat);player.position.copy(pos.current);scene.add(player);
+  const player=new THREE.Group();const playerModel=avatarCharacter?createSognatoreRiggedModel(THREE,avatarCharacter,{targetHeight:2.05}):null;if(playerModel){playerModel.name="house-protagonist-"+avatarCharacter.id;player.add(playerModel);}else{const body=new THREE.Mesh(new THREE.CapsuleGeometry(.3,.72,5,10),mat("#d36b3f"));body.position.y=.86;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),mat("#efc49a"));head.position.y=1.58;player.add(head);const hat=new THREE.Mesh(new THREE.ConeGeometry(.31,.48,9),mat("#33272a"));hat.position.y=1.98;player.add(hat);}player.position.copy(pos.current);scene.add(player);
   // Exit arch remains unobstructed.
   box(scene,-.9,1.2,5.35,.18,2.4,.22,trim);box(scene,.9,1.2,5.35,.18,2.4,.22,trim);box(scene,0,2.35,5.35,2,.2,.22,trim);
   const resize=()=>{if(!alive)return;camera.aspect=root.clientWidth/Math.max(1,root.clientHeight);camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);};window.addEventListener("resize",resize);
@@ -126,7 +127,7 @@ export default function AdventureHouseInterior({house,onExit}){
    if(inputLength>.04){const dx=Math.cos(orbit.yaw)*side-Math.sin(orbit.yaw)*forward,dz=Math.sin(orbit.yaw)*side-Math.cos(orbit.yaw)*forward;const nx=THREE.MathUtils.clamp(player.position.x+dx*3.4*dt,-4.8,4.8),nz=THREE.MathUtils.clamp(player.position.z+dz*3.4*dt,-4.5,4.85);const blocked=(nx<-4&&nz<-2.2&&nz<-.7)||(nx>1.3&&nz<-2.5&&nz<-.7);if(!blocked){player.position.x=nx;player.position.z=nz;}player.rotation.y=Math.atan2(dx,dz);}
    const npcNear=Math.hypot(player.position.x,player.position.z+1.2)<1.65,bookNear=Math.hypot(player.position.x+4.1,player.position.z+1.4)<1.65,exitNear=player.position.z>4.05&&Math.abs(player.position.x)<1.2;
    const next=exitNear?"exit":bookNear?"book":npcNear?"npc":"";if(next!==nearRef.current){nearRef.current=next;setNear(next);}
-   resident.rotation.y=Math.sin(now*.001)*.12;
+   playerModel?.userData?.updateAnimation?.(now/1000,inputLength>.04);resident.rotation.y=Math.sin(now*.001)*.12;
    const horizontal=orbit.distance*Math.cos(orbit.pitch),vertical=orbit.distance*Math.sin(orbit.pitch);
    camera.position.lerp(new THREE.Vector3(player.position.x+Math.sin(orbit.yaw)*horizontal,player.position.y+1+vertical,player.position.z+Math.cos(orbit.yaw)*horizontal),.16);
    camera.lookAt(player.position.x,1,player.position.z);renderer.render(scene,camera);raf=requestAnimationFrame(animate);
@@ -134,7 +135,7 @@ export default function AdventureHouseInterior({house,onExit}){
   const interaction=()=>{const p=player.position;const exitNear=p.z>4.05&&Math.abs(p.x)<1.2,bookNear=Math.hypot(p.x+4.1,p.z+1.4)<1.65,npcNear=Math.hypot(p.x,p.z+1.2)<1.65;if(exitNear){onExitRef.current?.();return;}if(bookNear)setDialogue({title:bookTitle,text:bookDialogue});else if(npcNear)setDialogue({title:residentName+" · Casa "+houseNumber,text:residentDialogue});};
   root.__interact=interaction;
   return()=>{alive=false;cancelAnimationFrame(raf);window.removeEventListener("resize",resize);renderer.domElement.removeEventListener("pointerdown",onLookDown);renderer.domElement.removeEventListener("pointermove",onLookMove);renderer.domElement.removeEventListener("pointerup",onLookUp);renderer.domElement.removeEventListener("pointercancel",onLookUp);delete root.__interact;scene.traverse(o=>{o.geometry?.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.filter(Boolean).forEach(m=>m.dispose());});renderer.dispose();if(renderer.domElement.parentNode===root)root.removeChild(renderer.domElement);};
- },[house,theme,cityId,lore]);
+ },[house,theme,cityId,lore,avatarCharacter?.id]);
  useEffect(()=>{const down=e=>{const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k)){e.preventDefault();keys.current[k]=true;}if(k==="e")host.current?.__interact?.();};const up=e=>{keys.current[e.key.toLowerCase()]=false;};window.addEventListener("keydown",down);window.addEventListener("keyup",up);return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);};},[]);
  return <div className="adventure-house-screen fixed inset-0 z-[90] flex flex-col text-white" style={{background:theme.wall}}>
   <header className="flex items-center justify-between border-b border-white/15 bg-black/45 px-4 py-3"><div><div className="text-[10px] font-black uppercase tracking-[.3em]" style={{color:theme.trim}}>{house?.city?.city} · {faction}</div><div className="text-lg font-black">{roomName} · {faction}</div></div><div className="rounded-lg border px-3 py-2 text-[10px] font-black uppercase tracking-widest" style={{borderColor:theme.trim,color:theme.trim}}>Casa {house?.number||1}/6</div></header>
