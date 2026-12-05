@@ -177,3 +177,25 @@ test("signature appendages have dedicated secondary animation channels", async (
   assert.match(source, /part\.name==="antenna-orb"/);
   assert.match(source, /part\.name\.includes\("seedling-sprout"\)/);
 });
+
+
+test("all 64 rigs execute idle and locomotion animation without invalid transforms", () => {
+  for (const character of ROSTER) {
+    const model = createSognatoreRiggedModel(THREE, character);
+    assert.equal(model.userData.modelKind, "individual-articulated-anatomy", character.nome);
+    model.userData.updateAnimation(1.25, false);
+    model.userData.updateAnimation(2.5, true);
+    const bones = [];
+    model.traverse((node) => { if (node.isBone) bones.push(node); });
+    assert.ok(bones.length >= 17, character.nome);
+    for (const bone of bones) {
+      assert.ok(Number.isFinite(bone.rotation.x) && Number.isFinite(bone.rotation.y) && Number.isFinite(bone.rotation.z), character.nome + ":" + bone.name);
+    }
+    const materials = new Set();
+    model.traverse((node) => {
+      node.geometry?.dispose();
+      if (node.material) for (const material of (Array.isArray(node.material) ? node.material : [node.material])) materials.add(material);
+    });
+    materials.forEach((material) => material.dispose());
+  }
+});
