@@ -136,7 +136,7 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  if(["Marino","Umami","Natura","Orso","Demone"].includes(p.type)){
   const tail=makeBone(hips,"tail-root",[0,.02,-.25]),tailTip=makeBone(tail,"tail-tip",[0,-.05,-.42]);
   const tailMesh=add(tail,new THREE.ConeGeometry(.18,.7,8),accent,"tail",[0,0,-.22]);tailMesh.rotation.x=-Math.PI/2;
-  tailTip.userData.tail=true;root.userData.tailBone=tail;
+  tailTip.userData.tail=true;root.userData.tailBone=tail;root.userData.tailTipBone=tailTip;
  }
  if(p.type==="Luce"||p.type==="Nuvola"){
   for(const side of [-1,1]){const wing=makeBone(chest,(side<0?"left":"right")+"-wing",[side*.32,.12,-.12]);const mesh=add(wing,new THREE.SphereGeometry(.34,12,8),accent,"wing-"+side,[side*.2,.04,-.04],[1.25,.42,.18]);mesh.rotation.z=side*.38;limbs[side<0?"left":"right"].wing=wing}
@@ -155,13 +155,22 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  const skeleton=new THREE.Skeleton(bones);skeleton.calculateInverses();rig.userData.skeleton=skeleton;rig.userData.bones={hips,spine,chest,neck,head,limbs};
  root.userData.sognatoreModel=true;root.userData.modelKind="individual-articulated-anatomy";root.userData.characterId=p.id;root.userData.profile=p;
  root.userData.updateAnimation=(time=0,moving=false)=>{
-  const stride=moving?Math.sin(time*8.5)*.48:Math.sin(time*1.7)*.025;
+  const phase=time*8.5,stride=moving?Math.sin(phase)*.48:Math.sin(time*1.7)*.025;
+  const recovery=moving?Math.max(0,Math.sin(phase+Math.PI/2))*.34:0;
   limbs.left.shoulder.rotation.z=stride*.7;limbs.right.shoulder.rotation.z=-stride*.7;
+  limbs.left.elbow.rotation.z=-.1+(moving?recovery*.22:Math.sin(time*1.4)*.025);
+  limbs.right.elbow.rotation.z=.1-(moving?recovery*.22:Math.sin(time*1.4)*.025);
   limbs.left.thigh.rotation.x=stride;limbs.right.thigh.rotation.x=-stride;
-  limbs.left.elbow.rotation.z=-.1;limbs.right.elbow.rotation.z=.1;
+  limbs.left.knee.rotation.x=recovery;limbs.right.knee.rotation.x=moving?Math.max(0,Math.sin(phase+Math.PI*1.5))*.34:0;
+  limbs.left.ankle.rotation.x=-limbs.left.knee.rotation.x*.45;
+  limbs.right.ankle.rotation.x=-limbs.right.knee.rotation.x*.45;
+  limbs.left.hand.rotation.z=Math.sin(time*2.4)*.08;limbs.right.hand.rotation.z=-Math.sin(time*2.4)*.08;
+  spine.rotation.z=Math.sin(time*1.05)*.012;
   head.rotation.y=Math.sin(time*1.1+p.variation*20)*.05;
+  head.rotation.x=Math.sin(time*1.6+p.variation*9)*.018;
   chest.rotation.z=Math.sin(time*2.1)*.014;
   if(root.userData.tailBone)root.userData.tailBone.rotation.x=Math.sin(time*3)*.18;
+  if(root.userData.tailTipBone)root.userData.tailTipBone.rotation.x=Math.sin(time*3.8+.6)*.22;
   for(const side of ["left","right"])if(limbs[side].wing)limbs[side].wing.rotation.z=Math.sin(time*5)*.12*(side==="left"?1:-1);
  };
  return root;
