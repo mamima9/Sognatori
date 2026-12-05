@@ -13,6 +13,9 @@ create table if not exists public.adventure_world_infame_roles (
     on delete cascade
 );
 
+create unique index if not exists adventure_world_infame_one_traitor_per_session
+  on public.adventure_world_infame_roles(session_id);
+
 alter table public.adventure_world_infame_roles enable row level security;
 revoke all on table public.adventure_world_infame_roles from public, anon, authenticated;
 
