@@ -306,12 +306,12 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    addPlanter(-7,-14,1.05);addPlanter(7,-14,1.05);addPlanter(-6,-3,.82);addPlanter(6,-3,.82);
    // A small gate marks the road into town without blocking the player route.
    for(const side of [-1,1]){
-    const gx=side*5.25,gz=13.2;
+    const gx=side*5.25,gz=-36.2;
     addCityProp(new THREE.CylinderGeometry(.3,.42,3.4,10),cityStone,gx,1.7,gz);
     addCityProp(new THREE.CylinderGeometry(.52,.52,.2,10),glow,gx,3.45,gz);
    }
-   const entryLintel=addCityProp(new THREE.BoxGeometry(11,.38,.55),cityStone,0,3.38,13.2);
-   const entryCrest=addCityProp(new THREE.OctahedronGeometry(.62),glow,0,4.05,13.2);entryCrest.rotation.y=Math.PI/4;
+   const entryLintel=addCityProp(new THREE.BoxGeometry(11,.38,.55),cityStone,0,3.38,-36.2);
+   const entryCrest=addCityProp(new THREE.OctahedronGeometry(.62),glow,0,4.05,-36.2);entryCrest.rotation.y=Math.PI/4;
    // Biome-specific dressing makes the same street plan feel different in every city.
    if(activeCity.biome==="forest"||activeCity.biome==="prairie"||activeCity.biome==="coffee"){
     for(const [x,z] of [[-21,-4],[21,-4],[-22,-25],[22,-25]])tree(x,z,.9);
