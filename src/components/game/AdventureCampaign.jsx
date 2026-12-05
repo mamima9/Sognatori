@@ -200,7 +200,7 @@ function FactionMedal({ faction }) {
   return <svg viewBox="0 0 50 52" role="img" aria-label={"Medaglia " + faction} className="h-10 w-10 drop-shadow-[0_2px_5px_rgba(0,0,0,.55)]">{shape}</svg>;
 }
 
-export default function AdventureCampaign({ userKey, player, facing = { x: 0, y: -1 }, walking = false, encounter, wildEncounter, onClose, onWildClose, onPauseChange, onRestart, onLeaderDefeated, onDungeonBossDefeated, menuContent, hideExitMenuAction = false, grantAllFactionGems = false, difficulty = "normale" }) {
+export default function AdventureCampaign({ userKey, player, facing = { x: 0, y: -1 }, walking = false, encounter, wildEncounter, onClose, onWildClose, onPauseChange, onRestart, onLeaderDefeated, onDungeonBossDefeated, menuContent, hideExitMenuAction = false, grantAllFactionGems = false, difficulty = "normale", sharedDefeatedLeaderIds = [] }) {
   const storageKey = "sognatori-adventure-v1-" + (userKey || "guest");
   const [save, setSave] = useState(() => loadSave(storageKey));
 
@@ -224,9 +224,47 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       return { ...old, conqueredLeaders, factionGems };
     });
   }, [grantAllFactionGems]);
+
+  // In cooperative Avventura, a faction leader defeated by any participant
+  // is recorded for the whole room and merged into each player's campaign save.
+  useEffect(() => {
+    if (!Array.isArray(sharedDefeatedLeaderIds) || sharedDefeatedLeaderIds.length === 0) return;
+    setSave((old) => {
+      const conqueredLeaders = Array.from(new Set([
+        ...(old.conqueredLeaders || []),
+        ...sharedDefeatedLeaderIds,
+      ]));
+      const completedCities = Array.from(new Set([
+        ...(old.completedCities || []),
+        ...sharedDefeatedLeaderIds,
+      ]));
+      const factionGemByLeader = new Map((old.factionGems || []).map((gem) => [gem.leaderId, gem]));
+      ADVENTURE_CITIES.filter((city) => sharedDefeatedLeaderIds.includes(city.id)).forEach((city) => {
+        factionGemByLeader.set(city.id, {
+          leaderId: city.id,
+          faction: city.faction,
+          color: city.color,
+        });
+      });
+      const factionGems = Array.from(factionGemByLeader.values());
+      if (conqueredLeaders.length === (old.conqueredLeaders || []).length
+        && completedCities.length === (old.completedCities || []).length
+        && factionGems.length === (old.factionGems || []).length) return old;
+      return { ...old, conqueredLeaders, completedCities, factionGems };
+    });
+  }, [sharedDefeatedLeaderIds]);
+
   const [panel, setPanel] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [phase, setPhase] = useState("idle");
+
+  useEffect(() => {
+    const completedCount = new Set([
+      ...(save.conqueredLeaders || []),
+      ...(Array.isArray(sharedDefeatedLeaderIds) ? sharedDefeatedLeaderIds : []),
+    ].filter((id) => id !== "amaro")).size;
+    if (completedCount >= 11 && phase !== "campaignWon") setPhase("campaignWon");
+  }, [save.conqueredLeaders, sharedDefeatedLeaderIds, phase]);
   const previousBossEncounterRef = useRef(null);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState([]);
