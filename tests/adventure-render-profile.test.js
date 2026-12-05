@@ -15,6 +15,7 @@ test("mobile rendering caps pixel ratio and shadow resolution", () => {
   assert.equal(profile.pixelRatio, 1.25);
   assert.equal(profile.shadowMapSize, 768);
   assert.equal(profile.antialias, true);
+  assert.equal(profile.maxFps, 45);
 });
 
 test("low-resource devices receive a lighter renderer profile", () => {
@@ -28,6 +29,7 @@ test("low-resource devices receive a lighter renderer profile", () => {
   assert.equal(profile.pixelRatio, 1);
   assert.equal(profile.shadowMapSize, 512);
   assert.equal(profile.antialias, false);
+  assert.equal(profile.maxFps, 30);
 });
 
 test("desktop keeps higher quality while bounding high-DPI rendering", () => {
@@ -41,6 +43,7 @@ test("desktop keeps higher quality while bounding high-DPI rendering", () => {
   assert.equal(profile.pixelRatio, 1.6);
   assert.equal(profile.shadowMapSize, 1536);
   assert.equal(profile.antialias, true);
+  assert.equal(profile.maxFps, 60);
 });
 
 test("missing and invalid device hints fall back to a safe standard profile", () => {
@@ -80,4 +83,13 @@ test("constrained devices disable realtime shadows in both 3D scenes", async () 
   assert.match(house, /renderer\.shadowMap\.enabled=!renderProfile\.constrained/);
   assert.match(house, /lamp\.castShadow=!renderProfile\.constrained/);
   assert.match(house, /sun\.castShadow=!renderProfile\.constrained/);
+});
+
+test("overworld and house render loops respect the adaptive frame-rate budget", async () => {
+  const [overworld, house] = await Promise.all([
+    readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/components/game/AdventureHouseInterior.jsx", import.meta.url), "utf8"),
+  ]);
+  assert.match(overworld, /t-lastFrame<1000\/renderProfile\.maxFps/);
+  assert.match(house, /now-lastFrame<1000\/renderProfile\.maxFps/);
 });
