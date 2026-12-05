@@ -266,9 +266,9 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       setPanel("");
       setConfirmRestart(false);
     }
-    onPauseChange?.(phase !== "idle" || !!panel);
+    onPauseChange?.(phase !== "idle" || !!panel || menuOpen);
     return () => onPauseChange?.(false);
-  }, [phase, panel, encounter?.id, onPauseChange]);
+  }, [phase, panel, menuOpen, encounter?.id, onPauseChange]);
 
   useEffect(() => {
     if (!save.introDone) setPhase("intro");
