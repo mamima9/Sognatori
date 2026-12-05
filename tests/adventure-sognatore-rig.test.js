@@ -199,3 +199,24 @@ test("all 64 rigs execute idle and locomotion animation without invalid transfor
     materials.forEach((material) => material.dispose());
   }
 });
+
+
+test("tail-capable rigs attach visible geometry to the animated tail-tip bone", () => {
+  const tailCharacters = ROSTER.filter((character) => ["Marino", "Umami", "Natura", "Orso", "Demone"].includes(character.tipo));
+  assert.ok(tailCharacters.length > 0);
+  for (const character of tailCharacters) {
+    const model = createSognatoreRiggedModel(THREE, character);
+    const tip = model.getObjectByName("tail-tip");
+    const tipMesh = model.getObjectByName("tail-tip-mesh");
+    assert.ok(tip?.isBone, character.nome);
+    assert.ok(tipMesh?.isMesh && tipMesh.parent === tip, character.nome);
+    model.userData.updateAnimation(1.7, true);
+    assert.notEqual(tip.rotation.x, 0, character.nome);
+    const materials = new Set();
+    model.traverse((node) => {
+      node.geometry?.dispose();
+      if (node.material) for (const material of (Array.isArray(node.material) ? node.material : [node.material])) materials.add(material);
+    });
+    materials.forEach((material) => material.dispose());
+  }
+});
