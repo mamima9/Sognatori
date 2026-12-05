@@ -189,3 +189,10 @@ test("unknown city identifiers safely resolve to Lumequieto without mutating the
   assert.equal(normalizeAdventureWorldCityId("not-a-city"), "lumequieto");
   assert.deepEqual(ADVENTURE_WORLD_CITY_IDS, before);
 });
+
+test("the canonical 14-city catalogue has no duplicate IDs and keeps the two restricted destinations explicit", () => {
+  assert.equal(ADVENTURE_WORLD_CITY_IDS.length, 14);
+  assert.equal(new Set(ADVENTURE_WORLD_CITY_IDS).size, 14);
+  assert.ok(ADVENTURE_WORLD_CITY_IDS.includes("arabnite"));
+  assert.ok(ADVENTURE_WORLD_CITY_IDS.includes("amargenta"));
+});
