@@ -183,6 +183,22 @@ export function createAdventureWorldSessionClient(supabase) {
       return rpc("adventure_world_leave_session", { p_session_id: sessionId });
     },
 
+    getInfameRole(sessionId) {
+      assertSessionId(sessionId);
+      return rpc("adventure_world_get_infame_role", { p_session_id: sessionId });
+    },
+
+    sabotageInfameQuest(sessionId, cityId) {
+      assertSessionId(sessionId);
+      if (typeof cityId !== "string" || normalizeAdventureWorldCityId(cityId) !== cityId || !ADVENTURE_WORLD_CITY_IDS.includes(cityId)) {
+        throw new TypeError("Scegli una città valida per il sabotaggio.");
+      }
+      return rpc("adventure_world_infame_sabotage", {
+        p_session_id: sessionId,
+        p_city_id: cityId,
+      });
+    },
+
     setCity(sessionId, cityId) {
       assertSessionId(sessionId);
       if (typeof cityId !== "string" || normalizeAdventureWorldCityId(cityId) !== cityId || !ADVENTURE_WORLD_CITY_IDS.includes(cityId)) {
