@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from "react";
 import * as THREE from "three";
+import { loadAdventureGLBModel, isAdventureGLBCharacter } from "@/lib/adventureGLBModels";
 import { ADVENTURE_CITIES, ADVENTURE_FACTION_LORE, ADVENTURE_WILD_AREAS } from "@/lib/adventureCampaignData";
 import { ADVENTURE_WORLD_CITY_BOUNDS, createAdventureWorldCityCatalog, getAdventureWorldCity } from "@/lib/adventureWorldCities";
 import { ADVENTURE_CITY_SPECIALS } from "@/lib/adventureCitySpecials";
@@ -236,7 +237,11 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const material=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08});
    const sprite=new THREE.Mesh(new THREE.PlaneGeometry(1.55,1.95),material);sprite.position.y=1.02;group.add(sprite);
    const label=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:"#c8f2b5"}));label.position.set(0,2.25,0);scene.add(label);markers.push(label);
-   if(sognatore.img){new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;const sognatoreModel=createSognatoreRiggedModel(THREE,sognatore,{targetHeight:1.9,artworkTexture:texture});if(sognatoreModel){group.add(sognatoreModel);modelBillboards.push({group,phase:index*.73,model:sognatoreModel,homeX:x,homeZ:z,behavior:(()=>{const id=String(sognatore.id||"").toLowerCase();if(["piocino","nina","dragociocco","fierononno","pepe"].includes(id))return "fly";if(["talpitrippa","fourmori"].includes(id))return "dig";if(["moci-moci","pequeno","cenere"].includes(id))return "hop";if(["lumen","ring-ape","aragostino"].includes(id))return "stalk";if(["trix","sparkly","adlimago"].includes(id))return "spin";if(["gunvallo","sanlegno"].includes(id))return "sway";if(["deb","long"].includes(id))return "patrol";return ({Nuvola:"fly",Dolce:"hop",Robot:"patrol",Marino:"stalk",Natura:"sway",Luce:"fly",Orso:"stalk",Demone:"patrol"})[sognatore.tipo]||"wander";})()});sprite.visible=false;}else{material.map=texture;material.needsUpdate=true;}},undefined,()=>{});}
+   const wildBehavior=()=>{const id=String(sognatore.id||"").toLowerCase();if(["piocino","nina","dragociocco","fierononno","pepe"].includes(id))return "fly";if(["talpitrippa","fourmori"].includes(id))return "dig";if(["moci-moci","pequeno","cenere"].includes(id))return "hop";if(["lumen","ring-ape","aragostino"].includes(id))return "stalk";if(["trix","sparkly","adlimago"].includes(id))return "spin";if(["gunvallo","sanlegno"].includes(id))return "sway";if(["deb","long"].includes(id))return "patrol";return ({Nuvola:"fly",Dolce:"hop",Robot:"patrol",Marino:"stalk",Natura:"sway",Luce:"fly",Orso:"stalk",Demone:"patrol"})[sognatore.tipo]||"wander";};
+   const registerWildModel=(sognatoreModel)=>{group.add(sognatoreModel);modelBillboards.push({group,phase:index*.73,model:sognatoreModel,homeX:x,homeZ:z,behavior:wildBehavior()});sprite.visible=false;};
+   if(isAdventureGLBCharacter(sognatore.id)){
+    loadAdventureGLBModel(sognatore.id,{targetHeight:1.9}).then((sognatoreModel)=>{if(!running){disposeAdventureModel(sognatoreModel);return;}registerWildModel(sognatoreModel);}).catch(()=>{if(!running||!sognatore.img)return;new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;const fallback=createSognatoreRiggedModel(THREE,sognatore,{targetHeight:1.9,artworkTexture:texture});if(fallback)registerWildModel(fallback);else{material.map=texture;material.needsUpdate=true;}},undefined,()=>{});});
+   }else if(sognatore.img){new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;const sognatoreModel=createSognatoreRiggedModel(THREE,sognatore,{targetHeight:1.9,artworkTexture:texture});if(sognatoreModel)registerWildModel(sognatoreModel);else{material.map=texture;material.needsUpdate=true;}},undefined,()=>{});}
    const characterDialogue=getAdventureSognatoreDialogue(sognatore)||sognatore.nome+" ti osserva in silenzio: avvicinati per conoscerlo.";
    interactables.push({type:"wild-sognatore",id:"wild-"+sognatore.id,name:sognatore.nome,dialogue:characterDialogue+" Il suo habitat è "+(habitat?.loreSite||habitat?.habitatId||"un sentiero selvaggio")+".",rosterId:sognatore.id,recruitable:true,faction:sognatore.tipo||sognatore.fazione,cityId:city?.id,habitatId:habitat?.habitatId||null,habitatLoreSite:habitat?.loreSite||null,position:group.position});
    colliders.push({x,z,r:.58});
@@ -601,15 +606,23 @@ let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.
   plane.visible=false;rig.visible=true;
   if(!avatarCharacter?.img)return;
   let cancelled=false,sognatoreModel=null;
-  const loader=new THREE.TextureLoader();
-  loader.load(avatarCharacter.img,(texture)=>{
-    if(cancelled){texture.dispose();return;}
-    texture.colorSpace=THREE.SRGBColorSpace;
-    const image=texture.image;
-    sognatoreModel=createSognatoreRiggedModel(THREE,avatarCharacter,{targetHeight:2.15,artworkTexture:texture});
-    if(sognatoreModel){plane.parent.add(sognatoreModel);characterModelRef.current=sognatoreModel;plane.visible=false;}else{const ratio=image?.width&&image?.height?image.width/image.height:.65;plane.scale.set(2.25*ratio,2.25,1);plane.material.map=texture;plane.material.needsUpdate=true;plane.visible=true;}
-    rig.visible=false;characterTextureRef.current=texture;
-  },undefined,()=>{if(!cancelled){plane.visible=false;rig.visible=true;}});
+  const loadArtworkFallback=()=>{
+    const loader=new THREE.TextureLoader();
+    loader.load(avatarCharacter.img,(texture)=>{
+      if(cancelled){texture.dispose();return;}
+      texture.colorSpace=THREE.SRGBColorSpace;
+      const image=texture.image;
+      sognatoreModel=createSognatoreRiggedModel(THREE,avatarCharacter,{targetHeight:2.15,artworkTexture:texture});
+      if(sognatoreModel){plane.parent.add(sognatoreModel);characterModelRef.current=sognatoreModel;plane.visible=false;}else{const ratio=image?.width&&image?.height?image.width/image.height:.65;plane.scale.set(2.25*ratio,2.25,1);plane.material.map=texture;plane.material.needsUpdate=true;plane.visible=true;}
+      rig.visible=false;characterTextureRef.current=texture;
+    },undefined,()=>{if(!cancelled){plane.visible=false;rig.visible=true;}});
+  };
+  if(isAdventureGLBCharacter(avatarCharacter.id)){
+    loadAdventureGLBModel(avatarCharacter.id,{targetHeight:2.15}).then((model)=>{
+      if(cancelled){disposeAdventureModel(model);return;}
+      sognatoreModel=model;plane.parent.add(model);characterModelRef.current=model;plane.visible=false;rig.visible=false;
+    }).catch(()=>{if(!cancelled)loadArtworkFallback();});
+  }else loadArtworkFallback();
   return ()=>{
     cancelled=true;
     if(characterTextureRef.current){characterTextureRef.current.dispose();characterTextureRef.current=null;}

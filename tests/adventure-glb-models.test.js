@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const helper = await readFile(new URL("../src/lib/adventureGLBModels.js", import.meta.url), "utf8");
+const scene = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+
+test("Biglia and Brama use dedicated GLB assets in Adventure", () => {
+  assert.match(helper, /biglia:\s*"\/models\/biglia\.glb"/);
+  assert.match(helper, /brama:\s*"\/models\/brama\.glb"/);
+  assert.match(scene, /loadAdventureGLBModel\(sognatore\.id/);
+  assert.match(scene, /loadAdventureGLBModel\(avatarCharacter\.id/);
+});
+
+test("GLB character loading normalizes scale and grounds models on the world floor", () => {
+  assert.match(helper, /new THREE\.Box3\(\)\.setFromObject\(model\)/);
+  assert.match(helper, /targetHeight \/ size\.y/);
+  assert.match(helper, /-bounds\.min\.y \* scale/);
+  assert.match(helper, /node\.castShadow = true/);
+});
+
+test("GLB loading failure retains the existing artwork-based 3D fallback", () => {
+  assert.match(scene, /\.catch\(\(\)=>\{if\(!running\|\|!sognatore\.img\)return;/);
+  assert.match(scene, /\.catch\(\(\)=>\{if\(!cancelled\)loadArtworkFallback\(\);\}\)/);
+});
