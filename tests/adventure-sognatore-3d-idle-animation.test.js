@@ -4,10 +4,20 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
 
-test("wild rigged Sognatori receive deterministic idle animation", () => {
-  assert.match(source, /modelBillboards\.push\(\{group,phase:index\*\.73,model:sognatoreModel\}\)/);
-  assert.match(source, /model\?\.userData\?\.updateAnimation\?\.\(t\/1000,false\)/);
-  assert.match(source, /group\.position\.y=\.045\+Math\.sin\(t\*\.002\+phase\)\*\.045/);
+test("wild rigged Sognatori receive deterministic individual autonomous behaviors", () => {
+  assert.match(source, /modelBillboards\\.push\\(\\{group,phase:index\\*\\.73,model:sognatoreModel,homeX:x,homeZ:z,behavior:/);
+  assert.match(source, /if\\(\\["piocino","nina","dragociocco","fierononno","pepe"\\]\\.includes\\(id\\)\\)return "fly"/);
+  assert.match(source, /if\\(\\["talpitrippa","fourmori"\\]\\.includes\\(id\\)\\)return "dig"/);
+  assert.match(source, /if\\(\\["moci-moci","pequeno","cenere"\\]\\.includes\\(id\\)\\)return "hop"/);
+  assert.match(source, /case "fly":bob=\\.42/);
+  assert.match(source, /case "dig":bob=\\.035/);
+  assert.match(source, /case "hop":bob=Math\\.pow/);
+  assert.match(source, /case "stalk":ox=Math\\.sin/);
+  assert.match(source, /case "spin":yaw=seconds\\*1\\.35/);
+  assert.match(source, /case "sway":yaw=Math\\.sin/);
+  assert.match(source, /case "patrol":ox=Math\\.sin/);
+  assert.match(source, /nearPlayer=Math\\.hypot\\(avatar\\.position\\.x-homeX,avatar\\.position\\.z-homeZ\\)<5/);
+  assert.match(source, /model\\?\\.userData\\?\\.updateAnimation\\?\\.\\(seconds,moving\\)/);
 });
 
 test("selected articulated avatar follows the movement rig bob", () => {
