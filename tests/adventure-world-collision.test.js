@@ -32,3 +32,14 @@ test("keeps the player inside world bounds", () => {
     { x: 18, z: -30 }
   );
 });
+
+test("ignores malformed colliders and sanitizes invalid movement samples", () => {
+  assert.equal(isAdventureWorldPositionBlocked(0, 0, [{ x: NaN, z: 0, r: 4 }]), false);
+  assert.deepEqual(resolveAdventureWorldMovement(2, 3, NaN, Infinity), { x: 2, z: 3 });
+  assert.deepEqual(resolveAdventureWorldMovement(NaN, NaN, 1, 1), { x: 0, z: 0 });
+});
+
+test("clamps malformed collider dimensions to safe non-negative values", () => {
+  assert.equal(isAdventureWorldPositionBlocked(0, 0, [{ type: "rect", x: 0, z: 0, hw: -5, hd: -5 }]), false);
+  assert.equal(isAdventureWorldPositionBlocked(0, 0, [{ x: 0, z: 0, r: -5 }]), false);
+});
