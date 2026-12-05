@@ -31,6 +31,35 @@ function add(parent,geometry,material,name,pos=[0,0,0],scale=[1,1,1]){
 }
 function makeBone(parent,name,pos){const b=new THREE_DEFAULT.Bone();b.name=name;b.position.set(...pos);parent.add(b);return b}
 function capsule(THREE,r,len,material,name){const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,8),material);m.name=name;m.castShadow=true;return m}
+function createWeightedSegment(THREE,rig,skeleton,bones,startBone,endBone,radius,material,name){
+ const startWorld=startBone.getWorldPosition(new THREE.Vector3());
+ const endWorld=endBone.getWorldPosition(new THREE.Vector3());
+ const start=rig.worldToLocal(startWorld.clone()),end=rig.worldToLocal(endWorld.clone());
+ const axis=end.clone().sub(start),distance=axis.length();
+ if(distance<.0001)return null;
+ const direction=axis.clone().normalize(),cylinderLength=Math.max(.001,distance-radius*2);
+ const geometry=new THREE.CapsuleGeometry(radius,cylinderLength,5,8);
+ const midpoint=start.clone().add(end).multiplyScalar(.5);
+ const rotation=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
+ geometry.applyMatrix4(new THREE.Matrix4().compose(midpoint,rotation,new THREE.Vector3(1,1,1)));
+ const positions=geometry.attributes.position,vertexCount=positions.count;
+ const skinIndices=new Uint16Array(vertexCount*4),skinWeights=new Float32Array(vertexCount*4);
+ const startIndex=bones.indexOf(startBone),endIndex=bones.indexOf(endBone);
+ for(let i=0;i<vertexCount;i++){
+  const point=new THREE.Vector3(positions.getX(i),positions.getY(i),positions.getZ(i));
+  const along=THREE.MathUtils.clamp(point.sub(start).dot(direction)/distance,0,1);
+  const blend=along*along*(3-2*along);
+  skinIndices[i*4]=startIndex;skinIndices[i*4+1]=endIndex;
+  skinWeights[i*4]=1-blend;skinWeights[i*4+1]=blend;
+ }
+ geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
+ geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
+ geometry.computeVertexNormals();
+ const mesh=new THREE.SkinnedMesh(geometry,material);
+ mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;
+ rig.add(mesh);rig.updateMatrixWorld(true);mesh.bind(skeleton);
+ return mesh;
+}
 function addAppendages(THREE,head,profile,main,accent){
  const special=profile.special;
  if(special==="wizard"){
@@ -129,13 +158,10 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  const limbs={};
  for(const side of [-1,1]){
   const label=side<0?"left":"right",shoulder=makeBone(chest,label+"-shoulder",[side*.34,.22,0]),elbow=makeBone(shoulder,label+"-elbow",[side*.3*p.limb,-.02,0]),hand=makeBone(elbow,label+"-hand",[side*.23*p.limb,-.02,0]);
-  const upper=capsule(THREE,.105,.27,main,label+"-upper-arm");upper.position.set(side*.14,0,0);upper.rotation.z=-side*Math.PI/2;shoulder.add(upper);
-  const fore=capsule(THREE,.08,.23,shade,label+"-forearm");fore.position.set(side*.11,0,0);fore.rotation.z=-side*Math.PI/2;elbow.add(fore);
-  add(hand,new THREE.SphereGeometry(.105,10,8),accent,label+"-hand",[0,0,0],[1,.82,.72]);
-  const thigh=makeBone(hips,label+"-thigh",[side*.18,-.12,0]),knee=makeBone(thigh,label+"-knee",[0,-.31*p.limb,0]),ankle=makeBone(knee,label+"-ankle",[0,-.3*p.limb,0]);
-  thigh.add(capsule(THREE,.125,.22,main,label+"-thigh-mesh"));knee.add(capsule(THREE,.09,.2,shade,label+"-shin-mesh"));
-  add(ankle,new THREE.SphereGeometry(.14,10,8),accent,label+"-foot",[0,-.02,.08],[1,.62,1.4]);
-  limbs[label]={shoulder,elbow,hand,thigh,knee,ankle};
+   add(hand,new THREE.SphereGeometry(.105,10,8),accent,label+"-hand",[0,0,0],[1,.82,.72]);
+   const thigh=makeBone(hips,label+"-thigh",[side*.18,-.12,0]),knee=makeBone(thigh,label+"-knee",[0,-.31*p.limb,0]),ankle=makeBone(knee,label+"-ankle",[0,-.3*p.limb,0]);
+   add(ankle,new THREE.SphereGeometry(.14,10,8),accent,label+"-foot",[0,-.02,.08],[1,.62,1.4]);
+   limbs[label]={shoulder,elbow,hand,thigh,knee,ankle};
  }
  // Character-specific secondary silhouette: tails, wings, shell or dorsal ridges.
  if(["Marino","Umami","Natura","Orso","Demone"].includes(p.type)){
@@ -160,6 +186,14 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  // Resolve the complete bind-pose world matrices before calculating inverse binds.
  rig.updateMatrixWorld(true);
  const skeleton=new THREE.Skeleton(bones);skeleton.calculateInverses();
+  const limbMeshes=[];
+  for(const side of ["left","right"]){
+   const limb=limbs[side];
+   limbMeshes.push(createWeightedSegment(THREE,rig,skeleton,bones,limb.shoulder,limb.elbow,.105,main,side+"-upper-arm-skinned"));
+   limbMeshes.push(createWeightedSegment(THREE,rig,skeleton,bones,limb.elbow,limb.hand,.08,shade,side+"-forearm-skinned"));
+   limbMeshes.push(createWeightedSegment(THREE,rig,skeleton,bones,limb.thigh,limb.knee,.125,main,side+"-thigh-skinned"));
+   limbMeshes.push(createWeightedSegment(THREE,rig,skeleton,bones,limb.knee,limb.ankle,.09,shade,side+"-shin-skinned"));
+  }
  const torsoGeometrySkinned=torsoGeometry.clone();
  torsoGeometrySkinned.scale(p.torso[0],p.torso[1],p.torso[2]);
  torsoGeometrySkinned.translate(0,.02,0);
@@ -180,7 +214,7 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  const torsoMesh=new THREE.SkinnedMesh(torsoGeometrySkinned,main);
  torsoMesh.name="torso-skinned";torsoMesh.castShadow=true;torsoMesh.receiveShadow=true;
  chest.add(torsoMesh);torsoMesh.bind(skeleton);
- rig.userData.skeleton=skeleton;rig.userData.bones={hips,spine,chest,neck,head,limbs};
+ rig.userData.skeleton=skeleton;rig.userData.bones={hips,spine,chest,neck,head,limbs};rig.userData.skinnedMeshes=[torsoMesh,...limbMeshes.filter(Boolean)];
  root.userData.sognatoreModel=true;root.userData.modelKind="individual-articulated-anatomy";root.userData.characterId=p.id;root.userData.profile=p;
  root.userData.updateAnimation=(time=0,moving=false)=>{
   const phase=time*8.5,stride=moving?Math.sin(phase)*.48:Math.sin(time*1.7)*.025;
