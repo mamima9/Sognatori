@@ -215,7 +215,7 @@ export default function GlobalMusicPlayer({ insideAdventureMenu = false, visible
     // ai cambi pagina e agli eventuali remount del player.
     if (!sharedMusicAudio) {
       sharedMusicAudio = new Audio();
-      sharedMusicAudio.preload = "auto";
+      sharedMusicAudio.preload = "metadata";
       sharedMusicAudio.loop = false;
     }
 
