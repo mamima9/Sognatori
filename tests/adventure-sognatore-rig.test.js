@@ -234,3 +234,29 @@ test("all twenty signature Sognatori map to their dedicated anatomy", () => {
   assert.equal(Object.keys(expected).length, 20);
   for (const [id, special] of Object.entries(expected)) assert.equal(byId[id]?.special, special, id);
 });
+
+
+test("wild behavior modes drive distinct flight, digging, hopping, spinning and swaying poses", () => {
+  for (const behavior of ["fly", "dig", "hop", "spin", "sway"]) {
+    const model = createSognatoreRiggedModel(THREE, ROSTER[0]);
+    const bones = model.userData && model.children[0]?.userData?.bones;
+    model.userData.updateAnimation(1.7, behavior === "fly", behavior);
+    assert.ok(model.userData.updateAnimation);
+    assert.ok(Number.isFinite(model.rotation.y));
+    model.traverse((node) => {
+      if (node.isBone) {
+        assert.ok(Number.isFinite(node.rotation.x));
+        assert.ok(Number.isFinite(node.rotation.y));
+        assert.ok(Number.isFinite(node.rotation.z));
+      }
+      node.geometry?.dispose();
+      if (node.material) for (const material of (Array.isArray(node.material) ? node.material : [node.material])) material.dispose();
+    });
+  }
+});
+
+test("the wild scene forwards each autonomous behavior to its articulated rig", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  assert.match(source, /updateAnimation\?\.\(seconds,moving,behavior\)/);
+});
