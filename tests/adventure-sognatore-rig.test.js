@@ -102,3 +102,10 @@ test("the torso uses weighted skinning bound to chest and spine bones", async ()
   assert.match(source, /chestIndex=bones\.indexOf\(chest\),spineIndex=bones\.indexOf\(spine\)/);
   assert.match(source, /torsoMesh\.bind\(skeleton\)/);
 });
+
+test("skin inverse bind matrices are calculated after rig world transforms", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/lib/adventureSognatoreRig.js", import.meta.url), "utf8");
+  assert.ok(source.indexOf("rig.updateMatrixWorld(true)") < source.indexOf("skeleton.calculateInverses()"));
+  assert.ok(source.indexOf("skeleton.calculateInverses()") < source.indexOf("torsoMesh.bind(skeleton)"));
+});
