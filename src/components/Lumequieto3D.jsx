@@ -299,6 +299,38 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
      coffee:[[-13,-10],[13,-10],[-15,1],[15,1],[-9,12],[9,12]]
     };
     const houseSpots=HOUSE_LAYOUTS[activeCity.biome]||[[-13,-9],[13,-9],[-13,1],[13,1],[-8,11],[8,11]];
+   // Public buildings give every settlement useful destinations beyond private homes.
+   const addCivicBuilding=(x,z,kind,index)=>{
+    building(x,z);
+    const civicWood=mat(activeCity.biome==="circuit"?"#344d5c":activeCity.biome==="lava"?"#402b31":"#654832");
+    const civicTrim=mat(activeCity.accent||"#d6b36a");
+    const sign=new THREE.Mesh(new THREE.BoxGeometry(2.05,.72,.16),civicWood);sign.position.set(x,2.62,z+2.22);sign.castShadow=true;scene.add(sign);
+    const signInset=new THREE.Mesh(new THREE.BoxGeometry(1.72,.12,.08),civicTrim);signInset.position.set(x,2.64,z+2.32);scene.add(signInset);
+    const canopy=new THREE.Mesh(new THREE.BoxGeometry(3.35,.16,1.05),civicTrim);canopy.position.set(x,2.38,z+2.8);canopy.castShadow=true;scene.add(canopy);
+    for(let stripe=-1;stripe<=1;stripe++){const awningStripe=new THREE.Mesh(new THREE.BoxGeometry(.48,.035,.92),civicWood);awningStripe.position.set(x+stripe*.92,2.48,z+2.8);scene.add(awningStripe);}
+    for(const side of [-1,1]){
+     const support=new THREE.Mesh(new THREE.CylinderGeometry(.065,.085,1.8,8),civicWood);support.position.set(x+side*1.48,1.35,z+2.8);support.castShadow=true;scene.add(support);
+     const lantern=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),new THREE.MeshStandardMaterial({color:"#ffe1a0",emissive:"#d68d3e",emissiveIntensity:.8}));lantern.position.set(x+side*1.78,2.35,z+2.2);scene.add(lantern);
+    }
+    if(kind==="market"){
+     for(let barrel=0;barrel<2;barrel++){const bx=x+(barrel?1:-1)*1.95;const drum=new THREE.Mesh(new THREE.CylinderGeometry(.34,.38,.72,12),civicWood);drum.position.set(bx,.52,z+2.65);drum.castShadow=true;scene.add(drum);const lid=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.08,12),civicTrim);lid.position.set(bx,.91,z+2.65);scene.add(lid);}
+     const basket=new THREE.Mesh(new THREE.BoxGeometry(.72,.5,.65),civicWood);basket.position.set(x, .48,z+3.45);scene.add(basket);
+    }else{
+     const signRoof=new THREE.Mesh(new THREE.ConeGeometry(1.15,.85,4),civicTrim);signRoof.position.set(x,5.25,z);signRoof.rotation.y=Math.PI/4;signRoof.castShadow=true;scene.add(signRoof);
+     for(const side of [-1,1]){const bookStack=new THREE.Mesh(new THREE.BoxGeometry(.48,.16,.34),side===-1?civicWood:civicTrim);bookStack.position.set(x+side*1.85,.58,z+2.65);scene.add(bookStack);}
+    }
+    // A short paving spur links the doorway to the main pedestrian space.
+    const approach=new THREE.Mesh(new THREE.PlaneGeometry(2.8,4.2),pathMat);approach.rotation.x=-Math.PI/2;approach.position.set(x,.045,z+5.1);scene.add(approach);
+    const resident=kind==="market"?"Mastro "+activeCity.city:"Custode "+activeCity.city;
+    const dialogue=kind==="market"
+     ? "Benvenuto nella bottega di "+activeCity.city+". Qui i mercanti preparano merci, strumenti e piccole sorprese per chi esplora. Ogni città offre prodotti legati al proprio bioma."
+     : "Questa è la locanda e sala delle cronache di "+activeCity.city+". Riposati, ascolta le storie dei viandanti e consulta gli appunti lasciati dagli abitanti.";
+    const house={id:activeCity.id+"-"+kind,city:{id:activeCity.id,city:activeCity.city,faction:activeCity.faction},number:7+index,resident,dialogue,x,y:z,buildingType:kind,interiorId:activeCity.id+"-"+kind,title:kind==="market"?"Bottega cittadina":"Locanda e archivio"};
+    interactables.push({type:"house",id:house.id,name:house.title+" di "+activeCity.city,dialogue:"Entra nella "+(kind==="market"?"bottega":"locanda e archivio")+" di "+activeCity.city+".",house,position:new THREE.Vector3(x,0,z)});
+   };
+   const hasArena=Boolean(getAdventureCityDungeonBoss(activeCity.id));
+   addCivicBuilding(-12,-29,"market",0);
+   if(!hasArena)addCivicBuilding(12,-29,"archive",1);
    houseSpots.forEach(([x,z],i)=>{
     building(x,z);
     const trim=new THREE.Mesh(new THREE.BoxGeometry(4.5,.16,4.5),wallMat);trim.position.set(x,3.15,z);scene.add(trim);
