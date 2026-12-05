@@ -162,7 +162,18 @@ test("all 64 rigs use weighted SkinnedMesh geometry for the torso and eight limb
 test("the local player rig follows movement, jump state and facing direction", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
-  assert.match(source, /characterModelRef\.current\.rotation\.y=avatar\.rotation\.y/);
+  assert.match(source, /plane\.parent\.add\(sognatoreModel\)/);
   assert.match(source, /updateAnimation\?\.\(t\/1000,movingNow\|\|avatar\.position\.y>\.15\)/);
   assert.doesNotMatch(source, /characterModelRef\.current\.userData\?\.updateAnimation\?\.\(t\/1000,false\)/);
+});
+
+
+test("signature appendages have dedicated secondary animation channels", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/lib/adventureSognatoreRig.js", import.meta.url), "utf8");
+  assert.match(source, /part\.name==="trunk"/);
+  assert.match(source, /part\.name\.includes\("digging-claw"\)/);
+  assert.match(source, /part\.name==="forehead-gem"/);
+  assert.match(source, /part\.name==="antenna-orb"/);
+  assert.match(source, /part\.name\.includes\("seedling-sprout"\)/);
 });
