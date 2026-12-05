@@ -77,7 +77,7 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
  useEffect(()=>{onExitRef.current=onExit},[onExit]);
  useEffect(()=>{
   const root=host.current;if(!root)return;
-  let alive=true,raf=0,last=0,frame=0;
+  let alive=true,raf=0,last=0,lastFrame=0,frame=0;
   const scene=new THREE.Scene();scene.background=new THREE.Color(theme.wall);scene.fog=new THREE.Fog(theme.wall,18,38);
   const camera=new THREE.PerspectiveCamera(54,root.clientWidth/Math.max(1,root.clientHeight),.1,80);
   const renderProfile=getAdventureRenderProfile({width:window.innerWidth,devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});
@@ -126,7 +126,7 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
   const onLookMove=e=>{const drag=lookPointer.current;if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;cameraOrbit.current.yaw-=dx*.006;cameraOrbit.current.pitch=THREE.MathUtils.clamp(cameraOrbit.current.pitch+dy*.004,.18,1.05);};
   const onLookUp=e=>{if(lookPointer.current?.id===e.pointerId)lookPointer.current=null;};
   renderer.domElement.addEventListener("pointerdown",onLookDown);renderer.domElement.addEventListener("pointermove",onLookMove);renderer.domElement.addEventListener("pointerup",onLookUp);renderer.domElement.addEventListener("pointercancel",onLookUp);
-  const animate=now=>{if(!alive)return;const dt=Math.min((now-last)/1000,.04)||.016;last=now;frame++;
+  const animate=now=>{if(!alive)return;raf=requestAnimationFrame(animate);if(now-lastFrame<1000/renderProfile.maxFps)return;lastFrame=now;const dt=Math.min((now-last)/1000,.04)||.016;last=now;frame++;
    const k=keys.current,stick=touchMove.current,orbit=cameraOrbit.current;
    let forward=(k.w||k.arrowup?1:0)-(k.s||k.arrowdown?1:0)-stick.y;
    let side=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0)+stick.x;
@@ -137,7 +137,7 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
    playerModel?.userData?.updateAnimation?.(now/1000,inputLength>.04);resident.rotation.y=Math.sin(now*.001)*.12;
    const horizontal=orbit.distance*Math.cos(orbit.pitch),vertical=orbit.distance*Math.sin(orbit.pitch);
    camera.position.lerp(new THREE.Vector3(player.position.x+Math.sin(orbit.yaw)*horizontal,player.position.y+1+vertical,player.position.z+Math.cos(orbit.yaw)*horizontal),.16);
-   camera.lookAt(player.position.x,1,player.position.z);renderer.render(scene,camera);raf=requestAnimationFrame(animate);
+   camera.lookAt(player.position.x,1,player.position.z);renderer.render(scene,camera);
   };const nearRef={current:""};raf=requestAnimationFrame(animate);
   const interaction=()=>{const p=player.position;const exitNear=p.z>4.05&&Math.abs(p.x)<1.2,bookNear=Math.hypot(p.x+4.1,p.z+1.4)<1.65,npcNear=Math.hypot(p.x,p.z+1.2)<1.65;if(exitNear){onExitRef.current?.();return;}if(bookNear)setDialogue({title:bookTitle,text:bookDialogue});else if(npcNear)setDialogue({title:residentName+" · Casa "+houseNumber,text:residentDialogue});};
   root.__interact=interaction;
