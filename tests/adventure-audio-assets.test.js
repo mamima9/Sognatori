@@ -61,3 +61,10 @@ test("Crocevia uses the requested Verdelume Sud replacement instead of the retir
  assert.match(section[1], /cityId: "umano", city: "Crocevia", name: "Verdelume Sud", url: "\/audio\/Lantern Deer \(1\)\.mp3"/);
  assert.doesNotMatch(section[1], /city: "Crocevia", name: "Come gocce di tiglio"/);
 });
+
+test("directional city soundtrack resolver preserves the previous direction when input is absent", async () => {
+  const source = await readFile(playerPath, "utf8");
+  assert.match(source, /export function getAdventureCityTrackUrl\(requestedDirection, previousDirection, cityTrack\)/);
+  assert.match(source, /requestedDirection === "south" \|\| requestedDirection === "north"/);
+  assert.match(source, /return direction === "south" \? \(cityTrack\.southUrl \|\| cityTrack\.url\) : \(cityTrack\.northUrl \|\| cityTrack\.url\)/);
+});
