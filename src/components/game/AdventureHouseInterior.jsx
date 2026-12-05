@@ -72,9 +72,14 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
  const variant=isMarket?3:isArchive?5:(houseNumber-1)%6;
  const roomName=isMarket?"Bottega":isArchive?"Archivio":["Salotto","Studio","Camera","Bottega","Sala comune","Officina"][variant];
  const residentName=house?.resident||"Abitante";
- const book=HOUSE_BOOKS[(houseNumber-1)%HOUSE_BOOKS.length];
- const bookTitle=(isMarket?"Registro delle merci e dei mercanti":isArchive?"Atlante delle cronache cittadine":book[0])+" · "+(house?.city?.city||"Città")+" · "+residentName;
- const bookDialogue=(isMarket?"Il registro annota prodotti, provenienze e scambi della bottega. Ogni merce racconta il bioma e il lavoro degli abitanti.":isArchive?"L'atlante raccoglie mappe, cronache e testimonianze dei viandanti. Le pagine mostrano come i quartieri siano cambiati nel tempo.":book[1]+" "+lore[1])+" In questo volume, "+residentName+" ha lasciato una nota legata a "+(house?.city?.city||"questa città")+".";
+ const book=isMarket
+  ? ["Registro delle merci e dei mercanti","Il registro annota prodotti, provenienze e scambi della bottega. Ogni merce racconta il bioma e il lavoro degli abitanti."]
+  : isArchive
+   ? ["Atlante delle cronache cittadine","L'atlante raccoglie mappe, cronache e testimonianze dei viandanti. Le pagine mostrano come i quartieri siano cambiati nel tempo."]
+   : HOUSE_BOOKS[(houseNumber-1)%HOUSE_BOOKS.length];
+ const bookTitle=book[0]+" · "+(house?.city?.city||"Città")+" · "+residentName+" · Casa "+houseNumber;
+ const bookDialogue=book[1]+" "+lore[1]+" In questo volume, "+residentName+" ha lasciato una nota legata alla casa numero "+houseNumber+" di "+(house?.city?.city||"questa città")+".";
+
  const residentDialogue=(house?.dialogue||residentName+" ti dà il benvenuto nella sua casa di "+(house?.city?.city||"questa città")+".")+" "+HOUSE_RESIDENT_ASIDES[(houseNumber-1)%HOUSE_RESIDENT_ASIDES.length];
  useEffect(()=>{onExitRef.current=onExit},[onExit]);
  useEffect(()=>{
