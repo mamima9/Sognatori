@@ -268,3 +268,16 @@ Aggiornamento del branch `main` successivo all'audit precedente:
 - **Modalità Infame:** il selettore host e il valore condiviso sono presenti; gli avversari ricevono +25% HP, +2 ATT, +2 DIF e +1 VEL. Il combattimento resta calcolato sul client e non è anti-cheat/server-authoritative.
 - **Modelli 3D:** non dichiarare completati i 64 personaggi riggati: i modelli attuali sono silhouette 2.5D estruse, non anatomie separate con skeleton e animazioni individuali.
 - **Verifica automatica:** GitHub Actions run `47449687689` sul commit `66cdfd88` è concluso con esito success. Il successivo commit aggiunge le arene 3D; il relativo run va verificato separatamente. Non sostituisce test visivi e multiplayer reale.
+
+
+## Aggiornamento modelli, rig e animazioni — 5 dicembre 2026
+
+Le note precedenti che descrivono i Sognatori come sole silhouette 2.5D sono superate dall'implementazione successiva in `src/lib/adventureSognatoreRig.js`.
+
+- Il roster completo di 64 personaggi dispone ora di profilo anatomico deterministico, corpo procedurale differenziato per tipologia, testa e dettagli facciali separati, accessori distintivi e appendici.
+- Ogni rig espone uno skeleton nominato con hips, spine, chest, neck, head, spalle, gomiti, mani, cosce, ginocchia e caviglie. Busto, collo e otto segmenti degli arti sono mesh skinnate con pesi normalizzati.
+- Sono presenti cicli idle e locomozione, blink temporizzato, movimento di ali/code e canali secondari per accessori specifici (proboscide, artigli, gemma, germoglio, antenna, cappello e creste).
+- La scena Lumequieto usa i rig per incontri selvatici, avatar locale e avatar remoti, mantenendo l'artwork originale come stemma sul busto.
+- Corretto il controller del player: l'animazione del rig riceve lo stato effettivo di movimento e salto, anziché restare sempre in idle. Il modello eredita orientamento e posizione dal gruppo avatar.
+
+**Stato realistico:** prima implementazione funzionale dei 64 rig procedurali completata nel codice. Non sono ancora 64 modelli artistici indipendenti esportati in GLB/FBX né clip di animazione authored individualmente. Restano controllo visivo in browser/dispositivi, rifinitura delle silhouette per ogni identità e ottimizzazione delle performance su mobile. La CI sul commit più recente deve essere verificata prima di dichiarare stabile questo incremento.
