@@ -23,7 +23,7 @@ begin
   if p_max_players is null or p_max_players not between 1 and 5 then
     raise exception 'Session size must be 1–5';
   end if;
-  if p_difficulty not in ('normale','infame') then
+  if p_difficulty is null or p_difficulty not in ('normale','infame') then
     raise exception 'INVALID_ADVENTURE_DIFFICULTY';
   end if;
 
