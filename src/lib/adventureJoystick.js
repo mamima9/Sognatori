@@ -1,4 +1,4 @@
-export function getAdventureJoystickInput(dx, dy, maxRadius) {
+export function getAdventureJoystickInput(dx, dy, maxRadius, deadZone = 0.04) {
   const radius = Number(maxRadius);
   if (!Number.isFinite(radius) || radius <= 0) return { x: 0, z: 0 };
   const rawX = Number(dx), rawY = Number(dy);
@@ -9,9 +9,15 @@ export function getAdventureJoystickInput(dx, dy, maxRadius) {
   const y = rawY;
   const length = Math.hypot(x, y);
   if (!Number.isFinite(length) || length < 0.0001) return { x: 0, z: 0 };
+  const normalizedLength = Math.min(1, length / radius);
+  const safeDeadZone = Number.isFinite(Number(deadZone)) ? Math.max(0, Math.min(0.25, Number(deadZone))) : 0.04;
+  if (normalizedLength <= safeDeadZone) return { x: 0, z: 0 };
   const scale = length > radius ? radius / length : 1;
+  const response = (normalizedLength - safeDeadZone) / (1 - safeDeadZone);
+  const magnitude = normalizedLength > 1 ? 1 : response;
+  const directionScale = (length > radius ? radius / length : 1) * magnitude / normalizedLength;
   return {
-    x: (x * scale) / radius,
+    x: x * directionScale,
     // Pointer Y grows downwards: dragging the stick upward is negative Y,
     // matching the world's forward input (W / ArrowUp = -1).
     z: (y * scale) / radius,
