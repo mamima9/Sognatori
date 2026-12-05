@@ -1,0 +1,2 @@
+import test from "node:test"; import assert from "node:assert/strict"; import { getAdventureJoystickInput } from "../src/lib/adventureJoystick.js";
+test("joystick dead zone suppresses touch jitter and preserves full deflection",()=>{assert.deepEqual(getAdventureJoystickInput(1,1,100),{x:0,z:0});const v=getAdventureJoystickInput(0,-100,100);assert.equal(v.x,0);assert.equal(v.z,-1);});
