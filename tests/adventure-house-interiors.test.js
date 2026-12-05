@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { getCameraRelativeAdventureVector } from "../src/lib/adventureJoystick.js";
 import { ADVENTURE_WORLD_CITY_IDS } from "../src/lib/adventureWorldCities.js";
 
 const interior=readFileSync(new URL("../src/components/game/AdventureHouseInterior.jsx",import.meta.url),"utf8");
@@ -61,4 +62,21 @@ test("the free-movement status banner is removed from the overworld HUD",()=>{
 test("the house has a single contextual interaction/exit button",()=>{
  assert.equal(interior.split("onClick={()=>host.current?.__interact?.()}").length-1,1);
  assert.ok(interior.includes('<footer className="border-t border-white/10 bg-black/50 px-3 py-2 text-center'));
+});
+
+
+test("house joystick uses the same camera-relative forward and strafe basis at every yaw",()=>{
+ const source=readFileSync(new URL("../src/components/game/AdventureHouseInterior.jsx",import.meta.url),"utf8");
+ assert.match(source,/getCameraRelativeAdventureVector\(side,-forward,orbit\.yaw\)/);
+ for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2,1.17]){
+  const forward=getCameraRelativeAdventureVector(0,-1,yaw);
+  const backward=getCameraRelativeAdventureVector(0,1,yaw);
+  const right=getCameraRelativeAdventureVector(1,0,yaw);
+  assert.ok(Math.abs(Math.hypot(forward.x,forward.z)-1)<1e-9);
+  assert.ok(Math.abs(forward.x+Math.sin(yaw))<1e-9);
+  assert.ok(Math.abs(forward.z+Math.cos(yaw))<1e-9);
+  assert.ok(Math.abs(backward.x+forward.x)<1e-9&&Math.abs(backward.z+forward.z)<1e-9);
+  assert.ok(Math.abs(right.x-Math.cos(yaw))<1e-9);
+  assert.ok(Math.abs(right.z+Math.sin(yaw))<1e-9);
+ }
 });
