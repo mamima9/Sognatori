@@ -47,7 +47,7 @@ function createSognatoreSculptGeometry(THREE,kind){
   const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);
   if(kind==="mole-body"){
    const belly=1+Math.max(0,-y)*.2;
-   positions.setXYZ(i,x*belly,y*(1+Math.max(0,-y)*.08),z*belly*(1+Math.max(0,z)*.08));
+   positions.setXYZ(i,x*belly*1.08,y*.82,z*belly*(1+Math.max(0,z)*.08)*1.22);
   }else if(kind==="mole-head"){
    const cheek=1+Math.max(0,-y)*.16;
    const taper=1-Math.max(0,y)*.12;
@@ -103,8 +103,6 @@ function addAppendages(THREE,head,profile,main,accent,shade){
    const ear=add(head,new THREE.SphereGeometry(.145,18,14),main,"mole-ear-"+sign,[sign*.39,.34,-.035],[1.05,1.28,.48]);
    ear.rotation.z=-sign*.2;
    add(head,new THREE.SphereGeometry(.083,16,12),accent,"mole-ear-inner-"+sign,[sign*.39,.35,.025],[.9,1.08,.38]);
-   const pawClaw=add(head,new THREE.ConeGeometry(.052,.15,8),accent,"digging-claw-"+sign,[sign*.28,-.35,.17]);
-   pawClaw.rotation.z=sign*.12;
   }
   const muzzle=add(head,new THREE.SphereGeometry(.235,24,18),shade,"mole-muzzle",[0,-.17,.47],[1.08,.72,1.32]);
   for(const sign of [-1,1])add(head,new THREE.SphereGeometry(.115,16,12),shade,"mole-cheek-"+sign,[sign*.115,-.19,.49],[1,.78,.72]);
@@ -213,7 +211,10 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  const limbs={};
  for(const side of [-1,1]){
   const label=side<0?"left":"right",shoulder=makeBone(chest,label+"-shoulder",[side*.34,.22,0]),elbow=makeBone(shoulder,label+"-elbow",[side*.3*p.limb,-.02,0]),hand=makeBone(elbow,label+"-hand",[side*.23*p.limb,-.02,0]);
-   add(hand,new THREE.SphereGeometry(.105,10,8),accent,label+"-hand",[0,0,0],[1,.82,.72]);
+   if(isMole){
+    add(hand,new THREE.SphereGeometry(.19,20,16),main,"mole-digging-paw-"+label,[0,-.035,.04],[1.35,.72,1.35]);
+    for(let claw=0;claw<3;claw++){const tip=add(hand,new THREE.ConeGeometry(.045,.18,7),new THREE.MeshStandardMaterial({color:"#d7c3a5",roughness:.72}),"mole-digging-claw-"+label+"-"+claw,[(claw-1)*.105,-.07,.2]);tip.rotation.x=.3;}
+   }else add(hand,new THREE.SphereGeometry(.105,10,8),accent,label+"-hand",[0,0,0],[1,.82,.72]);
    const thigh=makeBone(hips,label+"-thigh",[side*.18,-.12,0]),knee=makeBone(thigh,label+"-knee",[0,-.31*p.limb,0]),ankle=makeBone(knee,label+"-ankle",[0,-.3*p.limb,0]);
    const foot=add(ankle,new THREE.SphereGeometry(.14,16,12),accent,label+"-foot",[0,-.02,.08],[1,.62,1.4]);
    foot.userData.groundContactRadius=.087;
