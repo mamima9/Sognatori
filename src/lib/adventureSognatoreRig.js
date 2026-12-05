@@ -114,14 +114,15 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  const headGeo=p.body==="box"?new THREE.BoxGeometry(.78,.78,.72):new THREE.SphereGeometry(p.head,16,12);
  add(head,headGeo,main,"head-mesh",[0,0,0],[1,1.02,.92]);
  addAppendages(THREE,head,p,main,accent);
- const animatedDetails=head.children.filter((node)=>/special-wing|pig-wing|flame-crown|antenna-|candy-orb|fish-fin|fin-|leaf-ear|luminous-halo|^eye-/.test(node.name));
- animatedDetails.forEach((node)=>{node.userData.baseRotationZ=node.rotation.z;node.userData.baseScaleY=node.scale.y;});
  // Face details: eyes, brows and mouth are separate meshes, not painted pixels.
  for(const side of [-1,1]){
   add(head,new THREE.SphereGeometry(.062,10,8),dark,"eye-"+(side<0?"left":"right"),[side*p.head*.34,.035,p.head*.82],[1,1,.55]);
   const brow=add(head,new THREE.BoxGeometry(.16,.035,.035),shade,"brow-"+side,[side*p.head*.34,.13,p.head*.8]);brow.rotation.z=-side*.12;
  }
  add(head,new THREE.SphereGeometry(.045,8,6),dark,"mouth",[0,-.15,p.head*.88],[1,.55,.5]);
+ // Capture facial meshes only after they have been created, so blink animation includes both eyes.
+ const animatedDetails=head.children.filter((node)=>/special-wing|pig-wing|flame-crown|antenna-|candy-orb|fish-fin|fin-|leaf-ear|luminous-halo|^eye-/.test(node.name));
+ animatedDetails.forEach((node)=>{node.userData.baseRotationZ=node.rotation.z;node.userData.baseScaleY=node.scale.y;});
  add(hips,new THREE.SphereGeometry(.3,12,9),shade,"pelvis",[0,0,0],[1.08,.72,.9]);
  const limbs={};
  for(const side of [-1,1]){
