@@ -65,7 +65,7 @@ test("Talpitrippa and Moci-Moci use distinct signature silhouettes instead of th
   assert.notDeepEqual(mole.torso, candy.torso);
   const moleModel = createSognatoreRiggedModel(THREE, ROSTER.find((character) => character.id === "talpitrippa"));
   const candyModel = createSognatoreRiggedModel(THREE, ROSTER.find((character) => character.id === "moci-moci"));
-  for (const name of ["mole-ear--1", "mole-ear-1", "mole-muzzle", "mole-nose"]) assert.ok(moleModel.getObjectByName(name), name);
+  for (const name of ["mole-ear--1", "mole-ear-1", "mole-muzzle", "mole-cheek--1", "mole-cheek-1", "mole-nose", "mole-incisor--1", "mole-incisor-1", "mole-whisker--1", "mole-whisker-1", "mole-paw--1", "mole-paw-1", "mole-tail", "mole-tail-tip"]) assert.ok(moleModel.getObjectByName(name), name);
   for (const name of ["candy-orb-0", "candy-orb-1", "candy-orb-2", "candy-wrapper-0", "candy-wrapper-1", "candy-wrapper-2"]) assert.ok(candyModel.getObjectByName(name), name);
   for (const model of [moleModel, candyModel]) {
     const materials = new Set();
@@ -299,4 +299,12 @@ test("signature appendages receive the shared shade material used by their sculp
     if (node.material) for (const material of (Array.isArray(node.material) ? node.material : [node.material])) materials.add(material);
   });
   materials.forEach((material) => material.dispose());
+});
+
+test("overworld keeps the avatar aligned to the actual ground or raised path surface", async () => {
+  const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  assert.match(source, /const walkableSurfaces=\\[ground,path\\]/);
+  assert.match(source, /groundRaycaster\\.intersectObjects\\(walkableSurfaces,false\\)/);
+  assert.match(source, /avatar\\.position\\.y=getGroundHeight\\(avatar\\.position\\.x,avatar\\.position\\.z\\)\\+jumpHeight\\+climbHeight/);
+  assert.match(source, /characterModelRef\\.current\\.userData\\?\\.groundLift/);
 });
