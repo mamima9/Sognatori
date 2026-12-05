@@ -83,3 +83,14 @@ test("the Amargenta touch ability button dispatches the same F key on press and 
   assert.match(source, /onPointerCancel=\{\(\)=>window\.dispatchEvent\(new KeyboardEvent\("keyup",\{code:"KeyF"\}\)\)\}/);
   assert.match(source, /onLostPointerCapture=\{\(\)=>window\.dispatchEvent\(new KeyboardEvent\("keyup",\{code:"KeyF"\}\)\)\}/);
 });
+
+
+test("ability coverage exposes exact counts and a zero-safe percentage", () => {
+  const coverage = getAdventureWorldAbilityCoverage(ROSTER);
+  assert.equal(coverage.implementedCount, coverage.implemented.length);
+  assert.equal(coverage.pendingCount, coverage.pending.length);
+  assert.equal(coverage.coverage, coverage.total ? coverage.implementedCount / coverage.total : 0);
+  assert.deepEqual(getAdventureWorldAbilityCoverage([]), {
+    total: 0, implemented: [], pending: [], implementedCount: 0, pendingCount: 0, coverage: 0,
+  });
+});
