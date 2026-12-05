@@ -42,3 +42,13 @@ test("failed soundtrack loads clear the visible playing state", async () => {
   assert.match(source, /playingRef\.current\s*=\s*false;\s*setPlaying\(false\)/);
   assert.match(source, /if\s*\(audio\.onerror\)\s*audio\.onerror\s*=\s*null/);
 });
+
+test("Ferrovia, Zannaforte and Zuccherìa use the requested Verdelume soundtrack replacements", async () => {
+  const source = await readFile(playerPath, "utf8");
+  const section = source.match(/const ADVENTURE_TRACKS = \[([\s\S]*?)\n\];/);
+  assert.ok(section, "adventure soundtrack catalog is present");
+  const tracks = section[1];
+  assert.match(tracks, /cityId: "robot", city: "Ferrovia", name: "Verdelume Nord", url: "\/audio\/Lantern Deer\.mp3"/);
+  assert.match(tracks, /cityId: "orso", city: "Zannaforte", name: "Verdelume Sud", url: "\/audio\/Lantern Deer \(1\)\.mp3"/);
+  assert.match(tracks, /cityId: "dolce", city: "Zuccherìa", name: "Verdelume Sud", url: "\/audio\/Lantern Deer \(1\)\.mp3"/);
+});
