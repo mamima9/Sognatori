@@ -35,3 +35,10 @@ test("global music player defers full audio downloads until playback is requeste
   assert.match(source, /audio\.play\(\)/);
   assert.match(source, /audio\.load\(\)/);
 });
+
+test("failed soundtrack loads clear the visible playing state", async () => {
+  const source = await readFile(playerPath, "utf8");
+  assert.match(source, /audio\.onerror\s*=\s*\(\)\s*=>\s*\{/);
+  assert.match(source, /playingRef\.current\s*=\s*false;\s*setPlaying\(false\)/);
+  assert.match(source, /if\s*\(audio\.onerror\)\s*audio\.onerror\s*=\s*null/);
+});
