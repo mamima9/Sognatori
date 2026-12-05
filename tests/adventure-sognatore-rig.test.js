@@ -63,3 +63,14 @@ test("the articulated walk cycle animates knee, ankle, hand and tail-tip joints"
   assert.match(source, /limbs\.left\.hand\.rotation\.z=/);
   assert.match(source, /tailTipBone\.rotation\.x=/);
 });
+
+
+test("signature appendages and ornaments receive secondary animation", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/lib/adventureSognatoreRig.js", import.meta.url), "utf8");
+  assert.match(source, /animatedDetails=head\.children\.filter/);
+  assert.match(source, /part\.name\.includes\("wing"\)/);
+  assert.match(source, /part\.name\.includes\("flame"\)/);
+  assert.match(source, /part\.name\.includes\("candy"\)/);
+  assert.match(source, /part\.name\.includes\("halo"\)/);
+});
