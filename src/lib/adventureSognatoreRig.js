@@ -386,4 +386,16 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  return root;
 }
 export function getSognatoreRigBoneNames(character={}){const model=createSognatoreRiggedModel(THREE_DEFAULT,character);if(!model)return[];const names=[];model.traverse(n=>{if(n.isBone)names.push(n.name)});disposeModelForInspection(model);return names}
-function disposeModelForInspection(model){model.traverse(n=>{n.geometry?.dispose();if(n.material){for(const m of(Array.isArray(n.material)?n.material:[n.material]))m?.dispose?.()}})}
+export function disposeSognatoreRiggedModel(model) {
+ if (!model || typeof model.traverse !== "function") return false;
+ const geometries = new Set();
+ const materials = new Set();
+ model.traverse((node) => {
+  if (node.geometry) geometries.add(node.geometry);
+  if (node.material) for (const material of (Array.isArray(node.material) ? node.material : [node.material])) if (material) materials.add(material);
+ });
+ geometries.forEach((geometry) => geometry.dispose?.());
+ materials.forEach((material) => material.dispose?.());
+ return true;
+}
+function disposeModelForInspection(model){disposeSognatoreRiggedModel(model)}
