@@ -196,9 +196,11 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
   if(root.userData.tailBone)root.userData.tailBone.rotation.x=Math.sin(time*3)*.18;
   if(root.userData.tailTipBone)root.userData.tailTipBone.rotation.x=Math.sin(time*3.8+.6)*.22;
   for(const side of ["left","right"])if(limbs[side].wing)limbs[side].wing.rotation.z=Math.sin(time*5)*.12*(side==="left"?1:-1);
+  const blinkPhase=(time+p.variation*3.1)%4.2;
+  const blinkAmount=blinkPhase<.16?Math.sin((blinkPhase/.16)*Math.PI):0;
   for(let i=0;i<animatedDetails.length;i++){
    const part=animatedDetails[i],phase=time*(part.name.includes("flame")?5.2:part.name.includes("wing")?4.1:2.7)+i*.73;
-   if(part.name.startsWith("eye-"))part.scale.y=part.userData.baseScaleY*(Math.sin(time*1.35+p.variation*8+i*.18)> .985?.12:1);
+   if(part.name.startsWith("eye-"))part.scale.y=part.userData.baseScaleY*(1-.88*blinkAmount);
    else if(part.name.includes("wing"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.045;
    else if(part.name.includes("flame")||part.name.includes("antenna"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.055;
    else if(part.name.includes("candy"))part.position.y=.52+Math.sin(phase)*.035;
