@@ -66,6 +66,12 @@ test("Talpitrippa and Moci-Moci use distinct signature silhouettes instead of th
   const moleModel = createSognatoreRiggedModel(THREE, ROSTER.find((character) => character.id === "talpitrippa"));
   const candyModel = createSognatoreRiggedModel(THREE, ROSTER.find((character) => character.id === "moci-moci"));
   for (const name of ["mole-ear--1", "mole-ear-1", "mole-muzzle", "mole-cheek--1", "mole-cheek-1", "mole-nose", "mole-incisor--1", "mole-incisor-1", "mole-whisker--1", "mole-whisker-1", "mole-paw--1", "mole-paw-1", "mole-tail", "mole-tail-tip"]) assert.ok(moleModel.getObjectByName(name), name);
+  assert.equal(moleModel.getObjectByName("mole-head-sculpt")?.geometry?.name, "mole-head");
+  assert.equal(moleModel.getObjectByName("torso-skinned")?.geometry?.name, "mole-body-sculpt");
+  moleModel.userData.updateAnimation(2.4, true, "walk");
+  assert.ok(Number.isFinite(moleModel.userData.groundLift));
+  assert.ok(moleModel.userData.groundLift >= 0);
+
   for (const name of ["candy-orb-0", "candy-orb-1", "candy-orb-2", "candy-wrapper-0", "candy-wrapper-1", "candy-wrapper-2"]) assert.ok(candyModel.getObjectByName(name), name);
   for (const model of [moleModel, candyModel]) {
     const materials = new Set();
