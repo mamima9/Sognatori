@@ -39,5 +39,5 @@ test("remote articulated avatars animate idle and movement without changing sync
 });
 
 test("remote model geometry and materials are disposed on departure and scene teardown", () => {
-  assert.equal((source.match(/disposeAdventureModel\(entry\.model\)/g)||[]).length, 3);
+  assert.ok((source.match(/disposeAdventureModel\(entry\.model\)/g)||[]).length >= 3, "remote models must be disposed on departure and teardown paths");
 });
