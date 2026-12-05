@@ -12,6 +12,7 @@ test("Biglia and Brama use dedicated GLB assets in Adventure", () => {
   assert.match(helper, /brama:\s*"\/models\/brama\.glb"/);
   assert.match(scene, /loadAdventureGLBModel\(sognatore\.id/);
   assert.match(scene, /loadAdventureGLBModel\(avatarCharacter\.id/);
+  assert.match(scene, /loadAdventureGLBModel\(p\.character_id/);
 });
 
 test("Biglia and Brama are included in Amargenta's wild Sognatori roster", () => {
