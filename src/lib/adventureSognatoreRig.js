@@ -22,9 +22,18 @@ const TYPE_PROFILES = {
 
 function hashId(value=""){return [...String(value)].reduce((h,c)=>((h*33)^c.charCodeAt(0))>>>0,5381)}
 export function getSognatoreRigProfile(character={}){
- const seed=hashId(character.id||character.nome),shape=TYPE_PROFILES[character.tipo]||TYPE_PROFILES.Umano;
+ const seed=hashId(character.id||character.nome),base=TYPE_PROFILES[character.tipo]||TYPE_PROFILES.Umano;
+ const special=CHARACTER_SPECIALS[String(character.id||"").toLowerCase()]||null;
+ // Signature characters override the broad faction palette: their silhouette must
+ // remain recognizable even when the same Natura rig is used by many residents.
+ const signatureShape=special==="mole"
+  ? {color:"#9a8064",body:"round",torso:[.82,.66,.68],head:.57,limb:.76,appendage:"mole"}
+  : special==="candy"
+   ? {color:"#e6a8c9",body:"round",torso:[.76,.72,.64],head:.55,limb:.82,appendage:"candy"}
+   : null;
+ const shape=signatureShape||base;
  const variation=(seed%17)/100;
- return {id:String(character.id||"unknown"),name:String(character.nome||"Sognatore"),type:String(character.tipo||"Umano"),color:shape.color,body:shape.body,appendage:shape.appendage,torso:shape.torso.map((v,i)=>v*(1+(((seed>>(i*3))&7)-3)*.025)),head:shape.head*(1+variation),limb:shape.limb*(1+variation*.35),variation,seed,special:CHARACTER_SPECIALS[String(character.id||"").toLowerCase()]||null};
+ return {id:String(character.id||"unknown"),name:String(character.nome||"Sognatore"),type:String(character.tipo||"Umano"),color:shape.color,body:shape.body,appendage:shape.appendage,torso:shape.torso.map((v,i)=>v*(1+(((seed>>(i*3))&7)-3)*.025)),head:shape.head*(1+variation),limb:shape.limb*(1+variation*.35),variation,seed,special};
 }
 function add(parent,geometry,material,name,pos=[0,0,0],scale=[1,1,1]){
  const mesh=new THREE_DEFAULT.Mesh(geometry,material);mesh.name=name;mesh.position.set(...pos);mesh.scale.set(...scale);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
@@ -70,9 +79,24 @@ function addAppendages(THREE,head,profile,main,accent){
  }else if(special==="angel"||special==="bird"||special==="dragon"){
   for(const sign of [-1,1]){const wing=add(head,new THREE.SphereGeometry(.25,12,8),accent,"special-wing-"+sign,[sign*.56,-.02,-.08],[1.8,.65,.22]);wing.rotation.z=sign*.45}
  }else if(special==="mole"){
-  add(head,new THREE.ConeGeometry(.13,.35,8),accent,"mole-snouth",[0,-.08,.46]);for(const sign of [-1,1])add(head,new THREE.ConeGeometry(.075,.2,5),accent,"digging-claw-"+sign,[sign*.26,-.32,.1]);
+  // Broad digging-mole face: paired ears, forward muzzle and visible incisors.
+  for(const sign of [-1,1]){
+   const ear=add(head,new THREE.SphereGeometry(.16,10,8),main,"mole-ear-"+sign,[sign*.39,.34,-.015],[1.05,1.25,.42]);
+   ear.rotation.z=-sign*.18;
+   add(head,new THREE.SphereGeometry(.045,8,6),accent,"mole-ear-inner-"+sign,[sign*.39,.35,.055],[.8,1,.35]);
+   add(head,new THREE.ConeGeometry(.065,.19,5),accent,"digging-claw-"+sign,[sign*.27,-.34,.12]);
+  }
+  const muzzle=add(head,new THREE.SphereGeometry(.18,12,9),shade,"mole-muzzle",[0,-.13,.42],[1.2,.78,.72]);
+  add(head,new THREE.SphereGeometry(.075,10,8),accent,"mole-nose",[0,-.08,.565],[1.15,.78,.65]);
  }else if(special==="candy"){
-  for(let i=0;i<3;i++){const candy=add(head,new THREE.SphereGeometry(.14,10,8),accent,"candy-orb-"+i,[(i-1)*.3,.52,0]);candy.scale.set(.85,1.15,.85)}
+  // Moci-Moci's candy crown is a readable, animated silhouette rather than generic leaves.
+  for(let i=0;i<3;i++){
+   const x=(i-1)*.3,y=.52+(i===1?.06:0);
+   const candy=add(head,new THREE.SphereGeometry(.14,12,10),accent,"candy-orb-"+i,[x,y,0]);
+   candy.scale.set(.85,1.15,.85);
+   const wrapper=add(head,new THREE.TorusGeometry(.105,.025,6,12),main,"candy-wrapper-"+i,[x,y-.08,.015]);
+   wrapper.rotation.x=Math.PI/2;
+  }
  }else if(special==="elephant"){
   const trunk=add(head,new THREE.CapsuleGeometry(.105,.5,5,8),main,"trunk",[0,-.32,.38]);trunk.rotation.x=-.8;
   for(const sign of [-1,1])add(head,new THREE.ConeGeometry(.07,.28,6),accent,"tusk-"+sign,[sign*.2,-.25,.38]);
