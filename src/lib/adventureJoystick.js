@@ -15,7 +15,7 @@ export function getAdventureJoystickInput(dx, dy, maxRadius, deadZone = 0.04) {
   const scale = length > radius ? radius / length : 1;
   const response = (normalizedLength - safeDeadZone) / (1 - safeDeadZone);
   const magnitude = normalizedLength > 1 ? 1 : response;
-  const directionScale = (length > radius ? radius / length : 1) * magnitude / normalizedLength;
+  const directionScale = magnitude / length;
   return {
     x: x * directionScale,
     // Pointer Y grows downwards: dragging the stick upward is negative Y,
