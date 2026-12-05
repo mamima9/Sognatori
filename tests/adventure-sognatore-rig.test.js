@@ -42,6 +42,15 @@ test("original artwork is passed into wild, selected and remote 3D character rig
   assert.match(source, /targetHeight:2\.05,artworkTexture:texture/);
 });
 
+test("facial eye meshes are registered for blink animation after face creation", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/lib/adventureSognatoreRig.js", import.meta.url), "utf8");
+  const eyes = source.indexOf('"eye-"+(side<0?"left":"right")');
+  const animated = source.indexOf("const animatedDetails=head.children.filter");
+  assert.ok(eyes >= 0 && animated > eyes, "eyes must exist before animated detail collection");
+  assert.match(source, /part\.name\.startsWith\("eye-"\)/);
+});
+
 test("signature characters retain dedicated anatomy profiles", () => {
   const byId = Object.fromEntries(ROSTER.map((character) => [character.id, getSognatoreRigProfile(character)]));
   assert.equal(byId.talpitrippa.special, "mole");
