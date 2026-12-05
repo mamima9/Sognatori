@@ -155,7 +155,7 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
   badge.scale.set(Math.min(1.05,p.torso[0]*1.65),Math.min(1.24,p.torso[1]*1.25),1);
  }
  const bones=[];rig.traverse((node)=>{if(node.isBone)bones.push(node)});
- const skeleton=new THREE.Skeleton(bones);skeleton.calculateInverses();
+ // Resolve the complete bind-pose world matrices before calculating inverse binds.\n rig.updateMatrixWorld(true);\n const skeleton=new THREE.Skeleton(bones);skeleton.calculateInverses();
  const torsoGeometrySkinned=torsoGeometry.clone();
  torsoGeometrySkinned.scale(p.torso[0],p.torso[1],p.torso[2]);
  torsoGeometrySkinned.translate(0,.02,0);
