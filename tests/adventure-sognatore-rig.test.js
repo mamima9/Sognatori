@@ -109,3 +109,11 @@ test("skin inverse bind matrices are calculated after rig world transforms", asy
   assert.ok(source.indexOf("rig.updateMatrixWorld(true)") < source.indexOf("skeleton.calculateInverses()"));
   assert.ok(source.indexOf("skeleton.calculateInverses()") < source.indexOf("torsoMesh.bind(skeleton)"));
 });
+
+test("eye blinking uses a shared timed pulse instead of frame-random flicker", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/lib/adventureSognatoreRig.js", import.meta.url), "utf8");
+  assert.match(source, /const blinkPhase=\(time\+p\.variation\*3\.1\)%4\.2/);
+  assert.match(source, /const blinkAmount=blinkPhase<\.16\?Math\.sin\(\(blinkPhase\/\.16\)\*Math\.PI\):0/);
+  assert.match(source, /baseScaleY\*\(1-\.88\*blinkAmount\)/);
+});
