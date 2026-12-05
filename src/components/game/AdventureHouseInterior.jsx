@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from "react";
 import * as THREE from "three";
 import { createSognatoreRiggedModel } from "@/lib/adventureSognatoreRig";
+import { getAdventureRenderProfile } from "@/lib/adventureRenderProfile";
 import { getCameraRelativeAdventureVector } from "@/lib/adventureJoystick";
 
 const THEMES={
@@ -78,8 +79,9 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
   const root=host.current;if(!root)return;
   let alive=true,raf=0,last=0,frame=0;
   const scene=new THREE.Scene();scene.background=new THREE.Color(theme.wall);scene.fog=new THREE.Fog(theme.wall,18,38);
-  const camera=new THREE.PerspectiveCamera(54,root.clientWidth/root.clientHeight,.1,80);
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(root.clientWidth,root.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;root.appendChild(renderer.domElement);
+  const camera=new THREE.PerspectiveCamera(54,root.clientWidth/Math.max(1,root.clientHeight),.1,80);
+  const renderProfile=getAdventureRenderProfile({width:window.innerWidth,devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});
+  const renderer=new THREE.WebGLRenderer({antialias:renderProfile.antialias,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(renderProfile.pixelRatio);renderer.setSize(Math.max(1,root.clientWidth),Math.max(1,root.clientHeight));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;root.appendChild(renderer.domElement);
   scene.add(new THREE.HemisphereLight("#e8f4ff","#342c2b",1.65));
   const lamp=new THREE.PointLight(theme.light,48,20);lamp.position.set(0,4.2,0);lamp.castShadow=true;scene.add(lamp);
   const sun=new THREE.DirectionalLight("#fff0d6",2.1);sun.position.set(-4,8,6);sun.castShadow=true;scene.add(sun);
@@ -115,7 +117,11 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
   const player=new THREE.Group();const playerModel=avatarCharacter?createSognatoreRiggedModel(THREE,avatarCharacter,{targetHeight:2.05}):null;if(playerModel){playerModel.name="house-protagonist-"+avatarCharacter.id;player.add(playerModel);}else{const body=new THREE.Mesh(new THREE.CapsuleGeometry(.3,.72,5,10),mat("#d36b3f"));body.position.y=.86;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),mat("#efc49a"));head.position.y=1.58;player.add(head);const hat=new THREE.Mesh(new THREE.ConeGeometry(.31,.48,9),mat("#33272a"));hat.position.y=1.98;player.add(hat);}player.position.copy(pos.current);scene.add(player);
   // Exit arch remains unobstructed.
   box(scene,-.9,1.2,5.35,.18,2.4,.22,trim);box(scene,.9,1.2,5.35,.18,2.4,.22,trim);box(scene,0,2.35,5.35,2,.2,.22,trim);
-  const resize=()=>{if(!alive)return;camera.aspect=root.clientWidth/Math.max(1,root.clientHeight);camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight);};window.addEventListener("resize",resize);
+  const resize=()=>{if(!alive)return;const width=Math.max(1,root.clientWidth),height=Math.max(1,root.clientHeight);camera.aspect=width/height;camera.updateProjectionMatrix();const nextProfile=getAdventureRenderProfile({width:window.innerWidth,devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});renderer.setPixelRatio(nextProfile.pixelRatio);renderer.setSize(width,height,false);};
+  const resizeObserver=typeof ResizeObserver!=="undefined"?new ResizeObserver(resize):null;resizeObserver?.observe(root);window.addEventListener("resize",resize);
+  const onContextLost=event=>{event.preventDefault();alive=false;setDialogue({title:"Mondo 3D in pausa",text:"La scheda grafica ha interrotto il contesto 3D. Esci e rientra nella casa per riprendere."});};
+  const onContextRestored=()=>window.location.reload();
+  renderer.domElement.addEventListener("webglcontextlost",onContextLost,false);renderer.domElement.addEventListener("webglcontextrestored",onContextRestored,false);
   const onLookDown=e=>{if(e.clientX<root.getBoundingClientRect().left+root.clientWidth*.38)return;lookPointer.current={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture?.(e.pointerId);};
   const onLookMove=e=>{const drag=lookPointer.current;if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;cameraOrbit.current.yaw-=dx*.006;cameraOrbit.current.pitch=THREE.MathUtils.clamp(cameraOrbit.current.pitch+dy*.004,.18,1.05);};
   const onLookUp=e=>{if(lookPointer.current?.id===e.pointerId)lookPointer.current=null;};
@@ -135,7 +141,7 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
   };const nearRef={current:""};raf=requestAnimationFrame(animate);
   const interaction=()=>{const p=player.position;const exitNear=p.z>4.05&&Math.abs(p.x)<1.2,bookNear=Math.hypot(p.x+4.1,p.z+1.4)<1.65,npcNear=Math.hypot(p.x,p.z+1.2)<1.65;if(exitNear){onExitRef.current?.();return;}if(bookNear)setDialogue({title:bookTitle,text:bookDialogue});else if(npcNear)setDialogue({title:residentName+" · Casa "+houseNumber,text:residentDialogue});};
   root.__interact=interaction;
-  return()=>{alive=false;cancelAnimationFrame(raf);window.removeEventListener("resize",resize);renderer.domElement.removeEventListener("pointerdown",onLookDown);renderer.domElement.removeEventListener("pointermove",onLookMove);renderer.domElement.removeEventListener("pointerup",onLookUp);renderer.domElement.removeEventListener("pointercancel",onLookUp);delete root.__interact;scene.traverse(o=>{o.geometry?.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.filter(Boolean).forEach(m=>m.dispose());});renderer.dispose();if(renderer.domElement.parentNode===root)root.removeChild(renderer.domElement);};
+  return()=>{alive=false;cancelAnimationFrame(raf);resizeObserver?.disconnect();window.removeEventListener("resize",resize);renderer.domElement.removeEventListener("webglcontextlost",onContextLost,false);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored,false);renderer.domElement.removeEventListener("pointerdown",onLookDown);renderer.domElement.removeEventListener("pointermove",onLookMove);renderer.domElement.removeEventListener("pointerup",onLookUp);renderer.domElement.removeEventListener("pointercancel",onLookUp);delete root.__interact;scene.traverse(o=>{o.geometry?.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.filter(Boolean).forEach(m=>m.dispose());});renderer.dispose();if(renderer.domElement.parentNode===root)root.removeChild(renderer.domElement);};
  },[house,theme,cityId,lore,avatarCharacter?.id]);
  useEffect(()=>{const down=e=>{const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k)){e.preventDefault();keys.current[k]=true;}if(k==="e")host.current?.__interact?.();};const up=e=>{keys.current[e.key.toLowerCase()]=false;};window.addEventListener("keydown",down);window.addEventListener("keyup",up);return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);};},[]);
  return <div className="adventure-house-screen fixed inset-0 z-[90] flex flex-col text-white" style={{background:theme.wall}}>
