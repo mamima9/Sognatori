@@ -196,12 +196,14 @@ begin
     raise exception 'AVVENTURA_CITY_MISMATCH';
   end if;
 
-  v_progression := coalesce(v_world_state->'progression', '{}'::jsonb);
+  v_progression := v_world_state->'progression';
+  if v_progression is null or v_progression = 'null'::jsonb then v_progression := '{}'::jsonb; end if;
   if jsonb_typeof(v_progression) is distinct from 'object' then
     raise exception 'INVALID_PROGRESSION_STATE';
   end if;
   v_quests := coalesce(v_progression->'resident_quests', '{}'::jsonb);
-  v_nodes := coalesce(v_progression->'collected_nodes', '{}'::jsonb);
+  v_nodes := v_progression->'collected_nodes';
+  if v_nodes is null or v_nodes = 'null'::jsonb then v_nodes := '{}'::jsonb; end if;
   if jsonb_typeof(v_quests) is distinct from 'object' then
     raise exception 'INVALID_RESIDENT_QUEST_STATE';
   end if;
