@@ -845,7 +845,7 @@ export default function UnifiedAvventura3D() {
               <option value="normale">Normale</option>
               <option value="infame">Infame · traditore segreto (50%)</option>
             </select>
-            <p style={{ color: MUTED, fontSize: 11, lineHeight: 1.45, margin: "-7px 0 15px" }}>{selectedDifficulty === "infame" ? "Minimo 3 giocatori. Al via il server sorteggia al 50% un alleato segreto del Capo Fazione. Il ruolo non viene mostrato agli altri." : "La modalità viene fissata quando crei il mondo e non si può cambiare durante l’avventura."}</p>
+            <p style={{ color: MUTED, fontSize: 11, lineHeight: 1.45, margin: "-7px 0 15px" }}>{selectedDifficulty === "infame" ? "Minimo 3 giocatori. Al via il server sorteggia al 50% un alleato segreto del Capo Fazione. Il ruolo non viene mostrato agli altri." : "La difficoltà viene fissata quando crei il mondo e non si può cambiare durante l'avventura."}</p>
             <label htmlFor="adventure-max-players" style={{ display: "block", color: MUTED, fontSize: 12, marginBottom: 7 }}>Numero massimo giocatori</label>
             <select id="adventure-max-players" value={maxPlayers} onChange={(event) => setMaxPlayers(Number(event.target.value))} style={inputStyle}>
               {[1, 2, 3, 4, 5].map((count) => <option key={count} value={count} disabled={selectedDifficulty === "infame" && count < 3}>{count} {count === 1 ? "giocatore" : "giocatori"}</option>)}
