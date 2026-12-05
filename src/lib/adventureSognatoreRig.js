@@ -217,7 +217,8 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  chest.add(torsoMesh);torsoMesh.bind(skeleton);
  rig.userData.skeleton=skeleton;rig.userData.bones={hips,spine,chest,neck,head,limbs};rig.userData.skinnedMeshes=[torsoMesh,...limbMeshes.filter(Boolean)];
  root.userData.sognatoreModel=true;root.userData.modelKind="individual-articulated-anatomy";root.userData.characterId=p.id;root.userData.profile=p;
- root.userData.updateAnimation=(time=0,moving=false)=>{
+ root.userData.updateAnimation=(time=0,moving=false,behavior=null)=>{
+  const mode=behavior||(moving?"walk":"idle");
   const phase=time*8.5,stride=moving?Math.sin(phase)*.48:Math.sin(time*1.7)*.025;
   const recovery=moving?Math.max(0,Math.sin(phase+Math.PI/2))*.34:0;
   limbs.left.shoulder.rotation.z=stride*.7;limbs.right.shoulder.rotation.z=-stride*.7;
@@ -232,9 +233,47 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
   head.rotation.y=Math.sin(time*1.1+p.variation*20)*.05;
   head.rotation.x=Math.sin(time*1.6+p.variation*9)*.018;
   chest.rotation.z=Math.sin(time*2.1)*.014;
+  if(mode==="fly"){
+   for(const side of ["left","right"]){
+    const sign=side==="left"?1:-1;
+    limbs[side].shoulder.rotation.z=sign*(.2+Math.sin(time*8.5+p.variation*5)*.42);
+    limbs[side].elbow.rotation.z=-sign*.18;
+    if(limbs[side].wing)limbs[side].wing.rotation.z=sign*(.18+Math.sin(time*9+p.variation*4)*.32);
+   }
+   hips.rotation.x=Math.sin(time*4+p.variation)*.045;
+  }else if(mode==="dig"){
+   for(const side of ["left","right"]){
+    const sign=side==="left"?1:-1,pulse=Math.sin(time*7.5+p.variation*6);
+    limbs[side].shoulder.rotation.z=sign*(.38+Math.max(0,pulse)*.42);
+    limbs[side].elbow.rotation.z=-sign*(.28+Math.max(0,pulse)*.25);
+    limbs[side].hand.rotation.z=sign*Math.sin(time*11+p.variation)*.16;
+   }
+   chest.rotation.x=.08+Math.abs(Math.sin(time*7.5+p.variation*6))*.1;
+   head.rotation.x=.12+Math.sin(time*7.5+p.variation*6)*.08;
+  }else if(mode==="hop"){
+   const jump=Math.max(0,Math.sin(time*2.8+p.variation*4));
+   for(const side of ["left","right"]){
+    const sign=side==="left"?1:-1;
+    limbs[side].thigh.rotation.x=-.18-jump*.55;
+    limbs[side].knee.rotation.x=.12+jump*.62;
+    limbs[side].ankle.rotation.x=-jump*.28;
+    limbs[side].shoulder.rotation.z=sign*(.12+jump*.42);
+    limbs[side].elbow.rotation.z=-sign*.18;
+   }
+   spine.rotation.z=Math.sin(time*5.6+p.variation)*.025;
+  }else if(mode==="spin"){
+   limbs.left.shoulder.rotation.z=.16+Math.sin(time*3)*.08;
+   limbs.right.shoulder.rotation.z=-.16-Math.sin(time*3)*.08;
+   limbs.left.thigh.rotation.x=Math.sin(time*3)*.12;
+   limbs.right.thigh.rotation.x=-Math.sin(time*3)*.12;
+  }else if(mode==="sway"){
+   limbs.left.shoulder.rotation.z=.12+Math.sin(time*1.8+p.variation)*.12;
+   limbs.right.shoulder.rotation.z=-.12-Math.sin(time*1.8+p.variation)*.12;
+   spine.rotation.z=Math.sin(time*1.35+p.variation)*.055;
+  }
   if(root.userData.tailBone)root.userData.tailBone.rotation.x=Math.sin(time*3)*.18;
   if(root.userData.tailTipBone)root.userData.tailTipBone.rotation.x=Math.sin(time*3.8+.6)*.22;
-  for(const side of ["left","right"])if(limbs[side].wing)limbs[side].wing.rotation.z=Math.sin(time*5)*.12*(side==="left"?1:-1);
+  for(const side of ["left","right"])if(limbs[side].wing&&mode!=="fly")limbs[side].wing.rotation.z=Math.sin(time*5)*.12*(side==="left"?1:-1);
   const blinkPhase=(time+p.variation*3.1)%4.2;
   const blinkAmount=blinkPhase<.16?Math.sin((blinkPhase/.16)*Math.PI):0;
   for(let i=0;i<animatedDetails.length;i++){
@@ -246,12 +285,12 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
    else if(part.name.includes("fin")||part.name.includes("leaf-ear"))part.rotation.x=Math.sin(phase)*.07;
    else if(part.name.includes("halo"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.045;
    else if(part.name==="trunk")part.rotation.x=-.8+Math.sin(time*2.2)*.12;
-   else if(part.name.includes("digging-claw")||part.name.includes("lobster-claw"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.1;
+   else if(part.name.includes("digging-claw")||part.name.includes("lobster-claw"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase*(mode==="dig"?2.2:1))* (mode==="dig"?.28:.1);
    else if(part.name==="forehead-gem")part.rotation.y=part.userData.baseRotationY+time*.55;
    else if(part.name.includes("seedling-sprout")||part.name.includes("wizard-hat")||part.name.includes("signature-crest"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.035;
    else if(part.name==="antenna-orb")part.position.y=.75+Math.sin(phase)*.035;
   }
- };
+ };;
  return root;
 }
 export function getSognatoreRigBoneNames(character={}){const model=createSognatoreRiggedModel(THREE_DEFAULT,character);if(!model)return[];const names=[];model.traverse(n=>{if(n.isBone)names.push(n.name)});disposeModelForInspection(model);return names}
