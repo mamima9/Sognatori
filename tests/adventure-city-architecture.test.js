@@ -5,14 +5,14 @@ import test from "node:test";
 const world = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
 
 test("city houses have faction-specific 3D architecture for every city biome family", () => {
-  for (const biome of ["cloud", "circuit", "lava", "forest", "coffee", "ocean", "desert", "candy", "sun", "mountain", "crystal", "arcane"]) {
+  for (const biome of ["cloud", "circuit", "lava", "forest", "coffee", "ocean", "desert", "candy", "sun", "mountain", "crystal", "arcane", "prairie"]) {
     assert.ok(world.includes('city?.biome==="' + biome + '"') || world.includes('city?.biome==="' + biome + '"||'), "missing architecture branch for " + biome);
   }
   for (const authoredFeature of [
     "elevated terraces", "exposed power rails", "basalt buttresses",
     "timber framing", "maritime timber porch", "domed roof",
     "confectionery shopfront", "mirrored sun panels",
-    "stone buttresses", "rune arch",
+    "stone buttresses", "rune arch", "welcoming guild-house frontage",
   ]) {
     assert.ok(world.includes(authoredFeature), "missing architectural feature: " + authoredFeature);
   }
