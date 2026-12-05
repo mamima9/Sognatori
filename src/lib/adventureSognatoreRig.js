@@ -152,8 +152,8 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  }
  add(head,new THREE.SphereGeometry(.045,8,6),dark,"mouth",[0,-.15,p.head*.88],[1,.55,.5]);
  // Capture facial meshes only after they have been created, so blink animation includes both eyes.
- const animatedDetails=head.children.filter((node)=>/special-wing|pig-wing|flame-crown|antenna-|candy-orb|fish-fin|fin-|leaf-ear|luminous-halo|^eye-/.test(node.name));
- animatedDetails.forEach((node)=>{node.userData.baseRotationZ=node.rotation.z;node.userData.baseScaleY=node.scale.y;});
+ const animatedDetails=head.children.filter((node)=>/special-wing|pig-wing|flame-crown|antenna-|antenna-orb|candy-orb|fish-fin|fin-|leaf-ear|luminous-halo|^eye-|trunk|digging-claw|lobster-claw|forehead-gem|seedling-sprout|signature-crest|wizard-hat/.test(node.name));
+ animatedDetails.forEach((node)=>{node.userData.baseRotationZ=node.rotation.z;node.userData.baseRotationY=node.rotation.y;node.userData.baseScaleY=node.scale.y;});
  add(hips,new THREE.SphereGeometry(.3,12,9),shade,"pelvis",[0,0,0],[1.08,.72,.9]);
  const limbs={};
  for(const side of [-1,1]){
@@ -244,6 +244,11 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
    else if(part.name.includes("candy"))part.position.y=.52+Math.sin(phase)*.035;
    else if(part.name.includes("fin")||part.name.includes("leaf-ear"))part.rotation.x=Math.sin(phase)*.07;
    else if(part.name.includes("halo"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.045;
+   else if(part.name==="trunk")part.rotation.x=-.8+Math.sin(time*2.2)*.12;
+   else if(part.name.includes("digging-claw")||part.name.includes("lobster-claw"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.1;
+   else if(part.name==="forehead-gem")part.rotation.y=part.userData.baseRotationY+time*.55;
+   else if(part.name.includes("seedling-sprout")||part.name.includes("wizard-hat")||part.name.includes("signature-crest"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.035;
+   else if(part.name==="antenna-orb")part.position.y=.75+Math.sin(phase)*.035;
   }
  };
  return root;
