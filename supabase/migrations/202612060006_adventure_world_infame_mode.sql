@@ -150,7 +150,10 @@ declare
   v_world_state jsonb;
   v_progression jsonb;
   v_quests jsonb;
+  v_nodes jsonb;
   v_quest jsonb;
+  v_node_id text;
+  v_candidate text;
   v_role public.adventure_world_infame_roles;
   v_progress integer;
   v_revision integer := 0;
@@ -198,8 +201,12 @@ begin
     raise exception 'INVALID_PROGRESSION_STATE';
   end if;
   v_quests := coalesce(v_progression->'resident_quests', '{}'::jsonb);
+  v_nodes := coalesce(v_progression->'collected_nodes', '{}'::jsonb);
   if jsonb_typeof(v_quests) is distinct from 'object' then
     raise exception 'INVALID_RESIDENT_QUEST_STATE';
+  end if;
+  if jsonb_typeof(v_nodes) is distinct from 'object' then
+    raise exception 'INVALID_COLLECTED_RESOURCE_NODES';
   end if;
 
   v_quest := v_quests->p_city_id;
@@ -214,13 +221,66 @@ begin
   v_progress := (v_quest->>'progress')::integer;
   if v_progress < 1 then raise exception 'INFAME_QUEST_NOT_SABOTAGEABLE'; end if;
 
+  -- Roll back one collected resource as well as one quest point, so the party can recover.
+  foreach v_candidate in array array[
+    p_city_id || '-resource-03', p_city_id || '-resource-02', p_city_id || '-resource-01'
+  ]::text[] loop
+    if v_nodes ? v_candidate then
+      v_node_id := v_candidate;
+      exit;
+    end if;
+  end loop;
+  if v_node_id is null then raise exception 'INFAME_NO_RESOURCE_TO_SABOTAGE'; end if;
+  v_nodes := v_nodes - v_node_id;
+
   v_quest := jsonb_set(v_quest, '{progress}', to_jsonb(v_progress - 1), true);
   v_quest := v_quest || jsonb_build_object(
     'last_sabotaged_at', clock_timestamp(),
-    'sabotage_count', coalesce((v_quest->>'sabotage_count')::integer, 0) + 1
+    'sabotage_count', case
+      when coalesce(v_quest->>'sabotage_count', '') ~ '^[0-9]{1,6}
+
+  if coalesce(v_world_state->>'revision', '') ~ '^[0-9]{1,9}$' then
+    v_revision := (v_world_state->>'revision')::integer;
+  end if;
+  v_next_state := jsonb_set(v_world_state, '{progression}', v_progression, true);
+  v_next_state := jsonb_set(v_next_state, '{revision}', to_jsonb(v_revision + 1), true);
+
+  update public.adventure_world_sessions
+  set world_state = v_next_state, updated_at = clock_timestamp()
+  where id = p_session_id;
+
+  update public.adventure_world_infame_roles
+  set sabotaged_city_ids = array_append(sabotaged_city_ids, p_city_id)
+  where session_id = p_session_id and user_id = v_user;
+
+  return jsonb_build_object(
+    'ok', true,
+    'city_id', p_city_id,
+    'respawned_node_id', v_node_id,
+    'quest_progress', v_progress - 1,
+    'plan_progress', cardinality(v_role.sabotaged_city_ids) + 1,
+    'plan_required', 3,
+    'completed', cardinality(v_role.sabotaged_city_ids) + 1 >= 3
+  );
+end
+$$;
+
+revoke all on function public.adventure_world_start_session(uuid) from public, anon;
+revoke all on function public.adventure_world_get_infame_role(uuid) from public, anon;
+revoke all on function public.adventure_world_infame_sabotage(uuid, text) from public, anon;
+grant execute on function public.adventure_world_start_session(uuid) to authenticated;
+grant execute on function public.adventure_world_get_infame_role(uuid) to authenticated;
+grant execute on function public.adventure_world_infame_sabotage(uuid, text) to authenticated;
+
+notify pgrst, 'reload schema';
+
+        then (v_quest->>'sabotage_count')::integer + 1
+      else 1
+    end
   );
   v_quests := jsonb_set(v_quests, array[p_city_id], v_quest, true);
   v_progression := jsonb_set(v_progression, '{resident_quests}', v_quests, true);
+  v_progression := jsonb_set(v_progression, '{collected_nodes}', v_nodes, true);
 
   if coalesce(v_world_state->>'revision', '') ~ '^[0-9]{1,9}$' then
     v_revision := (v_world_state->>'revision')::integer;
