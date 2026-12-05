@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabase";
 import Lumequieto3D from "@/components/Lumequieto3D";
 import AdventureCampaign from "@/components/game/AdventureCampaign";
+import InfameRolePanel from "@/components/game/InfameRolePanel";
 import AdventureHouseInterior from "@/components/game/AdventureHouseInterior";
 import AdventureWorldSystems from "@/components/game/AdventureWorldSystems";
 import ArabniteCollectionPanel from "@/components/game/ArabniteCollectionPanel";
@@ -377,12 +378,18 @@ export default function UnifiedAvventura3D() {
     }
   }, [refreshSession]);
 
-  const createSession = () => runSessionAction(() => worldSession.createSession({
-    playerName: getPlayerName(user),
-    characterId: selectedCharacter,
-    maxPlayers,
-    difficulty: selectedDifficulty,
-  }));
+  const createSession = () => {
+    if (selectedDifficulty === "infame" && maxPlayers < 3) {
+      setError("La Modalità Infame richiede almeno 3 giocatori.");
+      return;
+    }
+    return runSessionAction(() => worldSession.createSession({
+      playerName: getPlayerName(user),
+      characterId: selectedCharacter,
+      maxPlayers,
+      difficulty: selectedDifficulty,
+    }));
+  };
 
   const joinSession = () => runSessionAction(() => worldSession.joinSession({
     roomCode,
@@ -741,6 +748,7 @@ export default function UnifiedAvventura3D() {
         </header>
         {error && <div role="alert" style={{ position: "absolute", left: 12, right: 12, top: 74, background: "#632f2b", color: "#fff1e9", borderRadius: 10, padding: 9, fontSize: 12 }}>{error}</div>}
         {abilityToast && <div role="status" style={{ position: "absolute", left: "50%", bottom: 76, transform: "translateX(-50%)", background: "#17241fee", border: "1px solid #d6b77a", borderRadius: 12, padding: "10px 14px", color: TEXT, fontWeight: 850, fontSize: 13, boxShadow: "0 8px 24px #0008", whiteSpace: "nowrap", maxWidth: "calc(100vw - 24px)", overflow: "hidden", textOverflow: "ellipsis", pointerEvents: "none" }}>{abilityToast}</div>}
+        <InfameRolePanel sessionId={sessionId} session={session} cityId={activeCityId} progression={progression} onChanged={refreshSession} />
         <AdventureCampaign
           userKey={user?.id || user?.email}
           player={{ x: position.x || 0, y: position.z || 0 }}
@@ -832,15 +840,15 @@ export default function UnifiedAvventura3D() {
           <section style={{ ...panelStyle, minHeight: 270, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
             <div><h2 style={{ color: GOLD, fontSize: 13, fontWeight: 950, marginTop: 0, letterSpacing: 2 }}>02 / CREA UN MONDO</h2>
             <p style={{ color: MUTED, fontSize: 13, lineHeight: 1.6, margin: "0 0 18px" }}>Diventa host e invita fino a quattro amici nella tua partita.</p>
-            <label htmlFor="adventure-difficulty" style={{ display: "block", color: MUTED, fontSize: 12, margin: "0 0 7px" }}>Difficoltà · scelta prima di iniziare</label>
-            <select id="adventure-difficulty" value={selectedDifficulty} onChange={(event) => setSelectedDifficulty(event.target.value)} style={{ ...inputStyle, marginBottom: 16 }}>
+            <label htmlFor="adventure-difficulty" style={{ display: "block", color: MUTED, fontSize: 12, margin: "0 0 7px" }}>Modalità di gioco · scelta prima di iniziare</label>
+            <select id="adventure-difficulty" value={selectedDifficulty} onChange={(event) => { const nextMode = event.target.value; setSelectedDifficulty(nextMode); if (nextMode === "infame") setMaxPlayers((current) => Math.max(3, current)); }} style={{ ...inputStyle, marginBottom: 16 }}>
               <option value="normale">Normale</option>
-              <option value="infame">Infame</option>
+              <option value="infame">Infame · traditore segreto (50%)</option>
             </select>
-            <p style={{ color: MUTED, fontSize: 11, lineHeight: 1.45, margin: "-7px 0 15px" }}>La difficoltà viene fissata quando crei il mondo e non si può cambiare durante l'avventura.</p>
+            <p style={{ color: MUTED, fontSize: 11, lineHeight: 1.45, margin: "-7px 0 15px" }}>{selectedDifficulty === "infame" ? "Minimo 3 giocatori. Al via il server sorteggia al 50% un alleato segreto del Capo Fazione. Il ruolo non viene mostrato agli altri." : "La difficoltà viene fissata quando crei il mondo e non si può cambiare durante l'avventura."}</p>
             <label htmlFor="adventure-max-players" style={{ display: "block", color: MUTED, fontSize: 12, marginBottom: 7 }}>Numero massimo giocatori</label>
             <select id="adventure-max-players" value={maxPlayers} onChange={(event) => setMaxPlayers(Number(event.target.value))} style={inputStyle}>
-              {[1, 2, 3, 4, 5].map((count) => <option key={count} value={count}>{count} {count === 1 ? "giocatore" : "giocatori"}</option>)}
+              {[1, 2, 3, 4, 5].map((count) => <option key={count} value={count} disabled={selectedDifficulty === "infame" && count < 3}>{count} {count === 1 ? "giocatore" : "giocatori"}</option>)}
             </select>
             </div><button style={{ ...buttonStyle, width: "100%", marginTop: 22 }} onClick={createSession} disabled={busy}>
               {busy ? "PREPARO IL MONDO…" : "✦  CREA IL MONDO"}
