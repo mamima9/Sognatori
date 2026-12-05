@@ -1,0 +1,2 @@
+import test from "node:test"; import assert from "node:assert/strict"; import { getAdventureWorldAbilityCoverage } from "../src/lib/adventureWorldAbilities.js";
+test("ability coverage reports implemented and pending roster counts",()=>{const c=getAdventureWorldAbilityCoverage([{id:"talpitrippa"},{id:"unknown"},{id:"gunvallo"}]);assert.equal(c.implementedCount,2);assert.equal(c.pendingCount,1);assert.equal(c.coverage,2/3);});
