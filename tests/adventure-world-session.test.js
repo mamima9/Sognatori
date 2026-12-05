@@ -53,6 +53,7 @@ test("session creation accepts solo and cooperative sizes from one to five", () 
       playerName: "  Manu  ",
       characterId: "piocino",
       maxPlayers,
+      difficulty: "infame",
     }).maxPlayers, maxPlayers);
   }
   assert.equal(ADVENTURE_WORLD_SESSION_LIMITS.maxPlayers, 5);
@@ -64,6 +65,10 @@ test("session creation accepts solo and cooperative sizes from one to five", () 
     characterId: "piocino",
     maxPlayers: 6,
   }), /da 1 a 5/);
+  assert.throws(() => normalizeWorldSessionRequest({
+    characterId: "piocino",
+    difficulty: "impossibile",
+  }), /Difficoltà Avventura non valida/);
 });
 
 test("room codes and player names are normalized before RPC calls", async () => {
@@ -220,7 +225,7 @@ test("position RPCs are validated client-side before reaching Supabase", async (
 test("session RPCs support solo and five-player rooms without City XIV turn state", async () => {
   const supabase = createSupabaseMock();
   const client = createAdventureWorldSessionClient(supabase);
-  await client.createSession({ playerName: "Manu", characterId: "vudele", maxPlayers: 1 });
+  await client.createSession({ playerName: "Manu", characterId: "vudele", maxPlayers: 1, difficulty: "infame" });
   await client.setReady(SESSION_ID, true);
   await client.startSession(SESSION_ID);
   await client.pingSession(SESSION_ID);
@@ -236,6 +241,7 @@ test("session RPCs support solo and five-player rooms without City XIV turn stat
   ]);
   assert.equal(supabase.calls[0].args.p_max_players, 1);
   assert.equal(supabase.calls[0].args.p_character_id, "vudele");
+  assert.equal(supabase.calls[0].args.p_difficulty, "infame");
 });
 
 test("leaving a session calls the dedicated membership-only RPC", async () => {
