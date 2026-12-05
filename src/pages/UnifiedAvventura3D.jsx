@@ -239,6 +239,7 @@ export default function UnifiedAvventura3D() {
   }, [sessionId, isPlaying, activeCityId]);
   const adventureDifficulty=session?.world_state?.difficulty==="infame"?"infame":"normale";
   const progression=session?.world_state?.progression&&typeof session.world_state.progression==="object"&&!Array.isArray(session.world_state.progression)?session.world_state.progression:{};
+  const sharedDefeatedLeaderIds=Array.isArray(progression.defeated_faction_leaders)?progression.defeated_faction_leaders:[];
   const residentQuestRecords=progression.resident_quests||{};
   const residentQuestView=getResidentQuestView(residentQuestRecords,activeCityId,activeCity.faction);
   const residentQuestCopy=getResidentQuestCopy(activeCity.faction);
@@ -635,7 +636,15 @@ export default function UnifiedAvventura3D() {
   },[cityActivityDialog,sessionId,busy,refreshSession]);
 
   const handleLeaderDefeated = useCallback(async (leaderId) => {
-    setAbilityToast("Capo fazione sconfitto! Sto assegnando la carta Default…");
+    setAbilityToast("Capo fazione sconfitto! Sincronizzo la vittoria per tutta la squadra…");
+    if (sessionId) {
+      try {
+        await worldSession.recordFactionLeaderDefeat(sessionId, leaderId);
+        await refreshSession();
+      } catch (syncError) {
+        setError("La vittoria locale è stata registrata, ma la progressione cooperativa non si è sincronizzata: " + (syncError?.message || "errore Supabase"));
+      }
+    }
     const { data, error: rewardError } = await supabase.rpc("sognatore_adventure_boss_reward", {
       p_leader_id: leaderId,
     });
@@ -648,7 +657,7 @@ export default function UnifiedAvventura3D() {
     } else {
       setAbilityToast("Hai già riscosso la carta Default di questa fazione.");
     }
-  }, []);
+  }, [sessionId, refreshSession]);
 
   const handleWildClose = useCallback((recruited) => {
     if (recruited) setAbilityToast("Nuovo legame stretto! Il Sognatore è stato aggiunto alla tua collezione.");
@@ -760,6 +769,7 @@ export default function UnifiedAvventura3D() {
           onLeaderDefeated={handleLeaderDefeated}
           onDungeonBossDefeated={handleDungeonBossDefeated}
           difficulty={adventureDifficulty}
+          sharedDefeatedLeaderIds={sharedDefeatedLeaderIds}
           grantAllFactionGems={isPersonalTester}
           menuContent={adventureMenuContent}
           hideExitMenuAction
