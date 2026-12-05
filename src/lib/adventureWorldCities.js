@@ -151,3 +151,9 @@ export function getAdventureWorldCitySpawn(cityId) {
   normalizeAdventureWorldCityId(cityId);
   return Object.freeze({ x: 0, y: 0, z: 3, yaw: 0 });
 }
+
+
+export function getAdventureWorldCity(cityId) {
+  const normalizedId = normalizeAdventureWorldCityId(cityId);
+  return ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === normalizedId) || null;
+}
