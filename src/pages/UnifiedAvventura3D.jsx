@@ -300,7 +300,7 @@ export default function UnifiedAvventura3D() {
             {Object.entries(expeditionMaterials).filter(([name,count])=>Object.values(EXPEDITION_MATERIAL_BY_FACTION).includes(name)&&Number(count)>0).length>0
               ? Object.entries(expeditionMaterials).filter(([name,count])=>Object.values(EXPEDITION_MATERIAL_BY_FACTION).includes(name)&&Number(count)>0).map(([name,count])=><div key={name} style={{display:"flex",justifyContent:"space-between",fontSize:11,padding:"3px 0"}}><span>{name}</span><strong>×{count}</strong></div>)
               : <div style={{fontSize:11,color:"#aab5a8"}}>Nessun materiale raccolto.</div>}
-            {canCraftFieldKit&&<button type="button" onClick={handleCraftFieldKit} disabled={busy} style={{width:"100%",marginTop:10,padding:"10px 12px",border:0,borderRadius:9,background:"#d6e5c7",color:"#17251d",fontWeight:950,fontSize:11}}>CREA KIT DA CAMPO · 3 MATERIALI</button>}
+            {canCraftFieldKit&&<button type="button" onClick={() => handleCraftFieldKit()} disabled={busy} style={{width:"100%",marginTop:10,padding:"10px 12px",border:0,borderRadius:9,background:"#d6e5c7",color:"#17251d",fontWeight:950,fontSize:11}}>CREA KIT DA CAMPO · 3 MATERIALI</button>}
           </div>
         </div>
       </details>
@@ -315,7 +315,7 @@ export default function UnifiedAvventura3D() {
             : <p style={{fontSize:11,lineHeight:1.5,color:"#b7c5b5",margin:0}}>Solo l'host può cambiare città. La scelta verrà applicata a tutta la squadra.</p>}
         </div>
       </details>
-      <button type="button" onClick={leaveSession} disabled={busy} style={{width:"100%",padding:"12px 14px",border:"1px solid #e3a18a55",borderRadius:11,background:"#632f2b66",color:"#ffd9ce",fontWeight:950,fontSize:11}}>
+      <button type="button" onClick={() => leaveSession()} disabled={busy} style={{width:"100%",padding:"12px 14px",border:"1px solid #e3a18a55",borderRadius:11,background:"#632f2b66",color:"#ffd9ce",fontWeight:950,fontSize:11}}>
         {busy?"ATTENDI…":"ABBANDONA SESSIONE"}
       </button>
     </div>
