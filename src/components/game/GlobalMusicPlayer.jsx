@@ -231,6 +231,10 @@ export default function GlobalMusicPlayer({ insideAdventureMenu = false, visible
         setTrackIdx((i) => (i + 1) % tracks.length);
       }
     };
+    audio.onerror = () => {
+      playingRef.current = false;
+      setPlaying(false);
+    };
 
     if (current && audio.src !== new URL(current.url, window.location.origin).href) {
       audio.src = current.url;
@@ -247,6 +251,7 @@ export default function GlobalMusicPlayer({ insideAdventureMenu = false, visible
     // la riproduzione deve fermarsi solo dal pulsante del player.
     return () => {
       if (audio.onended) audio.onended = null;
+      if (audio.onerror) audio.onerror = null;
     };
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
