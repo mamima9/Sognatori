@@ -52,6 +52,30 @@ test("facial eye meshes are registered for blink animation after face creation",
   assert.match(source, /part\.name\.startsWith\("eye-"\)/);
 });
 
+test("Talpitrippa and Moci-Moci use distinct signature silhouettes instead of the generic Natura body", () => {
+  const mole = getSognatoreRigProfile(ROSTER.find((character) => character.id === "talpitrippa"));
+  const candy = getSognatoreRigProfile(ROSTER.find((character) => character.id === "moci-moci"));
+  assert.equal(mole.body, "round");
+  assert.equal(mole.appendage, "mole");
+  assert.equal(mole.color, "#9a8064");
+  assert.equal(candy.body, "round");
+  assert.equal(candy.appendage, "candy");
+  assert.equal(candy.color, "#e6a8c9");
+  assert.notDeepEqual(mole.torso, candy.torso);
+  const moleModel = createSognatoreRiggedModel(THREE, ROSTER.find((character) => character.id === "talpitrippa"));
+  const candyModel = createSognatoreRiggedModel(THREE, ROSTER.find((character) => character.id === "moci-moci"));
+  for (const name of ["mole-ear--1", "mole-ear-1", "mole-muzzle", "mole-nose"]) assert.ok(moleModel.getObjectByName(name), name);
+  for (const name of ["candy-orb-0", "candy-orb-1", "candy-orb-2", "candy-wrapper-0", "candy-wrapper-1", "candy-wrapper-2"]) assert.ok(candyModel.getObjectByName(name), name);
+  for (const model of [moleModel, candyModel]) {
+    const materials = new Set();
+    model.traverse((node) => {
+      node.geometry?.dispose();
+      if (node.material) for (const material of (Array.isArray(node.material) ? node.material : [node.material])) materials.add(material);
+    });
+    materials.forEach((material) => material.dispose());
+  }
+});
+
 test("signature characters retain dedicated anatomy profiles", () => {
   const byId = Object.fromEntries(ROSTER.map((character) => [character.id, getSognatoreRigProfile(character)]));
   assert.equal(byId.talpitrippa.special, "mole");
