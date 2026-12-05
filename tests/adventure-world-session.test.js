@@ -278,3 +278,8 @@ test("remote presence rejects timestamps materially ahead of the local clock", (
   const remote = toRemoteWorldPlayers(rows, { now });
   assert.deepEqual(remote.map((player) => player.id), ["skew"]);
 });
+
+test("remote player positions are clamped to world-safe coordinates and normalized yaw", () => {
+  const position = normalizeWorldPosition({ x: 20000, y: -4, z: -20000, yaw: Math.PI * 3 });
+  assert.deepEqual(position, { x: 10000, y: 0, z: -10000, yaw: -Math.PI });
+});
