@@ -114,6 +114,7 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  const headGeo=p.body==="box"?new THREE.BoxGeometry(.78,.78,.72):new THREE.SphereGeometry(p.head,16,12);
  add(head,headGeo,main,"head-mesh",[0,0,0],[1,1.02,.92]);
  addAppendages(THREE,head,p,main,accent);
+ const animatedDetails=head.children.filter((node)=>/special-wing|pig-wing|flame-crown|antenna-|candy-orb|fish-fin|fin-|leaf-ear|luminous-halo/.test(node.name));
  // Face details: eyes, brows and mouth are separate meshes, not painted pixels.
  for(const side of [-1,1]){
   add(head,new THREE.SphereGeometry(.062,10,8),dark,"eye-"+(side<0?"left":"right"),[side*p.head*.34,.035,p.head*.82],[1,1,.55]);
@@ -172,6 +173,14 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
   if(root.userData.tailBone)root.userData.tailBone.rotation.x=Math.sin(time*3)*.18;
   if(root.userData.tailTipBone)root.userData.tailTipBone.rotation.x=Math.sin(time*3.8+.6)*.22;
   for(const side of ["left","right"])if(limbs[side].wing)limbs[side].wing.rotation.z=Math.sin(time*5)*.12*(side==="left"?1:-1);
+  for(let i=0;i<animatedDetails.length;i++){
+   const part=animatedDetails[i],phase=time*(part.name.includes("flame")?5.2:part.name.includes("wing")?4.1:2.7)+i*.73;
+   if(part.name.includes("wing"))part.rotation.z+=Math.sin(phase)*.045;
+   else if(part.name.includes("flame")||part.name.includes("antenna"))part.rotation.z=Math.sin(phase)*.055;
+   else if(part.name.includes("candy"))part.position.y=.52+Math.sin(phase)*.035;
+   else if(part.name.includes("fin")||part.name.includes("leaf-ear"))part.rotation.x=Math.sin(phase)*.07;
+   else if(part.name.includes("halo"))part.rotation.z=Math.sin(phase)*.045;
+  }
  };
  return root;
 }
