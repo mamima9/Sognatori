@@ -134,11 +134,15 @@ export function createAdventureWorldCityCatalog(cities = [], lore = {}) {
   });
 }
 
-export function getAdventureWorldCity(catalog, cityId) {
-  const id = typeof cityId === "string" ? cityId : "";
-  return (Array.isArray(catalog) ? catalog.find((city) => city.id === id) : null)
-    || (Array.isArray(catalog) ? catalog.find((city) => city.id === "lumequieto") : null)
-    || null;
+export function getAdventureWorldCity(catalogOrCityId, requestedCityId) {
+  if (Array.isArray(catalogOrCityId)) {
+    const id = typeof requestedCityId === "string" ? requestedCityId : "";
+    return catalogOrCityId.find((city) => city.id === id)
+      || catalogOrCityId.find((city) => city.id === "lumequieto")
+      || null;
+  }
+  const normalizedId = normalizeAdventureWorldCityId(catalogOrCityId);
+  return ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === normalizedId) || null;
 }
 
 export function normalizeAdventureWorldCityId(cityId) {
@@ -152,8 +156,3 @@ export function getAdventureWorldCitySpawn(cityId) {
   return Object.freeze({ x: 0, y: 0, z: 3, yaw: 0 });
 }
 
-
-export function getAdventureWorldCity(cityId) {
-  const normalizedId = normalizeAdventureWorldCityId(cityId);
-  return ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === normalizedId) || null;
-}
