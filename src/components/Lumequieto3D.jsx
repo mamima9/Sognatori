@@ -373,14 +373,14 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    houseSpots.forEach(([x,z])=>addPath(0,-15,x,z,2.1));
    const streetStone=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const wood=mat("#765238"),lampGlow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:.9,roughness:.24});
-   const addStreetLamp=(x,z,index)=>{
+   const addStreetLamp=(x,z)=>{
     const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.15,2.45,8),wood);post.position.set(x,1.25,z);post.castShadow=true;scene.add(post);
     const collar=new THREE.Mesh(new THREE.CylinderGeometry(.22,.25,.16,8),streetStone);collar.position.set(x,2.35,z);scene.add(collar);
     const lantern=new THREE.Mesh(activeCity.biome==="circuit"?new THREE.OctahedronGeometry(.28):new THREE.SphereGeometry(.24,12,10),lampGlow);lantern.position.set(x,2.68,z);lantern.castShadow=true;scene.add(lantern);
     const hood=new THREE.Mesh(activeCity.biome==="ocean"?new THREE.ConeGeometry(.38,.28,8):new THREE.BoxGeometry(.52,.12,.52),streetStone);hood.position.set(x,2.98,z);scene.add(hood);
     const light=new THREE.PointLight(activeCity.accent,.38,5.5);light.position.set(x,2.65,z);scene.add(light);
    };
-   for(let i=0;i<8;i++){const angle=Math.PI*2*i/8;addStreetLamp(Math.cos(angle)*10.7,-15+Math.sin(angle)*10.7,i);}
+   for(let i=0;i<8;i++){const angle=Math.PI*2*i/8;addStreetLamp(Math.cos(angle)*10.7,-15+Math.sin(angle)*10.7);}
    const addBench=(x,z,rotation=0)=>{
     const bench=new THREE.Group();
     const seat=new THREE.Mesh(new THREE.BoxGeometry(1.65,.14,.48),wood);seat.position.y=.62;bench.add(seat);
@@ -390,30 +390,14 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     colliders.push({x,z,r:.95});
    };
    addBench(-7.2,-15,Math.PI/2);addBench(7.2,-15,-Math.PI/2);addBench(-5.1,-22,.35);addBench(5.1,-8,-.35);
-   const addPlanter=(x,z,index)=>{
+   const addPlanter=(x,z)=>{
     const base=new THREE.Mesh(new THREE.CylinderGeometry(.68,.78,.34,10),streetStone);base.position.set(x,.17,z);scene.add(base);
     const plantMaterial=activeCity.biome==="lava"?lampGlow:mat(activeCity.biome==="candy"?"#f1a4c7":activeCity.biome==="ocean"?"#65bcae":"#75a95d");
     for(let j=0;j<3;j++){const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.55+j*.12,6),wood);stem.position.set(x+(j-1)*.27,.55,z);scene.add(stem);const bloom=new THREE.Mesh(new THREE.SphereGeometry(.2,8,7),j%2?lampGlow:plantMaterial);bloom.position.set(x+(j-1)*.27,.88+j*.1,z);scene.add(bloom);}
    };
-   [[-9.2,-9.2],[9.2,-9.2],[-9.2,-20.8],[9.2,-20.8]].forEach(([x,z],i)=>addPlanter(x,z,i));
+   [[-9.2,-9.2],[9.2,-9.2],[-9.2,-20.8],[9.2,-20.8]].forEach(([x,z])=>addPlanter(x,z));
    const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const residents=activeCity.npcs||[];
-   const HOUSE_LAYOUTS={
-     cloud:[[-14,-10],[14,-10],[-15,1],[15,1],[-10,11],[10,11]],
-     lava:[[-13,-11],[13,-11],[-15,0],[15,0],[-9,12],[9,12]],
-     circuit:[[-14,-9],[14,-9],[-14,2],[14,2],[-8,12],[8,12]],
-     forest:[[-13,-10],[13,-10],[-15,1],[15,1],[-9,11],[9,11]],
-     ocean:[[-14,-9],[14,-9],[-15,2],[15,2],[-9,12],[9,12]],
-     desert:[[-14,-11],[14,-11],[-15,0],[15,0],[-9,12],[9,12]],
-     candy:[[-13,-9],[13,-9],[-15,2],[15,2],[-9,12],[9,12]],
-     mountain:[[-14,-10],[14,-10],[-15,1],[15,1],[-9,12],[9,12]],
-     crystal:[[-14,-9],[14,-9],[-15,2],[15,2],[-9,12],[9,12]],
-     arcane:[[-13,-11],[13,-11],[-15,0],[15,0],[-9,12],[9,12]],
-     prairie:[[-13,-9],[13,-9],[-15,2],[15,2],[-9,12],[9,12]],
-     sun:[[-14,-10],[14,-10],[-15,1],[15,1],[-9,12],[9,12]],
-     coffee:[[-13,-10],[13,-10],[-15,1],[15,1],[-9,12],[9,12]]
-    };
-    const houseSpots=HOUSE_LAYOUTS[activeCity.biome]||[[-13,-9],[13,-9],[-13,1],[13,1],[-8,11],[8,11]];
    houseSpots.forEach(([x,z],i)=>{
     building(x,z);
     const trim=new THREE.Mesh(new THREE.BoxGeometry(4.5,.16,4.5),wallMat);trim.position.set(x,3.15,z);scene.add(trim);
