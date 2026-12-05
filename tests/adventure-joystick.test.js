@@ -89,3 +89,13 @@ test("opening any contextual panel releases held touch movement", () => {
   const source = readFileSync(new URL("../src/pages/Amargenta3D.jsx", import.meta.url), "utf8");
   assert.match(source, /controlsLockedRef\.current = Boolean\(menuOpen \|\| dialogue \|\| panel \|\| dungeonBattleOpen \|\| cardDuelOpen\);\s*if \(controlsLockedRef\.current\) \{\s*touchStickRef\.current = \{ x: 0, y: 0 \};\s*setTouchStick\(\{ x: 0, y: 0 \}\);/);
 });
+
+
+test("joystick dead zone response is radial and equal on horizontal and vertical axes", () => {
+  const horizontal = getAdventureJoystickInput(10, 0, 100, 0.1);
+  const vertical = getAdventureJoystickInput(0, 10, 100, 0.1);
+  assert.ok(Math.abs(horizontal.x - vertical.z) < 1e-9);
+  assert.equal(horizontal.z, 0);
+  assert.equal(vertical.x, 0);
+  assert.deepEqual(getAdventureJoystickInput(0, 9, 100, 0.1), { x: 0, z: 0 });
+});
