@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { getAdventureRenderProfile } from "@/lib/adventureRenderProfile";
 import AdventureBattle from "@/components/game/AdventureBattle";
 import { ROSTER, ROSTER_AMARGENTA } from "@/lib/sognatoriData";
 import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
@@ -1532,7 +1533,8 @@ function Amargenta3DContent({ onExit }) {
     try {
       scene=new THREE.Scene();scene.background=new THREE.Color("#c7dfdf");scene.fog=new THREE.Fog("#c7dfdf",92,235);
 arabniteScene=new THREE.Scene();arabniteScene.background=new THREE.Color("#171326");arabniteScene.fog=new THREE.FogExp2("#171326",0.0065); const arabniteWorld=new THREE.Group();arabniteWorld.name="ArabniteWorld";arabniteScene.add(arabniteWorld);
-      const compactDevice=window.matchMedia("(max-width: 720px)").matches;
+      const renderProfile=getAdventureRenderProfile({width:window.innerWidth,devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});
+      const compactDevice=renderProfile.mobile;
       const width=Math.max(1,host.clientWidth||window.innerWidth||800);
       const height=Math.max(1,host.clientHeight||window.innerHeight||600);
       // Alcuni browser/driver non concedono un contesto WebGL con antialias o profilo high-performance.
@@ -1547,7 +1549,7 @@ arabniteScene=new THREE.Scene();arabniteScene.background=new THREE.Color("#17132
         catch(error){ rendererError=error; console.warn("Amargenta WebGL retry:",error); }
       }
       if(!renderer) throw new Error("WebGL non disponibile: "+(rendererError?.message||"impossibile creare il contesto grafico"));
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,compactDevice?1:1.35));
+      renderer.setPixelRatio(renderProfile.pixelRatio);
       renderer.setSize(width,height,false);
       camera = new THREE.PerspectiveCamera(58, width / height, 0.1, 260);
       renderer.domElement.style.display="block";renderer.domElement.style.width="100%";renderer.domElement.style.height="100%";renderer.domElement.style.touchAction="none";
@@ -2816,13 +2818,17 @@ arabniteScene=new THREE.Scene();arabniteScene.background=new THREE.Color("#17132
         if (!resizeWidth || !resizeHeight) return;
         camera.aspect = resizeWidth / resizeHeight;
         camera.updateProjectionMatrix();
+        const nextProfile=getAdventureRenderProfile({width:window.innerWidth,devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});
+        renderer.setPixelRatio(nextProfile.pixelRatio);
         renderer.setSize(resizeWidth, resizeHeight);
       };
       observer=new ResizeObserver(resize);observer.observe(host);
-      let lastSessionSaveAt=0;
-      const animate=()=>{
+      let lastSessionSaveAt=0,lastFrame=0;
+      const animate=(now=performance.now())=>{
         if(disposed)return;frame=requestAnimationFrame(animate);
         if(document.hidden)return;
+        if(now-lastFrame<1000/renderProfile.maxFps)return;
+        lastFrame=now;
         if(menuOpenRef.current){
 
           keys.clear();
