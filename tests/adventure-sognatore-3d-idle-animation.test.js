@@ -18,7 +18,7 @@ test("wild rigged Sognatori receive deterministic individual autonomous behavior
     'case "sway":yaw=Math.sin',
     'case "patrol":ox=Math.sin',
     "nearPlayer=Math.hypot(avatar.position.x-homeX,avatar.position.z-homeZ)<5",
-    "model?.userData?.updateAnimation?.(seconds,moving)"
+    "model?.userData?.updateAnimation?.(seconds,moving,behavior)"
   ]) assert.ok(source.includes(fragment), "Missing autonomous behavior fragment: " + fragment);
 });
 
