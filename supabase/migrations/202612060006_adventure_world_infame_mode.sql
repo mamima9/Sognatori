@@ -241,6 +241,7 @@ declare
   v_quest jsonb;
   v_role public.adventure_world_infame_roles;
   v_defeated jsonb;
+  v_outcome text;
   v_progress integer;
   v_revision integer := 0;
   v_next_state jsonb;
