@@ -20,6 +20,7 @@ export function getAdventureRenderProfile({
     constrained,
     pixelRatio: Math.min(dpr, mobile ? (constrained ? 1 : 1.25) : (constrained ? 1.25 : 1.6)),
     shadowMapSize: mobile ? (constrained ? 512 : 768) : (constrained ? 1024 : 1536),
+    maxFps: constrained ? 30 : (mobile ? 45 : 60),
     antialias: !constrained,
   };
 }
