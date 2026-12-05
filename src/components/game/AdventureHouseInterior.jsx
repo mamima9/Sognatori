@@ -67,12 +67,19 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
  const faction=house?.city?.faction||"Umano",theme=THEMES[faction]||THEMES.Umano;
  const cityId=house?.city?.id||"umano",lore=LORE[cityId]||["Cronache della città","Un volume raccoglie storie e testimonianze di questo luogo."];
  const houseNumber=Math.max(1,Number(house?.number)||1);
- const variant=(houseNumber-1)%6;
- const roomName=["Salotto","Studio","Camera","Bottega","Sala comune","Officina"][variant];
+ const buildingType=house?.buildingType||"home";
+ const isMarket=buildingType==="market",isArchive=buildingType==="archive";
+ const variant=isMarket?3:isArchive?5:(houseNumber-1)%6;
+ const roomName=isMarket?"Bottega":isArchive?"Archivio":["Salotto","Studio","Camera","Bottega","Sala comune","Officina"][variant];
  const residentName=house?.resident||"Abitante";
- const book=HOUSE_BOOKS[(houseNumber-1)%HOUSE_BOOKS.length];
+ const book=isMarket
+  ? ["Registro delle merci e dei mercanti","Il registro annota prodotti, provenienze e scambi della bottega. Ogni merce racconta il bioma e il lavoro degli abitanti."]
+  : isArchive
+   ? ["Atlante delle cronache cittadine","L'atlante raccoglie mappe, cronache e testimonianze dei viandanti. Le pagine mostrano come i quartieri siano cambiati nel tempo."]
+   : HOUSE_BOOKS[(houseNumber-1)%HOUSE_BOOKS.length];
  const bookTitle=book[0]+" · "+(house?.city?.city||"Città")+" · "+residentName+" · Casa "+houseNumber;
  const bookDialogue=book[1]+" "+lore[1]+" In questo volume, "+residentName+" ha lasciato una nota legata alla casa numero "+houseNumber+" di "+(house?.city?.city||"questa città")+".";
+
  const residentDialogue=(house?.dialogue||residentName+" ti dà il benvenuto nella sua casa di "+(house?.city?.city||"questa città")+".")+" "+HOUSE_RESIDENT_ASIDES[(houseNumber-1)%HOUSE_RESIDENT_ASIDES.length];
  useEffect(()=>{onExitRef.current=onExit},[onExit]);
  useEffect(()=>{
@@ -104,6 +111,20 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
   if(variant===2){box(scene,2.8,.5,-3.7,3.1,.55,1.5,accent);box(scene,2.8,.88,-4.1,3,.25,.65,trim);}
   if(variant===3){box(scene,2.8,1,-3.6,3.2,1.2,.6,wood);for(let i=0;i<4;i++)box(scene,1.6+i*.8,1.65,-3.6,.48,.12,.55,accent);}
   if(variant===4){const bench=box(scene,2.8,.65,-3.6,3,.4,.75,accent);bench.rotation.z=.03;}
+  if(isMarket){
+   // A proper merchant counter, product jars and storage crates make the civic shop legible.
+   box(scene,2.75,.72,-3.45,3.35,.9,.82,wood);box(scene,2.75,1.2,-3.45,3.48,.14,.94,trim);
+   for(let i=0;i<4;i++){const jar=new THREE.Mesh(new THREE.CylinderGeometry(.19,.23,.55,12),mat(["#d78b55","#8eaa6a","#d7bd77","#8a78b5"][i]));jar.position.set(1.55+i*.78,1.55,-3.42);jar.castShadow=true;scene.add(jar);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.08,12),accent);cap.position.set(1.55+i*.78,1.87,-3.42);scene.add(cap);}
+   for(let i=0;i<3;i++){box(scene,-3.7+i*.65,.38,2.75,.58,.68,.62,i%2?wood:accent);box(scene,-3.7+i*.65,.75,2.75,.62,.08,.66,trim);}
+   box(scene,0,3.65,-5.35,3.2,.18,.12,accent);const shopCrest=new THREE.Mesh(new THREE.OctahedronGeometry(.42),mat(theme.light,.3,.2));shopCrest.position.set(0,3.25,-5.2);scene.add(shopCrest);
+  }
+  if(isArchive){
+   // The archive gains a second bookcase, a map wall and a central reading desk.
+   box(scene,4.75,1.35,-1.4,1.1,2.7,.65,wood);
+   for(let row=0;row<3;row++){box(scene,4.72,.55+row*.78,-1.02,1.02,.08,.08,trim);for(let i=0;i<5;i++)box(scene,4.32+i*.2,.88+row*.78,-1.04,.13,.52,.18,[accent,trim,mat("#b85c4e"),mat("#6f8eaa")][(i+row+1)%4]);}
+   for(let i=0;i<3;i++){box(scene,-1.5+i*1.5,2.65,-5.32,1.15,1.25,.12,dark);box(scene,-1.5+i*1.5,2.65,-5.22,.96,1.04,.08,i===1?accent:trim);}
+   box(scene,0,.92,1.55,3.5,.18,2.1,wood);for(let i=0;i<4;i++)box(scene,-1.15+i*.75,1.12,1.55,.5,.08,1.45,i%2?trim:accent);
+  }
   // Bookcase on the west wall, readable volumes and a reachable interaction spot.
   box(scene,-4.75,1.35,-1.4,1.1,2.7,.65,wood);for(let row=0;row<3;row++){box(scene,-4.72,.55+row*.78,-1.02,1.02,.08,.08,trim);for(let i=0;i<5;i++)box(scene,-5.12+i*.2,.88+row*.78,-1.04,.13,.52,.18,[accent,trim,mat("#b85c4e"),mat("#6f8eaa")][(i+row)%4]);}
   // Faction-specific signature props.
@@ -145,7 +166,7 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
  },[house,theme,cityId,lore,avatarCharacter?.id]);
  useEffect(()=>{const down=e=>{const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k)){e.preventDefault();keys.current[k]=true;}if(k==="e")host.current?.__interact?.();};const up=e=>{keys.current[e.key.toLowerCase()]=false;};window.addEventListener("keydown",down);window.addEventListener("keyup",up);return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);};},[]);
  return <div className="adventure-house-screen fixed inset-0 z-[90] flex flex-col text-white" style={{background:theme.wall}}>
-  <header className="flex items-center justify-between border-b border-white/15 bg-black/45 px-4 py-3"><div><div className="text-[10px] font-black uppercase tracking-[.3em]" style={{color:theme.trim}}>{house?.city?.city} · {faction}</div><div className="text-lg font-black">{roomName} · {faction}</div></div><div className="rounded-lg border px-3 py-2 text-[10px] font-black uppercase tracking-widest" style={{borderColor:theme.trim,color:theme.trim}}>Casa {house?.number||1}/6</div></header>
+  <header className="flex items-center justify-between border-b border-white/15 bg-black/45 px-4 py-3"><div><div className="text-[10px] font-black uppercase tracking-[.3em]" style={{color:theme.trim}}>{house?.city?.city} · {faction}</div><div className="text-lg font-black">{roomName} · {faction}</div></div><div className="rounded-lg border px-3 py-2 text-[10px] font-black uppercase tracking-widest" style={{borderColor:theme.trim,color:theme.trim}}>{isMarket?"BOTTEGA":isArchive?"ARCHIVIO":"CASA "+(house?.number||1)+"/6"}</div></header>
   <main className="relative min-h-0 flex-1"><div ref={host} className="h-full w-full touch-none"/><div className="pointer-events-none absolute right-5 top-5 rounded-full border border-white/25 bg-black/30 px-3 py-2 text-[10px] font-bold tracking-wide text-white/70">TRASCINA PER RUOTARE LA TELECAMERA</div><div className="absolute bottom-5 left-5 z-10 grid h-[126px] w-[126px] touch-none place-items-center rounded-full border-2 border-white/35 bg-black/35 shadow-xl" style={{touchAction:"none"}} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);const r=e.currentTarget.getBoundingClientRect();const x=(e.clientX-r.left-r.width/2)/(r.width*.34),y=(e.clientY-r.top-r.height/2)/(r.height*.34);const len=Math.hypot(x,y),scale=len>1?1/len:1;touchMove.current={x:x*scale,y:y*scale};}} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;const r=e.currentTarget.getBoundingClientRect();const x=(e.clientX-r.left-r.width/2)/(r.width*.34),y=(e.clientY-r.top-r.height/2)/(r.height*.34);const len=Math.hypot(x,y),scale=len>1?1/len:1;touchMove.current={x:x*scale,y:y*scale};}} onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);touchMove.current={x:0,y:0};}} onPointerCancel={()=>{touchMove.current={x:0,y:0};}} onLostPointerCapture={()=>{touchMove.current={x:0,y:0};}}><div className="pointer-events-none h-10 w-10 rounded-full border border-white/60 bg-white/25 shadow-lg"/></div>{near&&<button onClick={()=>host.current?.__interact?.()} className="absolute bottom-8 right-5 z-10 rounded-xl px-5 py-4 text-xs font-black text-black shadow-xl" style={{background:theme.trim}}>{near==="exit"?"ESCI":near==="book"?"LEGGI":near==="npc"?"PARLA":"INTERAGISCI"}</button>}{dialogue&&<div className="absolute bottom-4 left-1/2 z-20 max-h-[42%] w-[min(90%,620px)] -translate-x-1/2 overflow-y-auto rounded-xl border bg-black/90 p-4 text-sm shadow-xl" style={{borderColor:theme.trim}}><b style={{color:theme.trim}}>{dialogue.title}</b><p className="mt-2 leading-6 text-white/85">{dialogue.text}</p><button onClick={()=>setDialogue(null)} className="mt-3 rounded-lg bg-white px-3 py-2 text-xs font-black text-black">Chiudi</button></div>}</main>
   <footer className="border-t border-white/10 bg-black/50 px-3 py-2 text-center text-xs text-white/70">Joystick per muoverti · trascina a destra per ruotare la visuale · E per interagire</footer>
  </div>;
