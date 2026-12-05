@@ -97,3 +97,13 @@ test("ability coverage exposes exact counts and a zero-safe percentage", () => {
     total: 0, implemented: [], pending: [], implementedCount: 0, pendingCount: 0, coverage: 0,
   });
 });
+
+test("ability coverage deduplicates repeated roster IDs without inflating the completion percentage", () => {
+  const coverage = getAdventureWorldAbilityCoverage([
+    { id: "talpitrippa" }, { id: "talpitrippa" }, { id: "not-yet-authored" },
+  ]);
+  assert.equal(coverage.total, 2);
+  assert.equal(coverage.implementedCount, 1);
+  assert.equal(coverage.pendingCount, 1);
+  assert.equal(coverage.coverage, 0.5);
+});
