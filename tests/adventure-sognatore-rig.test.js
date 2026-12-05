@@ -65,7 +65,10 @@ test("Talpitrippa and Moci-Moci use distinct signature silhouettes instead of th
   assert.notDeepEqual(mole.torso, candy.torso);
   const moleModel = createSognatoreRiggedModel(THREE, ROSTER.find((character) => character.id === "talpitrippa"));
   const candyModel = createSognatoreRiggedModel(THREE, ROSTER.find((character) => character.id === "moci-moci"));
-  for (const name of ["mole-ear--1", "mole-ear-1", "mole-muzzle", "mole-nose"]) assert.ok(moleModel.getObjectByName(name), name);
+  for (const name of ["mole-ear--1", "mole-ear-1", "mole-muzzle", "mole-nose", "mole-incisor--1", "mole-incisor-1", "mole-whisker--1", "mole-whisker-1", "mole-paw--1", "mole-paw-1", "mole-tail", "mole-tail-tip"]) assert.ok(moleModel.getObjectByName(name), name);
+  assert.equal(moleModel.getObjectByName("mole-head-sculpt")?.geometry?.name, "mole-head");
+  assert.equal(moleModel.getObjectByName("torso-skinned")?.geometry?.name, "mole-body-sculpt");
+  assert.ok(moleModel.userData.tailBone?.isBone, "Talpitrippa has an animated tail rig");
   for (const name of ["candy-orb-0", "candy-orb-1", "candy-orb-2", "candy-wrapper-0", "candy-wrapper-1", "candy-wrapper-2"]) assert.ok(candyModel.getObjectByName(name), name);
   for (const model of [moleModel, candyModel]) {
     const materials = new Set();
