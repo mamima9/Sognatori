@@ -4,6 +4,10 @@ import { RESIDENT_QUEST_CITY_IDS, STANDARD_RESIDENT_QUEST_CITY_IDS } from "./cit
 import { ADVENTURE_WORLD_VEIN_ZONE_IDS } from "./adventureWorldVeins.js";
 
 const ROSTER_BY_ID = new Map(ROSTER.map((character) => [character.id, character]));
+const ADVENTURE_WORLD_FACTION_LEADER_IDS = new Set([
+  "demone", "robot", "natura", "nuvola", "umano", "luce",
+  "dolce", "marino", "orso", "mago", "salato",
+]);
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ROOM_CODE_PATTERN = /^[A-Z0-9]{6}$/;
 const TWO_PI = Math.PI * 2;
@@ -181,6 +185,17 @@ export function createAdventureWorldSessionClient(supabase) {
     leaveSession(sessionId) {
       assertSessionId(sessionId);
       return rpc("adventure_world_leave_session", { p_session_id: sessionId });
+    },
+
+    recordFactionLeaderDefeat(sessionId, leaderId) {
+      assertSessionId(sessionId);
+      if (typeof leaderId !== "string" || !ADVENTURE_WORLD_FACTION_LEADER_IDS.has(leaderId)) {
+        throw new TypeError("Capo fazione non valido.");
+      }
+      return rpc("adventure_world_record_leader_defeat", {
+        p_session_id: sessionId,
+        p_leader_id: leaderId,
+      });
     },
 
     getInfameRole(sessionId) {
