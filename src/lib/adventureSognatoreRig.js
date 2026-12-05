@@ -186,7 +186,7 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  // Resolve the complete bind-pose world matrices before calculating inverse binds.
  rig.updateMatrixWorld(true);
  const skeleton=new THREE.Skeleton(bones);skeleton.calculateInverses();
-  const limbMeshes=[];
+  const limbMeshes=[createWeightedSegment(THREE,rig,skeleton,bones,chest,neck,.105,shade,"neck-skinned")];
   for(const side of ["left","right"]){
    const limb=limbs[side];
    limbMeshes.push(createWeightedSegment(THREE,rig,skeleton,bones,limb.shoulder,limb.elbow,.105,main,side+"-upper-arm-skinned"));
