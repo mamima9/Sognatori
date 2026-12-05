@@ -29,6 +29,7 @@ const AvventuraClassica = lazy(() => import('@/pages/Avventura'))
 const CooperativeCity14 = lazy(() => import('@/pages/CooperativeCity14'))
 const Amargenta3D = lazy(() => import('@/pages/Amargenta3D'))
 const UnifiedAvventura3D = lazy(() => import('@/pages/UnifiedAvventura3D'))
+const Sognatori3DStudio = lazy(() => import('@/pages/Sognatori3DStudio'))
 
 const SafeAdventure = () => (
   <AdventureErrorBoundary>
@@ -72,6 +73,7 @@ const AuthenticatedApp = () => {
             <Route path="/test-random" element={<TestRandom />} />
             <Route path="/profilo" element={<Profile />} />
           </Route>
+          <Route path="/sognatori-3d-studio" element={<Sognatori3DStudio />} />
           <Route path="/avventuraprova" element={<SafeAdventure />} />
           <Route path="/avventura-3d" element={<SafeAdventure />} />
           <Route path="/avventura" element={<SafeAdventure />} />
