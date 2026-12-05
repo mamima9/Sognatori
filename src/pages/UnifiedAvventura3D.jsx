@@ -251,6 +251,7 @@ export default function UnifiedAvventura3D() {
   },[progression.collected_nodes,activeCityId]);
   const fieldKits=Number.isInteger(progression.field_kits)?Math.max(0,Math.min(3,progression.field_kits)):0;
   const cityActivityMarks=Number.isInteger(progression.city_activity_marks)?Math.max(0,progression.city_activity_marks):0;
+  const cityActivityClaims=progression.city_activity_claims&&typeof progression.city_activity_claims==="object"&&!Array.isArray(progression.city_activity_claims)?progression.city_activity_claims:{};
   const expeditionMaterials=progression.materials&&typeof progression.materials==="object"&&!Array.isArray(progression.materials)?progression.materials:{};
   const kitRecipe=useMemo(()=>getKitRecipe(expeditionMaterials),[progression.materials]);
   const materialCount=Object.entries(expeditionMaterials).reduce((total,[name,count])=>{
@@ -258,6 +259,67 @@ export default function UnifiedAvventura3D() {
     return total+(Object.values(EXPEDITION_MATERIAL_BY_FACTION).includes(name)&&Number.isFinite(amount)?Math.max(0,Math.floor(amount)):0);
   },0);
   const canCraftFieldKit=fieldKits<3&&kitRecipe.remaining===0;
+
+  const adventureMenuContent=(
+    <div style={{display:"grid",gap:12,color:"#fff4df"}}>
+      <details open style={{border:"1px solid #d6b77a55",borderRadius:13,background:"#ffffff08",overflow:"hidden"}}>
+        <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>📜 INCARICHI E PROGRESSI</summary>
+        <div style={{padding:"0 14px 14px",display:"grid",gap:10}}>
+          <div style={{borderRadius:10,background:"#ffffff08",padding:11}}>
+            <div style={{fontSize:10,fontWeight:900,letterSpacing:1,color:"#b7c5b5"}}>INCARICO DI {activeCity.city.toUpperCase()}</div>
+            <div style={{fontWeight:900,marginTop:5}}>{residentQuestCopy?.title||"Nessun incarico disponibile"}</div>
+            <p style={{fontSize:12,lineHeight:1.5,color:"#d8dfce",margin:"6px 0"}}>{residentQuestCopy?.request||"Esplora la città e parla con i suoi abitanti."}</p>
+            <div style={{fontSize:11,color:"#cfe5c5",fontWeight:850}}>
+              {residentQuestView.status==="completed"?"✓ COMPLETATO":residentQuestView.status==="ready"?"✓ PRONTO PER LA CONSEGNA":residentQuestView.status==="accepted"?"IN CORSO · "+residentQuestView.progress+"/3 "+residentQuestView.material:"DA ACCETTARE"}
+            </div>
+            {residentQuestView.status==="accepted"&&<p style={{fontSize:11,color:"#b7c5b5",margin:"5px 0 0"}}>I materiali raccolti dalla squadra restano validi anche se vengono spesi.</p>}
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
+            <div style={{background:"#ffffff08",borderRadius:10,padding:10}}>
+              <div style={{fontSize:10,color:"#b7c5b5",fontWeight:900}}>SIGILLI CITTÀ</div>
+              <div style={{fontSize:23,fontWeight:950,color:"#e5bd7c"}}>{cityActivityMarks}/14</div>
+            </div>
+            <div style={{background:"#ffffff08",borderRadius:10,padding:10}}>
+              <div style={{fontSize:10,color:"#b7c5b5",fontWeight:900}}>KIT DA CAMPO</div>
+              <div style={{fontSize:23,fontWeight:950,color:"#cfe5c5"}}>{fieldKits}/3</div>
+            </div>
+          </div>
+          <div style={{borderRadius:10,background:"#ffffff08",padding:11}}>
+            <div style={{fontSize:10,fontWeight:900,letterSpacing:1,color:"#b7c5b5",marginBottom:8}}>REGISTRO DEI 14 SIGILLI</div>
+            <div style={{display:"grid",gap:6}}>
+              {ADVENTURE_WORLD_CITY_OPTIONS.map(city=>{
+                const claimed=cityActivityClaims[city.id]===true;
+                return <div key={city.id} style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:11,color:claimed?"#cfe5c5":"#aab5a8"}}>
+                  <span>{city.city}</span><strong>{claimed?"✓ OTTENUTO":"○ DA OTTENERE"}</strong>
+                </div>;
+              })}
+            </div>
+          </div>
+          <div style={{borderRadius:10,background:"#ffffff08",padding:11}}>
+            <div style={{fontSize:10,fontWeight:900,letterSpacing:1,color:"#b7c5b5",marginBottom:7}}>MATERIALI DI FAZIONE · {materialCount}</div>
+            {Object.entries(expeditionMaterials).filter(([name,count])=>Object.values(EXPEDITION_MATERIAL_BY_FACTION).includes(name)&&Number(count)>0).length>0
+              ? Object.entries(expeditionMaterials).filter(([name,count])=>Object.values(EXPEDITION_MATERIAL_BY_FACTION).includes(name)&&Number(count)>0).map(([name,count])=><div key={name} style={{display:"flex",justifyContent:"space-between",fontSize:11,padding:"3px 0"}}><span>{name}</span><strong>×{count}</strong></div>)
+              : <div style={{fontSize:11,color:"#aab5a8"}}>Nessun materiale raccolto.</div>}
+            {canCraftFieldKit&&<button type="button" onClick={handleCraftFieldKit} disabled={busy} style={{width:"100%",marginTop:10,padding:"10px 12px",border:0,borderRadius:9,background:"#d6e5c7",color:"#17251d",fontWeight:950,fontSize:11}}>CREA KIT DA CAMPO · 3 MATERIALI</button>}
+          </div>
+        </div>
+      </details>
+      <details style={{border:"1px solid #d6b77a55",borderRadius:13,background:"#ffffff08",overflow:"hidden"}}>
+        <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>🗺️ CAMBIA CITTÀ</summary>
+        <div style={{padding:"0 14px 14px"}}>
+          <div style={{fontSize:11,color:"#b7c5b5",marginBottom:8}}>CITTÀ ATTUALE · <strong style={{color:"#fff4df"}}>{activeCity.city}</strong></div>
+          {isHost
+            ? <select aria-label="Cambia città dal menu Avventura" value={activeCityId} onChange={event=>changeCity(event.target.value)} disabled={busy} style={{width:"100%",border:"1px solid #d6b77a88",borderRadius:10,padding:11,background:"#17241f",color:"#fff4df",fontWeight:850}}>
+                {ADVENTURE_WORLD_CITY_OPTIONS.map(city=><option key={city.id} value={city.id} disabled={["arabnite","amargenta"].includes(city.id)&&!isPersonalTester}>{city.city}{["arabnite","amargenta"].includes(city.id)&&!isPersonalTester?" · SIGILLATA":""}</option>)}
+              </select>
+            : <p style={{fontSize:11,lineHeight:1.5,color:"#b7c5b5",margin:0}}>Solo l'host può cambiare città. La scelta verrà applicata a tutta la squadra.</p>}
+        </div>
+      </details>
+      <button type="button" onClick={leaveSession} disabled={busy} style={{width:"100%",padding:"12px 14px",border:"1px solid #e3a18a55",borderRadius:11,background:"#632f2b66",color:"#ffd9ce",fontWeight:950,fontSize:11}}>
+        {busy?"ATTENDI…":"ABBANDONA SESSIONE"}
+      </button>
+    </div>
+  );
   const residentQuestDialogView=residentQuestDialog?getResidentQuestView(residentQuestRecords,residentQuestDialog.cityId,residentQuestDialog.faction):null;
   const residentQuestDialogCopy=residentQuestDialog?getResidentQuestCopy(residentQuestDialog.faction):null;
 
@@ -675,20 +737,6 @@ export default function UnifiedAvventura3D() {
             <div className="adventure-status-zone" style={{ fontWeight: 850 }}>{zone}</div>
             <div className="adventure-status-meta" style={{ color: MUTED }}>{onlinePlayers.length}/{session.max_players} GIOCATORI · {connection}</div>
             <div className="adventure-status-detail" style={{color:adventureDifficulty==="infame"?"#ffb38b":MUTED,marginTop:3}}>DIFFICOLTÀ · {adventureDifficulty.toUpperCase()}</div>
-            {residentQuestCopy && <div className="adventure-status-detail" style={{color:"#d8e6c9",marginTop:4}}>
-              {residentQuestView.status==="completed"?"INCARICO COMPLETATO":residentQuestView.status==="available"?"INCARICO DISPONIBILE · PARLA CON IL RESIDENTE":"INCARICO "+residentQuestView.progress+"/3 · "+residentQuestView.material}
-              {" · KIT "+fieldKits+"/3"}
-            </div>}
-            <div className="adventure-status-detail" style={{color:MUTED,marginTop:4}}>MATERIALI DI FAZIONE · {materialCount} · KIT {fieldKits}/3</div>
-            <div className="adventure-status-detail" style={{color:"#e5bd7c",marginTop:4}}>SIGILLI DELLE CITTÀ · {cityActivityMarks}/14</div>
-            {canCraftFieldKit&&<button style={{...buttonStyle,padding:"6px 9px",fontSize:10,marginTop:7}} onClick={handleCraftFieldKit} disabled={busy}>CREA KIT DA CAMPO · 3 MATERIALI</button>}
-          </div>
-          <div className="adventure-actions">
-            {isHost && <select aria-label="Cambia città per tutto il gruppo" value={activeCityId} onChange={(event) => changeCity(event.target.value)} disabled={busy} className="adventure-city-select" style={{ maxWidth: 150, border: "1px solid #d6b77a88", borderRadius: 12, padding: "9px 8px", background: "#17241f", color: TEXT, fontWeight: 850, fontSize: 11 }}>
-              {ADVENTURE_WORLD_CITY_OPTIONS.map((city) => <option key={city.id} value={city.id} disabled={["arabnite", "amargenta"].includes(city.id) && !isPersonalTester}>{city.city}{["arabnite", "amargenta"].includes(city.id) && !isPersonalTester ? " · SIGILLATA" : ""}</option>)}
-            </select>}
-            <div className="adventure-room-code" style={{ background: "#17241fe8", border: "1px solid #d6b77a88", borderRadius: 13, fontWeight: 900 }}>{session.room_code}</div>
-            <button className="adventure-exit" style={{ ...buttonStyle, padding: "9px 12px" }} onClick={leaveSession} disabled={busy}>ESCI</button>
           </div>
         </header>
         {error && <div role="alert" style={{ position: "absolute", left: 12, right: 12, top: 74, background: "#632f2b", color: "#fff1e9", borderRadius: 10, padding: 9, fontSize: 12 }}>{error}</div>}
@@ -705,6 +753,8 @@ export default function UnifiedAvventura3D() {
           onDungeonBossDefeated={handleDungeonBossDefeated}
           difficulty={adventureDifficulty}
           grantAllFactionGems={isPersonalTester}
+          menuContent={adventureMenuContent}
+          hideExitMenuAction
         />
         {houseInterior && <AdventureHouseInterior house={houseInterior} onExit={() => setHouseInterior(null)} />}
         {arabniteAlbumOpen && <ArabniteCollectionPanel onClose={() => setArabniteAlbumOpen(false)} />}
