@@ -220,3 +220,17 @@ test("tail-capable rigs attach visible geometry to the animated tail-tip bone", 
     materials.forEach((material) => material.dispose());
   }
 });
+
+
+test("all twenty signature Sognatori map to their dedicated anatomy", () => {
+  const expected = {
+    adlimago: "wizard", aragostino: "lobster", nina: "angel", dragociocco: "dragon",
+    "ring-ape": "bear", talpitrippa: "mole", "moci-moci": "candy", piocino: "bird",
+    gunvallo: "elephant", brama: "gem-demon", lumen: "cat", sanlegno: "flame-tree",
+    trix: "sprite", ripple: "fish", deb: "courier-robot", fierononno: "elder-cloud",
+    pequeno: "seedling", cenere: "ember", cocconn: "cocoon", flypork: "winged-pig",
+  };
+  const byId = Object.fromEntries(ROSTER.map((character) => [character.id, getSognatoreRigProfile(character)]));
+  assert.equal(Object.keys(expected).length, 20);
+  for (const [id, special] of Object.entries(expected)) assert.equal(byId[id]?.special, special, id);
+});
