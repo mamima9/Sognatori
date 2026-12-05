@@ -1,0 +1,2 @@
+import test from "node:test"; import assert from "node:assert/strict"; import { getAdventureWorldCity } from "../src/lib/adventureWorldCities.js";
+test("city lookup resolves canonical destinations and rejects unknown cities",()=>{assert.equal(getAdventureWorldCity("arabnite")?.city,"Arabnite");assert.equal(getAdventureWorldCity("amargenta")?.biome,"coffee");assert.equal(getAdventureWorldCity("not-a-city"),null);});
