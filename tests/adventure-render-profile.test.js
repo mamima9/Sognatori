@@ -101,3 +101,11 @@ test("ArcadeWorld uses the shared adaptive quality and frame-rate profile", asyn
   assert.match(arcade, /now-lastFrame<1000\/renderProfile\.maxFps/);
   assert.match(arcade, /renderProfile=getAdventureRenderProfile/);
 });
+
+test("Amargenta and Arabnite share adaptive device quality and frame pacing", async () => {
+  const amargenta = await readFile(new URL("../src/pages/Amargenta3D.jsx", import.meta.url), "utf8");
+  assert.match(amargenta, /getAdventureRenderProfile/);
+  assert.match(amargenta, /renderer\.setPixelRatio\(renderProfile\.pixelRatio\)/);
+  assert.match(amargenta, /now-lastFrame<1000\/renderProfile\.maxFps/);
+  assert.match(amargenta, /renderer\.setPixelRatio\(nextProfile\.pixelRatio\)/);
+});
