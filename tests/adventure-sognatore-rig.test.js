@@ -302,9 +302,11 @@ test("signature appendages receive the shared shade material used by their sculp
 });
 
 test("overworld keeps the avatar aligned to the actual ground or raised path surface", async () => {
+  const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
-  assert.match(source, /const walkableSurfaces=\\[ground,path\\]/);
-  assert.match(source, /groundRaycaster\\.intersectObjects\\(walkableSurfaces,false\\)/);
-  assert.match(source, /avatar\\.position\\.y=getGroundHeight\\(avatar\\.position\\.x,avatar\\.position\\.z\\)\\+jumpHeight\\+climbHeight/);
-  assert.match(source, /characterModelRef\\.current\\.userData\\?\\.groundLift/);
+  assert.match(source, /const walkableSurfaces=\[ground,path\]/);
+  assert.match(source, /groundRaycaster\.intersectObjects\(walkableSurfaces,false\)/);
+  assert.match(source, /avatar\.position\.y=getGroundHeight\(avatar\.position\.x,avatar\.position\.z\)\+jumpHeight\+climbHeight/);
+  assert.match(source, /characterModelRef\.current\.position\.y=Math\.max/);
+  assert.match(source, /rig\.position\.y=Math\.max\(0,Math\.sin\(walk\)\*\.07\)/);
 });
