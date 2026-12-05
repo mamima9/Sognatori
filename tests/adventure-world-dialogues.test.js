@@ -133,3 +133,16 @@ test("all 64 Sognatori have a distinct three-step recruitment conversation", () 
   assert.match(campaign, /return WILD_RECRUIT_QUESTS\[sognatore\?\.id\] \|\| null/);
   assert.doesNotMatch(campaign, /WILD_RECRUIT_QUESTS\.adlimago/);
 });
+
+test("public city shops and archives have dedicated walk-in interiors", () => {
+  const world = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  assert.match(world, /addCivicBuilding\(-12,-29,"market",0\)/);
+  assert.match(world, /addCivicBuilding\(12,-29,"archive",1\)/);
+  assert.match(world, /buildingType:kind/);
+  assert.match(world, /interiorId:activeCity\.id\+"-"+kind/);
+  assert.match(houses, /const buildingType=house\?\.buildingType\|\|"home"/);
+  assert.match(houses, /const variant=isMarket\?3:isArchive\?5/);
+  assert.match(houses, /if\(isMarket\)/);
+  assert.match(houses, /if\(isArchive\)/);
+  assert.match(houses, /isMarket\?"BOTTEGA":isArchive\?"ARCHIVIO"/);
+});
