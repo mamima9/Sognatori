@@ -110,6 +110,7 @@ export default function UnifiedAvventura3D() {
   const [cityActivityDialog, setCityActivityDialog] = useState(null);
   const [cityActivityResult, setCityActivityResult] = useState(null);
   const hydratedSessionRef = useRef(null);
+  const announcedInfameDrawRef = useRef(null);
   const citySessionRef = useRef(null);
   const lastCityRef = useRef(null);
 
@@ -239,6 +240,19 @@ export default function UnifiedAvventura3D() {
   }, [sessionId, isPlaying, activeCityId]);
   const adventureDifficulty=session?.world_state?.difficulty==="infame"?"infame":"normale";
   const progression=session?.world_state?.progression&&typeof session.world_state.progression==="object"&&!Array.isArray(session.world_state.progression)?session.world_state.progression:{};
+  const infameTraitStatus = progression.infame_traitor_assigned;
+  useEffect(() => {
+    if (session?.status !== "playing" || adventureDifficulty !== "infame" || typeof infameTraitStatus !== "boolean") {
+      announcedInfameDrawRef.current = null;
+      return;
+    }
+    const noticeKey = sessionId + ":" + String(infameTraitStatus);
+    if (announcedInfameDrawRef.current === noticeKey) return;
+    announcedInfameDrawRef.current = noticeKey;
+    setAbilityToast(infameTraitStatus
+      ? "Il sorteggio è riuscito: un traditore si nasconde tra voi."
+      : "Il sorteggio è fallito: nessun traditore in questa campagna.");
+  }, [sessionId, session?.status, adventureDifficulty, infameTraitStatus]);
   const sharedDefeatedLeaderIds=Array.isArray(progression.defeated_faction_leaders)?progression.defeated_faction_leaders:[];
   const residentQuestRecords=progression.resident_quests||{};
   const residentQuestView=getResidentQuestView(residentQuestRecords,activeCityId,activeCity.faction);
