@@ -39,6 +39,25 @@ function add(parent,geometry,material,name,pos=[0,0,0],scale=[1,1,1]){
  const mesh=new THREE_DEFAULT.Mesh(geometry,material);mesh.name=name;mesh.position.set(...pos);mesh.scale.set(...scale);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
 }
 function makeBone(parent,name,pos){const b=new THREE_DEFAULT.Bone();b.name=name;b.position.set(...pos);parent.add(b);return b}
+
+function createSognatoreSculptGeometry(THREE,kind){
+ const geometry=new THREE.SphereGeometry(1,32,24);
+ const positions=geometry.attributes.position;
+ for(let i=0;i<positions.count;i++){
+  const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);
+  if(kind==="mole-body"){
+   const belly=1+Math.max(0,-y)*.2;
+   positions.setXYZ(i,x*belly,y*(1+Math.max(0,-y)*.08),z*belly*(1+Math.max(0,z)*.08));
+  }else if(kind==="mole-head"){
+   const cheek=1+Math.max(0,-y)*.16;
+   const taper=1-Math.max(0,y)*.12;
+   positions.setXYZ(i,x*cheek*taper,y,z*(1+Math.max(0,z)*.12));
+  }
+ }
+ geometry.computeVertexNormals();
+ geometry.name=kind;
+ return geometry;
+}
 function capsule(THREE,r,len,material,name){const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,8),material);m.name=name;m.castShadow=true;return m}
 function createWeightedSegment(THREE,rig,skeleton,bones,startBone,endBone,radius,material,name){
  const startWorld=startBone.getWorldPosition(new THREE.Vector3());
@@ -79,15 +98,25 @@ function addAppendages(THREE,head,profile,main,accent,shade){
  }else if(special==="angel"||special==="bird"||special==="dragon"){
   for(const sign of [-1,1]){const wing=add(head,new THREE.SphereGeometry(.25,12,8),accent,"special-wing-"+sign,[sign*.56,-.02,-.08],[1.8,.65,.22]);wing.rotation.z=sign*.45}
  }else if(special==="mole"){
-  // Broad digging-mole face: paired ears, forward muzzle and visible incisors.
+  // Talpitrippa: compact rounded ears, a broad two-lobed muzzle, incisors and fine whiskers.
   for(const sign of [-1,1]){
-   const ear=add(head,new THREE.SphereGeometry(.16,10,8),main,"mole-ear-"+sign,[sign*.39,.34,-.015],[1.05,1.25,.42]);
-   ear.rotation.z=-sign*.18;
-   add(head,new THREE.SphereGeometry(.045,8,6),accent,"mole-ear-inner-"+sign,[sign*.39,.35,.055],[.8,1,.35]);
-   add(head,new THREE.ConeGeometry(.065,.19,5),accent,"digging-claw-"+sign,[sign*.27,-.34,.12]);
+   const ear=add(head,new THREE.SphereGeometry(.145,18,14),main,"mole-ear-"+sign,[sign*.39,.34,-.035],[1.05,1.28,.48]);
+   ear.rotation.z=-sign*.2;
+   add(head,new THREE.SphereGeometry(.083,16,12),accent,"mole-ear-inner-"+sign,[sign*.39,.35,.025],[.9,1.08,.38]);
+   const pawClaw=add(head,new THREE.ConeGeometry(.052,.15,8),accent,"digging-claw-"+sign,[sign*.28,-.35,.17]);
+   pawClaw.rotation.z=sign*.12;
   }
-  const muzzle=add(head,new THREE.SphereGeometry(.18,12,9),shade,"mole-muzzle",[0,-.13,.42],[1.2,.78,.72]);
-  add(head,new THREE.SphereGeometry(.075,10,8),accent,"mole-nose",[0,-.08,.565],[1.15,.78,.65]);
+  const muzzle=add(head,new THREE.SphereGeometry(.205,24,18),shade,"mole-muzzle",[0,-.15,.425],[1.28,.78,.78]);
+  for(const sign of [-1,1])add(head,new THREE.SphereGeometry(.115,16,12),shade,"mole-cheek-"+sign,[sign*.115,-.19,.49],[1,.78,.72]);
+  add(head,new THREE.SphereGeometry(.073,18,14),accent,"mole-nose",[0,-.075,.59],[1.12,.82,.72]);
+  for(const sign of [-1,1]){
+   const tooth=add(head,new THREE.BoxGeometry(.075,.105,.055),new THREE.MeshStandardMaterial({color:"#fff1d6",roughness:.42}),"mole-incisor-"+sign,[sign*.045,-.285,.535]);
+   tooth.rotation.z=-sign*.06;
+   const whiskerCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(sign*.12,-.2,.49),new THREE.Vector3(sign*.34,-.16,.52),new THREE.Vector3(sign*.54,-.11,.48)
+   ]);
+   add(head,new THREE.TubeGeometry(whiskerCurve,12,.009,5,false),shade,"mole-whisker-"+sign);
+  }
  }else if(special==="candy"){
   // Moci-Moci's candy crown is a readable, animated silhouette rather than generic leaves.
   for(let i=0;i<3;i++){
@@ -162,12 +191,13 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  else if(p.body==="robe")torsoGeometry=new THREE.CylinderGeometry(.24,.56,.94,12,2);
  else if(p.body==="taper")torsoGeometry=new THREE.CapsuleGeometry(.39,.42,5,12);
  else if(p.body==="cloud")torsoGeometry=new THREE.SphereGeometry(.5,16,12);
+ else if(p.special==="mole")torsoGeometry=createSognatoreSculptGeometry(THREE,"mole-body");
  else torsoGeometry=new THREE.SphereGeometry(.5,18,14);
  // The torso is a genuinely weighted SkinnedMesh: upper vertices follow the chest,
  // lower vertices blend toward the spine instead of remaining a rigid child mesh.
 
- const headGeo=p.body==="box"?new THREE.BoxGeometry(.78,.78,.72):new THREE.SphereGeometry(p.head,16,12);
- add(head,headGeo,main,"head-mesh",[0,0,0],[1,1.02,.92]);
+ const headGeo=p.special==="mole"?createSognatoreSculptGeometry(THREE,"mole-head"):p.body==="box"?new THREE.BoxGeometry(.78,.78,.72):new THREE.SphereGeometry(p.head,16,12);
+ add(head,headGeo,main,p.special==="mole"?"mole-head-sculpt":"head-mesh",[0,0,0],[1,1.02,.92]);
  addAppendages(THREE,head,p,main,accent,shade);
  // Face details: eyes, brows and mouth are separate meshes, not painted pixels.
  for(const side of [-1,1]){
@@ -176,7 +206,7 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  }
  add(head,new THREE.SphereGeometry(.045,8,6),dark,"mouth",[0,-.15,p.head*.88],[1,.55,.5]);
  // Capture facial meshes only after they have been created, so blink animation includes both eyes.
- const animatedDetails=head.children.filter((node)=>/special-wing|pig-wing|flame-crown|antenna-|antenna-orb|candy-orb|fish-fin|fin-|leaf-ear|luminous-halo|^eye-|trunk|digging-claw|lobster-claw|forehead-gem|seedling-sprout|signature-crest|wizard-hat/.test(node.name));
+ const animatedDetails=head.children.filter((node)=>/special-wing|pig-wing|flame-crown|antenna-|antenna-orb|candy-orb|fish-fin|fin-|leaf-ear|luminous-halo|^eye-|trunk|digging-claw|lobster-claw|forehead-gem|seedling-sprout|signature-crest|wizard-hat|mole-whisker|mole-ear/.test(node.name));
  animatedDetails.forEach((node)=>{node.userData.baseRotationZ=node.rotation.z;node.userData.baseRotationY=node.rotation.y;node.userData.baseScaleY=node.scale.y;});
  add(hips,new THREE.SphereGeometry(.3,12,9),shade,"pelvis",[0,0,0],[1.08,.72,.9]);
  const limbs={};
@@ -184,10 +214,23 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
   const label=side<0?"left":"right",shoulder=makeBone(chest,label+"-shoulder",[side*.34,.22,0]),elbow=makeBone(shoulder,label+"-elbow",[side*.3*p.limb,-.02,0]),hand=makeBone(elbow,label+"-hand",[side*.23*p.limb,-.02,0]);
    add(hand,new THREE.SphereGeometry(.105,10,8),accent,label+"-hand",[0,0,0],[1,.82,.72]);
    const thigh=makeBone(hips,label+"-thigh",[side*.18,-.12,0]),knee=makeBone(thigh,label+"-knee",[0,-.31*p.limb,0]),ankle=makeBone(knee,label+"-ankle",[0,-.3*p.limb,0]);
-   add(ankle,new THREE.SphereGeometry(.14,10,8),accent,label+"-foot",[0,-.02,.08],[1,.62,1.4]);
-   limbs[label]={shoulder,elbow,hand,thigh,knee,ankle};
+   const foot=add(ankle,new THREE.SphereGeometry(.14,16,12),accent,label+"-foot",[0,-.02,.08],[1,.62,1.4]);
+   foot.userData.groundContactRadius=.087;
+   limbs[label]={shoulder,elbow,hand,thigh,knee,ankle,foot};
  }
  // Character-specific secondary silhouette: tails, wings, shell or dorsal ridges.
+ if(p.special==="mole"){
+  const tail=makeBone(hips,"mole-tail-root",[0,-.02,-.31]),tailTip=makeBone(tail,"mole-tail-tip",[0,0,-.27]);
+  const tailCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(0,-.035,-.16),new THREE.Vector3(0,.015,-.3)]);
+  const tailMesh=add(tail,new THREE.TubeGeometry(tailCurve,14,.075,8,false),shade,"mole-tail");
+  add(tailTip,new THREE.SphereGeometry(.078,12,10),accent,"mole-tail-tip");
+  root.userData.tailBone=tail;root.userData.tailTipBone=tailTip;
+  for(const side of [-1,1]){
+   const paw=add(limbs[side<0?"left":"right"].ankle,new THREE.SphereGeometry(.16,24,18),main,"mole-paw-"+side,[0,-.045,.105],[1.18,.72,1.28]);
+   paw.userData.groundContactRadius=.115;
+   for(let claw=0;claw<3;claw++)add(limbs[side<0?"left":"right"].ankle,new THREE.ConeGeometry(.035,.12,7),accent,"mole-paw-claw-"+side+"-"+claw,[(claw-1)*.075,-.09,.22]);
+  }
+ }
  if(["Marino","Umami","Natura","Orso","Demone"].includes(p.type)){
   const tail=makeBone(hips,"tail-root",[0,.02,-.25]),tailTip=makeBone(tail,"tail-tip",[0,-.05,-.42]);
   const tailMesh=add(tail,new THREE.ConeGeometry(.18,.7,8),accent,"tail",[0,0,-.22]);tailMesh.rotation.x=-Math.PI/2;
@@ -220,6 +263,7 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
    limbMeshes.push(createWeightedSegment(THREE,rig,skeleton,bones,limb.knee,limb.ankle,.09,shade,side+"-shin-skinned"));
   }
  const torsoGeometrySkinned=torsoGeometry.clone();
+ if(p.special==="mole")torsoGeometrySkinned.name="mole-body-sculpt";
  torsoGeometrySkinned.scale(p.torso[0],p.torso[1],p.torso[2]);
  torsoGeometrySkinned.translate(0,.02,0);
  torsoGeometrySkinned.computeBoundingBox();
@@ -295,8 +339,8 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
    limbs.right.shoulder.rotation.z=-.12-Math.sin(time*1.8+p.variation)*.12;
    spine.rotation.z=Math.sin(time*1.35+p.variation)*.055;
   }
-  if(root.userData.tailBone)root.userData.tailBone.rotation.x=Math.sin(time*3)*.18;
-  if(root.userData.tailTipBone)root.userData.tailTipBone.rotation.x=Math.sin(time*3.8+.6)*.22;
+  if(root.userData.tailBone)root.userData.tailBone.rotation.x=Math.sin(time*(mode==="dig"?8:3))*(mode==="dig"?.32:.18);
+  if(root.userData.tailTipBone)root.userData.tailTipBone.rotation.x=Math.sin(time*(mode==="dig"?10:3.8)+.6)*(mode==="dig"?.3:.22);
   for(const side of ["left","right"])if(limbs[side].wing&&mode!=="fly")limbs[side].wing.rotation.z=Math.sin(time*5)*.12*(side==="left"?1:-1);
   const blinkPhase=(time+p.variation*3.1)%4.2;
   const blinkAmount=blinkPhase<.16?Math.sin((blinkPhase/.16)*Math.PI):0;
@@ -304,6 +348,8 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
    const part=animatedDetails[i],phase=time*(part.name.includes("flame")?5.2:part.name.includes("wing")?4.1:2.7)+i*.73;
    if(part.name.startsWith("eye-"))part.scale.y=part.userData.baseScaleY*(1-.88*blinkAmount);
    else if(part.name.includes("wing"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.045;
+   else if(part.name.includes("mole-ear"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.055;
+   else if(part.name.includes("mole-whisker"))part.rotation.y=part.userData.baseRotationY+Math.sin(phase*1.8)*.04;
    else if(part.name.includes("flame")||part.name.includes("antenna"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.055;
    else if(part.name.includes("candy"))part.position.y=.52+Math.sin(phase)*.035;
    else if(part.name.includes("fin")||part.name.includes("leaf-ear"))part.rotation.x=Math.sin(phase)*.07;
@@ -314,7 +360,27 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
    else if(part.name.includes("seedling-sprout")||part.name.includes("wizard-hat")||part.name.includes("signature-crest"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.035;
    else if(part.name==="antenna-orb")part.position.y=.75+Math.sin(phase)*.035;
   }
- };;
+  // Compute a per-frame lift from the lowest paw/foot point after the gait pose.
+  // Local-space probes keep every animated foot above the walkable surface.
+  root.updateMatrixWorld(true);
+  let lowestFoot=Infinity;
+  for(const side of ["left","right"]){
+   const foot=limbs[side].foot;
+   const footWorld=foot.getWorldPosition(new THREE.Vector3());
+   const footLocal=root.worldToLocal(footWorld);
+   lowestFoot=Math.min(lowestFoot,footLocal.y-(foot.userData.groundContactRadius||.087));
+  }
+  if(p.special==="mole"){
+   for(const side of [-1,1]){
+    const paw=root.getObjectByName("mole-paw-"+side);
+    if(!paw)continue;
+    const pawWorld=paw.getWorldPosition(new THREE.Vector3());
+    const pawLocal=root.worldToLocal(pawWorld);
+    lowestFoot=Math.min(lowestFoot,pawLocal.y-(paw.userData.groundContactRadius||.115));
+   }
+  }
+  root.userData.groundLift=Number.isFinite(lowestFoot)?Math.max(0,-lowestFoot):0;
+ };
  return root;
 }
 export function getSognatoreRigBoneNames(character={}){const model=createSognatoreRiggedModel(THREE_DEFAULT,character);if(!model)return[];const names=[];model.traverse(n=>{if(n.isBone)names.push(n.name)});disposeModelForInspection(model);return names}
