@@ -121,7 +121,7 @@ test("eye blinking uses a shared timed pulse instead of frame-random flicker", a
 
 test("all 64 rigs use weighted SkinnedMesh geometry for the torso and eight limb segments", () => {
   const requiredMeshes = [
-    "torso-skinned",
+    "torso-skinned", "neck-skinned",
     "left-upper-arm-skinned", "left-forearm-skinned",
     "right-upper-arm-skinned", "right-forearm-skinned",
     "left-thigh-skinned", "left-shin-skinned",
@@ -131,7 +131,7 @@ test("all 64 rigs use weighted SkinnedMesh geometry for the torso and eight limb
     const model = createSognatoreRiggedModel(THREE, character);
     const skinnedMeshes = [];
     model.traverse((node) => { if (node.isSkinnedMesh) skinnedMeshes.push(node); });
-    assert.equal(skinnedMeshes.length, 9, character.nome);
+    assert.equal(skinnedMeshes.length, 10, character.nome);
     for (const name of requiredMeshes) {
       const mesh = model.getObjectByName(name);
       assert.ok(mesh?.isSkinnedMesh, `${character.nome}: ${name} must be a SkinnedMesh`);
@@ -142,6 +142,11 @@ test("all 64 rigs use weighted SkinnedMesh geometry for the torso and eight limb
       for (let vertex = 0; vertex < weights.count; vertex++) {
         const total = weights.getX(vertex) + weights.getY(vertex) + weights.getZ(vertex) + weights.getW(vertex);
         assert.ok(Math.abs(total - 1) < 1e-5, `${character.nome}: ${name} vertex ${vertex} has invalid weights ${total}`);
+        for (let channel = 0; channel < 4; channel++) {
+          const weight = weights.getComponent(channel, vertex);
+          const boneIndex = indices.getComponent(channel, vertex);
+          if (weight > 0) assert.ok(boneIndex < mesh.skeleton.bones.length, `${character.nome}: ${name} references missing bone ${boneIndex}`);
+        }
       }
     }
     const materials = new Set();
