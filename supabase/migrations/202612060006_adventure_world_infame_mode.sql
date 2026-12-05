@@ -157,6 +157,7 @@ declare
   v_world_state jsonb;
   v_progression jsonb;
   v_defeated jsonb;
+  v_outcome text;
   v_revision integer := 0;
   v_next_state jsonb;
 begin
@@ -186,11 +187,19 @@ begin
   if v_defeated is null or v_defeated = 'null'::jsonb then v_defeated := '[]'::jsonb; end if;
   if jsonb_typeof(v_defeated) is distinct from 'array' then raise exception 'INVALID_FACTION_LEADER_PROGRESS'; end if;
 
+  v_outcome := v_progression->>'infame_outcome';
+  if v_outcome is not null then raise exception 'INFAME_CAMPAIGN_ALREADY_RESOLVED'; end if;
+
   if not (v_defeated @> jsonb_build_array(p_leader_id)) then
     v_defeated := v_defeated || jsonb_build_array(p_leader_id);
   end if;
 
   v_progression := jsonb_set(v_progression, '{defeated_faction_leaders}', v_defeated, true);
+  if jsonb_array_length(v_defeated) >= 11
+    and v_progression->>'infame_traitor_assigned' = 'true' then
+    v_progression := jsonb_set(v_progression, '{infame_outcome}', to_jsonb('adventurers_won'::text), true);
+  end if;
+  v_outcome := v_progression->>'infame_outcome';
   if coalesce(v_world_state->>'revision', '') ~ '^[0-9]{1,9}$' then
     v_revision := (v_world_state->>'revision')::integer;
   end if;
@@ -205,7 +214,8 @@ begin
     'ok', true,
     'defeated_faction_leaders', v_defeated,
     'defeated_count', jsonb_array_length(v_defeated),
-    'campaign_won', jsonb_array_length(v_defeated) >= 11
+    'campaign_won', jsonb_array_length(v_defeated) >= 11,
+    'outcome', v_outcome
   );
 end
 $$;
@@ -237,6 +247,7 @@ declare
   v_node_id text;
   v_candidate text;
   v_sabotage_count integer := 0;
+  v_plan_progress integer := 0;
 begin
   if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
   if p_city_id is null or not (p_city_id = any(array[
@@ -278,6 +289,9 @@ begin
   v_progression := v_world_state->'progression';
   if v_progression is null or v_progression = 'null'::jsonb then v_progression := '{}'::jsonb; end if;
   if jsonb_typeof(v_progression) is distinct from 'object' then raise exception 'INVALID_PROGRESSION_STATE'; end if;
+
+  v_outcome := v_progression->>'infame_outcome';
+  if v_outcome is not null then raise exception 'INFAME_CAMPAIGN_ALREADY_RESOLVED'; end if;
 
   v_defeated := v_progression->'defeated_faction_leaders';
   if jsonb_typeof(v_defeated) = 'array' and jsonb_array_length(v_defeated) >= 11 then
@@ -324,6 +338,11 @@ begin
   v_progression := jsonb_set(v_progression, '{resident_quests}', v_quests, true);
   v_progression := jsonb_set(v_progression, '{collected_nodes}', v_nodes, true);
 
+  v_plan_progress := cardinality(v_role.sabotaged_city_ids) + 1;
+  if v_plan_progress >= 3 then
+    v_progression := jsonb_set(v_progression, '{infame_outcome}', to_jsonb('infame_won'::text), true);
+  end if;
+
   if coalesce(v_world_state->>'revision', '') ~ '^[0-9]{1,9}$' then
     v_revision := (v_world_state->>'revision')::integer;
   end if;
@@ -343,9 +362,10 @@ begin
     'city_id', p_city_id,
     'respawned_node_id', v_node_id,
     'quest_progress', v_progress - 1,
-    'plan_progress', cardinality(v_role.sabotaged_city_ids) + 1,
+    'plan_progress', v_plan_progress,
     'plan_required', 3,
-    'completed', cardinality(v_role.sabotaged_city_ids) + 1 >= 3
+    'completed', v_plan_progress >= 3,
+    'outcome', case when v_plan_progress >= 3 then 'infame_won' else null end
   );
 end
 $$;
