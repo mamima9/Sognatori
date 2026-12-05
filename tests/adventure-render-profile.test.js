@@ -18,7 +18,7 @@ test("mobile rendering caps pixel ratio and shadow resolution", () => {
   assert.equal(profile.maxFps, 45);
 });
 
-test("low-resource devices keep antialiasing while receiving a lighter renderer profile", () => {
+test("low-resource devices disable antialiasing while receiving a lighter renderer profile", () => {
   const profile = getAdventureRenderProfile({
     width: 390,
     devicePixelRatio: 3,
@@ -28,7 +28,7 @@ test("low-resource devices keep antialiasing while receiving a lighter renderer 
   assert.equal(profile.constrained, true);
   assert.equal(profile.pixelRatio, 1);
   assert.equal(profile.shadowMapSize, 512);
-  assert.equal(profile.antialias, true);
+  assert.equal(profile.antialias, false);
   assert.equal(profile.maxFps, 30);
 });
 
