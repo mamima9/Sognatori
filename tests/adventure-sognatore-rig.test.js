@@ -53,3 +53,13 @@ test("signature characters retain dedicated anatomy profiles", () => {
   assert.equal(byId.sanlegno.special, "flame-tree");
   assert.equal(byId.trix.special, "sprite");
 });
+
+test("the articulated walk cycle animates knee, ankle, hand and tail-tip joints", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/lib/adventureSognatoreRig.js", import.meta.url), "utf8");
+  assert.match(source, /limbs\.left\.knee\.rotation\.x=recovery/);
+  assert.match(source, /limbs\.right\.knee\.rotation\.x=/);
+  assert.match(source, /limbs\.left\.ankle\.rotation\.x=/);
+  assert.match(source, /limbs\.left\.hand\.rotation\.z=/);
+  assert.match(source, /tailTipBone\.rotation\.x=/);
+});
