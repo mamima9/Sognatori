@@ -139,7 +139,7 @@ test("public city shops and archives have dedicated walk-in interiors", () => {
   assert.match(world, /addCivicBuilding\(-12,-29,"market",0\)/);
   assert.match(world, /addCivicBuilding\(12,-29,"archive",1\)/);
   assert.match(world, /buildingType:kind/);
-  assert.match(world, /interiorId:activeCity\.id\+"-"+kind/);
+  assert.ok(world.includes('interiorId:activeCity.id+"-"+kind'));
   assert.match(houses, /const buildingType=house\?\.buildingType\|\|"home"/);
   assert.match(houses, /const variant=isMarket\?3:isArchive\?5/);
   assert.match(houses, /if\(isMarket\)/);
