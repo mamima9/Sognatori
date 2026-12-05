@@ -20,7 +20,7 @@ export function getAdventureJoystickInput(dx, dy, maxRadius, deadZone = 0.04) {
     x: x * directionScale,
     // Pointer Y grows downwards: dragging the stick upward is negative Y,
     // matching the world's forward input (W / ArrowUp = -1).
-    z: (y * scale) / radius,
+    z: y * directionScale,
   };
 }
 
