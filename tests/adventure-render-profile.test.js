@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { getAdventureRenderProfile } from "../src/lib/adventureRenderProfile.js";
 
 test("mobile rendering caps pixel ratio and shadow resolution", () => {
@@ -53,4 +54,18 @@ test("missing and invalid device hints fall back to a safe standard profile", ()
   assert.equal(profile.constrained, false);
   assert.equal(profile.pixelRatio, 1);
   assert.equal(profile.shadowMapSize, 1536);
+});
+
+test("overworld and house scenes use adaptive rendering, resize observation and WebGL recovery", async () => {
+  const [overworld, house] = await Promise.all([
+    readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/components/game/AdventureHouseInterior.jsx", import.meta.url), "utf8"),
+  ]);
+  for (const [name, source] of [["overworld", overworld], ["house", house]]) {
+    assert.match(source, /getAdventureRenderProfile/);
+    assert.match(source, /new ResizeObserver\(resize\)/);
+    assert.match(source, /webglcontextlost/);
+    assert.match(source, /webglcontextrestored/);
+    assert.match(source, /resizeObserver\?\.disconnect\(\)/);
+  }
 });
