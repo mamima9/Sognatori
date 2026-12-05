@@ -78,3 +78,10 @@ test("camera-relative transform preserves forward, backward and normalized diago
     assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - 1) < 1e-9);
   }
 });
+
+test("Amargenta touch joystick uses the shared finite-safe radial input helper", () => {
+  const source = readFileSync(new URL("../src/pages/Amargenta3D.jsx", import.meta.url), "utf8");
+  assert.match(source, /import \{ getAdventureJoystickInput, getCameraRelativeAdventureVector \} from "@\/lib\/adventureJoystick"/);
+  assert.equal((source.match(/getAdventureJoystickInput\(e\.clientX/g) || []).length, 2);
+  assert.match(source, /const stick=\{x:v\.x,y:v\.z\}/);
+});
