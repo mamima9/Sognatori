@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { getAdventureRenderProfile } from "@/lib/adventureRenderProfile";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLanguage } from "@/lib/i18n";
 
@@ -492,8 +493,9 @@ function ForestMaze3D({ map, player, npcPosition, isEnglish, onMove }) {
     scene.fog = new THREE.Fog("#a8d4e7", 30, 78);
 
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
-    const renderer = new THREE.WebGLRenderer({ antialias: (window.devicePixelRatio || 1) < 1.5, alpha: false, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
+    let renderProfile = getAdventureRenderProfile({ width: window.innerWidth, devicePixelRatio: window.devicePixelRatio, hardwareConcurrency: navigator.hardwareConcurrency, deviceMemory: navigator.deviceMemory });
+    const renderer = new THREE.WebGLRenderer({ antialias: renderProfile.antialias, alpha: false, powerPreference: "high-performance" });
+    renderer.setPixelRatio(renderProfile.pixelRatio);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     // Ombre dinamiche disattivate: su smartphone causavano cali di frame.\n    renderer.shadowMap.enabled = false;
     mount.appendChild(renderer.domElement);
@@ -727,8 +729,10 @@ function ForestMaze3D({ map, player, npcPosition, isEnglish, onMove }) {
     const resize = () => {
       const width = Math.max(1, mount.clientWidth);
       const height = Math.max(1, mount.clientHeight);
+      renderProfile = getAdventureRenderProfile({ width: window.innerWidth, devicePixelRatio: window.devicePixelRatio, hardwareConcurrency: navigator.hardwareConcurrency, deviceMemory: navigator.deviceMemory });
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(renderProfile.pixelRatio);
       renderer.setSize(width, height, false);
     };
     resize();
@@ -755,10 +759,13 @@ function ForestMaze3D({ map, player, npcPosition, isEnglish, onMove }) {
     camera.lookAt(cameraTarget);
 
     let frame = 0;
+    let lastFrame = 0;
     let running = true;
-    const animate = () => {
+    const animate = (now) => {
       if (!running) return;
       frame = requestAnimationFrame(animate);
+      if (now - lastFrame < 1000 / renderProfile.maxFps) return;
+      lastFrame = now;
       const delta = Math.min(clock.getDelta(), 0.05);
       const smoothing = 1 - Math.exp(-delta * 10);
       const current = playerRef.current;
@@ -785,7 +792,7 @@ function ForestMaze3D({ map, player, npcPosition, isEnglish, onMove }) {
       camera.lookAt(cameraTarget);
       renderer.render(scene, camera);
     };
-    animate();
+    frame = requestAnimationFrame(animate);
 
     return () => {
       running = false;
