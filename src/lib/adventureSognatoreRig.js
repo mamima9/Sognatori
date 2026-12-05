@@ -167,6 +167,7 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  if(["Marino","Umami","Natura","Orso","Demone"].includes(p.type)){
   const tail=makeBone(hips,"tail-root",[0,.02,-.25]),tailTip=makeBone(tail,"tail-tip",[0,-.05,-.42]);
   const tailMesh=add(tail,new THREE.ConeGeometry(.18,.7,8),accent,"tail",[0,0,-.22]);tailMesh.rotation.x=-Math.PI/2;
+  add(tailTip,new THREE.SphereGeometry(.12,8,6),accent,"tail-tip-mesh",[0,0,-.05]);
   tailTip.userData.tail=true;root.userData.tailBone=tail;root.userData.tailTipBone=tailTip;
  }
  if(p.type==="Luce"||p.type==="Nuvola"){
