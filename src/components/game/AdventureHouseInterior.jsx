@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from "react";
 import * as THREE from "three";
 import { createSognatoreRiggedModel } from "@/lib/adventureSognatoreRig";
+import { getCameraRelativeAdventureVector } from "@/lib/adventureJoystick";
 
 const THEMES={
  Natura:{wall:"#496b4d",floor:"#a6a17a",trim:"#d7d09b",accent:"#78a85b",light:"#d8e6b0"},
@@ -124,7 +125,7 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
    let forward=(k.w||k.arrowup?1:0)-(k.s||k.arrowdown?1:0)-stick.y;
    let side=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0)+stick.x;
    const inputLength=Math.hypot(forward,side);if(inputLength>1){forward/=inputLength;side/=inputLength;}
-   if(inputLength>.04){const dx=Math.cos(orbit.yaw)*side-Math.sin(orbit.yaw)*forward,dz=Math.sin(orbit.yaw)*side-Math.cos(orbit.yaw)*forward;const nx=THREE.MathUtils.clamp(player.position.x+dx*3.4*dt,-4.8,4.8),nz=THREE.MathUtils.clamp(player.position.z+dz*3.4*dt,-4.5,4.85);const blocked=(nx<-4&&nz<-2.2&&nz<-.7)||(nx>1.3&&nz<-2.5&&nz<-.7);if(!blocked){player.position.x=nx;player.position.z=nz;}player.rotation.y=Math.atan2(dx,dz);}
+   if(inputLength>.04){const cameraRelative=getCameraRelativeAdventureVector(side,-forward,orbit.yaw),dx=cameraRelative.x,dz=cameraRelative.z;const nx=THREE.MathUtils.clamp(player.position.x+dx*3.4*dt,-4.8,4.8),nz=THREE.MathUtils.clamp(player.position.z+dz*3.4*dt,-4.5,4.85);const blocked=(nx<-4&&nz<-2.2&&nz<-.7)||(nx>1.3&&nz<-2.5&&nz<-.7);if(!blocked){player.position.x=nx;player.position.z=nz;}player.rotation.y=Math.atan2(dx,dz);}
    const npcNear=Math.hypot(player.position.x,player.position.z+1.2)<1.65,bookNear=Math.hypot(player.position.x+4.1,player.position.z+1.4)<1.65,exitNear=player.position.z>4.05&&Math.abs(player.position.x)<1.2;
    const next=exitNear?"exit":bookNear?"book":npcNear?"npc":"";if(next!==nearRef.current){nearRef.current=next;setNear(next);}
    playerModel?.userData?.updateAnimation?.(now/1000,inputLength>.04);resident.rotation.y=Math.sin(now*.001)*.12;
