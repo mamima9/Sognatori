@@ -32,6 +32,9 @@ declare
   v_count integer;
   v_ready integer;
   v_infame_user uuid;
+  v_traitor_assigned boolean := false;
+  v_world_state jsonb;
+  v_progression jsonb;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
 
@@ -58,10 +61,12 @@ begin
     raise exception 'All connected players must be ready';
   end if;
 
+  v_world_state := coalesce(v_session.world_state, '{}'::jsonb);
   if coalesce(v_session.world_state->>'difficulty', 'normale') = 'infame' then
     if v_count < 3 then raise exception 'INFAME_REQUIRES_THREE_PLAYERS'; end if;
 
-    if random() < 0.5 then
+    v_traitor_assigned := random() < 0.5;
+    if v_traitor_assigned then
       select user_id into v_infame_user
       from public.adventure_world_players
       where session_id = p_session_id
@@ -75,10 +80,17 @@ begin
         on conflict (session_id, user_id) do nothing;
       end if;
     end if;
+
+    v_progression := v_world_state->'progression';
+    if v_progression is null or v_progression = 'null'::jsonb then v_progression := '{}'::jsonb; end if;
+    if jsonb_typeof(v_progression) is distinct from 'object' then raise exception 'INVALID_PROGRESSION_STATE'; end if;
+    v_progression := jsonb_set(v_progression, '{infame_traitor_assigned}', to_jsonb(v_traitor_assigned), true);
+    v_world_state := jsonb_set(v_world_state, '{progression}', v_progression, true);
   end if;
 
   update public.adventure_world_sessions
   set status = 'playing',
+      world_state = v_world_state,
       updated_at = now(),
       expires_at = now() + interval '24 hours'
   where id = p_session_id;
