@@ -93,3 +93,11 @@ test("overworld and house render loops respect the adaptive frame-rate budget", 
   assert.match(overworld, /t-lastFrame<1000\/renderProfile\.maxFps/);
   assert.match(house, /now-lastFrame<1000\/renderProfile\.maxFps/);
 });
+
+test("ArcadeWorld uses the shared adaptive quality and frame-rate profile", async () => {
+  const arcade = await readFile(new URL("../src/components/game/ArcadeWorld.jsx", import.meta.url), "utf8");
+  assert.match(arcade, /getAdventureRenderProfile/);
+  assert.match(arcade, /renderer\.setPixelRatio\(renderProfile\.pixelRatio\)/);
+  assert.match(arcade, /now-lastFrame<1000\/renderProfile\.maxFps/);
+  assert.match(arcade, /renderProfile=getAdventureRenderProfile/);
+});
