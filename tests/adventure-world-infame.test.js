@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const migration = readFileSync(
-  new URL("../supabase/migrations/202612050002_adventure_world_infame_mode.sql", import.meta.url),
+  new URL("../supabase/migrations/202612060006_adventure_world_infame_mode.sql", import.meta.url),
   "utf8",
 );
 const route = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
