@@ -62,7 +62,7 @@ const AUCTION_TRACKS = [
   },
 ];
 
-function nextDirectionForLibrary(requestedDirection, previousDirection, cityTrack) {
+export function getAdventureCityTrackUrl(requestedDirection, previousDirection, cityTrack) {
   const direction = requestedDirection === "south" || requestedDirection === "north"
     ? requestedDirection
     : previousDirection;
@@ -176,7 +176,7 @@ export default function GlobalMusicPlayer({ insideAdventureMenu = false, visible
             ? MUSIC_LIBRARY.findIndex(track => track.url === (() => {
                 const cityTrack = ADVENTURE_TRACKS.find(t => t.cityId === (requestedCityId || activeAdventure.cityId));
                 if (!cityTrack) return null;
-                return nextDirectionForLibrary(requestedDirection, activeAdventure.entryDirection, cityTrack);
+                return getAdventureCityTrackUrl(requestedDirection, activeAdventure.entryDirection, cityTrack);
               })())
             : nextTracks.findIndex((track) => track.cityId === (requestedCityId || activeAdventure.cityId)))
         : -1;
