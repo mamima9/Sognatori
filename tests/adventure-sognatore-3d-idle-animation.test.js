@@ -5,19 +5,21 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
 
 test("wild rigged Sognatori receive deterministic individual autonomous behaviors", () => {
-  assert.match(source, /modelBillboards\\.push\\(\\{group,phase:index\\*\\.73,model:sognatoreModel,homeX:x,homeZ:z,behavior:/);
-  assert.match(source, /if\\(\\["piocino","nina","dragociocco","fierononno","pepe"\\]\\.includes\\(id\\)\\)return "fly"/);
-  assert.match(source, /if\\(\\["talpitrippa","fourmori"\\]\\.includes\\(id\\)\\)return "dig"/);
-  assert.match(source, /if\\(\\["moci-moci","pequeno","cenere"\\]\\.includes\\(id\\)\\)return "hop"/);
-  assert.match(source, /case "fly":bob=\\.42/);
-  assert.match(source, /case "dig":bob=\\.035/);
-  assert.match(source, /case "hop":bob=Math\\.pow/);
-  assert.match(source, /case "stalk":ox=Math\\.sin/);
-  assert.match(source, /case "spin":yaw=seconds\\*1\\.35/);
-  assert.match(source, /case "sway":yaw=Math\\.sin/);
-  assert.match(source, /case "patrol":ox=Math\\.sin/);
-  assert.match(source, /nearPlayer=Math\\.hypot\\(avatar\\.position\\.x-homeX,avatar\\.position\\.z-homeZ\\)<5/);
-  assert.match(source, /model\\?\\.userData\\?\\.updateAnimation\\?\\.\\(seconds,moving\\)/);
+  for (const fragment of [
+    "modelBillboards.push({group,phase:index*.73,model:sognatoreModel,homeX:x,homeZ:z,behavior:",
+    'if(["piocino","nina","dragociocco","fierononno","pepe"].includes(id))return "fly"',
+    'if(["talpitrippa","fourmori"].includes(id))return "dig"',
+    'if(["moci-moci","pequeno","cenere"].includes(id))return "hop"',
+    'case "fly":bob=.42',
+    'case "dig":bob=.035',
+    'case "hop":bob=Math.pow',
+    'case "stalk":ox=Math.sin',
+    'case "spin":yaw=seconds*1.35',
+    'case "sway":yaw=Math.sin',
+    'case "patrol":ox=Math.sin',
+    "nearPlayer=Math.hypot(avatar.position.x-homeX,avatar.position.z-homeZ)<5",
+    "model?.userData?.updateAnimation?.(seconds,moving)"
+  ]) assert.ok(source.includes(fragment), "Missing autonomous behavior fragment: " + fragment);
 });
 
 test("selected articulated avatar follows the movement rig bob", () => {
