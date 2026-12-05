@@ -330,7 +330,7 @@ function Amargenta3DContent({ onExit }) {
   useEffect(() => {
     menuOpenRef.current = Boolean(menuOpen);
     controlsLockedRef.current = Boolean(menuOpen || dialogue || panel || dungeonBattleOpen || cardDuelOpen);
-    if (menuOpen) {
+    if (controlsLockedRef.current) {
       touchStickRef.current = { x: 0, y: 0 };
       setTouchStick({ x: 0, y: 0 });
     }
