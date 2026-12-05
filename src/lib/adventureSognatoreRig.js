@@ -110,7 +110,7 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  else if(p.body==="taper")torsoGeometry=new THREE.CapsuleGeometry(.39,.42,5,12);
  else if(p.body==="cloud")torsoGeometry=new THREE.SphereGeometry(.5,16,12);
  else torsoGeometry=new THREE.SphereGeometry(.5,18,14);
- add(chest,torsoGeometry,main,"torso",[0,.02,0],p.torso);
+ // The torso is a genuinely weighted SkinnedMesh: upper vertices follow the chest,\n // lower vertices blend toward the spine instead of remaining a rigid child mesh.\n
  const headGeo=p.body==="box"?new THREE.BoxGeometry(.78,.78,.72):new THREE.SphereGeometry(p.head,16,12);
  add(head,headGeo,main,"head-mesh",[0,0,0],[1,1.02,.92]);
  addAppendages(THREE,head,p,main,accent);
@@ -155,7 +155,28 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
   badge.scale.set(Math.min(1.05,p.torso[0]*1.65),Math.min(1.24,p.torso[1]*1.25),1);
  }
  const bones=[];rig.traverse((node)=>{if(node.isBone)bones.push(node)});
- const skeleton=new THREE.Skeleton(bones);skeleton.calculateInverses();rig.userData.skeleton=skeleton;rig.userData.bones={hips,spine,chest,neck,head,limbs};
+ const skeleton=new THREE.Skeleton(bones);skeleton.calculateInverses();
+ const torsoGeometrySkinned=torsoGeometry.clone();
+ torsoGeometrySkinned.scale(p.torso[0],p.torso[1],p.torso[2]);
+ torsoGeometrySkinned.translate(0,.02,0);
+ torsoGeometrySkinned.computeBoundingBox();
+ const torsoBounds=torsoGeometrySkinned.boundingBox;
+ const vertexCount=torsoGeometrySkinned.attributes.position.count;
+ const skinIndices=new Uint16Array(vertexCount*4),skinWeights=new Float32Array(vertexCount*4);
+ const chestIndex=bones.indexOf(chest),spineIndex=bones.indexOf(spine);
+ for(let i=0;i<vertexCount;i++){
+  const y=torsoGeometrySkinned.attributes.position.getY(i);
+  const height=THREE.MathUtils.clamp((y-torsoBounds.min.y)/Math.max(.0001,torsoBounds.max.y-torsoBounds.min.y),0,1);
+  const chestWeight=.35+height*.55;
+  skinIndices[i*4]=chestIndex;skinIndices[i*4+1]=spineIndex;
+  skinWeights[i*4]=chestWeight;skinWeights[i*4+1]=1-chestWeight;
+ }
+ torsoGeometrySkinned.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
+ torsoGeometrySkinned.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
+ const torsoMesh=new THREE.SkinnedMesh(torsoGeometrySkinned,main);
+ torsoMesh.name="torso-skinned";torsoMesh.castShadow=true;torsoMesh.receiveShadow=true;
+ chest.add(torsoMesh);torsoMesh.bind(skeleton);
+ rig.userData.skeleton=skeleton;rig.userData.bones={hips,spine,chest,neck,head,limbs};
  root.userData.sognatoreModel=true;root.userData.modelKind="individual-articulated-anatomy";root.userData.characterId=p.id;root.userData.profile=p;
  root.userData.updateAnimation=(time=0,moving=false)=>{
   const phase=time*8.5,stride=moving?Math.sin(phase)*.48:Math.sin(time*1.7)*.025;
