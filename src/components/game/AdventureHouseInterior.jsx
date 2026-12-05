@@ -81,10 +81,10 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
   const scene=new THREE.Scene();scene.background=new THREE.Color(theme.wall);scene.fog=new THREE.Fog(theme.wall,18,38);
   const camera=new THREE.PerspectiveCamera(54,root.clientWidth/Math.max(1,root.clientHeight),.1,80);
   const renderProfile=getAdventureRenderProfile({width:window.innerWidth,devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});
-  const renderer=new THREE.WebGLRenderer({antialias:renderProfile.antialias,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(renderProfile.pixelRatio);renderer.setSize(Math.max(1,root.clientWidth),Math.max(1,root.clientHeight));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;root.appendChild(renderer.domElement);
+  const renderer=new THREE.WebGLRenderer({antialias:renderProfile.antialias,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(renderProfile.pixelRatio);renderer.setSize(Math.max(1,root.clientWidth),Math.max(1,root.clientHeight));renderer.shadowMap.enabled=!renderProfile.constrained;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;root.appendChild(renderer.domElement);
   scene.add(new THREE.HemisphereLight("#e8f4ff","#342c2b",1.65));
-  const lamp=new THREE.PointLight(theme.light,48,20);lamp.position.set(0,4.2,0);lamp.castShadow=true;scene.add(lamp);
-  const sun=new THREE.DirectionalLight("#fff0d6",2.1);sun.position.set(-4,8,6);sun.castShadow=true;scene.add(sun);
+  const lamp=new THREE.PointLight(theme.light,48,20);lamp.position.set(0,4.2,0);lamp.castShadow=!renderProfile.constrained;lamp.shadow.mapSize.set(Math.min(renderProfile.shadowMapSize,1024),Math.min(renderProfile.shadowMapSize,1024));scene.add(lamp);
+  const sun=new THREE.DirectionalLight("#fff0d6",2.1);sun.position.set(-4,8,6);sun.castShadow=!renderProfile.constrained;sun.shadow.mapSize.set(Math.min(renderProfile.shadowMapSize,1024),Math.min(renderProfile.shadowMapSize,1024));scene.add(sun);
   const floor=mat(theme.floor),wall=mat(theme.wall),trim=mat(theme.trim),accent=mat(theme.accent),dark=mat("#332a27"),wood=mat("#765039");
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(12,12),floor);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
   // Three solid walls and a framed, open doorway: the room is a walkable 3D volume.
