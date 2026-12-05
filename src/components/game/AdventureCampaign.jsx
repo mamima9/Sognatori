@@ -238,9 +238,19 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
         ...(old.completedCities || []),
         ...sharedDefeatedLeaderIds,
       ]));
+      const factionGemByLeader = new Map((old.factionGems || []).map((gem) => [gem.leaderId, gem]));
+      ADVENTURE_CITIES.filter((city) => sharedDefeatedLeaderIds.includes(city.id)).forEach((city) => {
+        factionGemByLeader.set(city.id, {
+          leaderId: city.id,
+          faction: city.faction,
+          color: city.color,
+        });
+      });
+      const factionGems = Array.from(factionGemByLeader.values());
       if (conqueredLeaders.length === (old.conqueredLeaders || []).length
-        && completedCities.length === (old.completedCities || []).length) return old;
-      return { ...old, conqueredLeaders, completedCities };
+        && completedCities.length === (old.completedCities || []).length
+        && factionGems.length === (old.factionGems || []).length) return old;
+      return { ...old, conqueredLeaders, completedCities, factionGems };
     });
   }, [sharedDefeatedLeaderIds]);
 
