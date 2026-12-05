@@ -102,6 +102,70 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    else if(faction==="Natura"){for(let side of [-1,1]){const vine=new THREE.Mesh(new THREE.TorusGeometry(.8,.08,6,16),leaf);vine.position.set(x+side*1.9,2.7,z+1.9);scene.add(vine);}}
    else if(faction==="Demone"){const spike=new THREE.Mesh(new THREE.ConeGeometry(.3,1.1,5),roofMat);spike.position.set(x,5.2,z);scene.add(spike);}
    const chimney=new THREE.Mesh(new THREE.BoxGeometry(.55,1.1,.6),trim);chimney.position.set(x+1.15,4.1,z-.65);scene.add(chimney);
+   // City-specific architecture: each faction gets a distinct silhouette and readable facade details.
+   const facade=(geometry,material,px,py,pz,rotationY=0)=>{const part=new THREE.Mesh(geometry,material);part.position.set(px,py,pz);part.rotation.y=rotationY;part.castShadow=true;part.receiveShadow=true;scene.add(part);return part;};
+   const front=z+2.18;
+   if(city?.biome==="cloud"){
+    // Altacielo: elevated terraces, slender supports and wind vanes.
+    for(const side of [-1,1]){facade(new THREE.CylinderGeometry(.13,.2,3.55,8),trim,x+side*2.08,1.9,z);facade(new THREE.BoxGeometry(.72,.12,.16),wood,x+side*2.08,3.5,z);}
+    facade(new THREE.TorusGeometry(.42,.075,8,20),glass,x,5.25,z-.15,Math.PI/2);
+    facade(new THREE.BoxGeometry(1.7,.12,.48),trim,x,4.85,z-.3);
+   }else if(city?.biome==="circuit"){
+    // Ferrovia: exposed power rails, glowing core and mechanical roof hardware.
+    for(let side of [-1,1]){facade(new THREE.BoxGeometry(.16,2.45,.16),trim,x+side*1.72,1.85,front+.08);facade(new THREE.BoxGeometry(.38,.12,.2),glass,x+side*1.72,2.85,front+.18);}
+    facade(new THREE.BoxGeometry(2.35,.2,.16),wood,x,2.95,front+.12);
+    facade(new THREE.CylinderGeometry(.34,.34,.18,12),glass,x,4.95,z,Math.PI/2);
+    facade(new THREE.TorusGeometry(.48,.07,8,20),trim,x,4.95,z,Math.PI/2);
+   }else if(city?.biome==="lava"){
+    // Braciombra: heavy basalt buttresses and a visible furnace glow.
+    for(const side of [-1,1]){facade(new THREE.BoxGeometry(.42,2.65,.42),wood,x+side*2.05,1.55,front-.05);facade(new THREE.ConeGeometry(.34,.72,5),roofMat,x+side*2.05,3.15,front-.05);}
+    facade(new THREE.BoxGeometry(1.35,.72,.12),dark,x,1.55,front+.12);
+    facade(new THREE.BoxGeometry(.9,.38,.08),glow,x,1.55,front+.22);
+    facade(new THREE.ConeGeometry(.38,.85,6),glow,x,5.15,z-.25);
+   }else if(city?.biome==="forest"||city?.biome==="coffee"){
+    // Verdelume and Amargenta: timber framing, living vines and planted window boxes.
+    for(const side of [-1,1]){facade(new THREE.BoxGeometry(.16,2.9,.16),wood,x+side*1.85,1.7,front+.12);facade(new THREE.BoxGeometry(1.9,.13,.16),wood,x,2.95,front+.12);}
+    for(const wx of [x-1.22,x+1.22]){facade(new THREE.BoxGeometry(.95,.18,.42),wood,wx,1.32,front+.22);for(let leafIndex=0;leafIndex<3;leafIndex++)facade(new THREE.IcosahedronGeometry(.16,0),leaf,wx-.28+leafIndex*.28,1.52,front+.27);}
+    if(city?.biome==="coffee"){facade(new THREE.CylinderGeometry(.22,.28,.7,8),wood,x+1.25,4.45,z-.7);facade(new THREE.SphereGeometry(.2,10,8),glow,x+1.25,4.85,z-.7);}
+   }else if(city?.biome==="ocean"){
+    // Marequieto: maritime timber porch, round portholes and mooring posts.
+    facade(new THREE.BoxGeometry(4.5,.22,1.15),wood,x,.22,front+.45);
+    for(const side of [-1,1]){facade(new THREE.CylinderGeometry(.11,.14,1.35,8),trim,x+side*2.05,.72,front+.65);facade(new THREE.TorusGeometry(.3,.07,8,20),trim,x+side*1.22,2.55,front+.16,Math.PI/2);}
+    facade(new THREE.BoxGeometry(1.45,.16,.28),accent,x,3.38,front+.1);
+   }else if(city?.biome==="desert"){
+    // Arabnite: warm bazaar facade, domed roof and striped merchant awning.
+    facade(new THREE.SphereGeometry(1.35,16,10,0,Math.PI*2,0,Math.PI/2),roofMat,x,4.05,z);
+    facade(new THREE.BoxGeometry(3.35,.22,.85),trim,x,2.95,front+.42);
+    for(let stripe=0;stripe<5;stripe++)facade(new THREE.BoxGeometry(.58,.24,.9),stripe%2?roofMat:accent,x-1.16+stripe*.58,2.95,front+.46);
+    facade(new THREE.CylinderGeometry(.12,.12,.8,8),trim,x,5.15,z-.15);
+    facade(new THREE.SphereGeometry(.2,10,8),glass,x,5.6,z-.15);
+   }else if(city?.biome==="candy"){
+    // Zuccherìa: confectionery shopfront, rounded icing trim and candy finials.
+    facade(new THREE.BoxGeometry(4.55,.3,.28),trim,x,3.35,front+.15);
+    for(let candyIndex=0;candyIndex<5;candyIndex++){const candy=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),candyIndex%2?glass:accent);candy.position.set(x-1.7+candyIndex*.85,3.62,front+.2);scene.add(candy);}
+    facade(new THREE.CylinderGeometry(.1,.1,.9,8),wood,x,4.9,z-.15);
+    facade(new THREE.SphereGeometry(.48,12,10),glow,x,5.45,z-.15);
+   }else if(city?.biome==="sun"){
+    // Auroria: mirrored sun panels and a bright central crest.
+    for(const side of [-1,1]){const panel=facade(new THREE.BoxGeometry(1.05,.12,1.35),glass,x+side*1.25,3.85,z-.35,side*.28);panel.material=glass;}
+    facade(new THREE.TorusGeometry(.55,.09,8,24),glow,x,4.85,z-.2,Math.PI/2);
+    facade(new THREE.SphereGeometry(.28,12,10),accent,x,4.85,z-.2);
+   }else if(city?.biome==="mountain"||city?.biome==="crystal"){
+    // Zannaforte and Salmastra: stone buttresses and mineral roof spires.
+    for(const side of [-1,1]){facade(new THREE.ConeGeometry(.42,2.1,5),stone,x+side*2.05,1.15,front+.05);facade(new THREE.OctahedronGeometry(.42),glow,x+side*1.65,4.45,z-.3);}
+    facade(new THREE.BoxGeometry(4.45,.24,.32),trim,x,3.35,front+.1);
+   }else if(city?.biome==="arcane"){
+    // Arcania: rune arch and levitating-looking crystal crown.
+    facade(new THREE.TorusGeometry(.78,.11,10,28),glow,x,2.25,front+.18,Math.PI/2);
+    facade(new THREE.OctahedronGeometry(.48),glass,x,5.05,z-.2);
+    for(const side of [-1,1])facade(new THREE.SphereGeometry(.16,10,8),accent,x+side*1.85,3.75,front+.1);
+   }else{
+    // Crocevia and the remaining town architecture: timber sign and covered porch.
+    facade(new THREE.BoxGeometry(2.25,.72,.16),wood,x,3.8,front+.18);
+    facade(new THREE.BoxGeometry(2.05,.08,.08),trim,x,4.12,front+.28);
+    facade(new THREE.BoxGeometry(3.5,.16,1.05),trim,x,3.25,front+.5);
+    for(const side of [-1,1])facade(new THREE.CylinderGeometry(.09,.12,1.35,8),wood,x+side*1.55,2.55,front+.82);
+   }
    colliders.push({x,z,r:2.8});climbableSurfaces.push({x,z,r:3.2,height:4.8});
   }
   function addNpc(id,name,x,z,bodyColor,hatColor,dialogue,type="npc",metadata={}){
