@@ -50,11 +50,11 @@ test("the session client exposes only validated role and sabotage RPC wrappers",
 });
 
 test("Infame migration is additive and every security-definer function has a closed SQL body", () => {
-  const functions = migration.match(/create or replace function public\\.adventure_world_/g) || [];
-  const bodies = migration.match(/as \\$\\$/g) || [];
+  const functions = migration.match(/create or replace function public\.adventure_world_/g) || [];
+  const bodies = migration.match(/as \$\$/g) || [];
   assert.equal(functions.length, 3);
   assert.equal(bodies.length, 3);
-  assert.doesNotMatch(migration, /^\\s*(drop\\s+table|truncate\\s+table|delete\\s+from)\\b/gim);
-  assert.match(migration, /security definer[\\s\\S]*set search_path = public, pg_temp/);
+  assert.doesNotMatch(migration, /^\s*(drop\s+table|truncate\s+table|delete\s+from)\b/gim);
+  assert.match(migration, /security definer[\s\S]*set search_path = public, pg_temp/);
   assert.match(migration, /notify pgrst, 'reload schema'/i);
 });
