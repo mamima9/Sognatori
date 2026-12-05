@@ -756,7 +756,7 @@ export default function UnifiedAvventura3D() {
           menuContent={adventureMenuContent}
           hideExitMenuAction
         />
-        {houseInterior && <AdventureHouseInterior house={houseInterior} onExit={() => setHouseInterior(null)} />}
+        {houseInterior && <AdventureHouseInterior house={houseInterior} avatarCharacter={activeCharacter} onExit={() => setHouseInterior(null)} />}
         {arabniteAlbumOpen && <ArabniteCollectionPanel onClose={() => setArabniteAlbumOpen(false)} />}
         <AdventureWorldSystems activity={cityActivityDialog} landmark={cityActivityDialog?.landmark} busy={busy} result={cityActivityResult} onAnswer={handleCityActivityAnswer} onClose={() => { setCityActivityDialog(null); setCityActivityResult(null); }} />
         {residentQuestDialog&&residentQuestDialogCopy&&(
@@ -793,9 +793,6 @@ export default function UnifiedAvventura3D() {
             </section>
           </div>
         )}
-        <div className="adventure-bottom-status" style={{ position: "absolute", background: "#17241fe8", border: "1px solid #d6b77a66", borderRadius: 12, padding: "8px 11px", color: MUTED, fontSize: 11, pointerEvents: "none" }}>
-          MOVIMENTO LIBERO · NESSUN TURNO · {activeCharacter?.nome || "Sognatore"}
-        </div>
       </main>
     );
   }
