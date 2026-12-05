@@ -52,3 +52,19 @@ test("Ferrovia, Zannaforte and Zuccherìa use the requested Verdelume soundtrack
   assert.match(tracks, /cityId: "orso", city: "Zannaforte", name: "Verdelume Sud", url: "\/audio\/Lantern Deer \(1\)\.mp3"/);
   assert.match(tracks, /cityId: "dolce", city: "Zuccherìa", name: "Verdelume Sud", url: "\/audio\/Lantern Deer \(1\)\.mp3"/);
 });
+
+
+test("Crocevia uses the requested Verdelume Sud replacement instead of the retired tracks", async () => {
+ const source = await readFile(playerPath, "utf8");
+ const section = source.match(/const ADVENTURE_TRACKS = \[([\s\S]*?)\n\];/);
+ assert.ok(section);
+ assert.match(section[1], /cityId: "umano", city: "Crocevia", name: "Verdelume Sud", url: "\/audio\/Lantern Deer \(1\)\.mp3"/);
+ assert.doesNotMatch(section[1], /city: "Crocevia", name: "Come gocce di tiglio"/);
+});
+
+test("directional city soundtrack resolver preserves the previous direction when input is absent", async () => {
+  const source = await readFile(playerPath, "utf8");
+  assert.match(source, /export function getAdventureCityTrackUrl\(requestedDirection, previousDirection, cityTrack\)/);
+  assert.match(source, /requestedDirection === "south" \|\| requestedDirection === "north"/);
+  assert.match(source, /return direction === "south" \? \(cityTrack\.southUrl \|\| cityTrack\.url\) : \(cityTrack\.northUrl \|\| cityTrack\.url\)/);
+});
