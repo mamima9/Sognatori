@@ -23,7 +23,7 @@ test("wild rigged Sognatori receive deterministic individual autonomous behavior
 });
 
 test("selected articulated avatar follows the movement rig bob", () => {
-  assert.match(source, /characterModelRef\.current\.position\.y=rig\.position\.y/);
+  assert.match(source, /characterModelRef\.current\.position\.y=Math\.max\(rig\.position\.y,characterModelRef\.current\.userData\?\.groundLift\|\|0\)/);
   assert.match(source, /characterModelRef\.current=sognatoreModel/);
 });
 
@@ -34,7 +34,7 @@ test("selected model reference is cleared after disposal", () => {
 test("remote articulated avatars animate idle and movement without changing synced root position", () => {
   assert.match(source, /phase:\[\.\.\.String\(id\)\]\.reduce/);
   assert.match(source, /entry\.moving=entry\.lastX!==null/);
-  assert.match(source, /if\(entry\.model\)\{entry\.model\.position\.y=Math\.sin/);
+  assert.match(source, /if\(entry\.model\)\{entry\.model\.position\.y=Math\.max\(Math\.sin/);
   assert.match(source, /entry\.model\.userData\?\.updateAnimation\?\.\(t\/1000,entry\.moving\)/);
 });
 
