@@ -206,7 +206,7 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
  }
  add(head,new THREE.SphereGeometry(.045,8,6),dark,"mouth",[0,-.15,p.head*.88],[1,.55,.5]);
  // Capture facial meshes only after they have been created, so blink animation includes both eyes.
- const animatedDetails=head.children.filter((node)=>/special-wing|pig-wing|flame-crown|antenna-|antenna-orb|candy-orb|fish-fin|fin-|leaf-ear|luminous-halo|^eye-|trunk|digging-claw|lobster-claw|forehead-gem|seedling-sprout|signature-crest|wizard-hat|mole-whisker/.test(node.name));
+ const animatedDetails=head.children.filter((node)=>/special-wing|pig-wing|flame-crown|antenna-|antenna-orb|candy-orb|fish-fin|fin-|leaf-ear|luminous-halo|^eye-|trunk|digging-claw|lobster-claw|forehead-gem|seedling-sprout|signature-crest|wizard-hat|mole-whisker|mole-ear/.test(node.name));
  animatedDetails.forEach((node)=>{node.userData.baseRotationZ=node.rotation.z;node.userData.baseRotationY=node.rotation.y;node.userData.baseScaleY=node.scale.y;});
  add(hips,new THREE.SphereGeometry(.3,12,9),shade,"pelvis",[0,0,0],[1.08,.72,.9]);
  const limbs={};
@@ -348,6 +348,8 @@ export function createSognatoreRiggedModel(THREE,character,options={}){
    const part=animatedDetails[i],phase=time*(part.name.includes("flame")?5.2:part.name.includes("wing")?4.1:2.7)+i*.73;
    if(part.name.startsWith("eye-"))part.scale.y=part.userData.baseScaleY*(1-.88*blinkAmount);
    else if(part.name.includes("wing"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.045;
+   else if(part.name.includes("mole-ear"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.055;
+   else if(part.name.includes("mole-whisker"))part.rotation.y=part.userData.baseRotationY+Math.sin(phase*1.8)*.04;
    else if(part.name.includes("flame")||part.name.includes("antenna"))part.rotation.z=part.userData.baseRotationZ+Math.sin(phase)*.055;
    else if(part.name.includes("candy"))part.position.y=.52+Math.sin(phase)*.035;
    else if(part.name.includes("fin")||part.name.includes("leaf-ear"))part.rotation.x=Math.sin(phase)*.07;
