@@ -56,4 +56,9 @@ test("the free-movement status banner is removed from the overworld HUD",()=>{
  assert.doesNotMatch(route,/MOVIMENTO LIBERO · NESSUN TURNO/);
  assert.doesNotMatch(route,/adventure-bottom-status/);
 });
-\ntest("the house has a single contextual interaction/exit button",()=>{\n assert.equal((interior.match(/onClick=\\{\\(\\)=>host\\.current\\?\\.__interact\\?\\.\\(\\)\\}/g)||[]).length,1);\n assert.match(interior,/<footer className="border-t border-white\\/10 bg-black\\/50 px-3 py-2 text-center/);\n});\n
+
+
+test("the house has a single contextual interaction/exit button",()=>{
+ assert.equal(interior.split("onClick={()=>host.current?.__interact?.()}").length-1,1);
+ assert.ok(interior.includes('<footer className="border-t border-white/10 bg-black/50 px-3 py-2 text-center'));
+});
