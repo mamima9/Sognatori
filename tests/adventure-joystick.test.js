@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { getAdventureJoystickInput, getCameraRelativeAdventureVector } from "../src/lib/adventureJoystick.js";
 
 test("joystick dragged upward moves forward like W / ArrowUp", () => {
@@ -54,4 +55,26 @@ test("camera-relative transform preserves analog magnitude and clamps diagonals"
   assert.ok(Math.abs(Math.hypot(half.x, half.z) - 0.5) < 1e-9);
   const diagonal = getCameraRelativeAdventureVector(1, -1, 0.7);
   assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - 1) < 1e-9);
+});
+
+
+test("Amargenta uses the shared camera-relative transform for keyboard and touch movement", () => {
+  const source = readFileSync(new URL("../src/pages/Amargenta3D.jsx", import.meta.url), "utf8");
+  assert.match(source, /import \{ getCameraRelativeAdventureVector \} from "@\/lib\/adventureJoystick"/);
+  assert.match(source, /getCameraRelativeAdventureVector\(activeSide,-activeForward,yaw\)/);
+  assert.match(source, /desiredMovement\.set\(cameraRelativeInput\.x,0,cameraRelativeInput\.z\)/);
+});
+
+test("camera-relative transform preserves forward, backward and normalized diagonals at every yaw", () => {
+  for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2, 1.17]) {
+    const forward = getCameraRelativeAdventureVector(0, -1, yaw);
+    const backward = getCameraRelativeAdventureVector(0, 1, yaw);
+    const diagonal = getCameraRelativeAdventureVector(1, -1, yaw);
+    assert.ok(Math.hypot(forward.x, forward.z) > 0.999999);
+    assert.ok(Math.abs(forward.x + Math.sin(yaw)) < 1e-9);
+    assert.ok(Math.abs(forward.z + Math.cos(yaw)) < 1e-9);
+    assert.ok(Math.abs(backward.x + forward.x) < 1e-9);
+    assert.ok(Math.abs(backward.z + forward.z) < 1e-9);
+    assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - 1) < 1e-9);
+  }
 });
