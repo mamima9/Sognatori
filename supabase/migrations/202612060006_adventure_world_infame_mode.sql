@@ -7,10 +7,7 @@ create table if not exists public.adventure_world_infame_roles (
   user_id uuid not null,
   sabotaged_city_ids text[] not null default '{}'::text[],
   created_at timestamptz not null default clock_timestamp(),
-  primary key (session_id, user_id),
-  foreign key (session_id, user_id)
-    references public.adventure_world_players(session_id, user_id)
-    on delete cascade
+  primary key (session_id, user_id)
 );
 
 create unique index if not exists adventure_world_infame_one_traitor_per_session
