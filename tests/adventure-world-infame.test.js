@@ -62,8 +62,10 @@ test("Infame migration is additive and every security-definer function has a clo
   assert.match(migration, /notify pgrst, 'reload schema'/i);
   assert.match(migration, /defeated_faction_leaders/);
   assert.match(migration, /INFAME_CAMPAIGN_ALREADY_WON/);
+  assert.match(migration, /jsonb_array_length\(v_defeated\) >= 11/);
   assert.match(route, /sharedDefeatedLeaderIds/);
   assert.match(campaign, /sharedDefeatedLeaderIds/);
   assert.match(panel, /VITTORIA INFAME/);
   assert.match(panel, /adventurersWon/);
+  assert.match(panel, /defeatedBosses\.length >= 11/);
 });
