@@ -57,10 +57,9 @@ test("camera-relative transform preserves analog magnitude and clamps diagonals"
   assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - 1) < 1e-9);
 });
 
-
 test("Amargenta uses the shared camera-relative transform for keyboard and touch movement", () => {
   const source = readFileSync(new URL("../src/pages/Amargenta3D.jsx", import.meta.url), "utf8");
-  assert.match(source, /import \{ getCameraRelativeAdventureVector \} from "@\/lib\/adventureJoystick"/);
+  assert.match(source, /import \{ getAdventureJoystickInput, getCameraRelativeAdventureVector \} from "@\/lib\/adventureJoystick"/);
   assert.match(source, /getCameraRelativeAdventureVector\(activeSide,-activeForward,yaw\)/);
   assert.match(source, /desiredMovement\.set\(cameraRelativeInput\.x,0,cameraRelativeInput\.z\)/);
 });
