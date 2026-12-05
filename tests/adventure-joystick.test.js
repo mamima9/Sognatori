@@ -85,3 +85,8 @@ test("Amargenta touch joystick uses the shared finite-safe radial input helper",
   assert.equal((source.match(/getAdventureJoystickInput\(e\.clientX/g) || []).length, 2);
   assert.match(source, /const stick=\{x:v\.x,y:v\.z\}/);
 });
+
+test("opening any contextual panel releases held touch movement", () => {
+  const source = readFileSync(new URL("../src/pages/Amargenta3D.jsx", import.meta.url), "utf8");
+  assert.match(source, /controlsLockedRef\.current = Boolean\(menuOpen \|\| dialogue \|\| panel \|\| dungeonBattleOpen \|\| cardDuelOpen\);\s*if \(controlsLockedRef\.current\) \{\s*touchStickRef\.current = \{ x: 0, y: 0 \};\s*setTouchStick\(\{ x: 0, y: 0 \}\);/);
+});
