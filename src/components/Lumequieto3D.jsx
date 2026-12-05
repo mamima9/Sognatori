@@ -89,6 +89,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     Amaro:{wall:"#a9b88c",trim:"#f1d4a0",wood:"#654b34",roof:"#6b8758"}
    }[faction]||{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:city?.accent||"#8b5540"};
    const wall=mat(palette.wall),trim=mat(palette.trim),wood=mat(palette.wood),roofMat=mat(palette.roof),glass=new THREE.MeshStandardMaterial({color:"#f8e9b5",emissive:"#d68d3e",emissiveIntensity:.24,roughness:.3});
+   // Materials used by the biome-specific facade details below.
+   const accent=mat(city?.accent||palette.trim),dark=mat("#3a302b"),glow=new THREE.MeshStandardMaterial({color:city?.accent||palette.trim,emissive:city?.accent||palette.trim,emissiveIntensity:.72,roughness:.3});
    const foundation=new THREE.Mesh(new THREE.BoxGeometry(4.35,.42,4.35),stone);foundation.position.set(x,.22,z);scene.add(foundation);
    const b=new THREE.Mesh(new THREE.BoxGeometry(4,3,4),wall);b.position.set(x,1.72,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);
    const roofGeometry=faction==="Nuvola"?new THREE.ConeGeometry(3.05,2.1,6):faction==="Robot"?new THREE.CylinderGeometry(2.85,3.1,1.1,8):faction==="Demone"?new THREE.ConeGeometry(3.15,2.5,4):new THREE.ConeGeometry(3.15,1.95,4);
