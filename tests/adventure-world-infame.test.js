@@ -8,6 +8,7 @@ const migration = readFileSync(
 );
 const route = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
 const panel = readFileSync(new URL("../src/components/game/InfameRolePanel.jsx", import.meta.url), "utf8");
+const campaign = readFileSync(new URL("../src/components/game/AdventureCampaign.jsx", import.meta.url), "utf8");
 const client = readFileSync(new URL("../src/lib/adventureWorldSession.js", import.meta.url), "utf8");
 
 test("Infame role is private and cannot be read directly by authenticated clients", () => {
@@ -43,6 +44,8 @@ test("the Infame can sabotage an accepted quest only once in each city and has a
 });
 
 test("the session client exposes only validated role and sabotage RPC wrappers", () => {
+  assert.match(client, /recordFactionLeaderDefeat\(sessionId, leaderId\)/);
+  assert.match(client, /adventure_world_record_leader_defeat/);
   assert.match(client, /getInfameRole\(sessionId\)/);
   assert.match(client, /adventure_world_get_infame_role/);
   assert.match(client, /sabotageInfameQuest\(sessionId, cityId\)/);
@@ -52,9 +55,15 @@ test("the session client exposes only validated role and sabotage RPC wrappers",
 test("Infame migration is additive and every security-definer function has a closed SQL body", () => {
   const functions = migration.match(/create or replace function public\.adventure_world_/g) || [];
   const bodies = migration.match(/as \$\$/g) || [];
-  assert.equal(functions.length, 3);
-  assert.equal(bodies.length, 3);
+  assert.equal(functions.length, 4);
+  assert.equal(bodies.length, 4);
   assert.doesNotMatch(migration, /^\s*(drop\s+table|truncate\s+table|delete\s+from)\b/gim);
   assert.match(migration, /security definer[\s\S]*set search_path = public, pg_temp/);
   assert.match(migration, /notify pgrst, 'reload schema'/i);
+  assert.match(migration, /defeated_faction_leaders/);
+  assert.match(migration, /INFAME_CAMPAIGN_ALREADY_WON/);
+  assert.match(route, /sharedDefeatedLeaderIds/);
+  assert.match(campaign, /sharedDefeatedLeaderIds/);
+  assert.match(panel, /VITTORIA INFAME/);
+  assert.match(panel, /adventurersWon/);
 });
