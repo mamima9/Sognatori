@@ -254,6 +254,10 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
     });
   }, [sharedDefeatedLeaderIds]);
 
+  const [panel, setPanel] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [phase, setPhase] = useState("idle");
+
   useEffect(() => {
     const completedCount = new Set([
       ...(save.conqueredLeaders || []),
@@ -261,9 +265,6 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
     ].filter((id) => id !== "amaro")).size;
     if (completedCount >= 11 && phase !== "campaignWon") setPhase("campaignWon");
   }, [save.conqueredLeaders, sharedDefeatedLeaderIds, phase]);
-  const [panel, setPanel] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [phase, setPhase] = useState("idle");
   const previousBossEncounterRef = useRef(null);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState([]);
