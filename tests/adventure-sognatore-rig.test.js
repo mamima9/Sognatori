@@ -239,7 +239,6 @@ test("all twenty signature Sognatori map to their dedicated anatomy", () => {
 test("wild behavior modes drive distinct flight, digging, hopping, spinning and swaying poses", () => {
   for (const behavior of ["fly", "dig", "hop", "spin", "sway"]) {
     const model = createSognatoreRiggedModel(THREE, ROSTER[0]);
-    const bones = model.userData && model.children[0]?.userData?.bones;
     model.userData.updateAnimation(1.7, behavior === "fly", behavior);
     assert.ok(model.userData.updateAnimation);
     assert.ok(Number.isFinite(model.rotation.y));
