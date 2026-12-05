@@ -73,35 +73,35 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   }
   function building(x,z){
    const faction=city?.faction||"Umano";
-   const palette={
-    Nuvola:{wall:"#dcebf5",trim:"#8ca1a5",wood:"#607d91",roof:"#f7fbff"},
-    Natura:{wall:"#8fae78",trim:"#d4c38b",wood:"#654b34",roof:"#456c43"},
-    Robot:{wall:"#718b98",trim:"#b8d7d9",wood:"#344d5c",roof:"#3b5968"},
-    Demone:{wall:"#6c4147",trim:"#d58b65",wood:"#402b31",roof:"#34252d"},
-    Marino:{wall:"#76aeb1",trim:"#d0eee4",wood:"#315a67",roof:"#2d7888"},
-    Mago:{wall:"#655b86",trim:"#d9c9f3",wood:"#3e3459",roof:"#483c69"},
-    Luce:{wall:"#e4d59b",trim:"#fff1bb",wood:"#80653d",roof:"#b89b55"},
-    Dolce:{wall:"#d7a1bd",trim:"#ffe5ed",wood:"#83536f",roof:"#a96691"},
-    Orso:{wall:"#947858",trim:"#e2c99a",wood:"#513e2e",roof:"#65513c"},
-    Salato:{wall:"#c6d0c7",trim:"#f4ecd5",wood:"#64736f",roof:"#879b96"},
-    Umano:{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:"#8b5540"},
-    Arabnite:{wall:"#d5a56d",trim:"#f4d18c",wood:"#70452f",roof:"#b56d45"},
-    Amaro:{wall:"#a9b88c",trim:"#f1d4a0",wood:"#654b34",roof:"#6b8758"}
-   }[faction]||{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:city?.accent||"#8b5540"};
-   const wall=mat(palette.wall),trim=mat(palette.trim),wood=mat(palette.wood),roofMat=mat(palette.roof),glass=new THREE.MeshStandardMaterial({color:"#f8e9b5",emissive:"#d68d3e",emissiveIntensity:.24,roughness:.3});
-   const foundation=new THREE.Mesh(new THREE.BoxGeometry(4.35,.42,4.35),stone);foundation.position.set(x,.22,z);scene.add(foundation);
-   const b=new THREE.Mesh(new THREE.BoxGeometry(4,3,4),wall);b.position.set(x,1.72,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);
-   const roofGeometry=faction==="Nuvola"?new THREE.ConeGeometry(3.05,2.1,6):faction==="Robot"?new THREE.CylinderGeometry(2.85,3.1,1.1,8):faction==="Demone"?new THREE.ConeGeometry(3.15,2.5,4):new THREE.ConeGeometry(3.15,1.95,4);
-   const r=new THREE.Mesh(roofGeometry,roofMat);r.rotation.y=Math.PI/4;r.position.set(x,faction==="Robot"?3.8:4.15,z);r.castShadow=true;scene.add(r);
-   const eave=new THREE.Mesh(new THREE.BoxGeometry(4.65,.18,4.65),trim);eave.position.set(x,3.18,z);scene.add(eave);
-   const door=new THREE.Mesh(new THREE.BoxGeometry(.88,1.72,.14),wood);door.position.set(x,.98,z+2.06);scene.add(door);
-   const doorFrame=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.94,.1),trim);doorFrame.position.set(x,.98,z+2.02);scene.add(doorFrame);
-   for(const wx of [x-1.22,x+1.22]){const frame=new THREE.Mesh(new THREE.BoxGeometry(.82,1.05,.14),trim);frame.position.set(wx,1.95,z+2.08);scene.add(frame);const pane=new THREE.Mesh(new THREE.BoxGeometry(.62,.82,.08),glass);pane.position.set(wx,1.95,z+2.17);scene.add(pane);for(const side of [-1,1]){const shutter=new THREE.Mesh(new THREE.BoxGeometry(.18,.95,.12),wood);shutter.position.set(wx+side*.52,1.95,z+2.12);scene.add(shutter)}}
-   if(faction==="Nuvola"){for(let side of [-1,1]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,3.8,8),trim);pillar.position.set(x+side*2.15,1.9,z);scene.add(pillar);}}
-   else if(faction==="Robot"){const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.06,.12,1.5,8),trim);antenna.position.set(x,5,z);scene.add(antenna);const orb=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),glass);orb.position.set(x,5.8,z);scene.add(orb);}
-   else if(faction==="Natura"){for(let side of [-1,1]){const vine=new THREE.Mesh(new THREE.TorusGeometry(.8,.08,6,16),leaf);vine.position.set(x+side*1.9,2.7,z+1.9);scene.add(vine);}}
-   else if(faction==="Demone"){const spike=new THREE.Mesh(new THREE.ConeGeometry(.3,1.1,5),roofMat);spike.position.set(x,5.2,z);scene.add(spike);}
-   const chimney=new THREE.Mesh(new THREE.BoxGeometry(.55,1.1,.6),trim);chimney.position.set(x+1.15,4.1,z-.65);scene.add(chimney);
+   const palette={Nuvola:{wall:"#dcebf5",trim:"#8ca1a5",wood:"#607d91",roof:"#f7fbff"},Natura:{wall:"#8fae78",trim:"#d4c38b",wood:"#654b34",roof:"#456c43"},Robot:{wall:"#718b98",trim:"#b8d7d9",wood:"#344d5c",roof:"#3b5968"},Demone:{wall:"#6c4147",trim:"#d58b65",wood:"#402b31",roof:"#34252d"},Marino:{wall:"#76aeb1",trim:"#d0eee4",wood:"#315a67",roof:"#2d7888"},Mago:{wall:"#655b86",trim:"#d9c9f3",wood:"#3e3459",roof:"#483c69"},Luce:{wall:"#e4d59b",trim:"#fff1bb",wood:"#80653d",roof:"#b89b55"},Dolce:{wall:"#d7a1bd",trim:"#ffe5ed",wood:"#83536f",roof:"#a96691"},Orso:{wall:"#947858",trim:"#e2c99a",wood:"#513e2e",roof:"#65513c"},Salato:{wall:"#c6d0c7",trim:"#f4ecd5",wood:"#64736f",roof:"#879b96"},Umano:{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:"#8b5540"},Arabnite:{wall:"#d5a56d",trim:"#f4d18c",wood:"#70452f",roof:"#b56d45"},Amaro:{wall:"#a9b88c",trim:"#f1d4a0",wood:"#6b5034",roof:"#6b8758"}}[faction]||{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:city?.accent||"#8b5540"};
+   const wall=mat(palette.wall),trim=mat(palette.trim),wood=mat(palette.wood),roofMat=mat(palette.roof),dark=mat("#342d2a");
+   const glass=new THREE.MeshStandardMaterial({color:"#f8e9b5",emissive:"#d68d3e",emissiveIntensity:.3,roughness:.24});
+   const glow=new THREE.MeshStandardMaterial({color:city?.accent||palette.trim,emissive:city?.accent||palette.trim,emissiveIntensity:.32,roughness:.3});
+   const add=(geometry,material,px,py,pz,cast=true)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(px,py,pz);mesh.castShadow=cast;mesh.receiveShadow=true;scene.add(mesh);return mesh;};
+   // Plinth, facade, deep doorway and a covered entrance porch.
+   add(new THREE.BoxGeometry(4.7,.48,4.7),stone,x,.24,z);add(new THREE.BoxGeometry(4.28,.12,4.28),trim,x,.52,z);add(new THREE.BoxGeometry(4,3.05,4),wall,x,2.08,z);
+   add(new THREE.BoxGeometry(1.16,2.02,.2),trim,x,.99,z+2.03);add(new THREE.BoxGeometry(.88,1.76,.12),wood,x,.94,z+2.16);add(new THREE.BoxGeometry(.08,.08,.08),glow,x+.27,.98,z+2.25,false);add(new THREE.BoxGeometry(1.42,.16,.34),trim,x,2.08,z+2.12);
+   // Lit divided windows, shutters, lintels and wall-mounted lanterns.
+   for(const wx of [x-1.22,x+1.22]){add(new THREE.BoxGeometry(.98,1.24,.18),dark,wx,2.05,z+2.04,false);add(new THREE.BoxGeometry(.72,.98,.08),glass,wx,2.05,z+2.16,false);add(new THREE.BoxGeometry(.1,1.05,.12),trim,wx,2.05,z+2.23,false);add(new THREE.BoxGeometry(.78,.09,.12),trim,wx,2.05,z+2.23,false);for(const side of [-1,1])add(new THREE.BoxGeometry(.16,1.12,.13),wood,wx+side*.58,2.05,z+2.13);add(new THREE.BoxGeometry(1.12,.12,.22),trim,wx,2.72,z+2.13);}
+   add(new THREE.BoxGeometry(1.9,.16,1.12),wood,x,.2,z+2.85);for(const side of [-1,1]){add(new THREE.CylinderGeometry(.075,.1,2.05,8),trim,x+side*.86,1.2,z+2.85);add(new THREE.SphereGeometry(.12,8,8),glow,x+side*.86,2.28,z+2.85,false);}add(new THREE.BoxGeometry(2.15,.18,1.22),roofMat,x,2.25,z+2.82);
+   // Roof profile varies by faction instead of repeating a generic pyramid.
+   const roofGeometry=faction==="Nuvola"?new THREE.ConeGeometry(3.12,2.25,6):faction==="Robot"?new THREE.CylinderGeometry(2.85,3.12,1.05,8):faction==="Demone"?new THREE.ConeGeometry(3.2,2.65,4):faction==="Marino"?new THREE.ConeGeometry(3.18,2.05,6):new THREE.ConeGeometry(3.18,2.05,4);
+   const roofMesh=add(roofGeometry,roofMat,x,4.12,z);roofMesh.rotation.y=Math.PI/4;add(new THREE.BoxGeometry(4.72,.18,4.72),trim,x,3.22,z);
+   // Civilization-specific roof ornaments and silhouettes.
+   if(faction==="Nuvola"){for(const side of [-1,1]){add(new THREE.CylinderGeometry(.16,.23,3.9,8),trim,x+side*2.15,1.95,z);add(new THREE.SphereGeometry(.2,10,8),glow,x+side*2.15,4,z,false);}const vane=add(new THREE.TorusGeometry(.48,.07,8,20),glow,x,5.25,z);vane.rotation.x=Math.PI/2;}
+   else if(faction==="Robot"){add(new THREE.CylinderGeometry(.08,.15,1.35,8),trim,x,5.25,z);add(new THREE.SphereGeometry(.25,12,10),glow,x,6.08,z,false);for(let side of [-1,1]){const gear=add(new THREE.TorusGeometry(.48,.075,8,20),trim,x+side*2.12,2.45,z+1.65);gear.rotation.y=Math.PI/2;}}
+   else if(faction==="Natura"){for(let side of [-1,1]){const vine=add(new THREE.TorusGeometry(.82,.09,7,18),leaf,x+side*1.9,2.7,z+1.95);vine.rotation.y=.35;add(new THREE.SphereGeometry(.34,10,8),leaf2,x+side*2.1,3.55,z+1.7);}}
+   else if(faction==="Demone"){for(let side of [-1,1]){const spike=add(new THREE.ConeGeometry(.34,1.15,5),roofMat,x+side*1.25,5.05,z);spike.rotation.z=side*.16;}add(new THREE.TorusGeometry(.35,.07,8,18),glow,x,4.95,z);}
+   else if(faction==="Marino"){for(let side of [-1,1]){const shell=add(new THREE.SphereGeometry(.48,12,8),glow,x+side*1.8,3.55,z+1.45);shell.scale.set(1,.55,.3);}add(new THREE.TorusGeometry(.72,.1,8,24),trim,x,4.55,z);}
+   else if(faction==="Mago"){const rune=add(new THREE.OctahedronGeometry(.42),glow,x,5.05,z);rune.rotation.y=Math.PI/4;for(let side of [-1,1]){const arc=add(new THREE.TorusGeometry(.42,.055,8,24),trim,x+side*1.9,3.65,z+1.5);arc.rotation.x=Math.PI/2;}}
+   else if(faction==="Luce"){add(new THREE.ConeGeometry(.34,.95,6),glow,x,5.05,z);for(let side of [-1,1])add(new THREE.SphereGeometry(.22,10,8),glow,x+side*2.08,3.55,z+1.7,false);}
+   else if(faction==="Dolce"){for(let i=0;i<5;i++){const candy=add(new THREE.SphereGeometry(.22,10,8),i%2?trim:glow,x-1.5+i*.75,3.65,z+1.7);candy.scale.set(1,.7,.7);}}
+   else if(faction==="Orso"){for(let side of [-1,1]){const tusk=add(new THREE.ConeGeometry(.22,.85,5),trim,x+side*1.55,4.55,z+1.5);tusk.rotation.z=Math.PI;}}
+   else if(faction==="Salato"){for(let i=0;i<3;i++){const crystal=add(new THREE.OctahedronGeometry(.32+i*.08),glow,x-1+i,4.35+(i%2)*.35,z+1.6);crystal.rotation.z=.2;}}
+   else if(faction==="Arabnite"){const awning=add(new THREE.ConeGeometry(1.55,.65,4),roofMat,x,3.15,z+2.48);awning.rotation.y=Math.PI/4;for(let side of [-1,1])add(new THREE.CylinderGeometry(.07,.1,2.25,8),trim,x+side*1.85,1.2,z+2.7);}
+   else if(faction==="Amaro"){add(new THREE.BoxGeometry(1.35,.55,.16),wood,x,3.62,z+2.18);for(let side of [-1,1]){add(new THREE.BoxGeometry(.68,.35,.72),wood,x+side*1.8,.78,z+2.52);for(let k=0;k<3;k++)add(new THREE.SphereGeometry(.22,8,7),leaf2,x+side*1.8+(k-1)*.18,1.15,z+2.52);}}
+   // Chimney, roof cap and warm entry lamps finish the silhouette.
+   add(new THREE.BoxGeometry(.62,1.12,.66),trim,x+1.22,4.25,z-.7);add(new THREE.BoxGeometry(.82,.16,.82),wood,x+1.22,4.82,z-.7);for(const side of [-1,1]){add(new THREE.BoxGeometry(.28,.42,.2),wood,x+side*1.92,2.55,z+2.23);add(new THREE.SphereGeometry(.13,10,8),glow,x+side*1.92,2.43,z+2.23,false);}
    colliders.push({x,z,r:2.8});climbableSurfaces.push({x,z,r:3.2,height:4.8});
   }
   function addNpc(id,name,x,z,bodyColor,hatColor,dialogue,type="npc",metadata={}){
@@ -281,6 +281,58 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const plaza=new THREE.Mesh(new THREE.CylinderGeometry(13,14,.32,48),stone);plaza.position.set(0,.12,-15);plaza.receiveShadow=true;scene.add(plaza);
    const paving= new THREE.Mesh(new THREE.CircleGeometry(10.8,48),pathMat);paving.rotation.x=-Math.PI/2;paving.position.set(0,.3,-15);scene.add(paving);
    const road=new THREE.Mesh(new THREE.PlaneGeometry(8,60),pathMat);road.rotation.x=-Math.PI/2;road.position.set(0,.035,-16);scene.add(road);
+   // Streetscape dressing: lamps, seating, planters and a readable town entrance.
+   const cityMetal=mat("#514b48"),cityWood=mat("#765238"),cityStone=mat("#b4a58c");
+   const addCityProp=(geometry,material,x,y,z)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;};
+   const addLamp=(x,z)=>{
+    addCityProp(new THREE.CylinderGeometry(.09,.15,3.15,8),cityMetal,x,1.58,z);
+    addCityProp(new THREE.CylinderGeometry(.42,.34,.16,10),cityMetal,x,3.12,z);
+    addCityProp(new THREE.SphereGeometry(.24,12,10),glow,x,3.38,z);
+    const lampLight=new THREE.PointLight(activeCity.accent,.55,7);lampLight.position.set(x,3.35,z);scene.add(lampLight);
+   };
+   const addBench=(x,z,rotation=0)=>{
+    const bench=new THREE.Group();
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(1.9,.16,.55),cityWood);seat.position.y=.62;bench.add(seat);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(1.9,.72,.14),cityWood);back.position.set(0,1,-.2);bench.add(back);
+    for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.14,.62,.48),cityMetal);leg.position.set(side*.72,.31,0);bench.add(leg);}
+    bench.position.set(x,0,z);bench.rotation.y=rotation;bench.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(bench);
+   };
+   const addPlanter=(x,z,scale=1)=>{
+    addCityProp(new THREE.BoxGeometry(1.8*scale,.48*scale,1.35*scale),cityStone,x,.24*scale,z);
+    for(let n=0;n<4;n++){const a=n*Math.PI/2,plant=addCityProp(new THREE.IcosahedronGeometry(.42*scale,1),n%2?leaf:leaf2,x+Math.cos(a)*.38*scale,.68*scale,z+Math.sin(a)*.28*scale);plant.scale.y=1.35;}
+   };
+   [-23,-8,8,23].forEach(z=>{addLamp(-5.3,z);addLamp(5.3,z);});
+   addBench(-8,-5,Math.PI/2);addBench(8,-5,-Math.PI/2);addBench(-8,-24,Math.PI/2);addBench(8,-24,-Math.PI/2);
+   addPlanter(-7,-14,1.05);addPlanter(7,-14,1.05);addPlanter(-6,-3,.82);addPlanter(6,-3,.82);
+   // A small gate marks the road into town without blocking the player route.
+   for(const side of [-1,1]){
+    const gx=side*5.25,gz=-36.2;
+    addCityProp(new THREE.CylinderGeometry(.3,.42,3.4,10),cityStone,gx,1.7,gz);
+    addCityProp(new THREE.CylinderGeometry(.52,.52,.2,10),glow,gx,3.45,gz);
+   }
+   addCityProp(new THREE.BoxGeometry(11,.38,.55),cityStone,0,3.38,-36.2);
+   const entryCrest=addCityProp(new THREE.OctahedronGeometry(.62),glow,0,4.05,-36.2);entryCrest.rotation.y=Math.PI/4;
+   // Biome-specific dressing makes the same street plan feel different in every city.
+   if(activeCity.biome==="forest"||activeCity.biome==="prairie"||activeCity.biome==="coffee"){
+    for(const [x,z] of [[-21,-4],[21,-4],[-22,-25],[22,-25]])tree(x,z,.9);
+   }else if(activeCity.biome==="lava"){
+    for(const [x,z] of [[-20,-4],[20,-4],[-21,-25],[21,-25]]){const rock=addCityProp(new THREE.DodecahedronGeometry(1.15),stone,x,.72,z);rock.scale.set(1,.7,1.2);addCityProp(new THREE.OctahedronGeometry(.2),glow,x,.9,z);}
+   }else if(activeCity.biome==="ocean"){
+    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){addCityProp(new THREE.CylinderGeometry(.22,.3,1.9,8),cityWood,x,.95,z);addCityProp(new THREE.SphereGeometry(.38,12,10),glow,x,2.05,z);}
+   }else if(activeCity.biome==="desert"){
+    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){addCityProp(new THREE.CylinderGeometry(.24,.34,1.9,8),leaf2,x,.95,z);addCityProp(new THREE.SphereGeometry(.16,8,8),leaf2,x+.35,1.2,z);}
+   }else if(activeCity.biome==="crystal"||activeCity.biome==="arcane"){
+    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){const shard=addCityProp(new THREE.OctahedronGeometry(1.05),glow,x,1.15,z);shard.scale.set(.7,1.8,.7);}
+   }else if(activeCity.biome==="cloud"||activeCity.biome==="sun"){
+    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){addCityProp(new THREE.CylinderGeometry(.35,.52,2.8,8),cityStone,x,1.4,z);addCityProp(new THREE.SphereGeometry(.42,12,10),glow,x,2.95,z);}
+   }else if(activeCity.biome==="candy"){
+    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){addCityProp(new THREE.CylinderGeometry(.07,.1,1.5,8),cityWood,x,.75,z);addCityProp(new THREE.SphereGeometry(.58,12,10),glow,x,1.8,z);}
+   }else if(activeCity.biome==="mountain"){
+    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){const boulder=addCityProp(new THREE.DodecahedronGeometry(1.2),stone,x,.7,z);boulder.scale.set(1.25,.8,1);}
+   }else if(activeCity.biome==="circuit"){
+    for(const [x,z] of [[-20,-5],[20,-5],[-21,-25],[21,-25]]){addCityProp(new THREE.BoxGeometry(.65,2.8,.65),cityMetal,x,1.4,z);addCityProp(new THREE.BoxGeometry(.95,.18,.95),glow,x,2.8,z);}
+   }
+
    const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const residents=activeCity.npcs||[];
    const HOUSE_LAYOUTS={
