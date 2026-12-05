@@ -283,3 +283,19 @@ test("the wild scene forwards each autonomous behavior to its articulated rig", 
   const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
   assert.match(source, /updateAnimation\?\.\(seconds,moving,behavior\)/);
 });
+
+test("signature appendages receive the shared shade material used by their sculpted details", () => {
+  const source = readFileSync(new URL("../src/lib/adventureSognatoreRig.js", import.meta.url), "utf8");
+  assert.match(source, /function addAppendages\(THREE,head,profile,main,accent,shade\)/);
+  assert.match(source, /addAppendages\(THREE,head,p,main,accent,shade\)/);
+  const mole = createSognatoreRiggedModel(THREE, ROSTER.find((character) => character.id === "talpitrippa"));
+  const muzzle = mole.getObjectByName("mole-muzzle");
+  assert.ok(muzzle?.material?.color, "Talpitrippa muzzle uses a valid shaded material");
+  assert.ok(muzzle.material.color.r < 0.8, "muzzle shading is darker than the base body");
+  const materials = new Set();
+  mole.traverse((node) => {
+    node.geometry?.dispose();
+    if (node.material) for (const material of (Array.isArray(node.material) ? node.material : [node.material])) materials.add(material);
+  });
+  materials.forEach((material) => material.dispose());
+});
