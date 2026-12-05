@@ -99,7 +99,18 @@ export default function InfameRolePanel({ sessionId, session, cityId, progressio
     }
   };
 
-  if (!isInfameCampaign || session?.status !== "playing" || !role?.is_infame) return null;
+  if (!isInfameCampaign || session?.status !== "playing") return null;
+  if (error && !role) {
+    return (
+      <aside style={{ ...PANEL, borderColor: "#e68a5c99" }} role="alert">
+        <strong style={{ color: "#ffb17e", fontSize: 12 }}>MODALITÀ INFAME NON DISPONIBILE</strong>
+        <p style={{ margin: "7px 0 0", color: "#f0d7c6", fontSize: 11, lineHeight: 1.45 }}>
+          Verifica che la migration 202612060006_adventure_world_infame_mode.sql sia stata applicata in Supabase.
+        </p>
+      </aside>
+    );
+  }
+  if (!role?.is_infame) return null;
 
   return (
     <aside style={PANEL} aria-label="Ruolo segreto Modalità Infame">
