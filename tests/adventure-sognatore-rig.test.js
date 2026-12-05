@@ -92,3 +92,13 @@ test("facial eyes and signature parts preserve their bind pose during animation"
   assert.match(source, /part\.name\.startsWith\("eye-"\)/);
   assert.match(source, /part\.userData\.baseRotationZ\+Math\.sin\(phase\)/);
 });
+
+test("the torso uses weighted skinning bound to chest and spine bones", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/lib/adventureSognatoreRig.js", import.meta.url), "utf8");
+  assert.match(source, /new THREE\.SkinnedMesh\(torsoGeometrySkinned,main\)/);
+  assert.match(source, /setAttribute\("skinIndex",new THREE\.Uint16BufferAttribute/);
+  assert.match(source, /setAttribute\("skinWeight",new THREE\.Float32BufferAttribute/);
+  assert.match(source, /chestIndex=bones\.indexOf\(chest\),spineIndex=bones\.indexOf\(spine\)/);
+  assert.match(source, /torsoMesh\.bind\(skeleton\)/);
+});
