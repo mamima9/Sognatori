@@ -101,7 +101,7 @@ export function toRemoteWorldPlayers(rows, {
     .filter((row) => row && typeof row.user_id === "string" && row.user_id !== selfId)
     .filter((row) => {
       const seenAt = Date.parse(row.last_seen || "");
-      return Number.isFinite(seenAt) && now - seenAt <= staleAfterMs;
+      return Number.isFinite(seenAt) && seenAt <= now + 30_000 && now - seenAt <= staleAfterMs;
     })
     .flatMap((row) => {
       const character = ROSTER_BY_ID.get(row.character_id);
