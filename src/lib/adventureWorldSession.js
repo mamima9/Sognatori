@@ -21,7 +21,7 @@ export function normalizeWorldPlayerName(value) {
   return (name || "Player").slice(0, 32);
 }
 
-export function normalizeWorldSessionRequest({ playerName, characterId, maxPlayers = 5 } = {}) {
+export function normalizeWorldSessionRequest({ playerName, characterId, maxPlayers = 5, difficulty = "normale" } = {}) {
   if (typeof characterId !== "string" || !ROSTER_BY_ID.has(characterId)) {
     throw new TypeError("Scegli un Sognatore valido.");
   }
@@ -31,10 +31,15 @@ export function normalizeWorldSessionRequest({ playerName, characterId, maxPlaye
     throw new RangeError("Una sessione Avventura può contenere da 1 a 5 giocatori.");
   }
 
+  if (difficulty !== "normale" && difficulty !== "infame") {
+    throw new TypeError("Difficoltà Avventura non valida.");
+  }
+
   return {
     playerName: normalizeWorldPlayerName(playerName),
     characterId,
     maxPlayers,
+    difficulty,
   };
 }
 
@@ -135,6 +140,7 @@ export function createAdventureWorldSessionClient(supabase) {
         p_player_name: request.playerName,
         p_character_id: request.characterId,
         p_max_players: request.maxPlayers,
+        p_difficulty: request.difficulty,
       });
     },
 
@@ -185,16 +191,6 @@ export function createAdventureWorldSessionClient(supabase) {
       return rpc("adventure_world_set_city", { p_session_id: sessionId, p_city_id: cityId });
     },
 
-    setDifficulty(sessionId, difficulty) {
-      assertSessionId(sessionId);
-      if (difficulty !== "normale" && difficulty !== "infame") {
-        throw new TypeError("Difficoltà Avventura non valida.");
-      }
-      return rpc("adventure_world_set_difficulty", {
-        p_session_id: sessionId,
-        p_difficulty: difficulty,
-      });
-    },
 
     recordLumequietoEvent(sessionId,{eventType,stage,eventId}={}) {
       assertSessionId(sessionId);
