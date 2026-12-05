@@ -157,3 +157,12 @@ test("all 64 rigs use weighted SkinnedMesh geometry for the torso and eight limb
     materials.forEach((material) => material.dispose());
   }
 });
+
+
+test("the local player rig follows movement, jump state and facing direction", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  assert.match(source, /characterModelRef\.current\.rotation\.y=avatar\.rotation\.y/);
+  assert.match(source, /updateAnimation\?\.\(t\/1000,movingNow\|\|avatar\.position\.y>\.15\)/);
+  assert.doesNotMatch(source, /characterModelRef\.current\.userData\?\.updateAnimation\?\.\(t\/1000,false\)/);
+});
