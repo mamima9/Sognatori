@@ -24,10 +24,13 @@ test("Infame role is private and cannot be read directly by authenticated client
 test("Infame assignment is server-side, has a 50 percent roll and requires at least three players", () => {
   assert.match(migration, /coalesce\(v_session\.world_state->>'difficulty', 'normale'\) = 'infame'/);
   assert.match(migration, /if v_count < 3 then[\s\S]*INFAME_REQUIRES_THREE_PLAYERS/);
-  assert.match(migration, /if random\(\) < 0\.5 then/);
+  assert.match(migration, /v_traitor_assigned := random\(\) < 0\.5/);
+  assert.match(migration, /infame_traitor_assigned/);
   assert.match(migration, /order by random\(\)[\s\S]*limit 1/);
   assert.match(route, /if \(selectedDifficulty === "infame" && maxPlayers < 3\)/);
   assert.match(route, /if \(nextMode === "infame"\) setMaxPlayers/);
+  assert.match(route, /Il sorteggio è riuscito/);
+  assert.match(route, /Il sorteggio è fallito/);
 });
 
 test("the Infame can sabotage an accepted quest only once in each city and has a three-city plan", () => {
