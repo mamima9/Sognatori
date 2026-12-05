@@ -378,7 +378,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
      prairie:[[-13,-9],[13,-9],[-15,2],[15,2],[-9,12],[9,12]],
      sun:[[-14,-10],[14,-10],[-15,1],[15,1],[-9,12],[9,12]],
      coffee:[[-13,-10],[13,-10],[-15,1],[15,1],[-9,11],[9,11]]
-   };
+    };
    const houseSpots=HOUSE_LAYOUTS[activeCity.biome]||[[-13,-9],[13,-9],[-13,1],[13,1],[-8,11],[8,11]];
    houseSpots.forEach(([x,z])=>addPath(0,-15,x,z,2.1));
    const streetStone=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
