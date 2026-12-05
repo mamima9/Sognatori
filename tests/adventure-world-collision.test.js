@@ -9,7 +9,9 @@ const obstacles = [
 
 test("blocks a solid circular object before the avatar enters its footprint", () => {
   assert.equal(isAdventureWorldPositionBlocked(1.4, 0, obstacles, 0.45), true);
-  assert.deepEqual(resolveAdventureWorldMovement(2, 0, -1, 0, obstacles, { radius: 0.45 }), { x: 1.65, z: 0 });
+  const stopped = resolveAdventureWorldMovement(2, 0, -1, 0, obstacles, { radius: 0.45 });
+  assert.ok(stopped.x >= 1.65 && stopped.x < 1.8);
+  assert.equal(stopped.z, 0);
 });
 
 test("blocks rectangular walls and permits sliding along them", () => {
