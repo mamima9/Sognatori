@@ -136,8 +136,7 @@ export function createAdventureWorldCityCatalog(cities = [], lore = {}) {
 
 export function getAdventureWorldCity(catalogOrCityId, requestedCityId) {
   if (typeof catalogOrCityId === "string" && requestedCityId === undefined) {
-    const normalizedId = normalizeAdventureWorldCityId(catalogOrCityId);
-    return ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === normalizedId) || null;
+    return ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === catalogOrCityId) || null;
   }
   if (Array.isArray(catalogOrCityId)) {
     const id = typeof requestedCityId === "string" ? requestedCityId : "";
