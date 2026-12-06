@@ -23,7 +23,8 @@ test("Biglia and Brama are included in Amargenta's wild Sognatori roster", () =>
 test("GLB character loading normalizes scale and grounds models on the world floor", () => {
   assert.match(helper, /new THREE\.Box3\(\)\.setFromObject\(model\)/);
   assert.match(helper, /targetHeight \/ size\.y/);
-  assert.match(helper, /-bounds\.min\.y \* scale/);
+  assert.match(helper, /const scaledBounds = new THREE\.Box3\(\)\.setFromObject\(model\)/);
+  assert.match(helper, /-scaledBounds\.min\.y \+ 0\.015/);
   assert.match(helper, /node\.castShadow = true/);
 });
 
