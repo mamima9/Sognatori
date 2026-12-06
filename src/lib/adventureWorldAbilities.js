@@ -89,5 +89,5 @@ export function getAdventureWorldAbilityCoverage(roster) {
     : [];
   const implemented = ids.filter((id) => hasOwn(ADVENTURE_WORLD_ABILITIES, id));
   const pending = ids.filter((id) => !hasOwn(ADVENTURE_WORLD_ABILITIES, id));
-  return { total: ids.length, implemented, pending, implementedCount: implemented.length, pendingCount: pending.length, coverage: ids.length ? implemented.length / ids.length : 0 };
+  return Object.freeze({ total: ids.length, implemented: Object.freeze(implemented), pending: Object.freeze(pending), implementedCount: implemented.length, pendingCount: pending.length, coverage: ids.length ? implemented.length / ids.length : 0 });
 }
