@@ -22,7 +22,7 @@ export const ADVENTURE_WORLD_SESSION_LIMITS = Object.freeze({
 
 export function normalizeWorldPlayerName(value) {
   const name = typeof value === "string" ? value.normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f]/g, "").replace(/\s+/g, " ").trim() : "";
-  return (name || "Player").slice(0, 32);
+  return Array.from(name || "Player").slice(0, 32).join("");
 }
 
 export function normalizeWorldSessionRequest({ playerName, characterId, maxPlayers = 5, difficulty = "normale" } = {}) {
