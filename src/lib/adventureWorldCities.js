@@ -23,7 +23,7 @@ export const ADVENTURE_WORLD_CITY_HOUSE_SPOTS=Object.freeze([
   Object.freeze([-10,-8]),Object.freeze([0,-11]),Object.freeze([10,-8]),
   Object.freeze([-10,1]),Object.freeze([10,1]),Object.freeze([0,9]),
 ]);
-export const ADVENTURE_WORLD_CITY_OPTIONS = Object.freeze([
+export function getAdventureWorldCity(cityId) {\n  const normalizedId = normalizeAdventureWorldCityId(cityId);\n  return ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === normalizedId) || null;\n}\n\nexport const ADVENTURE_WORLD_CITY_OPTIONS = Object.freeze([
   { id: "lumequieto", city: "Lumequieto", faction: "Lumequieto", theme: "lantern-forest", biome: "forest", landmark: "lantern-square", areaA: "Piazza delle Lanterne", areaB: "Sentiero delle Lanterne", sky: "#91bde0", fog: "#91bde0", ground: "#5d914d", path: "#c7a779", accent: "#f6d58e", district: "Una piazza di lanterne, case di legno e sentieri che conducono al Bosco dei Sussurri." },
   { id: "demone", city: "Braciombra", faction: "Demone", theme: "ember-forge", biome: "lava", landmark: "first-spark-forge", areaA: "Piazza della Prima Scintilla", areaB: "Fornaci Rituali", sky: "#321f2a", fog: "#60333a", ground: "#382b31", path: "#9b5948", accent: "#ff9b59" },
   { id: "robot", city: "Ferrovia", faction: "Robot", theme: "circuit-citadel", biome: "circuit", landmark: "prime-core", areaA: "Piazza del Nucleo", areaB: "Binari Sospesi", sky: "#233b4b", fog: "#315b68", ground: "#40545b", path: "#9aaeb0", accent: "#7be0d3" },
