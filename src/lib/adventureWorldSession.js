@@ -20,7 +20,7 @@ export const ADVENTURE_WORLD_SESSION_LIMITS = Object.freeze({
   serverPositionIntervalMs: 200,
 });
 
-function splitGraphemes(value) {
+function splitPlayerNameGraphemes(value) {
   if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
     const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
     return Array.from(segmenter.segment(value), ({ segment }) => segment);
@@ -30,8 +30,7 @@ function splitGraphemes(value) {
 
 export function normalizeWorldPlayerName(value) {
   const name = typeof value === "string" ? value.replace(/[\\p{Cc}\\p{Cf}]/gu, "").trim() : "";
-  const normalized = name || "Player";
-  return splitGraphemes(normalized).slice(0, 32).join("");
+  return splitPlayerNameGraphemes(name || "Player").slice(0, 32).join("");
 }
 
 export function normalizeWorldSessionRequest({ playerName, characterId, maxPlayers = 5, difficulty = "normale" } = {}) {
@@ -43,15 +42,24 @@ export function normalizeWorldSessionRequest({ playerName, characterId, maxPlaye
     || maxPlayers > ADVENTURE_WORLD_SESSION_LIMITS.maxPlayers) {
     throw new RangeError("Una sessione Avventura può contenere da 1 a 5 giocatori.");
   }
+
   if (difficulty !== "normale" && difficulty !== "infame") {
     throw new TypeError("Difficoltà Avventura non valida.");
   }
-  return { playerName: normalizeWorldPlayerName(playerName), characterId, maxPlayers, difficulty };
+
+  return {
+    playerName: normalizeWorldPlayerName(playerName),
+    characterId,
+    maxPlayers,
+    difficulty,
+  };
 }
 
 export function normalizeWorldRoomCode(value) {
   const code = typeof value === "string" ? value.trim().toUpperCase() : "";
-  if (!ROOM_CODE_PATTERN.test(code)) throw new TypeError("Il codice stanza deve contenere 6 caratteri.");
+  if (!ROOM_CODE_PATTERN.test(code)) {
+    throw new TypeError("Il codice stanza deve contenere 6 caratteri.");
+  }
   return code;
 }
 
@@ -61,8 +69,12 @@ export function applyWorldPlayerChange(players, payload, { sessionId = null } = 
   const row = eventType === "DELETE" ? payload?.old : payload?.new;
   if (!row || typeof row.user_id !== "string") return current;
   if (sessionId !== null && row.session_id !== sessionId) return current;
-  if (eventType === "DELETE") return current.filter((player) => player?.user_id !== row.user_id);
+
+  if (eventType === "DELETE") {
+    return current.filter((player) => player?.user_id !== row.user_id);
+  }
   if (eventType !== "INSERT" && eventType !== "UPDATE") return current;
+
   const next = current.filter((player) => player?.user_id !== row.user_id);
   next.push(row);
   return next.sort((a, b) => String(a?.joined_at || "").localeCompare(String(b?.joined_at || ""))
@@ -77,6 +89,7 @@ export function normalizeWorldPosition(position) {
   if (![x, y, z, yaw].every(Number.isFinite)) {
     throw new TypeError("La posizione deve contenere coordinate numeriche finite.");
   }
+
   const normalizedYaw = ((yaw + Math.PI) % TWO_PI + TWO_PI) % TWO_PI - Math.PI;
   return {
     x: Math.max(-10_000, Math.min(10_000, x)),
@@ -92,6 +105,7 @@ export function toRemoteWorldPlayers(rows, {
   staleAfterMs = ADVENTURE_WORLD_SESSION_LIMITS.staleAfterMs,
 } = {}) {
   if (!Array.isArray(rows)) return [];
+
   return rows
     .filter((row) => row && typeof row.user_id === "string" && row.user_id !== selfId)
     .filter((row) => {
@@ -125,132 +139,243 @@ export function createAdventureWorldSessionClient(supabase) {
   if (!supabase || typeof supabase.rpc !== "function" || typeof supabase.channel !== "function" || typeof supabase.removeChannel !== "function") {
     throw new TypeError("Client Supabase non valido.");
   }
+
   const rpc = async (name, args = {}) => {
     const { data, error } = await supabase.rpc(name, args);
     if (error) throw error;
     return data;
   };
+
   return Object.freeze({
     createSession(input) {
       const request = normalizeWorldSessionRequest(input);
       return rpc("adventure_world_create_session", {
-        p_player_name: request.playerName, p_character_id: request.characterId,
-        p_max_players: request.maxPlayers, p_difficulty: request.difficulty,
+        p_player_name: request.playerName,
+        p_character_id: request.characterId,
+        p_max_players: request.maxPlayers,
+        p_difficulty: request.difficulty,
       });
     },
+
     joinSession({ roomCode, playerName, characterId } = {}) {
-      if (typeof characterId !== "string" || !ROSTER_BY_ID.has(characterId)) throw new TypeError("Scegli un Sognatore valido.");
+      if (typeof characterId !== "string" || !ROSTER_BY_ID.has(characterId)) {
+        throw new TypeError("Scegli un Sognatore valido.");
+      }
       return rpc("adventure_world_join_session", {
-        p_room_code: normalizeWorldRoomCode(roomCode), p_player_name: normalizeWorldPlayerName(playerName),
+        p_room_code: normalizeWorldRoomCode(roomCode),
+        p_player_name: normalizeWorldPlayerName(playerName),
         p_character_id: characterId,
       });
     },
+
     setReady(sessionId, ready) {
       assertSessionId(sessionId);
       if (typeof ready !== "boolean") throw new TypeError("Stato di conferma non valido.");
-      return rpc("adventure_world_set_ready", { p_session_id: sessionId, p_ready: ready });
+      return rpc("adventure_world_set_ready", {
+        p_session_id: sessionId,
+        p_ready: ready,
+      });
     },
-    startSession(sessionId) { assertSessionId(sessionId); return rpc("adventure_world_start_session", { p_session_id: sessionId }); },
-    pingSession(sessionId) { assertSessionId(sessionId); return rpc("adventure_world_ping", { p_session_id: sessionId }); },
-    resumeSession() { return rpc("adventure_world_resume_session"); },
-    leaveSession(sessionId) { assertSessionId(sessionId); return rpc("adventure_world_leave_session", { p_session_id: sessionId }); },
+
+    startSession(sessionId) {
+      assertSessionId(sessionId);
+      return rpc("adventure_world_start_session", { p_session_id: sessionId });
+    },
+
+    pingSession(sessionId) {
+      assertSessionId(sessionId);
+      return rpc("adventure_world_ping", { p_session_id: sessionId });
+    },
+
+    resumeSession() {
+      return rpc("adventure_world_resume_session");
+    },
+
+    leaveSession(sessionId) {
+      assertSessionId(sessionId);
+      return rpc("adventure_world_leave_session", { p_session_id: sessionId });
+    },
+
     recordFactionLeaderDefeat(sessionId, leaderId) {
       assertSessionId(sessionId);
-      if (typeof leaderId !== "string" || !ADVENTURE_WORLD_FACTION_LEADER_IDS.has(leaderId)) throw new TypeError("Capo fazione non valido.");
-      return rpc("adventure_world_record_leader_defeat", { p_session_id: sessionId, p_leader_id: leaderId });
+      if (typeof leaderId !== "string" || !ADVENTURE_WORLD_FACTION_LEADER_IDS.has(leaderId)) {
+        throw new TypeError("Capo fazione non valido.");
+      }
+      return rpc("adventure_world_record_leader_defeat", {
+        p_session_id: sessionId,
+        p_leader_id: leaderId,
+      });
     },
-    getInfameRole(sessionId) { assertSessionId(sessionId); return rpc("adventure_world_get_infame_role", { p_session_id: sessionId }); },
+
+    getInfameRole(sessionId) {
+      assertSessionId(sessionId);
+      return rpc("adventure_world_get_infame_role", { p_session_id: sessionId });
+    },
+
     sabotageInfameQuest(sessionId, cityId) {
       assertSessionId(sessionId);
-      if (typeof cityId !== "string" || normalizeAdventureWorldCityId(cityId) !== cityId || !ADVENTURE_WORLD_CITY_IDS.includes(cityId)) throw new TypeError("Scegli una città valida per il sabotaggio.");
-      return rpc("adventure_world_infame_sabotage", { p_session_id: sessionId, p_city_id: cityId });
+      if (typeof cityId !== "string" || normalizeAdventureWorldCityId(cityId) !== cityId || !ADVENTURE_WORLD_CITY_IDS.includes(cityId)) {
+        throw new TypeError("Scegli una città valida per il sabotaggio.");
+      }
+      return rpc("adventure_world_infame_sabotage", {
+        p_session_id: sessionId,
+        p_city_id: cityId,
+      });
     },
+
     setCity(sessionId, cityId) {
       assertSessionId(sessionId);
-      if (typeof cityId !== "string" || normalizeAdventureWorldCityId(cityId) !== cityId || !ADVENTURE_WORLD_CITY_IDS.includes(cityId)) throw new TypeError("Scegli una città valida.");
+      if (typeof cityId !== "string" || normalizeAdventureWorldCityId(cityId) !== cityId || !ADVENTURE_WORLD_CITY_IDS.includes(cityId)) {
+        throw new TypeError("Scegli una città valida.");
+      }
       return rpc("adventure_world_set_city", { p_session_id: sessionId, p_city_id: cityId });
     },
-    recordLumequietoEvent(sessionId, { eventType, stage, eventId } = {}) {
+
+
+    recordLumequietoEvent(sessionId,{eventType,stage,eventId}={}) {
       assertSessionId(sessionId);
-      if (!["explore", "clue"].includes(eventType)) throw new TypeError("Evento Lumequieto non valido.");
-      if (!Number.isInteger(stage) || stage < 0 || stage > 3) throw new TypeError("Capitolo Lumequieto non valido.");
-      const allowed = eventType === "explore"
-        ? ["Piazza", "Sentiero delle Lanterne", "Bosco", "Radura dei Sussurri", "Archivio", "Sala delle Rune", "Sala del Sigillo", "Cerchio Vivente"]
-        : ["lanternKeeper", "townGuide", "cartographer", "archivist", "sealWatcher"];
-      if (typeof eventId !== "string" || !allowed.includes(eventId)) throw new TypeError("Indizio o zona Lumequieto non riconosciuti.");
-      return rpc("adventure_world_record_lumequieto_event", { p_session_id: sessionId, p_event_type: eventType, p_stage: stage, p_event_id: eventId });
+      if(!["explore","clue"].includes(eventType))throw new TypeError("Evento Lumequieto non valido.");
+      if(!Number.isInteger(stage)||stage<0||stage>3)throw new TypeError("Capitolo Lumequieto non valido.");
+      const allowed=eventType==="explore"
+        ? ["Piazza","Sentiero delle Lanterne","Bosco","Radura dei Sussurri","Archivio","Sala delle Rune","Sala del Sigillo","Cerchio Vivente"]
+        : ["lanternKeeper","townGuide","cartographer","archivist","sealWatcher"];
+      if(typeof eventId!=="string"||!allowed.includes(eventId))throw new TypeError("Indizio o zona Lumequieto non riconosciuti.");
+      return rpc("adventure_world_record_lumequieto_event",{
+        p_session_id:sessionId,p_event_type:eventType,p_stage:stage,p_event_id:eventId,
+      });
     },
+
     advanceLumequietoStage(sessionId, expectedStage, nextStage) {
       assertSessionId(sessionId);
-      if (!Number.isInteger(expectedStage) || !Number.isInteger(nextStage) || expectedStage < 0 || expectedStage > 2 || nextStage !== expectedStage + 1) throw new TypeError("Passaggio di capitolo Lumequieto non valido.");
-      return rpc("adventure_world_advance_lumequieto_stage", { p_session_id: sessionId, p_expected_stage: expectedStage, p_next_stage: nextStage });
+      if (!Number.isInteger(expectedStage) || !Number.isInteger(nextStage)
+        || expectedStage < 0 || expectedStage > 2 || nextStage !== expectedStage + 1) {
+        throw new TypeError("Passaggio di capitolo Lumequieto non valido.");
+      }
+      return rpc("adventure_world_advance_lumequieto_stage", {
+        p_session_id: sessionId,
+        p_expected_stage: expectedStage,
+        p_next_stage: nextStage,
+      });
     },
+
     completeLumequietoBoss(sessionId, bossId) {
       assertSessionId(sessionId);
-      if (!["forest-guardian", "archive-sentinel", "living-seal"].includes(bossId)) throw new TypeError("Boss di Lumequieto non riconosciuto.");
-      return rpc("adventure_world_complete_lumequieto_boss", { p_session_id: sessionId, p_boss_id: bossId });
+      const allowed = ["forest-guardian", "archive-sentinel", "living-seal"];
+      if (typeof bossId !== "string" || !allowed.includes(bossId)) {
+        throw new TypeError("Boss di Lumequieto non riconosciuto.");
+      }
+      return rpc("adventure_world_complete_lumequieto_boss", {
+        p_session_id: sessionId,
+        p_boss_id: bossId,
+      });
     },
+
     completeCityDungeonBoss(sessionId, cityId, bossId) {
       assertSessionId(sessionId);
-      if (typeof cityId !== "string" || !ADVENTURE_WORLD_CITY_IDS.includes(cityId) || cityId === "lumequieto") throw new TypeError("Città del dungeon non riconosciuta.");
-      const expectedBoss = ({
-        demone:"braciombra-warden", robot:"ferrovia-warden", natura:"verdelume-warden",
-        nuvola:"altacielo-warden", umano:"crocevia-warden", luce:"auroria-warden",
-        dolce:"zuccheria-warden", marino:"marequieto-warden", orso:"zannaforte-warden",
-        mago:"arcania-warden", salato:"salmastra-warden", arabnite:"arabnite-warden",
+      if (typeof cityId !== "string" || !ADVENTURE_WORLD_CITY_IDS.includes(cityId) || cityId === "lumequieto") {
+        throw new TypeError("Città del dungeon non riconosciuta.");
+      }
+      if (typeof bossId !== "string" || bossId !== ({
+        demone:"braciombra-warden",robot:"ferrovia-warden",natura:"verdelume-warden",
+        nuvola:"altacielo-warden",umano:"crocevia-warden",luce:"auroria-warden",
+        dolce:"zuccheria-warden",marino:"marequieto-warden",orso:"zannaforte-warden",
+        mago:"arcania-warden",salato:"salmastra-warden",arabnite:"arabnite-warden",
         amargenta:"amargenta-warden",
-      })[cityId];
-      if (typeof bossId !== "string" || bossId !== expectedBoss) throw new TypeError("Boss del dungeon cittadino non riconosciuto.");
-      return rpc("adventure_world_complete_city_dungeon_boss", { p_session_id: sessionId, p_city_id: cityId, p_boss_id: bossId });
+      })[cityId]) {
+        throw new TypeError("Boss del dungeon cittadino non riconosciuto.");
+      }
+      return rpc("adventure_world_complete_city_dungeon_boss", {
+        p_session_id: sessionId,
+        p_city_id: cityId,
+        p_boss_id: bossId,
+      });
     },
+
     claimCityActivity(sessionId, cityId, answerIndex) {
       assertSessionId(sessionId);
-      if (typeof cityId !== "string" || !ADVENTURE_WORLD_CITY_IDS.includes(cityId)) throw new TypeError("Città della prova non riconosciuta.");
-      if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex > 2) throw new TypeError("Risposta della prova non valida.");
-      return rpc("adventure_world_claim_city_activity", { p_session_id: sessionId, p_city_id: cityId, p_answer_index: answerIndex });
+      if (typeof cityId !== "string" || !ADVENTURE_WORLD_CITY_IDS.includes(cityId)) {
+        throw new TypeError("Città della prova non riconosciuta.");
+      }
+      if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex > 2) {
+        throw new TypeError("Risposta della prova non valida.");
+      }
+      return rpc("adventure_world_claim_city_activity", {
+        p_session_id: sessionId,
+        p_city_id: cityId,
+        p_answer_index: answerIndex,
+      });
     },
+
     updatePosition(sessionId, position) {
       assertSessionId(sessionId);
       const safePosition = normalizeWorldPosition(position);
-      return rpc("adventure_world_update_position", { p_session_id: sessionId, p_x: safePosition.x, p_y: safePosition.y, p_z: safePosition.z, p_yaw: safePosition.yaw });
+      return rpc("adventure_world_update_position", {
+        p_session_id: sessionId,
+        p_x: safePosition.x,
+        p_y: safePosition.y,
+        p_z: safePosition.z,
+        p_yaw: safePosition.yaw,
+      });
     },
-    updateProgression(sessionId, { action, cityId, nodeId = null } = {}) {
+
+    updateProgression(sessionId,{action,cityId,nodeId=null}={}){
       assertSessionId(sessionId);
-      if (!["accept_quest", "collect_resource", "complete_quest", "craft_field_kit"].includes(action)) throw new TypeError("Azione di progressione non valida.");
-      if (action === "craft_field_kit") {
-        if (!ADVENTURE_WORLD_CITY_IDS.includes(cityId)) throw new TypeError("Città non valida per il crafting.");
-      } else if (!RESIDENT_QUEST_CITY_IDS.includes(cityId)) throw new TypeError("Città senza incarichi residenti.");
-      if (action === "collect_resource") {
-        const validNodes = [1, 2, 3].map((index) => cityId + "-resource-" + String(index).padStart(2, "0"));
-        if (!validNodes.includes(nodeId)) throw new TypeError("Nodo di raccolta non valido.");
-      } else if (nodeId !== null) throw new TypeError("Un nodo è richiesto soltanto per la raccolta.");
-      return rpc("adventure_world_apply_progression", { p_session_id: sessionId, p_action: action, p_city_id: cityId, p_node_id: nodeId });
+      if(!["accept_quest","collect_resource","complete_quest","craft_field_kit"].includes(action))throw new TypeError("Azione di progressione non valida.");
+      if(action==="craft_field_kit"){
+        if(!ADVENTURE_WORLD_CITY_IDS.includes(cityId))throw new TypeError("Città non valida per il crafting.");
+      }else if(!RESIDENT_QUEST_CITY_IDS.includes(cityId))throw new TypeError("Città senza incarichi residenti.");
+      if(action==="collect_resource"){
+        const validNodes=[1,2,3].map(index=>cityId+"-resource-"+String(index).padStart(2,"0"));
+        if(!validNodes.includes(nodeId))throw new TypeError("Nodo di raccolta non valido.");
+      }else if(nodeId!==null)throw new TypeError("Un nodo è richiesto soltanto per la raccolta.");
+      return rpc("adventure_world_apply_progression",{p_session_id:sessionId,p_action:action,p_city_id:cityId,p_node_id:nodeId});
     },
-    claimCityTreasure(sessionId, { cityId, treasureId } = {}) {
+
+    claimCityTreasure(sessionId,{cityId,treasureId}={}) {
       assertSessionId(sessionId);
-      if (!RESIDENT_QUEST_CITY_IDS.includes(cityId)) throw new TypeError("Città senza scrigni di città.");
-      if (treasureId !== cityId + "-city-chest") throw new TypeError("Scrigno di città non valido.");
-      return rpc("adventure_world_claim_city_treasure", { p_session_id: sessionId, p_city_id: cityId, p_treasure_id: treasureId });
+      if(!RESIDENT_QUEST_CITY_IDS.includes(cityId))throw new TypeError("Città senza scrigni di città.");
+      if(treasureId!==cityId+"-city-chest")throw new TypeError("Scrigno di città non valido.");
+      return rpc("adventure_world_claim_city_treasure",{p_session_id:sessionId,p_city_id:cityId,p_treasure_id:treasureId});
     },
-    discoverHiddenVein(sessionId, { cityId, zoneId } = {}) {
+
+    discoverHiddenVein(sessionId,{cityId,zoneId}={}) {
       assertSessionId(sessionId);
-      if (!STANDARD_RESIDENT_QUEST_CITY_IDS.includes(cityId)) throw new TypeError("Città senza vene nascoste.");
-      if (!ADVENTURE_WORLD_VEIN_ZONE_IDS.includes(zoneId)) throw new TypeError("Zona di vena nascosta non valida.");
-      return rpc("adventure_world_discover_hidden_vein", { p_session_id: sessionId, p_city_id: cityId, p_zone_id: zoneId });
+      if(!STANDARD_RESIDENT_QUEST_CITY_IDS.includes(cityId))throw new TypeError("Città senza vene nascoste.");
+      if(!ADVENTURE_WORLD_VEIN_ZONE_IDS.includes(zoneId))throw new TypeError("Zona di vena nascosta non valida.");
+      return rpc("adventure_world_discover_hidden_vein",{p_session_id:sessionId,p_city_id:cityId,p_zone_id:zoneId});
     },
-    chooseHiddenVein(sessionId, choice) {
+
+    chooseHiddenVein(sessionId,choice) {
       assertSessionId(sessionId);
-      if (!["safe", "deep", "skip"].includes(choice)) throw new TypeError("Scelta della vena non valida.");
-      return rpc("adventure_world_choose_hidden_vein", { p_session_id: sessionId, p_choice: choice });
+      if(!["safe","deep","skip"].includes(choice))throw new TypeError("Scelta della vena non valida.");
+      return rpc("adventure_world_choose_hidden_vein",{p_session_id:sessionId,p_choice:choice});
     },
-    subscribe(sessionId, { onSessionChange = () => {}, onPlayersChange = () => {}, onStatus = () => {} } = {}) {
+
+    subscribe(sessionId,{
+      onSessionChange = () => {},
+      onPlayersChange = () => {},
+      onStatus = () => {},
+    } = {}) {
       assertSessionId(sessionId);
       const channel = supabase
         .channel(`adventure-world:${sessionId}`)
-        .on("postgres_changes", { event: "*", schema: "public", table: "adventure_world_sessions", filter: `id=eq.${sessionId}` }, onSessionChange)
-        .on("postgres_changes", { event: "*", schema: "public", table: "adventure_world_players", filter: `session_id=eq.${sessionId}` }, onPlayersChange)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "adventure_world_sessions",
+          filter: `id=eq.${sessionId}`,
+        }, onSessionChange)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "adventure_world_players",
+          filter: `session_id=eq.${sessionId}`,
+        }, onPlayersChange)
         .subscribe(onStatus);
-      return () => { void supabase.removeChannel(channel); };
+
+      return () => {
+        void supabase.removeChannel(channel);
+      };
     },
   });
 }
