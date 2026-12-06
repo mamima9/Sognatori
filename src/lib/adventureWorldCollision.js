@@ -2,6 +2,9 @@ const DEFAULT_RADIUS = 0.45;
 const DEFAULT_STEP = 0.12;
 
 function isBlocked(x, z, colliders, radius) {
+  if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(radius) || radius < 0 || !Array.isArray(colliders)) {
+    return false;
+  }
   return colliders.some((collider) => {
     if (!collider || !Number.isFinite(collider.x) || !Number.isFinite(collider.z)) return false;
     if (collider.type === "rect") {
@@ -16,29 +19,33 @@ function isBlocked(x, z, colliders, radius) {
 
 /** Swept axis-separated movement prevents tunnelling and supports wall sliding. */
 export function resolveAdventureWorldMovement(x, z, dx, dz, colliders = [], options = {}) {
-  const radius = Number.isFinite(options.radius) ? options.radius : DEFAULT_RADIUS;
-  const step = Number.isFinite(options.step) && options.step > 0 ? options.step : DEFAULT_STEP;
+  if (![x, z, dx, dz].every(Number.isFinite)) return {
+    x: Number.isFinite(x) ? x : 0,
+    z: Number.isFinite(z) ? z : 0,
+  };
+  const safeColliders = Array.isArray(colliders) ? colliders : [];
+  const safeOptions = options && typeof options === "object" ? options : {};
+  const radius = Number.isFinite(safeOptions.radius) && safeOptions.radius >= 0 ? safeOptions.radius : DEFAULT_RADIUS;
+  const step = Number.isFinite(safeOptions.step) && safeOptions.step > 0 ? safeOptions.step : DEFAULT_STEP;
   const bounds = {
-    minX: Number.isFinite(options.minX) ? options.minX : -Infinity,
-    maxX: Number.isFinite(options.maxX) ? options.maxX : Infinity,
-    minZ: Number.isFinite(options.minZ) ? options.minZ : -Infinity,
-    maxZ: Number.isFinite(options.maxZ) ? options.maxZ : Infinity,
+    minX: Number.isFinite(safeOptions.minX) ? safeOptions.minX : -Infinity,
+    maxX: Number.isFinite(safeOptions.maxX) ? safeOptions.maxX : Infinity,
+    minZ: Number.isFinite(safeOptions.minZ) ? safeOptions.minZ : -Infinity,
+    maxZ: Number.isFinite(safeOptions.maxZ) ? safeOptions.maxZ : Infinity,
   };
   const distance = Math.hypot(dx, dz);
+  if (!Number.isFinite(distance)) return { x, z };
   const steps = Math.max(1, Math.ceil(distance / step));
   const stepX = dx / steps;
   const stepZ = dz / steps;
   let nextX = x;
   let nextZ = z;
-
   for (let index = 0; index < steps; index += 1) {
     const candidateX = Math.max(bounds.minX, Math.min(bounds.maxX, nextX + stepX));
-    if (!isBlocked(candidateX, nextZ, colliders, radius)) nextX = candidateX;
-
+    if (!isBlocked(candidateX, nextZ, safeColliders, radius)) nextX = candidateX;
     const candidateZ = Math.max(bounds.minZ, Math.min(bounds.maxZ, nextZ + stepZ));
-    if (!isBlocked(nextX, candidateZ, colliders, radius)) nextZ = candidateZ;
+    if (!isBlocked(nextX, candidateZ, safeColliders, radius)) nextZ = candidateZ;
   }
-
   return { x: nextX, z: nextZ };
 }
 
