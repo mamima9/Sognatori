@@ -22,7 +22,8 @@ export function resolveAdventureWorldMovement(x, z, dx, dz, colliders = [], opti
     return { x: Number.isFinite(x) ? x : 0, z: Number.isFinite(z) ? z : 0 };
   }
   const safeColliders = Array.isArray(colliders) ? colliders : [];
-  const radius = Number.isFinite(options.radius) && options.radius >= 0 ? options.radius : DEFAULT_RADIUS;
+  const safeOptions = options && typeof options === "object" ? options : {};
+  const radius = Number.isFinite(safeOptions.radius) && safeOptions.radius >= 0 ? safeOptions.radius : DEFAULT_RADIUS;
   const step = Number.isFinite(safeOptions.step) && safeOptions.step > 0 ? safeOptions.step : DEFAULT_STEP;
   const bounds = {
     minX: Number.isFinite(safeOptions.minX) ? safeOptions.minX : -Infinity,
