@@ -23,11 +23,6 @@ export const ADVENTURE_WORLD_CITY_HOUSE_SPOTS=Object.freeze([
   Object.freeze([-10,-8]),Object.freeze([0,-11]),Object.freeze([10,-8]),
   Object.freeze([-10,1]),Object.freeze([10,1]),Object.freeze([0,9]),
 ]);
-export function getAdventureWorldCity(cityId) {
-  const normalizedId = normalizeAdventureWorldCityId(cityId);
-  return ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === normalizedId) || null;
-}
-
 export const ADVENTURE_WORLD_CITY_OPTIONS = Object.freeze([
   { id: "lumequieto", city: "Lumequieto", faction: "Lumequieto", theme: "lantern-forest", biome: "forest", landmark: "lantern-square", areaA: "Piazza delle Lanterne", areaB: "Sentiero delle Lanterne", sky: "#91bde0", fog: "#91bde0", ground: "#5d914d", path: "#c7a779", accent: "#f6d58e", district: "Una piazza di lanterne, case di legno e sentieri che conducono al Bosco dei Sussurri." },
   { id: "demone", city: "Braciombra", faction: "Demone", theme: "ember-forge", biome: "lava", landmark: "first-spark-forge", areaA: "Piazza della Prima Scintilla", areaB: "Fornaci Rituali", sky: "#321f2a", fog: "#60333a", ground: "#382b31", path: "#9b5948", accent: "#ff9b59" },
@@ -140,6 +135,10 @@ export function createAdventureWorldCityCatalog(cities = [], lore = {}) {
 }
 
 export function getAdventureWorldCity(catalogOrCityId, requestedCityId) {
+  if (typeof catalogOrCityId === "string" && requestedCityId === undefined) {
+    const normalizedId = normalizeAdventureWorldCityId(catalogOrCityId);
+    return ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === normalizedId) || null;
+  }
   if (Array.isArray(catalogOrCityId)) {
     const id = typeof requestedCityId === "string" ? requestedCityId : "";
     return catalogOrCityId.find((city) => city.id === id)
