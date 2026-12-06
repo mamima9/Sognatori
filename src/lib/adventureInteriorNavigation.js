@@ -17,10 +17,14 @@ function blocked(x, z, radius) {
 
 /** Resolve one movement step with wall limits and axis sliding around solid furniture. */
 export function resolveAdventureInteriorMovement(x, z, dx, dz, radius = 0.28) {
+  if (![x, z, dx, dz].every(Number.isFinite)) {
+    return { x: Number.isFinite(x) ? x : 0, z: Number.isFinite(z) ? z : 0 };
+  }
+  const safeRadius = Number.isFinite(radius) && radius >= 0 ? radius : 0.28;
   const nextX = Math.max(INTERIOR_LIMITS.minX, Math.min(INTERIOR_LIMITS.maxX, x + dx));
-  const resolvedX = blocked(nextX, z, radius) ? x : nextX;
+  const resolvedX = blocked(nextX, z, safeRadius) ? x : nextX;
   const nextZ = Math.max(INTERIOR_LIMITS.minZ, Math.min(INTERIOR_LIMITS.maxZ, z + dz));
-  const resolvedZ = blocked(resolvedX, nextZ, radius) ? z : nextZ;
+  const resolvedZ = blocked(resolvedX, nextZ, safeRadius) ? z : nextZ;
   return { x: resolvedX, z: resolvedZ };
 }
 
