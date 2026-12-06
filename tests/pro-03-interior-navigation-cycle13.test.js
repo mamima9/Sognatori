@@ -8,4 +8,6 @@ test("interior movement slides against furniture and remains inside authored bou
   assert.ok(moved.x < 1.62);
   const bounded = resolveAdventureInteriorMovement(4.7, 0, 3, 0);
   assert.ok(bounded.x <= 4.8);
+  assert.deepEqual(resolveAdventureInteriorMovement(2, 3, NaN, 1), { x: 2, z: 3 });
+  assert.deepEqual(resolveAdventureInteriorMovement(Infinity, 3, 1, 1), { x: 0, z: 3 });
 });
