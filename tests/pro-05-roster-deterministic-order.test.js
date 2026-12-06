@@ -17,3 +17,12 @@ test("equal joined_at timestamps are ordered by stable user id", () => {
   }, { sessionId: "session-a" });
   assert.deepEqual(completed.map((player) => player.user_id), ["a-player", "z-player"]);
 });
+
+test("an explicitly empty session filter fails closed", () => {
+  const current = [{ user_id: "existing", session_id: "session-a" }];
+  const result = applyWorldPlayerChange(current, {
+    eventType: "INSERT",
+    new: { user_id: "foreign", session_id: "session-b" },
+  }, { sessionId: "" });
+  assert.deepEqual(result, current);
+});
