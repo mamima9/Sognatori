@@ -21,8 +21,12 @@ export const ADVENTURE_WORLD_SESSION_LIMITS = Object.freeze({
 });
 
 export function normalizeWorldPlayerName(value) {
-  const name = typeof value === "string" ? value.trim() : "";
-  return (name || "Player").slice(0, 32);
+  const name = typeof value === "string" ? value.normalize("NFKC").replace(/[\p{Cc}\p{Cf}]/gu, (character) => character === "\u200D" ? character : "").replace(/\s+/g, " ").trim() : "";
+  const normalized = name || "Player";
+  const graphemes = typeof Intl !== "undefined" && typeof Intl.Segmenter === "function"
+    ? Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(normalized), (part) => part.segment)
+    : Array.from(normalized);
+  return graphemes.slice(0, 32).join("");
 }
 
 export function normalizeWorldSessionRequest({ playerName, characterId, maxPlayers = 5, difficulty = "normale" } = {}) {
@@ -60,7 +64,7 @@ export function applyWorldPlayerChange(players, payload, { sessionId = null } = 
   const eventType = payload?.eventType;
   const row = eventType === "DELETE" ? payload?.old : payload?.new;
   if (!row || typeof row.user_id !== "string") return current;
-  if (sessionId && row.session_id !== sessionId) return current;
+  if (sessionId !== null && sessionId !== undefined && row.session_id !== sessionId) return current;
 
   if (eventType === "DELETE") {
     return current.filter((player) => player?.user_id !== row.user_id);
