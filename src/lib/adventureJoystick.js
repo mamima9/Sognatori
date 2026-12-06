@@ -10,7 +10,8 @@ export function getAdventureJoystickInput(dx, dy, maxRadius, deadZone = 0.04) {
   const length = Math.hypot(x, y);
   if (!Number.isFinite(length) || length < 0.0001) return { x: 0, z: 0 };
   const normalizedLength = Math.min(1, length / radius);
-  const requestedDeadZone = Number(deadZone);\n  const safeDeadZone = Number.isFinite(requestedDeadZone) ? Math.max(0, Math.min(0.25, requestedDeadZone)) : 0.04;
+  const requestedDeadZone = Number(deadZone);
+  const safeDeadZone = Number.isFinite(requestedDeadZone) ? Math.max(0, Math.min(0.25, requestedDeadZone)) : 0.04;
   if (normalizedLength <= safeDeadZone) return { x: 0, z: 0 };
   const scale = length > radius ? radius / length : 1;
   const response = (normalizedLength - safeDeadZone) / (1 - safeDeadZone);
