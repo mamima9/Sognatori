@@ -23,14 +23,15 @@ export function resolveAdventureWorldMovement(x, z, dx, dz, colliders = [], opti
   }
   const safeColliders = Array.isArray(colliders) ? colliders : [];
   const radius = Number.isFinite(options.radius) && options.radius >= 0 ? options.radius : DEFAULT_RADIUS;
-  const step = Number.isFinite(options.step) && options.step > 0 ? options.step : DEFAULT_STEP;
+  const step = Number.isFinite(safeOptions.step) && safeOptions.step > 0 ? safeOptions.step : DEFAULT_STEP;
   const bounds = {
-    minX: Number.isFinite(options.minX) ? options.minX : -Infinity,
-    maxX: Number.isFinite(options.maxX) ? options.maxX : Infinity,
-    minZ: Number.isFinite(options.minZ) ? options.minZ : -Infinity,
-    maxZ: Number.isFinite(options.maxZ) ? options.maxZ : Infinity,
+    minX: Number.isFinite(safeOptions.minX) ? safeOptions.minX : -Infinity,
+    maxX: Number.isFinite(safeOptions.maxX) ? safeOptions.maxX : Infinity,
+    minZ: Number.isFinite(safeOptions.minZ) ? safeOptions.minZ : -Infinity,
+    maxZ: Number.isFinite(safeOptions.maxZ) ? safeOptions.maxZ : Infinity,
   };
   const distance = Math.hypot(dx, dz);
+  if (!Number.isFinite(distance)) return { x, z };
   const steps = Math.max(1, Math.ceil(distance / step));
   const stepX = dx / steps;
   const stepZ = dz / steps;
