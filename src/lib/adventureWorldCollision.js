@@ -5,13 +5,14 @@ function isBlocked(x, z, colliders, radius) {
   return colliders.some((collider) => {
     if (!collider || !Number.isFinite(collider.x) || !Number.isFinite(collider.z)) return false;
     if (collider.type === "rect") {
-      const hw = Number.isFinite(collider.hw) ? Math.max(0, collider.hw) : 0;
-      const hd = Number.isFinite(collider.hd) ? Math.max(0, collider.hd) : 0;
-      return Math.abs(x - collider.x) < hw + radius &&
-        Math.abs(z - collider.z) < hd + radius;
+      // Invalid dimensions are not silently converted into point obstacles:
+      // that would create invisible blockers around malformed world data.
+      if (!Number.isFinite(collider.hw) || !Number.isFinite(collider.hd) || collider.hw < 0 || collider.hd < 0) return false;
+      return Math.abs(x - collider.x) < collider.hw + radius &&
+        Math.abs(z - collider.z) < collider.hd + radius;
     }
-    const r = Number.isFinite(collider.r) ? Math.max(0, collider.r) : 0;
-    return Math.hypot(x - collider.x, z - collider.z) < r + radius;
+    if (!Number.isFinite(collider.r) || collider.r < 0) return false;
+    return Math.hypot(x - collider.x, z - collider.z) < collider.r + radius;
   });
 }
 
