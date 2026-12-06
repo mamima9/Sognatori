@@ -2,15 +2,17 @@ const DEFAULT_RADIUS = 0.45;
 const DEFAULT_STEP = 0.12;
 
 function isBlocked(x, z, colliders, radius) {
+  if (!Number.isFinite(x) || !Number.isFinite(z) || !Array.isArray(colliders)) return false;
+  const safeRadius = Number.isFinite(radius) && radius >= 0 ? radius : DEFAULT_RADIUS;
   return colliders.some((collider) => {
     if (!collider || !Number.isFinite(collider.x) || !Number.isFinite(collider.z)) return false;
     if (collider.type === "rect") {
       if (!Number.isFinite(collider.hw) || !Number.isFinite(collider.hd) || collider.hw < 0 || collider.hd < 0) return false;
-      return Math.abs(x - collider.x) < collider.hw + radius &&
-        Math.abs(z - collider.z) < collider.hd + radius;
+      return Math.abs(x - collider.x) < collider.hw + safeRadius &&
+        Math.abs(z - collider.z) < collider.hd + safeRadius;
     }
     if (!Number.isFinite(collider.r) || collider.r < 0) return false;
-    return Math.hypot(x - collider.x, z - collider.z) < collider.r + radius;
+    return Math.hypot(x - collider.x, z - collider.z) < collider.r + safeRadius;
   });
 }
 
