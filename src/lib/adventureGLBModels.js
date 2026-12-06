@@ -4,6 +4,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 const ADVENTURE_GLB_MODELS = Object.freeze({
   biglia: "/models/biglia.glb",
   brama: "/models/brama.glb",
+  cancucc: "/models/Cancuccio_ottimizzato%20(1).glb",
 });
 
 export function isAdventureGLBCharacter(characterId) {
