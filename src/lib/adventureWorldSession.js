@@ -71,7 +71,10 @@ export function applyWorldPlayerChange(players, payload, { sessionId = null } = 
   next.push(row);
   return next.sort((a, b) => {
     const joinedOrder = String(a?.joined_at || "").localeCompare(String(b?.joined_at || ""));
-    return joinedOrder || String(a?.user_id || "").localeCompare(String(b?.user_id || ""));
+    if (joinedOrder) return joinedOrder;
+    // Stable tie-break keeps the same visual roster order across clients
+    // when realtime rows share the same joined_at timestamp.
+    return String(a?.user_id || "").localeCompare(String(b?.user_id || ""));
   });
 }
 
