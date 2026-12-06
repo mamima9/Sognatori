@@ -20,9 +20,17 @@ export const ADVENTURE_WORLD_SESSION_LIMITS = Object.freeze({
   serverPositionIntervalMs: 200,
 });
 
+function splitPlayerNameGraphemes(value) {
+  if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
+    const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    return Array.from(segmenter.segment(value), ({ segment }) => segment);
+  }
+  return Array.from(value);
+}
+
 export function normalizeWorldPlayerName(value) {
-  const name = typeof value === "string" ? value.trim() : "";
-  return (name || "Player").slice(0, 32);
+  const name = typeof value === "string" ? value.replace(/[\\p{Cc}\\p{Cf}]/gu, "").trim() : "";
+  return splitPlayerNameGraphemes(name || "Player").slice(0, 32).join("");
 }
 
 export function normalizeWorldSessionRequest({ playerName, characterId, maxPlayers = 5, difficulty = "normale" } = {}) {
