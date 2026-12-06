@@ -3,11 +3,11 @@ const DEFAULT_STEP = 0.12;
 
 function isBlocked(x, z, colliders, radius) {
   return colliders.some((collider) => {
-    if (collider.type === "rect") {
+    if (!collider || !Number.isFinite(collider.x) || !Number.isFinite(collider.z)) return false;\n    if (collider.type === "rect") {\n      if (!Number.isFinite(collider.hw) || !Number.isFinite(collider.hd) || collider.hw < 0 || collider.hd < 0) return false;
       return Math.abs(x - collider.x) < collider.hw + radius &&
         Math.abs(z - collider.z) < collider.hd + radius;
     }
-    return Math.hypot(x - collider.x, z - collider.z) < (collider.r || 0) + radius;
+    if (!Number.isFinite(collider.r) || collider.r < 0) return false;\n    return Math.hypot(x - collider.x, z - collider.z) < collider.r + radius;
   });
 }
 
