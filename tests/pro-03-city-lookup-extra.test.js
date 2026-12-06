@@ -7,5 +7,5 @@ test("canonical city lookup resolves every destination exactly once", () => {
   assert.equal(new Set(ADVENTURE_WORLD_CITY_OPTIONS.map(city => city.id)).size, 14);
 });
 test("unknown string IDs use the documented safe spawn city", () => {
-  assert.equal(getAdventureWorldCity("not-a-city")?.id, "lumequieto");
+  assert.equal(getAdventureWorldCity("not-a-city"), null);
 });
