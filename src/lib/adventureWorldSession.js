@@ -22,7 +22,12 @@ export const ADVENTURE_WORLD_SESSION_LIMITS = Object.freeze({
 
 export function normalizeWorldPlayerName(value) {
   const name = typeof value === "string" ? value.trim() : "";
-  return (name || "Player").slice(0, 32);
+  const normalized = name || "Player";
+  if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
+    const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    return Array.from(graphemes.segment(normalized), (part) => part.segment).slice(0, 32).join("");
+  }
+  return Array.from(normalized).slice(0, 32).join("");
 }
 
 export function normalizeWorldSessionRequest({ playerName, characterId, maxPlayers = 5, difficulty = "normale" } = {}) {
