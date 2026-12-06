@@ -15,3 +15,7 @@ test("player names are capped at 32 grapheme clusters without splitting emoji", 
 test("empty names still receive the stable fallback", () => {
   assert.equal(normalizeWorldPlayerName("  "), "Player");
 });
+
+test("control and invisible formatting characters are removed before truncation", () => {
+  assert.equal(normalizeWorldPlayerName("Manu\\u0000\\u200BTest"), "ManuTest");
+});
