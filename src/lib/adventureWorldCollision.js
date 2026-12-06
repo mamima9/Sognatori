@@ -16,7 +16,11 @@ function isBlocked(x, z, colliders, radius) {
 
 /** Swept axis-separated movement prevents tunnelling and supports wall sliding. */
 export function resolveAdventureWorldMovement(x, z, dx, dz, colliders = [], options = {}) {
-  const radius = Number.isFinite(options.radius) ? options.radius : DEFAULT_RADIUS;
+  if (![x, z, dx, dz].every(Number.isFinite)) {
+    return { x: Number.isFinite(x) ? x : 0, z: Number.isFinite(z) ? z : 0 };
+  }
+  const safeColliders = Array.isArray(colliders) ? colliders : [];
+  const radius = Number.isFinite(options.radius) && options.radius >= 0 ? options.radius : DEFAULT_RADIUS;
   const step = Number.isFinite(options.step) && options.step > 0 ? options.step : DEFAULT_STEP;
   const bounds = {
     minX: Number.isFinite(options.minX) ? options.minX : -Infinity,
@@ -33,10 +37,10 @@ export function resolveAdventureWorldMovement(x, z, dx, dz, colliders = [], opti
 
   for (let index = 0; index < steps; index += 1) {
     const candidateX = Math.max(bounds.minX, Math.min(bounds.maxX, nextX + stepX));
-    if (!isBlocked(candidateX, nextZ, colliders, radius)) nextX = candidateX;
+    if (!isBlocked(candidateX, nextZ, safeColliders, radius)) nextX = candidateX;
 
     const candidateZ = Math.max(bounds.minZ, Math.min(bounds.maxZ, nextZ + stepZ));
-    if (!isBlocked(nextX, candidateZ, colliders, radius)) nextZ = candidateZ;
+    if (!isBlocked(nextX, candidateZ, safeColliders, radius)) nextZ = candidateZ;
   }
 
   return { x: nextX, z: nextZ };
