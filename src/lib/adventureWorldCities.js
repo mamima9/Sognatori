@@ -135,6 +135,9 @@ export function createAdventureWorldCityCatalog(cities = [], lore = {}) {
 }
 
 export function getAdventureWorldCity(catalogOrCityId, requestedCityId) {
+  if (typeof catalogOrCityId === "string" && requestedCityId === undefined) {
+    return ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === catalogOrCityId) || null;
+  }
   if (Array.isArray(catalogOrCityId)) {
     const id = typeof requestedCityId === "string" ? requestedCityId : "";
     return catalogOrCityId.find((city) => city.id === id)
