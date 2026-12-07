@@ -46,10 +46,10 @@ const HOUSE_BOOKS=[
 const HOUSE_RESIDENT_ASIDES=[
  "Da allora custodisco questa storia come un piccolo segreto di famiglia.",
  "Se tornerai, forse potrò raccontarti ciò che manca tra queste righe.",
- "Ho imparato che anche un gesto minuscolo può cambiare il destino di una città.",
+ "Ho imparato che anche un gesto minuscolo può cambiare il destino di un distretto.",
  "Questa casa è il posto in cui raccolgo le tracce dei viaggiatori.",
  "Non tutto ciò che conta si trova sulle mappe: alcune cose si scoprono parlando.",
- "Ogni oggetto qui dentro mi ricorda una persona che ha attraversato la città."
+ "Ogni oggetto qui dentro mi ricorda una persona che ha attraversato il distretto."
 ];
 function mat(color,roughness=.82,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
 function box(scene,x,y,z,w,h,d,material,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m;}
@@ -65,9 +65,9 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
  const residentName=typeof house?.resident==="string"?house.resident:(residentSource?.nome||residentSource?.name||"Abitante");
  const residentCharacter=residentSource?.tipo?residentSource:{id:residentSource?.id||("house-resident-"+cityId+"-"+houseNumber),nome:residentName,tipo:faction};
  const book=HOUSE_BOOKS[(houseNumber-1)%HOUSE_BOOKS.length];
- const bookTitle=book[0]+" · "+(house?.city?.city||"Città")+" · "+residentName+" · Casa "+houseNumber;
- const bookDialogue=book[1]+" "+lore[1]+" In questo volume, "+residentName+" ha lasciato una nota legata alla casa numero "+houseNumber+" di "+(house?.city?.city||"questa città")+".";
- const residentDialogue=(house?.dialogue||residentName+" ti dà il benvenuto nella sua casa di "+(house?.city?.city||"questa città")+".")+" "+HOUSE_RESIDENT_ASIDES[(houseNumber-1)%HOUSE_RESIDENT_ASIDES.length];
+ const bookTitle=book[0]+" · "+(house?.city?.city||"Distretto")+" · "+residentName+" · Casa "+houseNumber;
+ const bookDialogue=book[1]+" "+lore[1]+" In questo volume, "+residentName+" ha lasciato una nota legata alla casa numero "+houseNumber+" del distretto "+(house?.city?.city||"sconosciuto")+".";
+ const residentDialogue=(house?.dialogue||residentName+" ti dà il benvenuto nella sua casa del distretto "+(house?.city?.city||"sconosciuto")+".")+" "+HOUSE_RESIDENT_ASIDES[(houseNumber-1)%HOUSE_RESIDENT_ASIDES.length];
  useEffect(()=>{onExitRef.current=onExit},[onExit]);
  useEffect(()=>{
   const root=host.current;if(!root)return;
