@@ -20,7 +20,7 @@ const TYPE_PROFILES = {
   Umami:{color:"#b58b79",body:"organic",torso:[.7,.72,.56],head:.51,limb:.9,appendage:"fin"},
 };
 
-function hashId(value=""){return [...String(value)].reduce((h,c)=>((h*33)^c.charCodeAt(0))>>>0,5381)}
+function hashId(value=""){let hash=5381;for(const character of String(value)){hash=((hash*33)^character.codePointAt(0))>>>0;}return hash;}
 export function getSognatoreRigProfile(character={}){
  const seed=hashId(character.id||character.nome),base=TYPE_PROFILES[character.tipo]||TYPE_PROFILES.Umano;
  const special=CHARACTER_SPECIALS[String(character.id||"").toLowerCase()]||null;
