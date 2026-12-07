@@ -25,7 +25,12 @@ export async function loadAdventureGLBModel(characterId, { targetHeight = 2.15 }
 
   const scale = targetHeight / size.y;
   model.scale.setScalar(scale);
-  model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+  // Recompute world-space bounds after scaling so translated GLB roots remain grounded.
+  model.position.set(0, 0, 0);
+  model.updateMatrixWorld(true);
+  const scaledBounds = new THREE.Box3().setFromObject(model);
+  const scaledCenter = scaledBounds.getCenter(new THREE.Vector3());
+  model.position.set(-scaledCenter.x, -scaledBounds.min.y + 0.015, -scaledCenter.z);
   model.traverse((node) => {
     if (!node.isMesh) return;
     node.castShadow = true;
