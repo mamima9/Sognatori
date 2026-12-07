@@ -440,7 +440,7 @@ const MAP_DOOR = { x: 1800, y: 2220, radius: 94 };
 const MAP_NORTH_DOOR = { x: 1800, y: 150, radius: 94 };
 // Porta segreta sul margine occidentale di Verdelume/Amargenta.
 const AMARGENTA_DOOR = { x: 145, y: 1200, radius: 94 };
-const RUNE_PORTAL = { x: 2180, y: 1200, radius: 112 };
+const RUNE_PORTAL = { x: 2180, y: 1200, radius: 190 };
 const AMARGENTA_SPAWN = { x: 320, y: 1200 }; // punto di ritorno sul lato Natura
 const AMARGENTA_CITY_SPAWN = { x: 1190, y: 1200 }; // ingresso ovest della città, dentro la scena
 const MAP_SPAWN = { x: 1800, y: 320 };
@@ -1600,7 +1600,7 @@ const [message, setMessage] = useState("");
     }
 
     const runePortalDistance = distance(current, RUNE_PORTAL);
-    if (runePortalDistance < RUNE_PORTAL.radius) return { name: "Portale delle Rune", action: "Apri", detail: "Viaggia verso un distretto sbloccato" };
+    if (runePortalDistance <= RUNE_PORTAL.radius + 55) return { name: "Portale delle Rune", action: "Apri", detail: "Viaggio rapido gratuito · scegli un distretto sbloccato" };
 
     const chestDistance = distance(current, ADVENTURE_INTERACTIVE_PROPS.chest);
     const benchDistance = distance(current, ADVENTURE_INTERACTIVE_PROPS.bench);
@@ -2902,8 +2902,9 @@ const [message, setMessage] = useState("");
     }
 
     // Il Portale delle Rune ha priorità su NPC e oggetti vicini.
-    if (Math.hypot(currentPosition.x - RUNE_PORTAL.x, currentPosition.y - RUNE_PORTAL.y) < RUNE_PORTAL.radius) {
-      if (!spendExpeditionAction("Attiva", "Portale delle Rune")) return;
+    if (distance(currentPosition, RUNE_PORTAL) <= RUNE_PORTAL.radius + 55) {
+      // Il viaggio rapido è un servizio del mondo: non consuma azioni della spedizione.
+      keysRef.current = {};
       setRunePortalVisibility(true);
       return;
     }
@@ -3230,7 +3231,7 @@ const [message, setMessage] = useState("");
         <div className="hidden text-center text-[10px] font-bold leading-5 text-white/45 sm:block">WASD / FRECCE<br/>PER MUOVERTI</div>
         <div className="flex items-center gap-1.5">
           <button type="button" onClick={endExpeditionTurn} disabled={turnAdvancePending || !!environmentalEvent} aria-label="Termina il turno e ripristina le tre azioni" className="rounded-lg border border-white/15 bg-[#29372e] px-2.5 py-3 text-[10px] font-black text-white/80 active:scale-95 disabled:cursor-wait disabled:opacity-50">{turnAdvancePending ? "..." : "FINE TURNO"}</button>
-          <button type="button" onClick={interact} disabled={expeditionActions === 0 || !!environmentalEvent} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-3 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">{expeditionActions === 0 ? "0 AP" : contextualInteraction ? "E · " + contextualInteraction.action.toUpperCase() : "E · ESPLORA"}</button>
+          <button type="button" onClick={interact} disabled={!!environmentalEvent} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-3 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">{contextualInteraction ? "E · " + contextualInteraction.action.toUpperCase() : expeditionActions === 0 ? "0 AP" : "E · ESPLORA"}</button>
         </div>
       </div>
 
