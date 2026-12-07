@@ -588,7 +588,6 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    if(activeCity.id==="natura"){
     // Dense forest wall around the walkable village, with tall canopy layers.
     for(let i=0;i<26;i++){const angle=i*Math.PI*2/26,radius=25+(i%3)*2,x=Math.cos(angle)*radius,z=-15+Math.sin(angle)*radius;tree(x,z,1.45+(i%4)*.22);}
-    for(let i=0;i<12;i++){const angle=i*2.399,radius=14+(i%3)*2,x=Math.cos(angle)*radius,z=-15+Math.sin(angle)*radius;tree(x,z,1.05+(i%3)*.18);}
     const canopyMat=new THREE.MeshStandardMaterial({color:"#315f3b",roughness:1,transparent:true,opacity:.16,side:THREE.DoubleSide});
     const canopy=new THREE.Mesh(new THREE.CircleGeometry(27,48),canopyMat);canopy.rotation.x=-Math.PI/2;canopy.position.y=8.5;scene.add(canopy);
    }
