@@ -616,7 +616,7 @@ if(abilityRequested&&!controlsHiddenRef.current){
     }else if(active==="gunvallo"){
       abilityFeedbackRef.current?.("Gunvallo può colpire i barattoli nel bazar di Arabnite.");
     }else{
-      abilityFeedbackRef.current?.("Questa abilità non è disponibile in questa città.");
+      abilityFeedbackRef.current?.("Questa abilità non è disponibile in questo distretto.");
     }
   }
   if(climbingWall&&abilityCharacterRef.current==="moci-moci"){
