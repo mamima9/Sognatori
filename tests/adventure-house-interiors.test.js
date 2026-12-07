@@ -8,25 +8,25 @@ const interior=readFileSync(new URL("../src/components/game/AdventureHouseInteri
 const route=readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx",import.meta.url),"utf8");
 const renderer=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
 
-test("all 14 destinations use six faction-biome house entry spots",()=>{
- assert.equal(ADVENTURE_WORLD_CITY_IDS.length,14);
+test("all 13 destinations use six faction-biome house entry spots",()=>{
+ assert.equal(ADVENTURE_WORLD_CITY_IDS.length,13);
  assert.match(renderer,/const HOUSE_LAYOUTS=\{/);
  assert.match(renderer,/houseSpots=HOUSE_LAYOUTS\[activeCity\.biome\]/);
  assert.match(renderer,/type:\s*["']house["']/);
  for(const biome of ["cloud","lava","circuit","forest","ocean","desert","candy","mountain","crystal","arcane","prairie","sun","coffee"]) assert.ok(renderer.includes(biome+":[["),"missing village layout "+biome);
 });
 
-test("each of the 14 city factions has its own 3D interior palette",()=>{
- const themes=interior.match(/^\s{1,2}(Natura|Robot|Demone|Nuvola|Umano|Luce|Dolce|Marino|Orso|Mago|Salato|Lumequieto|Arabnite|Amargenta):\s*\{/gm)||[];
- assert.equal(themes.length,14);
+test("each of the 13 city factions has its own 3D interior palette",()=>{
+ const themes=interior.match(/^\s{1,2}(Natura|Robot|Demone|Nuvola|Umano|Luce|Dolce|Marino|Orso|Mago|Salato|Arabnite|Amargenta):\s*\{/gm)||[];
+ assert.equal(themes.length,13);
 });
 
-test("all 14 destinations retain a city-specific authored house-book story",()=>{
+test("all 13 destinations retain a city-specific authored house-book story",()=>{
  const lore=interior.match(/const LORE=\{([\s\S]*?)\n\};/);
  assert.ok(lore,"authored house lore registry must remain present");
  const keys=[...lore[1].matchAll(/^\s{1,2}([a-z]+):\s*\[/gm)].map(m=>m[1]);
- assert.equal(keys.length,14);
- for(const city of ["demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato","lumequieto","arabnite","amargenta"]) assert.ok(keys.includes(city),"missing story "+city);
+ assert.equal(keys.length,13);
+ for(const city of ["demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato","arabnite","amargenta"]) assert.ok(keys.includes(city),"missing story "+city);
 });
 
 test("house interiors use a real Three.js scene with walkable geometry and resident models",()=>{
