@@ -265,8 +265,8 @@ export default function UnifiedAvventura3D() {
     return Object.keys(collected).filter(nodeId=>nodeId.startsWith(activeCityId+"-resource-"));
   },[progression.collected_nodes,activeCityId]);
   const fieldKits=Number.isInteger(progression.field_kits)?Math.max(0,Math.min(3,progression.field_kits)):0;
-  const cityActivityMarks=Number.isInteger(progression.city_activity_marks)?Math.max(0,progression.city_activity_marks):0;
   const cityActivityClaims=progression.city_activity_claims&&typeof progression.city_activity_claims==="object"&&!Array.isArray(progression.city_activity_claims)?progression.city_activity_claims:{};
+  const cityActivityMarks=ADVENTURE_WORLD_CITY_OPTIONS.filter(city=>Boolean(cityActivityClaims[city.id])).length;
   const expeditionMaterials=progression.materials&&typeof progression.materials==="object"&&!Array.isArray(progression.materials)?progression.materials:{};
   const kitRecipe=useMemo(()=>getKitRecipe(expeditionMaterials),[progression.materials]);
   const materialCount=Object.entries(expeditionMaterials).reduce((total,[name,count])=>{
@@ -303,7 +303,7 @@ export default function UnifiedAvventura3D() {
             <div style={{fontSize:10,fontWeight:900,letterSpacing:1,color:"#b7c5b5",marginBottom:8}}>REGISTRO DEI 13 SIGILLI</div>
             <div style={{display:"grid",gap:6}}>
               {ADVENTURE_WORLD_CITY_OPTIONS.map(city=>{
-                const claimed=cityActivityClaims[city.id]===true;
+                const claimed=Boolean(cityActivityClaims[city.id]);
                 return <div key={city.id} style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:11,color:claimed?"#cfe5c5":"#aab5a8"}}>
                   <span>{city.city}</span><strong>{claimed?"✓ OTTENUTO":"○ DA OTTENERE"}</strong>
                 </div>;
