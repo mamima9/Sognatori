@@ -39,7 +39,8 @@ test("house interiors use a real Three.js scene with walkable geometry and resid
  assert.match(interior,/new THREE\.PerspectiveCamera/);
  assert.match(interior,/new THREE\.WebGLRenderer/);
  assert.match(interior,/new THREE\.BoxGeometry/);
- assert.match(interior,/createSognatoreRiggedModel\(THREE,residentCharacter/);\n assert.match(interior,/scene\.add\(resident\)/);
+ assert.match(interior,/createSognatoreRiggedModel\(THREE,residentCharacter/);
+ assert.match(interior,/scene\.add\(resident\)/);
  assert.match(interior,/root\.appendChild\(renderer\.domElement\)/);
  assert.doesNotMatch(interior,/canvasRef|drawRoom\(/);
 });
@@ -66,7 +67,9 @@ test("the free-movement status banner is removed from the overworld HUD",()=>{
 
 test("the house has a single contextual interaction/exit button",()=>{
  assert.equal(interior.split("onClick={()=>host.current?.__interact?.()}").length-1,1);
- assert.match(interior,/near&&<button/);\n assert.match(interior,/near==="exit"\?"ESCI":near==="book"\?"LEGGI":near==="npc"\?"PARLA"/);\n assert.doesNotMatch(interior,/DRAG TO ROTATE THE CAMERA|Joystick to move/);
+ assert.match(interior,/near&&<button/);
+ assert.match(interior,/near==="exit"\?"ESCI":near==="book"\?"LEGGI":near==="npc"\?"PARLA"/);
+ assert.doesNotMatch(interior,/DRAG TO ROTATE THE CAMERA|Joystick to move/);
 });
 
 
