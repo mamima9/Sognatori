@@ -24,14 +24,15 @@ test("the 3D catalog contains the eleven legacy cities plus Lumequieto, Arabnite
     .sort();
   const catalogLegacyIds = ADVENTURE_WORLD_CITY_OPTIONS
     .map((city) => city.id)
-    .filter((id) => !["lumequieto", "arabnite", "amargenta"].includes(id))
+    .filter((id) => !["arabnite", "amargenta"].includes(id))
     .sort();
 
   assert.equal(legacyIds.length, 11);
   assert.deepEqual(catalogLegacyIds, legacyIds);
-  assert.equal(ADVENTURE_WORLD_CITY_IDS.length, 14);
-  assert.deepEqual(new Set(ADVENTURE_WORLD_CITY_IDS).size, 14);
-  for (const extra of ["lumequieto", "arabnite", "amargenta"]) {
+  assert.equal(ADVENTURE_WORLD_CITY_IDS.length, 13);
+  assert.deepEqual(new Set(ADVENTURE_WORLD_CITY_IDS).size, 13);
+  assert.ok(!ADVENTURE_WORLD_CITY_IDS.includes("lumequieto"));
+  for (const extra of ["arabnite", "amargenta"]) {
     assert.ok(ADVENTURE_WORLD_CITY_IDS.includes(extra));
   }
 });
@@ -43,12 +44,12 @@ test("every city has its own 3D theme, landmark, palette and two exploration are
     assert.ok(city.sky && city.fog && city.ground && city.path && city.accent);
     assert.ok(city.areaA && city.areaB);
   }
-  assert.equal(new Set(ADVENTURE_WORLD_CITY_OPTIONS.map((city) => city.theme)).size, 14);
+  assert.equal(new Set(ADVENTURE_WORLD_CITY_OPTIONS.map((city) => city.theme)).size, 13);
 });
 
 test("legacy faction lore and residents are carried into the 3D city catalog", () => {
   const cities = ADVENTURE_WORLD_CITY_OPTIONS
-    .filter((city) => !["lumequieto", "arabnite", "amargenta"].includes(city.id))
+    .filter((city) => !["arabnite", "amargenta"].includes(city.id))
     .map((city) => ({ id: city.id, city: city.city, faction: city.faction, x: 0, y: 0 }));
   const lore = Object.fromEntries(cities.map((city) => [city.id, {
     leader: "Leader " + city.id,
@@ -56,7 +57,7 @@ test("legacy faction lore and residents are carried into the 3D city catalog", (
   }]));
   const catalog = createAdventureWorldCityCatalog(cities, lore);
 
-  assert.equal(catalog.length, 14);
+  assert.equal(catalog.length, 13);
   const oldCity = getAdventureWorldCity(catalog, "demone");
   assert.equal(oldCity.leader, "Leader demone");
   assert.deepEqual(oldCity.npcs[0], {
@@ -66,7 +67,6 @@ test("legacy faction lore and residents are carried into the 3D city catalog", (
   });
   assert.ok(getAdventureWorldCity(catalog, "arabnite").npcs.length >= 4);
   assert.ok(getAdventureWorldCity(catalog, "amargenta").npcs.length >= 3);
-  assert.ok(getAdventureWorldCity(catalog, "lumequieto").npcs.length >= 6);
 });
 
 test("all legacy city points of interest and faction teams are preserved in the 3D catalog", () => {
@@ -87,18 +87,18 @@ test("all legacy city points of interest and faction teams are preserved in the 
     legacySpecialCount += restored.specials.length;
   }
   assert.equal(legacySpecialCount, 44);
-  for (const cityId of ["lumequieto", "arabnite", "amargenta"]) {
+  for (const cityId of ["arabnite", "amargenta"]) {
     const city = ADVENTURE_WORLD_CITY_OPTIONS.find((entry) => entry.id === cityId);
     const catalog = createAdventureWorldCityCatalog([], {});
     const restored = catalog.find((entry) => entry.id === cityId);
     assert.equal(restored.specials.length, 4, cityId + " must have four authored points of interest");
-    if (cityId !== "lumequieto") assert.ok(restored.wildRoster.length > 0, cityId + " must retain its unique roster");
+    assert.ok(restored.wildRoster.length > 0, cityId + " must retain its unique roster");
   }
 });
 
 test("city IDs normalize safely and every city uses a stable shared spawn", () => {
   assert.equal(normalizeAdventureWorldCityId("arabnite"), "arabnite");
-  assert.equal(normalizeAdventureWorldCityId("unknown"), "lumequieto");
+  assert.equal(normalizeAdventureWorldCityId("unknown"), "demone");
   assert.deepEqual(getAdventureWorldCitySpawn("amargenta"), { x: 0, y: 0, z: 3, yaw: 0 });
 });
 
@@ -164,7 +164,7 @@ test("the shared city RPC migration is host-only, allowlisted and resets the who
 
 
 test("all six city houses use biome-specific layouts inside the expanded 3D movement bounds",()=>{
-  const spawn=getAdventureWorldCitySpawn("lumequieto");
+  const spawn=getAdventureWorldCitySpawn("demone");
   assert.ok(spawn.z>=ADVENTURE_WORLD_CITY_BOUNDS.minZ&&spawn.z<=ADVENTURE_WORLD_CITY_BOUNDS.maxZ);
   assert.ok(ADVENTURE_WORLD_CITY_BOUNDS.maxZ>ADVENTURE_WORLD_CITY_BOUNDS.legacyMaxZ);
   const renderer=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
@@ -182,17 +182,18 @@ test("all six city houses use biome-specific layouts inside the expanded 3D move
 });
 
 
-test("unknown city identifiers safely resolve to Lumequieto without mutating the canonical list", () => {
+test("unknown city identifiers safely resolve to Braciombra without mutating the canonical list", () => {
   const before = [...ADVENTURE_WORLD_CITY_IDS];
-  assert.equal(normalizeAdventureWorldCityId("not-a-city"), "lumequieto");
+  assert.equal(normalizeAdventureWorldCityId("not-a-city"), "demone");
   assert.equal(getAdventureWorldCity("not-a-city"), null);
   assert.equal(normalizeAdventureWorldCityId("not-a-city"), "lumequieto");
   assert.deepEqual(ADVENTURE_WORLD_CITY_IDS, before);
 });
 
-test("the canonical 14-city catalogue has no duplicate IDs and keeps the two restricted destinations explicit", () => {
-  assert.equal(ADVENTURE_WORLD_CITY_IDS.length, 14);
-  assert.equal(new Set(ADVENTURE_WORLD_CITY_IDS).size, 14);
+test("the canonical 13-city catalogue has no duplicate IDs and keeps the two restricted destinations explicit", () => {
+  assert.equal(ADVENTURE_WORLD_CITY_IDS.length, 13);
+  assert.equal(new Set(ADVENTURE_WORLD_CITY_IDS).size, 13);
+  assert.ok(!ADVENTURE_WORLD_CITY_IDS.includes("lumequieto"));
   assert.ok(ADVENTURE_WORLD_CITY_IDS.includes("arabnite"));
   assert.ok(ADVENTURE_WORLD_CITY_IDS.includes("amargenta"));
 });
