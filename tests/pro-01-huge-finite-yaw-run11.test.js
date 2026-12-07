@@ -1,0 +1,1 @@
+import test from "node:test"; import assert from "node:assert/strict"; import { normalizeWorldPosition } from "../src/lib/adventureWorldSession.js"; test("large finite yaw stays within the normalized interval",()=>{const p=normalizeWorldPosition({x:0,z:0,yaw:1e308});assert.ok(Number.isFinite(p.yaw));assert.ok(p.yaw>=-Math.PI&&p.yaw<=Math.PI);});
