@@ -75,6 +75,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   const trunk=mat("#765036"),leaf=mat(cityMode && city.biome==="cloud"?"#dcebf5":cityMode && city.biome==="candy"?"#d88fbd":stage===3?"#4b456c":"#42834b"),leaf2=mat(cityMode?city.accent:stage===3?"#6d5b91":"#6ca45c"),stone=mat(stage===3?"#776a9e":"#9a9885"),roof=mat(cityMode?city.accent:"#8b5540");
   const colliders=[],climbableSurfaces=[],fishingSpots=[],lanterns=[],interactables=[],markers=[],modelBillboards=[],remoteAvatars=new Map(),arabniteJarTargets=[],candyShots=[];
   const houseReservations=[],sognatoreReservations=[];
+  const districtGuidesRegistered=new Set();
+  let districtGuideRosterId=null;
   let pendingWildSognatori=[];
   function tree(x,z,s=1){
    const t=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.3*s,1.65*s,9),trunk);t.position.set(x,.82*s,z);t.castShadow=true;scene.add(t);
@@ -207,8 +209,18 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     return characterId && (normalizedId===characterId || normalizedId.includes(characterId));
    });
    let hash=0;for(let i=0;i<normalizedId.length;i++)hash=(hash*31+normalizedId.charCodeAt(i))>>>0;
+   const isDistrictGuide=metadata.isDistrictGuide===true;
+   const districtId=metadata.cityId||city?.id||null;
+   if(isDistrictGuide&&districtId&&districtGuidesRegistered.has(districtId))return null;
+   const guideMatch=isDistrictGuide
+    ?ROSTER.find(character=>character.id===districtGuideRosterId||character.nome===metadata.traveler||character.nome===name)
+    :null;
    const factionRoster=metadata.faction?ROSTER.filter(character=>character.tipo===metadata.faction):ROSTER;
-   const sognatore=namedMatch||factionRoster[hash%Math.max(1,factionRoster.length)]||ROSTER[hash%Math.max(1,ROSTER.length)];
+   const eligibleRoster=isDistrictGuide
+    ?(guideMatch?[guideMatch]:factionRoster)
+    :factionRoster.filter(character=>character.id!==districtGuideRosterId);
+   const availableRoster=eligibleRoster.length?eligibleRoster:ROSTER.filter(character=>character.id!==districtGuideRosterId);
+   const sognatore=guideMatch||(!isDistrictGuide&&namedMatch?.id!==districtGuideRosterId?namedMatch:null)||availableRoster[hash%Math.max(1,availableRoster.length)]||ROSTER.find(character=>character.id!==districtGuideRosterId)||ROSTER[0];
    const npcSpawn=cityMode?findSafeAdventureSognatoreSpawn({x,z},colliders.concat(houseReservations,sognatoreReservations),{radius:1.35,minX:-16,maxX:16,minZ:-37,maxZ:15,maxSearchRadius:4.5}):{x,z};
    const npcX=npcSpawn?.x??x,npcZ=npcSpawn?.z??z;
    const npcCollider={x:npcX,z:npcZ,r:1.05};
@@ -239,9 +251,11 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
      .then(registerSognatore)
      .catch(loadArtwork);
    }else loadArtwork();
-   interactables.push({type,id,name:sognatore?.nome||name,dialogue,position:npc.position,rosterId:sognatore?.id,...metadata,traveler:sognatore?.nome||metadata.traveler});
+   const speciesIndex=ROSTER.findIndex(character=>character.id===sognatore?.id);
+   interactables.push({type,id,name:sognatore?.nome||name,dialogue,position:npc.position,rosterId:sognatore?.id,speciesNumber:speciesIndex>=0?speciesIndex+1:null,speciesCode:speciesIndex>=0?"#"+String(speciesIndex+1).padStart(3,"0"):null,...metadata,traveler:sognatore?.nome||metadata.traveler});
    colliders.push(npcCollider);
    if(cityMode)sognatoreReservations.push({x:npcX,z:npcZ,r:1.4});
+   if(isDistrictGuide&&districtId)districtGuidesRegistered.add(districtId);
    return sognatore?.nome||name;
   }
   function addChest(id,name,x,z,dialogue,metadata={}){
@@ -424,6 +438,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    colliders.push({x:node.position.x,z:node.position.z,r:1.05});
   }
   function buildCityWorld(activeCity){
+   const guideCharacter=ROSTER.find(character=>character.nome===activeCity.leader);
+   districtGuideRosterId=guideCharacter?.id||null;
    const dark=mat("#3a302b"),glow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:1.1,roughness:.25});
    const plaza=new THREE.Mesh(new THREE.CylinderGeometry(13,14,.32,48),stone);plaza.position.set(0,.12,-15);plaza.receiveShadow=true;scene.add(plaza);
    const paving= new THREE.Mesh(new THREE.CircleGeometry(10.8,48),pathMat);paving.rotation.x=-Math.PI/2;paving.position.set(0,.3,-15);scene.add(paving);
@@ -493,7 +509,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    });
    getResidentQuestResourceNodes(activeCity.id,activeCity.faction).forEach(node=>addResidentResourceNode(activeCity,node));
    getAdventureWorldVeinNodes(activeCity.id,activeCity.faction).forEach(node=>addHiddenVeinNode(activeCity,node));
-   if(activeCity.leader&&!["lumequieto","arabnite","amargenta"].includes(activeCity.id)){addNpc("leader-"+activeCity.id,activeCity.leader,0,-27,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" Quattro Sognatori della fazione ti mettono alla prova. Superali per ottenere la fiducia completa e sbloccare il portale del distretto successivo.", "boss",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,title:activeCity.leaderTitle,lore:activeCity.lore,district:activeCity.district,color:activeCity.accent,team:activeCity.leaderTeam});}
+   if(activeCity.leader&&!["lumequieto","arabnite","amargenta"].includes(activeCity.id)){addNpc("leader-"+activeCity.id,activeCity.leader,0,-27,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" Quattro Sognatori della fazione ti mettono alla prova. Superali per ottenere la fiducia completa e sbloccare il portale del distretto successivo.", "boss",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,title:activeCity.leaderTitle,lore:activeCity.lore,district:activeCity.district,color:activeCity.accent,team:activeCity.leaderTeam,isDistrictGuide:true});}
    const defeatedFactionLeaders=Array.isArray(defeatedFactionLeaderIds)?defeatedFactionLeaderIds:[];
    const districtIndex=ADVENTURE_WORLD_CITY_OPTIONS.findIndex((district)=>district.id===activeCity.id);
    const nextDistrict=districtIndex>=0&&districtIndex<10?ADVENTURE_WORLD_CITY_OPTIONS[districtIndex+1]:null;
@@ -514,7 +530,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     for(let pillarIndex=0;pillarIndex<4;pillarIndex++){const angle=pillarIndex*Math.PI/2+Math.PI/4,px=13+Math.cos(angle)*5.35,pz=-28+Math.sin(angle)*5.35;const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.42,.62,2.8,8),new THREE.MeshStandardMaterial({color:activeCity.accent,roughness:.58,metalness:.16}));pillar.position.set(px,1.4,pz);pillar.castShadow=true;scene.add(pillar);const crown=new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshStandardMaterial({color:cityDungeonBoss.color,emissive:cityDungeonBoss.color,emissiveIntensity:.5}));crown.position.set(px,3.05,pz);scene.add(crown);colliders.push({x:px,z:pz,r:.7});}
     addNpc("dungeon-"+cityDungeonBoss.id,cityDungeonBoss.name,13,-28,cityDungeonBoss.color,activeCity.accent,cityDungeonBoss.lore,"dungeon-boss",{dungeonBossId:cityDungeonBoss.id,cityId:activeCity.id,city:activeCity.city,faction:cityDungeonBoss.faction,traveler:cityDungeonBoss.name,title:cityDungeonBoss.title,lore:cityDungeonBoss.lore,district:cityDungeonBoss.district,color:cityDungeonBoss.color});
    }
-   pendingWildSognatori=activeCity.wildRoster||[];
+   pendingWildSognatori=(activeCity.wildRoster||[]).filter(character=>character.id!==districtGuideRosterId);
    addChest(activeCity.id+"-city-chest","Scrigno di "+activeCity.city,0,-3,"Un dono custodito dai Sognatori di "+activeCity.city+".",{cityId:activeCity.id});
    addGate(0,-34);
    const scatterMat=mat(activeCity.accent);
