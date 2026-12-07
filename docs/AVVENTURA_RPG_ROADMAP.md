@@ -2,7 +2,7 @@
 
 ## Visione
 
-La Modalità Avventura deve diventare un RPG 3D esplorabile e persistente, costruito attorno ai 64 Sognatori e ai 13 distretti attivi. Il giocatore deve poter esplorare, parlare con gli abitanti, accettare missioni, raccogliere materiali, trovare tesori, risolvere enigmi, affrontare dungeon e boss e sbloccare nuove aree.
+La Modalità Avventura deve diventare un RPG 3D esplorabile e persistente, costruito attorno ai 64 Sognatori e ai 13 distretti attivi. Il giocatore deve poter esplorare, parlare con gli abitanti, accettare missioni, raccogliere materiali, trovare tesori, risolvere enigmi, affrontare dungeon, superare prove di fazione composte da quattro Sognatori e sbloccare nuove aree.
 
 Nel prodotto e nell'interfaccia usare sempre il termine **distretto** (mai «città»). Gli identificatori tecnici storici come `city_id`, `p_city_id` e i nomi delle funzioni SQL non vanno rinominati in modo massivo: sono contratti interni già usati da RPC, migrazioni e salvataggi. La terminologia visibile al giocatore può essere aggiornata senza rompere tali contratti.
 
@@ -60,16 +60,18 @@ Nel prodotto e nell'interfaccia usare sempre il termine **distretto** (mai «cit
 
 **Completamento:** il dungeon è attraversabile dall'inizio alla fine, con collisioni, porte e interazioni funzionanti anche su dispositivi mobili.
 
-### 6. Nemici e boss
+### 6. Prove di fazione e nemici dei dungeon
 - Nemici ambientali con comportamenti e ruoli distinguibili.
-- Boss con pattern leggibili, fasi, barra vita e ricompense.
-- Conservare la regola di combattimento: esplorazione e cooperazione in tempo reale; Capi fazione e Sognatori nemici a turni come Arcade.
+- Ogni distretto propone una prova contro quattro Sognatori della fazione, affrontata con il sistema di combattimento a turni di Arcade.
+- La vittoria concede la fiducia completa della fazione e sblocca il portale verso il distretto successivo.
+- Non esistono boss tradizionali come requisito per avanzare nella sequenza dei distretti.
+- Conservare la regola di combattimento: esplorazione e cooperazione in tempo reale; le prove dei quattro Sognatori e gli incontri con Sognatori nemici restano a turni come Arcade.
 - Ricompense e completamento del boss convalidati lato server.
 
-**Completamento:** sconfitta, vittoria, ricompense e stato del boss restano sincronizzati per tutti i membri della sessione.
+**Completamento:** vittoria, fiducia della fazione, sblocco del portale e ricompense restano sincronizzati per tutti i membri della sessione.
 
 ### 7. Sblocco aree e progressione
-- Sblocchi tramite missioni, boss, reliquie, chiavi, enigmi e abilità.
+- Sblocchi tramite missioni, prove di fazione, reliquie, chiavi, enigmi e abilità.
 - Progressione dell'esploratore separata dalla progressione individuale del Sognatore.
 - XP, livelli, titoli, distintivi, cosmetici e reliquie con regole trasparenti.
 - Ritorno in aree già visitate con nuove abilità per scoprire percorsi prima inaccessibili.
@@ -89,7 +91,7 @@ Nel prodotto e nell'interfaccia usare sempre il termine **distretto** (mai «cit
 2. **Fondamenta RPG:** consolidare missioni/NPC, inventario, raccolta, crafting, scrigni e diario usando i sistemi già presenti.
 3. **Esplorazione profonda:** aggiungere segreti, enigmi, chiavi, porte e sblocchi speciali.
 4. **Dungeon:** costruire un primo dungeon completo e riutilizzabile come modello per gli altri distretti.
-5. **Combattimento e boss:** integrare nemici e boss rispettando la distinzione tra combattimento esplorativo e sfide a turni.
+5. **Combattimento e prove di fazione:** integrare nemici ambientali e le prove a turni contro quattro Sognatori della fazione, senza boss tradizionali come gate dei distretti.
 6. **Progressione e contenuti:** livelli, ricompense, eventi e distribuzione dei contenuti nei 13 distretti.
 7. **Verifica finale:** test unitari, test di integrazione, build e controllo multiplayer/mobile prima del rilascio.
 
