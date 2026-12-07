@@ -4141,7 +4141,7 @@ function drawNpc(ctx, npc) {
       ctx.fillRect(-8, -49, 16, 8); ctx.fillStyle = "#d4c3f4";
       ctx.fillRect(-3, -49, 6, 2); break;
     case "Salato":
-      ctx.fillStyle = "#c5c5b4"; ctx.fillRect(-9, -45, 5, 7);
+      ctx.fillStyle = "#e7c8bd"; ctx.fillRect(-9, -45, 5, 7);
       ctx.fillRect(-2, -49, 5, 11); ctx.fillRect(5, -45, 5, 7); break;
     default:
       ctx.fillStyle = npc.color; ctx.fillRect(-10, -40, 20, 3);
@@ -4219,8 +4219,8 @@ function drawCityIdentity(ctx, city) {
       ctx.fillStyle="#bca8f0";ctx.beginPath();ctx.moveTo(0,-80);ctx.lineTo(-12,-58);ctx.lineTo(12,-58);ctx.closePath();ctx.fill();
       ctx.fillStyle="#fff0bd";ctx.fillRect(-4,-15,8,8);break;
     case "Salato":
-      ctx.fillStyle="#8a918d";ctx.fillRect(-58,30,116,12);
-      for(const [x,y,h] of [[-34,10,65],[0,-12,90],[35,14,58]]){ctx.fillStyle="#e9e5d6";ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x-15,y+8);ctx.lineTo(x+15,y+8);ctx.closePath();ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(x-3,y-h+18,5,Math.max(8,h-22));}break;
+      ctx.fillStyle="#a9827c";ctx.fillRect(-58,30,116,12);
+      for(const [x,y,h] of [[-34,10,65],[0,-12,90],[35,14,58]]){ctx.fillStyle="#e7c9bd";ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x-15,y+8);ctx.lineTo(x+15,y+8);ctx.closePath();ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(x-3,y-h+18,5,Math.max(8,h-22));}break;
   }
   ctx.restore();
 }
@@ -4270,7 +4270,7 @@ function drawFactionDistrictDetails(ctx, city) {
       for (const x of [-190,190]) { ctx.strokeStyle="#c4b2f0";ctx.lineWidth=7;ctx.strokeRect(x-25,-44,50,100);ctx.strokeStyle="#f2d68a";ctx.lineWidth=3;ctx.strokeRect(x-14,-30,28,70);ctx.fillStyle="#f2d68a";ctx.fillRect(x-4,-62,8,12); }
       plaque("ARCHIVIO DELL'ETERE", "#c4b2f0");break;
     case "Salato":
-      for (const x of [-190,190]) { ctx.fillStyle="#8a918d";ctx.fillRect(x-32,42,64,14);ctx.fillStyle="#e8e4d5";ctx.beginPath();ctx.moveTo(x,-78);ctx.lineTo(x-28,42);ctx.lineTo(x+28,42);ctx.closePath();ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(x-3,-48,6,72); }
+      for (const x of [-190,190]) { ctx.fillStyle="#a9827c";ctx.fillRect(x-32,42,64,14);ctx.fillStyle="#f0ddd1";ctx.beginPath();ctx.moveTo(x,-78);ctx.lineTo(x-28,42);ctx.lineTo(x+28,42);ctx.closePath();ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(x-3,-48,6,72); }
       plaque("VASCHE DEL SALE", "#e8e4d5");break;
   }
   ctx.restore();
@@ -4404,10 +4404,10 @@ function drawCityDistrict(ctx, city) {
         ctx.strokeStyle = "#f2d68a"; ctx.lineWidth = 2; ctx.strokeRect(-7, -8, 14, 25);
         ctx.fillStyle = "#f2d68a"; ctx.fillRect(-2, -23, 4, 7); break;
       case "Salato":
-        ctx.fillStyle = "#777e7a"; ctx.fillRect(-17, 15, 34, 10);
-        ctx.fillStyle = "#e7e4d7"; ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(-15, 15); ctx.lineTo(15, 15); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#a9827c"; ctx.fillRect(-17, 15, 34, 10);
+        ctx.fillStyle = "#f0ddd1"; ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(-15, 15); ctx.lineTo(15, 15); ctx.closePath(); ctx.fill();
         ctx.fillStyle = "#fff"; ctx.fillRect(-2, -12, 4, 25);
-        ctx.fillStyle = "#b8b9ae"; ctx.fillRect(-20, 24, 40, 4); break;
+        ctx.fillStyle = "#c99f96"; ctx.fillRect(-20, 24, 40, 4); break;
     }
     ctx.restore();
   };
@@ -4852,7 +4852,7 @@ function drawCityLandmark(ctx, city) {
     case "Mago":
       ctx.fillStyle="#554078";ctx.beginPath();ctx.moveTo(0,-58);ctx.lineTo(-29,-5);ctx.lineTo(29,-5);ctx.closePath();ctx.fill();ctx.fillStyle="#e6c44f";ctx.fillRect(-31,-7,62,9);ctx.fillStyle="#f2d66f";ctx.fillRect(-4,-39,8,8);ctx.fillRect(12,-24,6,6);break;
     case "Salato":
-      ctx.fillStyle="#80565d";ctx.beginPath();ctx.moveTo(-27,-10);ctx.lineTo(-22,-39);ctx.lineTo(2,-55);ctx.lineTo(28,-34);ctx.lineTo(24,-5);ctx.lineTo(0,13);ctx.closePath();ctx.fill();ctx.fillStyle="#c98e91";ctx.beginPath();ctx.moveTo(-17,-12);ctx.lineTo(-14,-34);ctx.lineTo(2,-45);ctx.lineTo(19,-30);ctx.lineTo(16,-7);ctx.lineTo(0,5);ctx.closePath();ctx.fill();ctx.fillStyle="#f1d8d5";ctx.fillRect(-8,-28,7,7);break;
+      ctx.fillStyle="#9a7775";ctx.beginPath();ctx.moveTo(-27,-10);ctx.lineTo(-22,-39);ctx.lineTo(2,-55);ctx.lineTo(28,-34);ctx.lineTo(24,-5);ctx.lineTo(0,13);ctx.closePath();ctx.fill();ctx.fillStyle="#dfbdb2";ctx.beginPath();ctx.moveTo(-17,-12);ctx.lineTo(-14,-34);ctx.lineTo(2,-45);ctx.lineTo(19,-30);ctx.lineTo(16,-7);ctx.lineTo(0,5);ctx.closePath();ctx.fill();ctx.fillStyle="#fff4e8";ctx.fillRect(-8,-28,7,7);break;
     default:
       ctx.fillStyle = accent; ctx.fillRect(-20, -22, 40, 39);
   }
