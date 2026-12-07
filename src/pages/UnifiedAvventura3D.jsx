@@ -26,6 +26,7 @@ const BACKGROUND = "#101713";
 const PANEL = "rgba(25, 39, 32, .88)";
 const GOLD = "#f2cb83";
 const TEXT = "#fff4df";
+const EMPTY_SHARED_LEADER_IDS = Object.freeze([]);
 const MUTED = "#b7c5b5";
 const buttonStyle = {
   border: "1px solid #ffe2a766",
@@ -252,7 +253,7 @@ export default function UnifiedAvventura3D() {
       ? "Il sorteggio è riuscito: un traditore si nasconde tra voi."
       : "Il sorteggio è fallito: nessun traditore in questa campagna.");
   }, [sessionId, session?.status, adventureDifficulty, infameTraitStatus]);
-  const sharedDefeatedLeaderIds=Array.isArray(progression.defeated_faction_leaders)?progression.defeated_faction_leaders:[];
+  const sharedDefeatedLeaderIds=Array.isArray(progression.defeated_faction_leaders)?progression.defeated_faction_leaders:EMPTY_SHARED_LEADER_IDS;
   const residentQuestRecords=progression.resident_quests||{};
   const residentQuestView=getResidentQuestView(residentQuestRecords,activeCityId,activeCity.faction);
   const residentQuestCopy=getResidentQuestCopy(activeCity.faction);
