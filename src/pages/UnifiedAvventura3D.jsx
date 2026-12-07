@@ -549,7 +549,7 @@ export default function UnifiedAvventura3D() {
     try{
       const result=await worldSession.updateProgression(sessionId,{action,cityId:residentQuestDialog.cityId});
       await refreshSession();
-      if(action==="accept_quest")setAbilityToast(result?.already_exists?"L'incarico del residente è già stato accettato dalla squadra.":"Incarico accettato: raccogli materiali dai nodi della città.");
+      if(action==="accept_quest")setAbilityToast(result?.already_exists?"L'incarico del residente è già stato accettato dalla squadra.":"Incarico accettato: raccogli materiali dai nodi del distretto.");
       else if(result?.already_completed)setAbilityToast("Questo incarico è già stato completato.");
       else if(result?.reward?.type==="field-kit")setAbilityToast("Kit da campo ottenuto · "+result.reward.field_kits+"/3.");
       else if(result?.reward?.type==="materials")setAbilityToast("+3 "+result.reward.material+" · inventario dei materiali condiviso.");
@@ -618,13 +618,13 @@ export default function UnifiedAvventura3D() {
   },[cityActivityDialog,sessionId,busy,refreshSession]);
 
   const handleLeaderDefeated = useCallback(async (leaderId) => {
-    setAbilityToast("Capo fazione sconfitto! Sincronizzo la vittoria per tutta la squadra…");
+    setAbilityToast("Prova di fazione superata! Sincronizzo la fiducia per tutta la squadra…");
     if (sessionId) {
       try {
         await worldSession.recordFactionLeaderDefeat(sessionId, leaderId);
         await refreshSession();
       } catch (syncError) {
-        setError("La vittoria locale è stata registrata, ma la progressione cooperativa non si è sincronizzata: " + (syncError?.message || "errore Supabase"));
+        setError("La vittoria locale è stata registrata, ma la fiducia della fazione non si è sincronizzata: " + (syncError?.message || "errore Supabase"));
       }
     }
     const { data, error: rewardError } = await supabase.rpc("sognatore_adventure_boss_reward", {
