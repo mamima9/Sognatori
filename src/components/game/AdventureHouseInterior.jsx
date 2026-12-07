@@ -21,22 +21,22 @@ const THEMES={
  Amargenta:{wall:"#3b4d3e",floor:"#ad8968",trim:"#f1d4a0",accent:"#77b78b",light:"#f5e5c3"}
 };
 const LORE={
- demone:["Il Processo delle Sette Ombre","Sette testimonianze custodiscono le molte versioni di una persona."],
- robot:["Il Gioco che Nessuno Riuscì a Vincere","Un automa scopre che una regola può lasciare spazio alla sorpresa."],
+ demone:["Il Processo delle Sette Ombre","Sette testimonianze custodiscono le molte forme e i sogni di un Sognatore."],
+ robot:["Il Gioco che Nessuno Riuscì a Vincere","Un Sognatore-robot scopre che una regola può lasciare spazio alla sorpresa."],
  natura:["Il Bestiario delle Creature Invisibili","Tracce e suoni rivelano creature che nessuno riesce a vedere."],
- nuvola:["Il Cartografo che Mappava i Sogni","Mappe sospese collegano sogni di persone lontane."],
- umano:["La Locanda delle Cose Perdute","Una locanda custodisce ciò che le persone smarriscono dentro di sé."],
+ nuvola:["Il Cartografo che Mappava i Sogni","Mappe sospese collegano i sogni di Sognatori lontani."],
+ umano:["Il Rifugio dei Ricordi Smarriti","Un rifugio custodisce i ricordi che i Sognatori credevano perduti."],
  luce:["Il Processo al Sole","La luce diventa una responsabilità condivisa."],
  dolce:["La Pasticceria dei Ricordi","Dolci speciali risvegliano ricordi lontani."],
  marino:["Il Faro delle Maree","Un faro custodisce le rotte di chi torna a casa."],
  orso:["La Gara della Gentilezza","La vittoria appartiene a chi protegge i più fragili."],
  mago:["Le Lettere Mai Consegnate","Lettere senza destinatario alimentano uno scambio misterioso."],
  salato:["Il Manuale delle Pietre che Cantano","Pietre diverse si uniscono per creare una melodia."],
- arabnite:["Il Registro dei Cinque Barattoli","I mercanti trasformarono la mira gentile in una ricompensa condivisa."],
+ arabnite:["Il Registro dei Cinque Barattoli","I Sognatori del bazar trasformarono la mira precisa in una ricompensa condivisa."],
  amargenta:["Il Giardino del Retrogusto","Il primo giardino insegna che il raccolto migliore nasce dalla cura condivisa."]
 };
 const HOUSE_BOOKS=[
- ["Il quaderno delle piccole promesse","Tra queste pagine sono annotate le promesse mantenute dagli abitanti."],
+ ["Il quaderno delle piccole promesse","Tra queste pagine sono annotate le promesse mantenute dai Sognatori."],
  ["La mappa dei sentieri dimenticati","Questa mappa racconta una scorciatoia che appare soltanto a chi osserva con pazienza."],
  ["Ricette per giornate impossibili","Ogni ricetta nasce da un ricordo e cambia leggermente con chi la prepara."],
  ["Il diario delle cose invisibili","L'autore descrive dettagli che quasi tutti attraversano senza notarli."],
@@ -44,12 +44,12 @@ const HOUSE_BOOKS=[
  ["Atlante dei sogni condivisi","Le annotazioni mostrano come un sogno possa diventare un luogo per tutti."]
 ];
 const HOUSE_RESIDENT_ASIDES=[
- "Da allora custodisco questa storia come un piccolo segreto di famiglia.",
+ "Da allora custodisco questa storia come un piccolo segreto del mio branco di Sognatori.",
  "Se tornerai, forse potrò raccontarti ciò che manca tra queste righe.",
  "Ho imparato che anche un gesto minuscolo può cambiare il destino di un distretto.",
- "Questa casa è il posto in cui raccolgo le tracce dei viaggiatori.",
+ "Questa casa è il posto in cui raccolgo le tracce dei Sognatori che attraversano il distretto.",
  "Non tutto ciò che conta si trova sulle mappe: alcune cose si scoprono parlando.",
- "Ogni oggetto qui dentro mi ricorda una persona che ha attraversato il distretto."
+ "Ogni oggetto qui dentro mi ricorda un Sognatore che ha attraversato il distretto."
 ];
 function mat(color,roughness=.82,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
 function box(scene,x,y,z,w,h,d,material,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m;}
@@ -62,7 +62,7 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
  const variant=(houseNumber-1)%6;
  const roomName=["Salotto","Studio","Camera","Bottega","Sala comune","Officina"][variant];
  const residentSource=house?.residentCharacter||house?.residentSognatore||house?.sognatore||(house?.resident&&typeof house.resident==="object"?house.resident:null);
- const residentName=typeof house?.resident==="string"?house.resident:(residentSource?.nome||residentSource?.name||"Abitante");
+ const residentName=typeof house?.resident==="string"?house.resident:(residentSource?.nome||residentSource?.name||"Sognatore");
  const residentCharacter=residentSource?.tipo?residentSource:{id:residentSource?.id||("house-resident-"+cityId+"-"+houseNumber),nome:residentName,tipo:faction};
  const book=HOUSE_BOOKS[(houseNumber-1)%HOUSE_BOOKS.length];
  const bookTitle=book[0]+" · "+(house?.city?.city||"Distretto")+" · "+residentName+" · Casa "+houseNumber;
