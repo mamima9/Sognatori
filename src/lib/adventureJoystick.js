@@ -15,7 +15,7 @@ export function getAdventureJoystickInput(dx, dy, maxRadius, deadZone = 0.04) {
   if (normalizedLength <= safeDeadZone) return { x: 0, z: 0 };
   const scale = length > radius ? radius / length : 1;
   const response = (normalizedLength - safeDeadZone) / (1 - safeDeadZone);
-  const magnitude = normalizedLength > 1 ? 1 : response;
+  const magnitude = Math.max(0, Math.min(1, response));
   const directionScale = magnitude / length;
   return {
     x: x * directionScale,
