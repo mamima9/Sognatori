@@ -68,7 +68,7 @@ export const ADVENTURE_WILD_AREAS = [
 ];
 
 
-/* Lore canonica delle undici fazioni Sognatori: prove, cronache e Sognatori dei tredici distretti. */
+/* Lore canonica delle undici fazioni Sognatori: prove, cronache e Sognatori dei distretti. */
 export const ADVENTURE_FACTION_LORE = {
   demone: {
     leader: "Pepe", title: "Matriarca della Brace Eterna",
