@@ -746,12 +746,12 @@ export default function UnifiedAvventura3D() {
             <section style={{ ...panelStyle, width: "min(100%, 520px)", textAlign: "center", color: TEXT }}>
               <div style={{ color: GOLD, fontSize: 10, fontWeight: 950, letterSpacing: 2 }}>MODALITÀ INFAME · ESITO FINALE</div>
               <h2 id="infame-outcome-title" style={{ color: infameOutcome === "infame_won" ? "#ffb17e" : "#cfe5c5", fontSize: 24, fontWeight: 1000, margin: "12px 0" }}>
-                {infameOutcome === "infame_won" ? "LA PROVA DI FAZIONE È ANCORA APERTA" : "VITTORIA AVVENTURIERI"}
+                {infameOutcome === "infame_won" ? "LA PROVA DI FAZIONE È ANCORA APERTA" : "VITTORIA DEI SOGNATORI"}
               </h2>
               <p style={{ color: MUTED, fontSize: 13, lineHeight: 1.6 }}>
                 {infameOutcome === "infame_won"
-                  ? "L'Infame ha completato il piano segreto prima che la squadra sconfiggesse le prove di tutte le 11 fazioni."
-                  : "La squadra ha sconfitto le prove di tutte le 11 fazioni prima che il piano segreto fosse completato."}
+                  ? "L'Infame ha completato il piano segreto prima che la squadra superasse le prove di tutte le 11 fazioni."
+                  : "La squadra ha superato le prove di tutte le 11 fazioni prima che il piano segreto fosse completato."}
               </p>
               <button type="button" onClick={leaveSession} style={{ ...buttonStyle, width: "100%", marginTop: 12 }}>TORNA AL MENU</button>
             </section>
