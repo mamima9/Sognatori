@@ -110,6 +110,8 @@ test("the 3D renderer leaves doorways open and places wild Sognatori after stati
   assert.match(renderer, /getAdventureHouseDoorApproach\(x,z\)/);
   assert.match(renderer, /findSafeAdventureSognatoreSpawn\(preferred/);
   assert.ok(renderer.indexOf("pendingWildSognatori.forEach") > renderer.indexOf("scene.traverse((object)"));
+  assert.match(renderer, /collider\.x=currentX/);
+  assert.match(renderer, /collider\.z=currentZ/);
   assert.match(route, /event\.type === "house" && event\.house/);
   assert.match(route, /setHouseInterior\(event\.house\)/);
   assert.match(route, /AdventureHouseInterior/);
