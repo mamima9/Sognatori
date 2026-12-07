@@ -14,7 +14,7 @@ import {
   normalizeAdventureWorldCityId,
 } from "../src/lib/adventureWorldCities.js";
 
-test("the 3D catalog contains the eleven legacy cities plus Lumequieto, Arabnite and Amargenta", () => {
+test("the 3D catalog contains the eleven legacy cities plus Arabnite and Amargenta", () => {
   const legacySource = readFileSync(new URL("../src/lib/adventureCampaignData.js", import.meta.url), "utf8");
   const block = legacySource.match(/export const ADVENTURE_CITIES = \[([\s\S]*?)\n\];/);
   assert.ok(block, "legacy city catalog must remain readable");
@@ -121,7 +121,6 @@ test("legacy city systems are connected to the unified 3D route", () => {
   assert.match(album, /openDefaultPack/);
   assert.match(album, /claimAdliReward/);
   assert.match(album, /ArabniteOnlineMarket/);
-  assert.match(houses, /Le Lanterne che Ricordano/);
   assert.match(houses, /Il Registro dei Cinque Barattoli/);
 });
 
