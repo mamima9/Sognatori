@@ -100,12 +100,16 @@ export function toRemoteWorldPlayers(rows, {
   staleAfterMs = ADVENTURE_WORLD_SESSION_LIMITS.staleAfterMs,
 } = {}) {
   if (!Array.isArray(rows)) return [];
+  const safeNow = Number.isFinite(now) ? now : Date.now();
+  const safeStaleAfterMs = Number.isFinite(staleAfterMs) && staleAfterMs >= 0
+    ? Math.min(staleAfterMs, 10 * 60_000)
+    : ADVENTURE_WORLD_SESSION_LIMITS.staleAfterMs;
 
   return rows
     .filter((row) => row && typeof row.user_id === "string" && row.user_id !== selfId)
     .filter((row) => {
       const seenAt = Date.parse(row.last_seen || "");
-      return Number.isFinite(seenAt) && seenAt <= now + 5_000 && now - seenAt <= staleAfterMs;
+      return Number.isFinite(seenAt) && seenAt <= safeNow + 5_000 && safeNow - seenAt <= safeStaleAfterMs;
     })
     .flatMap((row) => {
       const character = ROSTER_BY_ID.get(row.character_id);
