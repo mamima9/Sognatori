@@ -21,6 +21,22 @@ test("Avventura copy describes a world inhabited by Sognatori", () => {
   assert.match(page, /MISSIONE DEL SOGNATORE/);
 });
 
+test("the four elemental districts have distinct immersive environments", () => {
+  const cities = read("../src/lib/adventureWorldCities.js");
+  assert.match(cities, /theme: "ember-forge", biome: "lava"/);
+  assert.match(cities, /theme: "ancient-grove", biome: "forest"/);
+  assert.match(cities, /theme: "sky-terraces", biome: "cloud"/);
+  assert.match(cities, /theme: "abyssal-reef", biome: "ocean"/);
+  assert.match(world, /if\(activeCity\.id==="demone"\)/);
+  assert.match(world, /flameOuter/);
+  assert.match(world, /if\(activeCity\.id==="marino"\)/);
+  assert.match(world, /kelpMat/);
+  assert.match(world, /if\(activeCity\.id==="nuvola"\)/);
+  assert.match(world, /cloudShadow/);
+  assert.match(world, /if\(activeCity\.id==="natura"\)/);
+  assert.match(world, /Dense forest wall around the walkable village/);
+});
+
 test("visible world inhabitants use real roster Sognatori from their district faction", () => {
   assert.match(world, /ROSTER\.filter\(character=>character\.tipo===metadata\.faction\)/);
   assert.match(world, /name:sognatore\?\.nome\|\|name/);
