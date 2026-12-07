@@ -187,17 +187,45 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    colliders.push({x,z,r:2.8});climbableSurfaces.push({x,z,r:3.2,height:4.8});
   }
   function addNpc(id,name,x,z,bodyColor,hatColor,dialogue,type="npc",metadata={}){
-   const npc=new THREE.Group(),skin=mat("#f0cda6"),outfit=mat(bodyColor),hatMat=mat(hatColor),dark=mat("#49382f"),gold=mat("#e9c477");
-   const robe=new THREE.Mesh(new THREE.CapsuleGeometry(.39,.76,5,10),outfit);robe.position.y=1;robe.castShadow=true;
-   const head=new THREE.Mesh(new THREE.SphereGeometry(.31,16,14),skin);head.position.y=1.82;head.castShadow=true;
-   const brim=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.1,12),hatMat);brim.position.y=2.08;
-   const hat=new THREE.Mesh(new THREE.ConeGeometry(.34,.62,10),hatMat);hat.position.y=2.42;
-   const belt=new THREE.Mesh(new THREE.TorusGeometry(.34,.045,6,24),gold);belt.rotation.x=Math.PI/2;belt.position.y=.78;
-   const eyeL=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),dark),eyeR=eyeL.clone();eyeL.position.set(-.105,1.86,.27);eyeR.position.set(.105,1.86,.27);
-   npc.add(robe,head,brim,hat,belt,eyeL,eyeR);npc.position.set(x,0,z);scene.add(npc);
-   const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:type==="resident-quest"?"#a8e7a7":"#ffe19a"}));marker.position.set(x,3.15,z);marker.userData.baseY=3.15;scene.add(marker);markers.push(marker);
-   const glow=new THREE.PointLight("#e9c477",.85,6);glow.position.set(x,1.8,z);scene.add(glow);
-   interactables.push({type,id,name,dialogue,position:npc.position,...metadata});colliders.push({x,z,r:.72});
+   // Ogni abitante, commerciante e boss del mondo deve essere un Sognatore:
+   // niente più avatar umani generici. Se una specie non ha un GLB dedicato,
+   // usiamo il suo artwork con il rig procedurale già condiviso dal roster.
+   const normalizedId=String(id||"").toLowerCase();
+   const namedMatch=ROSTER.find(character=>{
+    const characterId=String(character.id||"").toLowerCase();
+    return characterId && (normalizedId===characterId || normalizedId.includes(characterId));
+   });
+   let hash=0;for(let i=0;i<normalizedId.length;i++)hash=(hash*31+normalizedId.charCodeAt(i))>>>0;
+   const sognatore=namedMatch||ROSTER[hash%Math.max(1,ROSTER.length)];
+   const npc=new THREE.Group();npc.position.set(x,0,z);scene.add(npc);
+   const fallbackMaterial=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08});
+   const fallbackSprite=new THREE.Mesh(new THREE.PlaneGeometry(1.55,1.95),fallbackMaterial);
+   fallbackSprite.position.y=1.02;npc.add(fallbackSprite);
+   const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:type==="resident-quest"?"#a8e7a7":"#ffe19a"}));
+   marker.position.set(x,3.15,z);marker.userData.baseY=3.15;scene.add(marker);markers.push(marker);
+   const glow=new THREE.PointLight("#e9c477",.65,5);glow.position.set(x,1.25,z);scene.add(glow);
+   const registerSognatore=(model)=>{
+    if(!model||!running){if(model)disposeAdventureModel(model);return;}
+    npc.add(model);fallbackSprite.visible=false;
+    modelBillboards.push({group:npc,phase:(hash%100)*.071,model,homeX:x,homeZ:z,behavior:"wander"});
+   };
+   const loadArtwork=()=>{
+    if(!sognatore?.img)return;
+    new THREE.TextureLoader().load(sognatore.img,texture=>{
+     if(!running){texture.dispose();return;}
+     texture.colorSpace=THREE.SRGBColorSpace;
+     const model=createSognatoreRiggedModel(THREE,sognatore,{targetHeight:1.9,artworkTexture:texture});
+     if(model)registerSognatore(model);
+     else{fallbackMaterial.map=texture;fallbackMaterial.needsUpdate=true;}
+    },undefined,()=>{});
+   };
+   if(sognatore&&isAdventureGLBCharacter(sognatore.id)){
+    loadAdventureGLBModel(sognatore.id,{targetHeight:1.9})
+     .then(registerSognatore)
+     .catch(loadArtwork);
+   }else loadArtwork();
+   interactables.push({type,id,name,dialogue,position:npc.position,rosterId:sognatore?.id,...metadata});
+   colliders.push({x,z,r:.72});
   }
   function addChest(id,name,x,z,dialogue,metadata={}){
    const chest=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(1.2,.68,.86),mat("#80502f")),lid=new THREE.Mesh(new THREE.BoxGeometry(1.2,.34,.9),mat("#b77c43")),bands=mat("#e7c77f");
