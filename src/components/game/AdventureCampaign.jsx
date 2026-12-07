@@ -818,7 +818,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
                 <p className="mt-3 max-w-md text-xs leading-6 text-white/75 sm:text-sm">{encounter.lore || encounter.line || "I quattro Sognatori della fazione ti aspettano per la prova."}</p>
                 <p className="mt-2 max-w-md text-[10px] leading-5 text-white/45">{encounter.district}</p>
                 <div className="mt-4 flex items-center gap-2 text-[9px] font-black uppercase tracking-[.2em] text-white/35">
-                  <span className="h-px w-7 bg-amber-200/50" /> {encounter.dungeonBossId ? "BOSS DEL CAPITOLO" : "PROVA DEI QUATTRO SOGNATORI"}
+                  <span className="h-px w-7 bg-amber-200/50" /> {encounter.dungeonBossId ? "SOGNATORE CUSTODE DEL DUNGEON" : "PROVA DEI QUATTRO SOGNATORI"}
                 </div>
               </div>
             </div>
