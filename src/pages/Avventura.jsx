@@ -293,6 +293,17 @@ function drawSognatoreHabitat(ctx, rosterId, faction, x, y, label, cornerIndex =
 }
 
 
+function drawAdventureRunePortal(ctx, x, y) {
+  ctx.save(); ctx.translate(x, y); ctx.imageSmoothingEnabled = false;
+  const pulse = 0.72 + Math.sin(performance.now() / 430) * 0.12; ctx.globalAlpha = pulse;
+  ctx.fillStyle = "rgba(0,0,0,.32)"; ctx.beginPath(); ctx.ellipse(0, 31, 82, 19, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#a98be9"; ctx.lineWidth = 12; ctx.beginPath(); ctx.ellipse(0, -25, 55, 76, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = "#e8d8ff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, -25, 42, 63, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "rgba(111,75,180,.25)"; ctx.beginPath(); ctx.ellipse(0, -25, 38, 59, 0, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + performance.now() / 1800; ctx.fillStyle = i % 2 ? "#f6df9b" : "#cbb7ff"; ctx.fillRect(Math.round(Math.cos(a) * 67 - 3), Math.round(-25 + Math.sin(a) * 86 - 3), 6, 6); }
+  ctx.globalAlpha = 1; ctx.fillStyle = "rgba(7,13,18,.92)"; ctx.fillRect(-76, 66, 152, 25);
+  ctx.fillStyle = "#f0e2ff"; ctx.font = "bold 12px monospace"; ctx.textAlign = "center"; ctx.fillText("PORTALE DELLE RUNE", 0, 83); ctx.restore();
+}
 function drawAdventureInteractiveProps(ctx, chestOpen = false, seated = false) {
   // Scrigno e panchina collocati in una radura della piazza, lontani da porte e case.
   ctx.save();
@@ -424,6 +435,7 @@ const MAP_DOOR = { x: 1800, y: 2220, radius: 94 };
 const MAP_NORTH_DOOR = { x: 1800, y: 150, radius: 94 };
 // Porta segreta sul margine occidentale di Verdelume/Amargenta.
 const AMARGENTA_DOOR = { x: 145, y: 1200, radius: 94 };
+const RUNE_PORTAL = { x: 2180, y: 1200, radius: 112 };
 const AMARGENTA_SPAWN = { x: 320, y: 1200 }; // punto di ritorno sul lato Natura
 const AMARGENTA_CITY_SPAWN = { x: 1190, y: 1200 }; // ingresso ovest della città, dentro la scena
 const MAP_SPAWN = { x: 1800, y: 320 };
@@ -1228,6 +1240,10 @@ const [message, setMessage] = useState("");
     };
   }, [environmentalEvent]);
 
+  const [runePortalOpen, setRunePortalOpen] = useState(false);
+  const runePortalOpenRef = useRef(false);
+  const setRunePortalVisibility = (open) => { runePortalOpenRef.current = open; if (open) keysRef.current = {}; setRunePortalOpen(open); };
+
   const [dialogue, setDialogue] = useState(null);
   const [interior, setInterior] = useState(null);
 
@@ -1578,6 +1594,9 @@ const [message, setMessage] = useState("");
       };
     }
 
+    const runePortalDistance = distance(current, RUNE_PORTAL);
+    if (runePortalDistance < RUNE_PORTAL.radius) return { name: "Portale delle Rune", action: "Apri", detail: "Viaggia verso un distretto sbloccato" };
+
     const southDoorDistance = distance(current, MAP_DOOR);
     if (southDoorDistance < MAP_DOOR.radius + 42) {
       const unlocked = personalAllDoorsUnlocked || defeatedLeaders.has(activeMapId);
@@ -1742,7 +1761,7 @@ const [message, setMessage] = useState("");
 
       last = now;
 
-      if (battleOpenRef.current || encounterOpenRef.current || challengerEncounterOpenRef.current || interior || expeditionJournalOpen || environmentalEventRef.current) {
+      if (battleOpenRef.current || encounterOpenRef.current || challengerEncounterOpenRef.current || interior || expeditionJournalOpen || environmentalEventRef.current || runePortalOpenRef.current) {
         animation = requestAnimationFrame(loop);
         return;
       }
@@ -2191,6 +2210,7 @@ const [message, setMessage] = useState("");
         drawWildArea(ctx, activeWildArea);
       }
 
+      drawAdventureRunePortal(ctx, RUNE_PORTAL.x, RUNE_PORTAL.y);
       drawAdventureInteractiveProps(ctx, !!interactiveChestRef.current[activeMapId], seatedRef.current);
 
       // Portale di collegamento: ogni mappa conduce alla successiva.
@@ -2833,7 +2853,7 @@ const [message, setMessage] = useState("");
   };
 
   const interact = () => {
-    if (environmentalEventRef.current || expeditionJournalOpen || dialogue || encounter || challengerEncounter || interior || battleOpenRef.current) return;
+    if (environmentalEventRef.current || runePortalOpenRef.current || expeditionJournalOpen || dialogue || encounter || challengerEncounter || interior || battleOpenRef.current) return;
 
     const currentPosition = playerRef.current;
     const interactionRadius = 105;
@@ -2862,6 +2882,13 @@ const [message, setMessage] = useState("");
       setPlayer({ ...AMARGENTA_SPAWN });
       setMessage("Sei tornato a Verdelume.");
       setTimeout(() => setMessage(""), 2200);
+      return;
+    }
+
+    // Il Portale delle Rune ha priorità su NPC e oggetti vicini.
+    if (Math.hypot(currentPosition.x - RUNE_PORTAL.x, currentPosition.y - RUNE_PORTAL.y) < RUNE_PORTAL.radius) {
+      if (!spendExpeditionAction("Attiva", "Portale delle Rune")) return;
+      setRunePortalVisibility(true);
       return;
     }
 
