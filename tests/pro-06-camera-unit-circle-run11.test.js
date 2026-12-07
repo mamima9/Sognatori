@@ -1,0 +1,1 @@
+import test from "node:test"; import assert from "node:assert/strict"; import { getCameraRelativeAdventureVector } from "../src/lib/adventureJoystick.js"; test("camera rotation preserves the unit-circle movement ceiling",()=>{const v=getCameraRelativeAdventureVector(1,1,Math.PI/4);assert.ok(Math.hypot(v.x,v.z)<=1+Number.EPSILON);});
