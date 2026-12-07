@@ -21,7 +21,7 @@ const RESIDENT_QUEST_COPY = Object.freeze({
   }),
   Robot: Object.freeze({
     title: "Memoria da riparare",
-    request: "Bit sta ricostruendo un terminale che conserva i ricordi donati dagli abitanti. Recupera 3 Circuiti per rimetterlo in funzione.",
+    request: "Bit sta ricostruendo un terminale che conserva i ricordi donati dagli altri Sognatori. Recupera 3 Circuiti per rimetterlo in funzione.",
     completion: "Il terminale si illumina e restituisce alla piazza una voce dimenticata. «Errore corretto. Fiducia aggiornata».",
   }),
   Nuvola: Object.freeze({
@@ -30,7 +30,7 @@ const RESIDENT_QUEST_COPY = Object.freeze({
     completion: "La vela riprende a gonfiarsi e indica una corrente sicura.",
   }),
   Umano: Object.freeze({
-    title: "La bacheca dei viandanti",
+    title: "La bacheca delle missioni dei Sognatori",
     request: "Mira sta preparando un punto di ristoro per chi arriva a Crocevia. Servono 3 Relitti riutilizzabili per costruire un riparo.",
     completion: "Il riparo è pronto e la bacheca torna a riempirsi di messaggi. «Un favore ben fatto apre altre strade».",
   }),
@@ -51,7 +51,7 @@ const RESIDENT_QUEST_COPY = Object.freeze({
   }),
   Orso: Object.freeze({
     title: "Un rifugio per tutti",
-    request: "Bruma sta rinforzando un rifugio aperto a ogni viandante. Servono 3 Pelli per isolare l'ingresso dal vento della montagna.",
+    request: "Bruma sta rinforzando un rifugio aperto a ogni Sognatore. Servono 3 Pelli per isolare l'ingresso dal vento della montagna.",
     completion: "Il rifugio è caldo e pronto ad accogliere chi arriverà. «La forza serve a non lasciare indietro nessuno».",
   }),
   Mago: Object.freeze({
