@@ -3,7 +3,7 @@ import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
 import AdventureBattleArena from "@/components/game/AdventureBattleArena";
 import AdventureSognatoreSprite from "@/components/game/AdventureSognatoreSprite";
 import AdventureTravelerSprite from "@/components/game/AdventureTravelerSprite";
-import { getCityRewards, buildCityTeam, ADVENTURE_CITIES } from "@/lib/adventureCampaignData";
+import { getCityRewards, buildCityTeam, ADVENTURE_CITIES, ADVENTURE_FACTION_LORE } from "@/lib/adventureCampaignData";
 
 const ANSWERS = {
   Demone: "Non temo il tuo fuoco: voglio capire cosa protegge.",
@@ -379,6 +379,17 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
   }, [save.partyIds, save.starterIds]);
 
   const deposit = owned.filter((s) => !save.partyIds.includes(s.id));
+  const factionLeader = useMemo(() => {
+    if (!encounter) return null;
+    const loreKey = String(encounter.id || "").toLowerCase();
+    const leaderName = ADVENTURE_FACTION_LORE[loreKey]?.leader
+      || ADVENTURE_CITIES.find((city) => city.id === encounter.id)?.traveler
+      || encounter.traveler
+      || encounter.name;
+    return ROSTER_AVVENTURA.find((s) => s.nome === leaderName)
+      || ROSTER.find((s) => s.nome === leaderName)
+      || null;
+  }, [encounter?.id, encounter?.traveler, encounter?.name]);
   const expectedCityTeamSize = 4;
   const cityTeam = useMemo(
     () => encounter
@@ -799,41 +810,42 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
         </div>
       )}
       {encounter && phase === "traveler" && (
-        <div className="absolute inset-0 z-[70] flex items-center justify-center bg-black/80 p-3 backdrop-blur-md">
-          <div className="relative w-full max-w-2xl overflow-hidden rounded-[28px] border border-amber-100/20 bg-gradient-to-br from-[#20233b] via-[#111a2b] to-[#172d31] text-white shadow-[0_24px_80px_rgba(0,0,0,.65)]">
-            <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-amber-200/80 to-transparent" />
-            <div className="grid grid-cols-[112px_1fr] gap-3 px-4 pt-5 sm:grid-cols-[180px_1fr] sm:gap-5 sm:px-7 sm:pt-7">
-              <div className="relative flex min-h-[190px] items-end justify-center sm:min-h-[230px]">
-                <div className="absolute bottom-2 h-7 w-28 rounded-full bg-black/35 blur-md" />
-                <div className="relative z-[1]">
-                  <AdventureTravelerSprite traveler={encounter.traveler || encounter.name} faction={encounter.faction} size={150} walking={false} />
-                </div>
-                <div className="absolute bottom-0 left-1/2 h-px w-24 -translate-x-1/2 bg-gradient-to-r from-transparent via-amber-200/50 to-transparent" />
+        <div className="absolute inset-0 z-[70] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/80 p-2 backdrop-blur-md sm:items-center sm:p-4">
+          <div className="relative my-auto max-h-[calc(100dvh-1rem)] w-full max-w-2xl min-w-0 overflow-y-auto overscroll-contain rounded-2xl border border-amber-100/20 bg-gradient-to-br from-[#20233b] via-[#111a2b] to-[#172d31] text-white shadow-[0_24px_80px_rgba(0,0,0,.65)] sm:rounded-[28px]">
+            <div className="sticky top-0 z-10 h-1 bg-gradient-to-r from-transparent via-amber-200/80 to-transparent" />
+            <div className="grid min-w-0 grid-cols-[76px_minmax(0,1fr)] gap-2 px-3 pt-3 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5 sm:px-7 sm:pt-6">
+              <div className="relative flex min-h-[112px] items-center justify-center sm:min-h-[190px]">
+                <div className="absolute bottom-2 h-5 w-16 rounded-full bg-black/35 blur-md sm:h-7 sm:w-28" />
+                {factionLeader?.img ? (
+                  <img src={factionLeader.img} alt={factionLeader.nome} className="relative z-[1] max-h-[112px] w-full object-contain sm:max-h-[190px]" />
+                ) : (
+                  <AdventureTravelerSprite traveler={encounter.traveler || encounter.name} faction={encounter.faction} size={104} walking={false} />
+                )}
               </div>
-              <div className="min-w-0 self-center py-3">
-                <div className="text-[9px] font-black uppercase tracking-[.28em] text-amber-200/65">{encounter.city} · {encounter.faction} · {encounter.dungeonBossId ? "PROVA DEL DUNGEON" : "PROVA DEI QUATTRO SOGNATORI"}</div>
-                {difficulty==="infame"&&<div className="mt-2 inline-flex rounded-full border border-orange-300/40 bg-orange-400/10 px-2 py-1 text-[9px] font-black tracking-widest text-orange-200">MODALITÀ INFAME · NEMICI POTENZIATI</div>}
-                <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-4xl">{encounter.traveler || encounter.name}</h2>
-                <div className="text-[10px] font-black uppercase tracking-widest text-amber-100/60">{encounter.title || "Custode della fazione"}</div>
-                <p className="mt-3 max-w-md text-xs leading-6 text-white/75 sm:text-sm">{encounter.lore || encounter.line || "I quattro Sognatori della fazione ti aspettano per la prova."}</p>
-                <p className="mt-2 max-w-md text-[10px] leading-5 text-white/45">{encounter.district}</p>
-                <div className="mt-4 flex items-center gap-2 text-[9px] font-black uppercase tracking-[.2em] text-white/35">
-                  <span className="h-px w-7 bg-amber-200/50" /> {encounter.dungeonBossId ? "SOGNATORE CUSTODE DEL DUNGEON" : "PROVA DEI QUATTRO SOGNATORI"}
+              <div className="min-w-0 self-center py-2 sm:py-3">
+                <div className="break-words text-[8px] font-black uppercase tracking-[.12em] text-amber-200/65 sm:text-[9px] sm:tracking-[.28em]">{encounter.city} · {encounter.faction} · {encounter.dungeonBossId ? "PROVA DEL DUNGEON" : "PROVA DEI QUATTRO SOGNATORI"}</div>
+                {difficulty==="infame"&&<div className="mt-2 inline-flex max-w-full rounded-full border border-orange-300/40 bg-orange-400/10 px-2 py-1 text-[8px] font-black tracking-wide text-orange-200 sm:text-[9px] sm:tracking-widest">MODALITÀ INFAME · NEMICI POTENZIATI</div>}
+                <h2 className="mt-2 break-words text-lg font-black tracking-tight sm:text-4xl">{factionLeader?.nome || encounter.traveler || encounter.name}</h2>
+                <div className="break-words text-[9px] font-black uppercase tracking-wide text-amber-100/60 sm:text-[10px] sm:tracking-widest">{encounter.title || "Custode della fazione"}</div>
+                <p className="mt-2 break-words text-[11px] leading-5 text-white/75 sm:mt-3 sm:max-w-md sm:text-sm sm:leading-6">{encounter.lore || encounter.line || "I quattro Sognatori della fazione ti aspettano per la prova."}</p>
+                {encounter.district && <p className="mt-1 break-words text-[9px] leading-4 text-white/45 sm:mt-2 sm:text-[10px] sm:leading-5">{encounter.district}</p>}
+                <div className="mt-2 flex min-w-0 items-center gap-2 text-[8px] font-black uppercase tracking-wide text-white/35 sm:mt-4 sm:text-[9px] sm:tracking-[.2em]">
+                  <span className="h-px w-5 shrink-0 bg-amber-200/50 sm:w-7" /> {encounter.dungeonBossId ? "SOGNATORE CUSTODE DEL DUNGEON" : "PROVA DEI QUATTRO SOGNATORI"}
                 </div>
               </div>
             </div>
-            <div className="mx-4 mt-3 rounded-2xl border border-white/10 bg-black/20 p-3 sm:mx-7 sm:p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase tracking-[.22em] text-amber-100/60">I QUATTRO SOGNATORI DELLA FAZIONE</span>
-                <span className="text-[9px] font-bold text-white/35">{cityTeam.length} SOGNATORI</span>
+            <div className="mx-3 mt-2 rounded-xl border border-white/10 bg-black/20 p-2 sm:mx-7 sm:mt-3 sm:rounded-2xl sm:p-4">
+              <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
+                <span className="min-w-0 text-[8px] font-black uppercase tracking-wide text-amber-100/60 sm:text-[9px] sm:tracking-[.22em]">I QUATTRO SOGNATORI DELLA FAZIONE</span>
+                <span className="shrink-0 text-[8px] font-bold text-white/35 sm:text-[9px]">{cityTeam.length} SOGNATORI</span>
               </div>
-              <div className="flex justify-around gap-1">
-                {cityTeam.map((s) => <div key={s.id} className="flex min-w-0 flex-1 flex-col items-center"><AdventureSognatoreSprite s={s} size={52} walking={false} crisp={true}/><span className="mt-1 max-w-full truncate text-[8px] font-bold text-white/75">{s.nome}</span></div>)}
+              <div className="grid grid-cols-4 gap-1 sm:gap-2">
+                {cityTeam.map((s) => <div key={s.id} className="flex min-w-0 flex-col items-center"><AdventureSognatoreSprite s={s} size={40} walking={false} crisp={true}/><span className="mt-1 w-full truncate text-center text-[7px] font-bold text-white/75 sm:text-[9px]">{s.nome}</span></div>)}
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2 p-4 sm:px-7 sm:pb-7">
-              <button onClick={() => { onClose?.(); setPhase("idle"); }} className="rounded-xl border border-white/10 bg-white/5 py-3 text-xs font-bold text-white/70 transition hover:bg-white/10">TORNA A ESPLORARE</button>
-              <button disabled={party.length < 2 || cityTeam.length !== expectedCityTeamSize} onClick={startCityBattle} className="rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 py-3 text-xs font-black tracking-wide text-[#241b16] shadow-lg shadow-amber-950/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35">{party.length < 2 ? "SERVONO 2 COMPAGNI" : encounter.dungeonBossId ? "AFFRONTA IL SOGNATORE CUSTODE" : "AFFRONTA I QUATTRO SOGNATORI"}</button>
+            <div className="grid grid-cols-2 gap-2 p-3 sm:px-7 sm:pb-6 sm:pt-4">
+              <button onClick={() => { onClose?.(); setPhase("idle"); }} className="min-w-0 rounded-xl border border-white/10 bg-white/5 px-2 py-3 text-[10px] font-bold text-white/70 transition hover:bg-white/10 sm:text-xs">TORNA A ESPLORARE</button>
+              <button disabled={party.length < 2 || cityTeam.length !== expectedCityTeamSize} onClick={startCityBattle} className="min-w-0 rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 px-2 py-3 text-[10px] font-black tracking-wide text-[#241b16] shadow-lg shadow-amber-950/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35 sm:text-xs">{party.length < 2 ? "SERVONO 2 COMPAGNI" : encounter.dungeonBossId ? "AFFRONTA IL SOGNATORE CUSTODE" : "AFFRONTA I QUATTRO SOGNATORI"}</button>
             </div>
           </div>
         </div>
