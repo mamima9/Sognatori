@@ -359,7 +359,7 @@ function drawFactionLoreSite(ctx, faction, x, y, label, cornerIndex = 0) {
     Marino: ["#20566c", "#57c1c8", "#c4f4e9"],
     Orso: ["#57412f", "#a9804e", "#e8c990"],
     Mago: ["#463b68", "#9e87d7", "#f2d68a"],
-    Salato: ["#646d69", "#bfc6b9", "#fff7e4"],
+    Salato: ["#9a7775", "#d9b8ad", "#fff4e8"],
   };
   const [dark, main, light] = palettes[faction] || palettes.Natura;
   ctx.save();
@@ -593,7 +593,7 @@ const NPC_FACTION_COLORS = {
   Demone: "#e87958", Robot: "#70d8cf", Natura: "#91c86b",
   Nuvola: "#c8e5ff", Umano: "#d6a36d", Luce: "#f5dc7b",
   Dolce: "#efa8d0", Marino: "#72d4dc", Orso: "#bd9562",
-  Mago: "#b9a1ed", Salato: "#d4d2bd",
+  Mago: "#b9a1ed", Salato: "#e5b9ae",
 };
 
 function buildOutdoorNPCs(city, lore, gameTime = 9) {
@@ -705,20 +705,20 @@ function drawGroundTiles(ctx, camera, viewWidth, viewHeight, scale, faction = "N
     Marino: ["#367b88", "#438e9b", "#58a5ae", "#2e697e", "#80c1c5"],
     Orso: ["#766044", "#92734d", "#aa875a", "#624e3c", "#c09b69"],
     Mago: ["#62517f", "#79649a", "#907ab0", "#51436e", "#b09ad0"],
-    Salato: ["#a96f77", "#c98e91", "#d9a5a5", "#98676d", "#e8c5c2"],
+    Salato: ["#c59a94", "#dfbdb2", "#f1ded3", "#ae817e", "#fff4e8"],
     Amaro: ["#39252a", "#56352f", "#765044", "#9b6848", "#c18a50"],
   };
   const factionPalette = factionPalettes[faction] || palettes["Prato dei Sogni"];
   const detailColors = {
     Amaro: "#e5b66b", Robot: "#d4d9de", Nuvola: "#ffffff", Umano: "#858b91",
-    Dolce: "#e5c18a", Salato: "#e8c5c2",
+    Dolce: "#e5c18a", Salato: "#fff0e5",
   };
   const detailColor = detailColors[faction] || "#83b365";
   const flowerColors = faction === "Robot" ? ["#d4d9de", "#f6f8fa", "#aeb8c1", "#ffffff"]
     : faction === "Nuvola" ? ["#ffffff", "#f4f9fd", "#d3e2ec", "#ffffff"]
     : faction === "Umano" ? ["#858b91", "#d5d9dd", "#aeb3b8", "#ffffff"]
     : faction === "Dolce" ? ["#e5c18a", "#fff0d0", "#d9b17f", "#f0d7b5"]
-    : faction === "Salato" ? ["#e8c5c2", "#fff0e8", "#d9a5a5", "#f1d8d5"]
+    : faction === "Salato" ? ["#f1ded3", "#fff8ef", "#dfbdb2", "#ead0c6"]
     : ["#f4e8c4", "#e8a8c8", "#d7e9ef", "#f1cf72"];
   for (let y = top; y < bottom; y += tile) {
     for (let x = left; x < right; x += tile) {
@@ -826,7 +826,7 @@ function drawFactionBorderTerrain(ctx, faction) {
     Marino: ["#183747","#24566a","#347e8c","#69aeb0","#b5e0d5"],
     Orso: ["#30291f","#514333","#786044","#a4875b","#d0b98b"],
     Mago: ["#28233b","#403657","#62577f","#9384b4","#d2c5e8"],
-    Salato: ["#3e3035","#685057","#98767a","#c3a0a0","#ead8ce"],
+    Salato: ["#66504f","#987775","#c49d94","#e3c9bd","#fff1e5"],
   };
   const p = themes[faction] || themes.Natura;
   const seeded = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -2155,7 +2155,7 @@ const [message, setMessage] = useState("");
       /* SENTIERI: bordi d'erba, terra calda e tracce di ghiaia. */
       const pathPalettes = {
         Robot: ["#4f5b65", "#8b969f", "#d4d9de", "#aeb8c1"],
-        Salato: ["#80565d", "#c98e91", "#e8c5c2", "#b9787e"],
+        Salato: ["#9a7775", "#d9b8ad", "#fff4e8", "#b78d88"],
         Dolce: ["#815333", "#c89a62", "#e5c18a", "#b77b45"],
         Nuvola: ["#aabac8", "#e3edf4", "#ffffff", "#d3e2ec"],
         Umano: ["#292c31", "#55585d", "#858b91", "#41454b"],
@@ -2266,7 +2266,7 @@ const [message, setMessage] = useState("");
           Marino: ["#294d60", "#4b8795", "#9bd1d0"],
           Orso: ["#49372b", "#806044", "#b9915c"],
           Mago: ["#3d3655", "#776b9d", "#c1b2e8"],
-          Salato: ["#80565d", "#c98e91", "#e8c5c2"],
+          Salato: ["#9a7775", "#d9b8ad", "#fff4e8"],
         };
         const [rockShadow, rockMid, rockLight] = rockPalettes[activeCity.faction] || rockPalettes.Natura;
         for (const rock of WORLD_OBJECTS.rocks) {
@@ -2329,7 +2329,7 @@ const [message, setMessage] = useState("");
           Umano:["#292c31","#55585d","#858b91"], Luce:["#796039","#c09a4c","#f4d887"],
           Dolce:["#815333","#c89a62","#e5c18a"], Marino:["#294d60","#4b8795","#9bd1d0"],
           Orso:["#49372b","#806044","#b9915c"], Mago:["#3d3655","#776b9d","#c1b2e8"],
-          Salato:["#80565d","#c98e91","#e8c5c2"],
+          Salato:["#9a7775","#d9b8ad","#fff4e8"],
         };
         const [rockShadow,rockMid,rockLight]=rockPalettes[activeCity.faction]||rockPalettes.Natura;
         for (const rock of WORLD_OBJECTS.rocks) {
@@ -3879,7 +3879,7 @@ function drawTree(ctx, x, y, r, faction = "Natura") {
     Marino: ["#31505a", "#27677a", "#3d9ba3", "#9ce0d9"],
     Orso: ["#49372b", "#604631", "#8b633d", "#c39a61"],
     Mago: ["#403553", "#554879", "#8571b5", "#c8b7f4"],
-    Salato: ["#80565d", "#a96f77", "#c98e91", "#f1d8d5"],
+    Salato: ["#8f6c6a", "#b78d88", "#dfbdb2", "#fff4e8"],
   };
   const [bark, shade, foliage, highlight] = palettes[faction] || palettes.Natura;
   const size = Math.max(32, Math.round(r * 1.9 / 4) * 4);
@@ -4430,7 +4430,7 @@ function drawCityDistrict(ctx, city) {
     Marino: { wall: "#34758a", roof: "#65c8d2", trim: "#d5f5ed", shadow: "#204d63" },
     Orso: { wall: "#74553c", roof: "#c49a61", trim: "#e8c990", shadow: "#49382d" },
     Mago: { wall: "#594b79", roof: "#b6a0e7", trim: "#f2d68a", shadow: "#39304f" },
-    Salato: { wall: "#85877e", roof: "#d2d0c2", trim: "#fff7e4", shadow: "#555b59" },
+    Salato: { wall: "#c6a49a", roof: "#f0ded2", trim: "#fff8ef", shadow: "#80615e" },
   };
   const style = architecture[city.faction] || architecture.Umano;
 
@@ -4722,7 +4722,7 @@ function drawAdventureFactionCityLife(ctx, city) {
     Nuvola:["#647fa5","#b9d8f3","#f7fbff"], Umano:["#6a4935","#c28a55","#f4d7a0"],
     Luce:["#8a6b2f","#f0d36d","#fff4bd"], Dolce:["#75476d","#d78db8","#ffe0ef"],
     Marino:["#174b63","#3aa9b8","#baf4e9"], Orso:["#49382b","#9a7046","#e7c48c"],
-    Mago:["#382d58","#9079c9","#e4d5ff"], Salato:["#4e5b5b","#aebbb2","#f3eedc"]
+    Mago:["#382d58","#9079c9","#e4d5ff"], Salato:["#80615e","#d9b8ad","#fff4e8"]
   };
   const [dark, main, glow] = palette[city.faction] || palette.Umano;
   const t = performance.now() / 1000;
