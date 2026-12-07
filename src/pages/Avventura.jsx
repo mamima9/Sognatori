@@ -885,19 +885,18 @@ function drawFactionBorderTerrain(ctx, faction) {
     fillRidge(null,p[2],side==="left"||side==="right"?330:300,side);
     fillRidge(null,p[0],side==="left"||side==="right"?150:135,side);
   }
-  // Paesaggi iconici dedicati: niente montagne generiche nelle cinque città speciali.
-  const customLandscape = ["Dolce","Nuvola","Marino","Mago","Robot"].includes(faction);
-  if (!customLandscape) {
-    for(let i=0;i<8;i++){
-      const x= -450+i*650;
-      drawMountain(x,-310,0.9+(i%3)*.18,faction==="Demone");
-      drawMountain(x,WORLD.height+310,0.82+(i%4)*.13,faction==="Demone");
-    }
-    for(let i=0;i<6;i++){
-      const y= -250+i*570;
-      ctx.save();ctx.translate(-320,y);ctx.rotate(-Math.PI/2);drawMountain(0,0,.78+(i%3)*.16,faction==="Demone");ctx.restore();
-      ctx.save();ctx.translate(WORLD.width+320,y);ctx.rotate(Math.PI/2);drawMountain(0,0,.78+(i%3)*.16,faction==="Demone");ctx.restore();
-    }
+  // Cinta montuosa continua: ogni distretto termina con montagne nei colori
+  // della propria fazione. Le creste entrano leggermente nella mappa per essere
+  // chiaramente visibili anche quando la camera raggiunge i confini.
+  for(let i=0;i<10;i++){
+    const x = -180 + i * 820;
+    drawMountain(x, 145, 0.9 + (i%3)*0.2, faction==="Demone");
+    drawMountain(x, WORLD.height - 145, 0.88 + (i%4)*0.16, faction==="Demone");
+  }
+  for(let i=0;i<8;i++){
+    const y = -120 + i * 720;
+    ctx.save();ctx.translate(145,y);ctx.rotate(-Math.PI/2);drawMountain(0,0,0.82+(i%3)*0.18,faction==="Demone");ctx.restore();
+    ctx.save();ctx.translate(WORLD.width-145,y);ctx.rotate(Math.PI/2);drawMountain(0,0,0.82+(i%4)*0.15,faction==="Demone");ctx.restore();
   }
 
   const drawCandyHill = (x,y,s) => {
