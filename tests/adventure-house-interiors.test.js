@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { getCameraRelativeAdventureVector } from "../src/lib/adventureJoystick.js";
-import { ADVENTURE_WORLD_CITY_IDS } from "../src/lib/adventureWorldCities.js";
+import { ADVENTURE_WORLD_CITY_IDS, ADVENTURE_WORLD_CITY_OPTIONS } from "../src/lib/adventureWorldCities.js";
+import { ADVENTURE_CITY_HOUSE_LAYOUTS, getAdventureCityHouseLayout, getAdventureHouseDoorApproach } from "../src/lib/adventureHousePlacement.js";
 
 const interior=readFileSync(new URL("../src/components/game/AdventureHouseInterior.jsx",import.meta.url),"utf8");
 const route=readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx",import.meta.url),"utf8");
@@ -10,10 +11,14 @@ const renderer=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.
 
 test("all 13 destinations use six faction-biome house entry spots",()=>{
  assert.equal(ADVENTURE_WORLD_CITY_IDS.length,13);
- assert.match(renderer,/const HOUSE_LAYOUTS=\{/);
- assert.match(renderer,/houseSpots=HOUSE_LAYOUTS\[activeCity\.biome\]/);
+ assert.equal(Object.keys(ADVENTURE_CITY_HOUSE_LAYOUTS).length,13);
+ assert.equal(ADVENTURE_WORLD_CITY_OPTIONS.length,13);
+ assert.match(renderer,/getAdventureCityHouseLayout\(activeCity\.biome\)/);
+ assert.match(renderer,/getAdventureHouseDoorApproach\(x,z\)/);
  assert.match(renderer,/type:\s*["']house["']/);
- for(const biome of ["cloud","lava","circuit","forest","ocean","desert","candy","mountain","crystal","arcane","prairie","sun","coffee"]) assert.ok(renderer.includes(biome+":[["),"missing village layout "+biome);
+ for(const city of ADVENTURE_WORLD_CITY_OPTIONS) assert.equal(getAdventureCityHouseLayout(city.biome).length,6,"missing six-house layout "+city.id);
+ assert.equal(getAdventureCityHouseLayout("forest").length,6,"Lumequieto starter fallback must keep six houses");
+ assert.deepEqual(getAdventureHouseDoorApproach(2,4),{x:2,z:6.85});
 });
 
 test("each of the 13 city factions has its own 3D interior palette",()=>{

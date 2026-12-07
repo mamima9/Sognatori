@@ -1,0 +1,24 @@
+name: House Clearance Regression
+on:
+  pull_request:
+    paths:
+      - "src/components/Lumequieto3D.jsx"
+      - "src/lib/adventureHousePlacement.js"
+      - "tests/adventure-house-placement.test.js"
+      - "tests/adventure-city-architecture.test.js"
+      - "tests/adventure-house-interiors.test.js"
+      - "tests/adventure-world-cities.test.js"
+      - ".github/workflows/house-clearance-regression.yml"
+jobs:
+  house-clearance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test house placement and walk-in doors
+        run: node --test tests/adventure-house-placement.test.js tests/adventure-city-architecture.test.js tests/adventure-house-interiors.test.js
+      - name: Test all city house footprints
+        run: node --test --test-name-pattern="all six city houses use separated biome layouts" tests/adventure-world-cities.test.js
