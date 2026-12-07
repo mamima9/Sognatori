@@ -57,7 +57,7 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
  const host=useRef(null),[near,setNear]=useState(""),[dialogue,setDialogue]=useState(null),[tick,setTick]=useState(0);
  const pos=useRef(new THREE.Vector3(0,0,3)),keys=useRef({}),onExitRef=useRef(onExit),touchMove=useRef({x:0,y:0}),lookPointer=useRef(null),cameraOrbit=useRef({yaw:0,pitch:.42,distance:10});
  const faction=house?.city?.faction||"Umano",theme=THEMES[faction]||THEMES.Umano;
- const cityId=house?.city?.id||"umano",lore=LORE[cityId]||["Cronache della città","Un volume raccoglie storie e testimonianze di questo luogo."];
+ const cityId=house?.city?.id||"umano",lore=LORE[cityId]||["Cronache del distretto","Un volume raccoglie storie e testimonianze di questo luogo."];
  const houseNumber=Math.max(1,Number(house?.number)||1);
  const variant=(houseNumber-1)%6;
  const roomName=["Salotto","Studio","Camera","Bottega","Sala comune","Officina"][variant];
