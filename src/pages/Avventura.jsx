@@ -2189,6 +2189,8 @@ const [message, setMessage] = useState("");
         drawWildArea(ctx, activeWildArea);
       }
 
+      drawAdventureInteractiveProps(ctx, !!interactiveChestRef.current[activeMapId], seatedRef.current);
+
       // Portale di collegamento: ogni mappa conduce alla successiva.
       const currentLeaderDefeated = defeatedLeaders.has(activeMapId);
       const canUseCityDoors = personalAllDoorsUnlocked || currentLeaderDefeated;
