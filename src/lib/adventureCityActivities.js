@@ -1,9 +1,8 @@
 /**
- * Una prova breve, distinta per ciascuna delle quattordici città.
+ * Una prova breve, distinta per ciascuna delle tredici città.
  * La risposta corretta è verificata nuovamente dalla RPC, non dal client.
  */
 export const ADVENTURE_CITY_ACTIVITIES = Object.freeze({
-  lumequieto: Object.freeze({ id:"lantern-keeper", title:"La luce del sentiero", prompt:"Una lanterna si è spenta al bivio del Bosco dei Sussurri. Come la riaccendi senza disperdere la luce?", choices:["Soffi sulla fiamma finché si spegne","Allinei lo stoppino e proteggi la fiamma dal vento","Versi acqua nella lanterna"], answer:1 }),
   demone: Object.freeze({ id:"first-spark", title:"La Prima Scintilla", prompt:"La forgia di Braciombra perde calore. Quale gesto mantiene viva la brace senza consumarla?", choices:["Regoli il mantice e aggiungi carbone poco alla volta","Copri la fornace con pietre fredde","Spegni tutte le braci"], answer:0 }),
   robot: Object.freeze({ id:"prime-core", title:"Il Nucleo di Memoria", prompt:"Il Nucleo riceve impulsi fuori ordine. Quale sequenza ristabilisce il circuito?", choices:["Rosso, rosso, blu","Blu, verde, blu","Verde, blu, rosso"], answer:2 }),
   natura: Object.freeze({ id:"great-seed", title:"Il Grande Seme", prompt:"Le radici del Grande Seme hanno sete. Come riporti l'acqua senza danneggiarle?", choices:["Scavi un canale superficiale lungo le radici","Strappi le radici più grandi","Allaghi il tronco"], answer:0 }),
