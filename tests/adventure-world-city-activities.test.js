@@ -20,7 +20,7 @@ test("all thirteen cities have one authored activity with three choices and a va
     assert.equal(activity.choices.length, 3, cityId);
     assert.ok(Number.isInteger(activity.answer) && activity.answer >= 0 && activity.answer <= 2, cityId);
   }
-  assert.equal(new Set(Object.values(ADVENTURE_CITY_ACTIVITIES).map((activity) => activity.prompt)).size, 14);
+  assert.equal(new Set(Object.values(ADVENTURE_CITY_ACTIVITIES).map((activity) => activity.prompt)).size, 13);
 });
 
 test("special landmarks open the activity UI and the answer is sent through the session client", () => {
