@@ -292,6 +292,45 @@ function drawSognatoreHabitat(ctx, rosterId, faction, x, y, label, cornerIndex =
   ctx.restore();
 }
 
+
+function drawAdventureInteractiveProps(ctx, chestOpen = false, seated = false) {
+  // Scrigno e panchina collocati in una radura della piazza, lontani da porte e case.
+  ctx.save();
+  // Scrigno: coperchio visibilmente ruotato quando viene aperto.
+  ctx.fillStyle = "rgba(0,0,0,.28)";
+  ctx.beginPath(); ctx.ellipse(1510, 900, 48, 13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#5b3425"; ctx.fillRect(1474, 867, 72, 39);
+  ctx.fillStyle = "#9b6338"; ctx.fillRect(1479, 872, 62, 29);
+  ctx.fillStyle = "#d9ad58"; ctx.fillRect(1505, 872, 10, 29);
+  ctx.fillStyle = "#f4d477"; ctx.fillRect(1507, 883, 6, 9);
+  if (chestOpen) {
+    ctx.save(); ctx.translate(1510, 869); ctx.rotate(-0.72);
+    ctx.fillStyle = "#6b3d27"; ctx.fillRect(-36, -22, 72, 19);
+    ctx.fillStyle = "#c18a4d"; ctx.fillRect(-31, -18, 62, 11);
+    ctx.fillStyle = "#f7d879"; ctx.fillRect(-5, -17, 10, 9);
+    ctx.restore();
+    ctx.fillStyle = "rgba(255,215,105,.24)";
+    ctx.beginPath(); ctx.arc(1510, 858, 43, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffe69a"; ctx.fillRect(1499, 846, 22, 4);
+  } else {
+    ctx.fillStyle = "#6b3d27"; ctx.fillRect(1474, 854, 72, 16);
+    ctx.fillStyle = "#c18a4d"; ctx.fillRect(1479, 857, 62, 9);
+  }
+  // Panchina con seduta, schienale e gambe leggibili.
+  ctx.fillStyle = "rgba(0,0,0,.25)";
+  ctx.beginPath(); ctx.ellipse(1690, 1070, 65, 13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#493126"; ctx.fillRect(1637, 1022, 106, 13);
+  ctx.fillStyle = "#a66b3e"; ctx.fillRect(1641, 1025, 98, 8);
+  ctx.fillStyle = "#70452d"; ctx.fillRect(1641, 1040, 98, 13);
+  ctx.fillStyle = "#bd8750"; ctx.fillRect(1644, 1042, 92, 7);
+  ctx.fillStyle = "#493126"; ctx.fillRect(1647, 1034, 8, 39); ctx.fillRect(1725, 1034, 8, 39);
+  if (seated) {
+    ctx.fillStyle = "#e8d0a6"; ctx.fillRect(1681, 1010, 18, 10);
+    ctx.fillStyle = "#6b8cbd"; ctx.fillRect(1680, 1020, 20, 15);
+  }
+  ctx.restore();
+}
+
 function drawFactionLoreSite(ctx, faction, x, y, label, cornerIndex = 0) {
   const palettes = {
     Demone: ["#512d35", "#e86b4e", "#ffc06c"],
@@ -1076,6 +1115,8 @@ export default function Avventura() {
 
   const keysRef = useRef({});
   const interactRef = useRef(null);
+  const interactiveChestRef = useRef({});
+  const seatedRef = useRef(false);
   const battleOpenRef = useRef(false);
   const setCampaignPause = useCallback((paused) => { battleOpenRef.current = paused; }, []);
 
@@ -2857,6 +2898,34 @@ const [message, setMessage] = useState("");
       }
       setMessage("Porta nord sigillata. La progressione avviene solo verso sud, dopo aver sconfitto il Capo fazione.");
       setTimeout(() => setMessage(""), 2800);
+      return;
+    }
+
+
+    // Oggetti ambientali realmente interattivi: scrigno apribile e panchina utilizzabile.
+    const chestDistance = Math.hypot(currentPosition.x - 1510, currentPosition.y - 884);
+    const benchDistance = Math.hypot(currentPosition.x - 1690, currentPosition.y - 1040);
+    if (chestDistance < 112 && chestDistance <= benchDistance) {
+      if (!spendExpeditionAction("Apri", "Scrigno")) return;
+      const isOpen = !!interactiveChestRef.current[activeMapId];
+      interactiveChestRef.current = { ...interactiveChestRef.current, [activeMapId]: !isOpen };
+      setMessage(isOpen ? "Hai richiuso lo scrigno." : "Lo scrigno si apre! Il coperchio si solleva e rivela il suo contenuto.");
+      setTimeout(() => setMessage(""), 2600);
+      return;
+    }
+    if (benchDistance < 118) {
+      if (!spendExpeditionAction("Siediti", "Panchina")) return;
+      seatedRef.current = !seatedRef.current;
+      if (seatedRef.current) {
+        const facing = playerFacingRef.current || { x: 0, y: -1 };
+        playerRef.current = { x: 1690, y: 1040 };
+        cameraRef.current = { ...playerRef.current };
+        setPlayer({ ...playerRef.current });
+        setMessage("Ti sei seduto sulla panchina. Interagisci di nuovo per alzarti.");
+      } else {
+        setMessage("Ti sei alzato dalla panchina.");
+      }
+      setTimeout(() => setMessage(""), 2600);
       return;
     }
 
