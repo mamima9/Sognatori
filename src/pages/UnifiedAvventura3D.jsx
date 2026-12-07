@@ -746,12 +746,12 @@ export default function UnifiedAvventura3D() {
             <section style={{ ...panelStyle, width: "min(100%, 520px)", textAlign: "center", color: TEXT }}>
               <div style={{ color: GOLD, fontSize: 10, fontWeight: 950, letterSpacing: 2 }}>MODALITÀ INFAME · ESITO FINALE</div>
               <h2 id="infame-outcome-title" style={{ color: infameOutcome === "infame_won" ? "#ffb17e" : "#cfe5c5", fontSize: 24, fontWeight: 1000, margin: "12px 0" }}>
-                {infameOutcome === "infame_won" ? "IL CAPO FAZIONE HA PREVALSO" : "VITTORIA AVVENTURIERI"}
+                {infameOutcome === "infame_won" ? "LA PROVA DI FAZIONE È ANCORA APERTA" : "VITTORIA AVVENTURIERI"}
               </h2>
               <p style={{ color: MUTED, fontSize: 13, lineHeight: 1.6 }}>
                 {infameOutcome === "infame_won"
-                  ? "L'Infame ha completato il piano segreto prima che la squadra sconfiggesse tutti gli 11 Capi Fazione."
-                  : "La squadra ha sconfitto tutti gli 11 Capi Fazione prima che il piano segreto fosse completato."}
+                  ? "L'Infame ha completato il piano segreto prima che la squadra sconfiggesse le prove di tutte le 11 fazioni."
+                  : "La squadra ha sconfitto le prove di tutte le 11 fazioni prima che il piano segreto fosse completato."}
               </p>
               <button type="button" onClick={leaveSession} style={{ ...buttonStyle, width: "100%", marginTop: 12 }}>TORNA AL MENU</button>
             </section>
@@ -854,7 +854,7 @@ export default function UnifiedAvventura3D() {
               <option value="normale">Normale</option>
               <option value="infame">Infame · traditore segreto (50%)</option>
             </select>
-            <p style={{ color: MUTED, fontSize: 11, lineHeight: 1.45, margin: "-7px 0 15px" }}>{selectedDifficulty === "infame" ? "Minimo 3 giocatori. Al via il server sorteggia al 50% un alleato segreto del Capo Fazione. Il ruolo non viene mostrato agli altri." : "La difficoltà viene fissata quando crei il mondo e non si può cambiare durante l'avventura."}</p>
+            <p style={{ color: MUTED, fontSize: 11, lineHeight: 1.45, margin: "-7px 0 15px" }}>{selectedDifficulty === "infame" ? "Minimo 3 giocatori. Al via il server sorteggia al 50% un alleato segreto tra i Sognatori della squadra di prova. Il ruolo non viene mostrato agli altri." : "La difficoltà viene fissata quando crei il mondo e non si può cambiare durante l'avventura."}</p>
             <label htmlFor="adventure-max-players" style={{ display: "block", color: MUTED, fontSize: 12, marginBottom: 7 }}>Numero massimo giocatori</label>
             <select id="adventure-max-players" value={maxPlayers} onChange={(event) => setMaxPlayers(Number(event.target.value))} style={inputStyle}>
               {[1, 2, 3, 4, 5].map((count) => <option key={count} value={count} disabled={selectedDifficulty === "infame" && count < 3}>{count} {count === 1 ? "giocatore" : "giocatori"}</option>)}
