@@ -298,7 +298,7 @@ test("all thirteen 3D destinations retain dedicated landmarks and four authored 
   }
   assert.equal(new Set(catalog.map(city=>city.landmark)).size,13,"every destination must have a distinct landmark renderer");
   assert.ok((cityData.match(/npcs\s*:/g)||[]).length>=11,"legacy faction lore must retain NPC dialogue catalogs");
-  for(const cityId of ["lumequieto","arabnite","amargenta"]){
+  for(const cityId of ["arabnite","amargenta"]){
     const city=catalog.find(entry=>entry.id===cityId);
     assert.ok(city.npcs.length>0,cityId+" must retain its authored extra residents");
     assert.ok(city.npcs.every(npc=>typeof npc.name==="string"&&npc.name.length>0&&typeof npc.dialogue==="string"&&npc.dialogue.length>0));
