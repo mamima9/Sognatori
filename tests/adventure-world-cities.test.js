@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { ADVENTURE_CITY_SPECIALS } from "../src/lib/adventureCitySpecials.js";
+import { ADVENTURE_CITY_HOUSE_LAYOUTS, getAdventureCityHouseLayout, getAdventureHouseDoorApproach } from "../src/lib/adventureHousePlacement.js";
 import {
   ADVENTURE_WORLD_CITY_BOUNDS,
   ADVENTURE_WORLD_CITY_HOUSE_SPOTS,
@@ -163,21 +164,24 @@ test("the shared city RPC migration is host-only, allowlisted and resets the who
 });
 
 
-test("all six city houses use biome-specific layouts inside the expanded 3D movement bounds",()=>{
+test("all six city houses use separated biome layouts and walkable door approaches inside city bounds",()=>{
   const spawn=getAdventureWorldCitySpawn("lumequieto");
   assert.ok(spawn.z>=ADVENTURE_WORLD_CITY_BOUNDS.minZ&&spawn.z<=ADVENTURE_WORLD_CITY_BOUNDS.maxZ);
   assert.ok(ADVENTURE_WORLD_CITY_BOUNDS.maxZ>ADVENTURE_WORLD_CITY_BOUNDS.legacyMaxZ);
   const renderer=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
-  assert.match(renderer,/const HOUSE_LAYOUTS=\{/);
-  assert.match(renderer,/houseSpots=HOUSE_LAYOUTS\[activeCity\.biome\]/);
+  assert.match(renderer,/getAdventureCityHouseLayout\(activeCity\.biome\)/);
+  assert.match(renderer,/getAdventureHouseDoorApproach\(x,z\)/);
   assert.match(renderer,/const maxCityZ=cityMode\?ADVENTURE_WORLD_CITY_BOUNDS\.maxZ:ADVENTURE_WORLD_CITY_BOUNDS\.legacyMaxZ/);
-  const layouts=renderer.match(/const HOUSE_LAYOUTS=\{([\s\S]*?)\n    \};/);
-  assert.ok(layouts,"biome house layouts must be defined");
-  const entries=[...layouts[1].matchAll(/^\s{5}([a-z]+):\[([\s\S]*?)\],?$/gm)];
-  assert.equal(entries.length,13);
-  for(const [,biome,spots] of entries){
-    const pairs=[...spots.matchAll(/\[-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?\]/g)];
-    assert.equal(pairs.length,6,"biome "+biome+" must have six house positions");
+  assert.equal(Object.keys(ADVENTURE_CITY_HOUSE_LAYOUTS).length,13);
+  for(const city of ADVENTURE_WORLD_CITY_OPTIONS){
+    const houses=getAdventureCityHouseLayout(city.biome);
+    assert.equal(houses.length,6,city.id+" must keep six houses");
+    for(let i=0;i<houses.length;i++){
+      const [x,z]=houses[i],door=getAdventureHouseDoorApproach(x,z);
+      assert.ok(x>=ADVENTURE_WORLD_CITY_BOUNDS.minX&&x<=ADVENTURE_WORLD_CITY_BOUNDS.maxX,city.id+" house x outside bounds");
+      assert.ok(z>=ADVENTURE_WORLD_CITY_BOUNDS.minZ&&door.z<=ADVENTURE_WORLD_CITY_BOUNDS.maxZ,city.id+" house/door outside bounds");
+      for(let j=i+1;j<houses.length;j++) assert.ok(Math.hypot(x-houses[j][0],z-houses[j][1])>=10.5,city.id+" houses must remain separated");
+    }
   }
 });
 
