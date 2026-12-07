@@ -18,7 +18,7 @@ export const ADVENTURE_CITIES = [
 export function buildCityTeam(faction, cityId) {
   const pool = ROSTER_AVVENTURA.filter((s) => (s.tipo || s.fazione) === faction);
   if (!pool.length) return [];
-  const teamSize = faction === "Nuvola" ? 5 : 4;
+  const teamSize = 4;
   return Array.from({ length: teamSize }, (_, index) => {
     const base = pool[index % pool.length];
     return {
