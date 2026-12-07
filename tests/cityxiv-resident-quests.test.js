@@ -31,7 +31,6 @@ const cities = [
   { id: "orso", faction: "Orso" },
   { id: "mago", faction: "Mago" },
   { id: "salato", faction: "Salato" },
-  { id: "lumequieto", faction: "Lumequieto" },
   { id: "arabnite", faction: "Arabnite" },
   { id: "amargenta", faction: "Amaro" },
 ];
@@ -40,11 +39,11 @@ function acceptedQuest(cityId = "natura", faction = "Natura") {
   return acceptResidentQuest({}, cityId, faction, cities);
 }
 
-test("all fourteen cities have authored resident requests", () => {
+test("all thirteen cities have authored resident requests", () => {
   const copies = cities.map((city) => getResidentQuestCopy(city.faction));
-  assert.equal(copies.length, 14);
+  assert.equal(copies.length, 13);
   assert.ok(copies.every((copy) => copy && copy.title && copy.request && copy.completion));
-  assert.equal(new Set(copies.map((copy) => copy.title)).size, 14);
+  assert.equal(new Set(copies.map((copy) => copy.title)).size, 13);
   assert.ok(getResidentQuestCopy("Amaro"));
   assert.equal(RESIDENT_QUEST_TARGET, 3);
 });
@@ -128,7 +127,6 @@ test("only a ready request can be completed and completion is one-time", () => {
 
 test("the three special-city quests persist distinct materials and complete normally", () => {
   const cases = [
-    ["lumequieto", "Lumequieto", "Lanterne"],
     ["arabnite", "Arabnite", "Caramelle"],
     ["amargenta", "Amaro", "Chicchi"],
   ];
@@ -159,7 +157,7 @@ test("quest copy and view safely handle unsupported factions and malformed compl
     target: 3,
     material: "Chicchi",
   });
-  assert.equal(getResidentQuestCopy("Lumequieto").title, "Le lanterne del ritorno");
+  assert.equal(getResidentQuestCopy("Lumequieto"), null);
   assert.equal(getResidentQuestCopy("Arabnite").title, "Una scorta per il bazar");
   assert.deepEqual(getResidentQuestView({
     natura: { status: "completed", progress: 2, material: "Germogli" },
@@ -182,20 +180,19 @@ test("quest copy and view safely handle unsupported factions and malformed compl
 });
 
 
-test("the fourteen resident quest IDs map exactly to the fourteen cities",()=>{
+test("the thirteen resident quest IDs map exactly to the thirteen cities",()=>{
   const catalog=ADVENTURE_WORLD_CITY_OPTIONS.filter(city=>RESIDENT_QUEST_CITY_FACTIONS[city.id]);
-  assert.equal(RESIDENT_QUEST_CITY_IDS.length,14);assert.equal(catalog.length,14);
+  assert.equal(RESIDENT_QUEST_CITY_IDS.length,13);assert.equal(catalog.length,13);assert.ok(!RESIDENT_QUEST_CITY_IDS.includes("lumequieto"));
   for(const city of catalog){assert.equal(RESIDENT_QUEST_CITY_FACTIONS[city.id],city.faction);assert.ok(getResidentQuestCopy(city.faction));}
   assert.equal(getResidentQuestResourceNodes("amargenta","Amaro").length,3);
   assert.equal(getResidentQuestResourceNodes("arabnite","Arabnite").length,3);
-  assert.equal(getResidentQuestResourceNodes("lumequieto","Lumequieto").length,3);
 });
 test("each faction city has three unique, correctly typed 3D resource nodes",()=>{
   const allNodes=RESIDENT_QUEST_CITY_IDS.flatMap(cityId=>{
     const city=ADVENTURE_WORLD_CITY_OPTIONS.find(entry=>entry.id===cityId);
     return getResidentQuestResourceNodes(cityId,city.faction);
   });
-  assert.equal(allNodes.length,42);assert.equal(new Set(allNodes.map(node=>node.id)).size,42);
+  assert.equal(allNodes.length,39);assert.equal(new Set(allNodes.map(node=>node.id)).size,39);
   for(const cityId of RESIDENT_QUEST_CITY_IDS){
     const city=ADVENTURE_WORLD_CITY_OPTIONS.find(entry=>entry.id===cityId);
     const nodes=getResidentQuestResourceNodes(cityId,city.faction);
@@ -218,10 +215,10 @@ test("the progression RPC client validates actions and exact resource-node IDs b
   await client.updateProgression(sessionId,{action:"accept_quest",cityId:"natura"});
   await client.updateProgression(sessionId,{action:"collect_resource",cityId:"natura",nodeId:"natura-resource-02"});
   await client.updateProgression(sessionId,{action:"complete_quest",cityId:"natura"});
-  await client.updateProgression(sessionId,{action:"craft_field_kit",cityId:"lumequieto"});
+  await client.updateProgression(sessionId,{action:"craft_field_kit",cityId:"demone"});
   assert.deepEqual(calls.map(call=>call.name),["adventure_world_apply_progression","adventure_world_apply_progression","adventure_world_apply_progression","adventure_world_apply_progression"]);
   assert.equal(calls[0].args.p_node_id,null);assert.equal(calls[1].args.p_node_id,"natura-resource-02");
-  assert.equal(calls[3].args.p_city_id,"lumequieto");
+  assert.equal(calls[3].args.p_city_id,"demone");
   assert.equal(FIELD_KIT_BONUS,3);
   assert.deepEqual(getExpeditionClueReward(0,0),{amount:1,kitUsed:false,kitBonus:0});
   assert.deepEqual(getExpeditionClueReward(1,0),{amount:2,kitUsed:false,kitBonus:0});
@@ -243,7 +240,7 @@ test("the session progression migration is member-only, city-bound, idempotent a
   assert.ok(migration.includes("resident_quests"));
   assert.ok(migration.includes("collected_nodes"));
   assert.ok(migration.includes("grant execute on function public.adventure_world_apply_progression(uuid, text, text, text) to authenticated"));
-  for(const cityId of ["lumequieto","arabnite","amargenta"])assert.ok(reconciliationMigration.includes("'"+cityId+"'"));
+  for(const cityId of ["arabnite","amargenta"])assert.ok(reconciliationMigration.includes("'"+cityId+"'"));
   for(const material of ["Lanterne","Caramelle","Chicchi"])assert.ok(reconciliationMigration.includes("'"+material+"'"));
   assert.ok(expeditionMigration.includes("craft_field_kit"));
   assert.ok(expeditionMigration.includes("discovery_counts"));
@@ -283,23 +280,23 @@ test("resident quests are wired into the live 3D city scene and shared session U
   assert.match(migration,/craft_field_kit/);
 });
 
-test("all fourteen 3D destinations retain dedicated landmarks and four authored city specials",()=>{
+test("all thirteen 3D destinations retain dedicated landmarks and four authored city specials",()=>{
   const catalog=createAdventureWorldCityCatalog([], {});
   const scene=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
   const cityData=readFileSync(new URL("../src/lib/adventureCampaignData.js",import.meta.url),"utf8");
   const landmarkCases=[...scene.matchAll(/case\s+"([^"]+)"/g)].map(match=>match[1]);
   const expectedIds=[
-    "lumequieto","demone","robot","natura","nuvola","umano","luce",
+    "demone","robot","natura","nuvola","umano","luce",
     "dolce","marino","orso","mago","salato","arabnite","amargenta",
   ];
   assert.deepEqual(ADVENTURE_WORLD_CITY_OPTIONS.map(city=>city.id),expectedIds);
-  assert.equal(catalog.length,14);
+  assert.equal(catalog.length,13);
   for(const city of catalog){
     assert.ok(city.landmark,city.id+" must keep its authored landmark id");
     assert.ok(landmarkCases.includes(city.landmark),city.id+" landmark must have a dedicated 3D renderer case");
     assert.equal(city.specials.length,4,city.id+" must keep its four authored city landmarks/specials");
   }
-  assert.equal(new Set(catalog.map(city=>city.landmark)).size,14,"every destination must have a distinct landmark renderer");
+  assert.equal(new Set(catalog.map(city=>city.landmark)).size,13,"every destination must have a distinct landmark renderer");
   assert.ok((cityData.match(/npcs\s*:/g)||[]).length>=11,"legacy faction lore must retain NPC dialogue catalogs");
   for(const cityId of ["lumequieto","arabnite","amargenta"]){
     const city=catalog.find(entry=>entry.id===cityId);
