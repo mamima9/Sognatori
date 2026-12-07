@@ -40,8 +40,9 @@ export function resolveAdventureWorldMovement(x, z, dx, dz, colliders = [], opti
   if (steps > MAX_SWEEP_STEPS) return { x, z };
   const stepX = dx / steps;
   const stepZ = dz / steps;
-  let nextX = x;
-  let nextZ = z;
+  // Clamp an invalid finite starting point even when the requested movement is zero.
+  let nextX = Math.max(bounds.minX, Math.min(bounds.maxX, x));
+  let nextZ = Math.max(bounds.minZ, Math.min(bounds.maxZ, z));
 
   for (let index = 0; index < steps; index += 1) {
     const candidateX = Math.max(bounds.minX, Math.min(bounds.maxX, nextX + stepX));
