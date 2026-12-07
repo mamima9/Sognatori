@@ -100,6 +100,21 @@ const WILD_RECRUIT_QUESTS = {
 function getWildRecruitQuest(sognatore) {
   return WILD_RECRUIT_QUESTS[sognatore?.id] || null;
 }
+
+// Ordine diverso per ogni incontro, stabile durante il dialogo.
+export function getWildRecruitPresentation(sognatore, encounterId = "") {
+  const quest = getWildRecruitQuest(sognatore);
+  if (!quest) return null;
+  const seedText = String(sognatore?.id || "sognatore") + ":" + String(encounterId || "incontro");
+  let seed = Array.from(seedText).reduce((value, char) => (Math.imul(value, 31) + char.charCodeAt(0)) >>> 0, 7);
+  const order = quest.choices.map((_, index) => index);
+  for (let index = order.length - 1; index > 0; index -= 1) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const swapIndex = seed % (index + 1);
+    [order[index], order[swapIndex]] = [order[swapIndex], order[index]];
+  }
+  return { ...quest, choices: order.map((originalIndex) => quest.choices[originalIndex]), correct: order.indexOf(quest.correct) };
+}
 const TRIAL_RUNES = ["◆", "✦", "●", "▲", "☾", "✚"];
 function buildResonanceTrial(seedValue) {
   const raw = String(seedValue || "sognatore");
@@ -726,7 +741,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
               ) : !wildCanRecruit ? (
                 <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-4 text-sm leading-6 text-white/70">Questo esemplare vive in branco e non è arruolabile. Cerca il suo simile contrassegnato dalla stella dorata ✦: uno solo per specie può stringere il legame con te.</div>
               ) : (() => {
-                const quest = getWildRecruitQuest(wildSognatore);
+                const quest = getWildRecruitPresentation(wildSognatore, wildEncounter?.id);
                 return (
                   <div className="mt-4 rounded-2xl border border-cyan-200/15 bg-cyan-950/25 p-4 text-left">
                     <div className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">Conosciamoci · {wildQuestStep + 1}/3</div>
