@@ -32,3 +32,5 @@ test("keeps the player inside world bounds", () => {
     { x: 18, z: -30 }
   );
 });
+
+test("collision sweep rejects pathological travel distances without teleporting",()=>{const start={x:2,z:3};assert.deepEqual(resolveAdventureWorldMovement(start.x,start.z,10000,0,[]),start);});
