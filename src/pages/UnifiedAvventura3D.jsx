@@ -291,7 +291,7 @@ export default function UnifiedAvventura3D() {
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
             <div style={{background:"#ffffff08",borderRadius:10,padding:10}}>
-              <div style={{fontSize:10,color:"#b7c5b5",fontWeight:900}}>SIGILLI CITTÀ</div>
+              <div style={{fontSize:10,color:"#b7c5b5",fontWeight:900}}>SIGILLI DEI DISTRETTI</div>
               <div style={{fontSize:23,fontWeight:950,color:"#e5bd7c"}}>{cityActivityMarks}/13</div>
             </div>
             <div style={{background:"#ffffff08",borderRadius:10,padding:10}}>
@@ -320,14 +320,14 @@ export default function UnifiedAvventura3D() {
         </div>
       </details>
       <details style={{border:"1px solid #d6b77a55",borderRadius:13,background:"#ffffff08",overflow:"hidden"}}>
-        <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>🗺️ CAMBIA CITTÀ</summary>
+        <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>🗺️ CAMBIA DISTRETTO</summary>
         <div style={{padding:"0 14px 14px"}}>
-          <div style={{fontSize:11,color:"#b7c5b5",marginBottom:8}}>CITTÀ ATTUALE · <strong style={{color:"#fff4df"}}>{activeCity.city}</strong></div>
+          <div style={{fontSize:11,color:"#b7c5b5",marginBottom:8}}>DISTRETTO ATTUALE · <strong style={{color:"#fff4df"}}>{activeCity.city}</strong></div>
           {isHost
             ? <select aria-label="Cambia distretto dal menu Avventura" value={activeCityId} onChange={event=>changeCity(event.target.value)} disabled={busy} style={{width:"100%",border:"1px solid #d6b77a88",borderRadius:10,padding:11,background:"#17241f",color:"#fff4df",fontWeight:850}}>
                 {ADVENTURE_WORLD_CITY_OPTIONS.map(city=><option key={city.id} value={city.id} disabled={["arabnite","amargenta"].includes(city.id)&&!isPersonalTester}>{city.city}{["arabnite","amargenta"].includes(city.id)&&!isPersonalTester?" · SIGILLATA":""}</option>)}
               </select>
-            : <p style={{fontSize:11,lineHeight:1.5,color:"#b7c5b5",margin:0}}>Solo l'host può cambiare città. La scelta verrà applicata a tutta la squadra.</p>}
+            : <p style={{fontSize:11,lineHeight:1.5,color:"#b7c5b5",margin:0}}>Solo l'host può cambiare distretto. La scelta verrà applicata a tutta la squadra.</p>}
         </div>
       </details>
       <button type="button" onClick={() => leaveSession()} disabled={busy} style={{width:"100%",padding:"12px 14px",border:"1px solid #e3a18a55",borderRadius:11,background:"#632f2b66",color:"#ffd9ce",fontWeight:950,fontSize:11}}>
@@ -483,6 +483,13 @@ export default function UnifiedAvventura3D() {
       setChallengerEncounter({...event,kind:"dungeon",dungeonBossId:event.dungeonBossId,id:event.cityId+"-"+event.dungeonBossId,name:event.traveler||event.name,traveler:event.traveler||event.name,city:event.city||activeCity.city,team});
       return;
     }
+    if(event.type==="district-portal"&&event.cityId===activeCityId){
+      if(!event.targetCityId){setAbilityToast("Hai completato la progressione dei distretti disponibili.");return;}
+      if(!isHost){setAbilityToast("Chiedi all'host di attivare il portale.");return;}
+      if(!sessionId){setError("Il portale richiede una sessione attiva.");return;}
+      void runSessionAction(()=>worldSession.setCity(sessionId,event.targetCityId));
+      return;
+    }
     if (event.type === "boss" && event.cityId) {
       setChallengerEncounter({
         ...event,
@@ -534,7 +541,7 @@ export default function UnifiedAvventura3D() {
       }).catch((jarError) => setError(jarError?.message || "Ricompensa del barattolo non disponibile."));
       return;
     }
-  }, [sessionId, activeCityId, refreshSession, session]);
+  }, [sessionId, activeCityId, refreshSession, session, isHost, runSessionAction]);
 
   const handleResidentQuestAction=useCallback(async(action)=>{
     if(!residentQuestDialog||!sessionId||busy)return;
@@ -655,7 +662,7 @@ export default function UnifiedAvventura3D() {
         <section style={{ ...panelStyle, maxWidth: 440, textAlign: "center" }}>
           <div style={{ fontSize: 42 }}>✦</div>
           <h1 style={{ color: GOLD, fontSize: 28, fontWeight: 950 }}>SOGNATORI · AVVENTURA 3D</h1>
-          <p style={{ color: MUTED, lineHeight: 1.6 }}>Accedi per esplorare le tredici città da solo o insieme ad altri quattro giocatori.</p>
+          <p style={{ color: MUTED, lineHeight: 1.6 }}>Accedi per esplorare le tredici distretti da solo o insieme ad altri quattro giocatori.</p>
           <a href={`/login?returnTo=${encodeURIComponent(returnTo)}`} style={{ ...buttonStyle, display: "inline-block", textDecoration: "none", marginTop: 12 }}>ACCEDI</a>
         </section>
       </main>
@@ -716,7 +723,7 @@ export default function UnifiedAvventura3D() {
              onAdventureEvent={handleAdventureEvent}
             remotePlayers={remotePlayers}
             collectedResourceNodeIds={collectedResourceNodeIds}
-            hiddenVeinProgress={hiddenVeinProgress}
+            hiddenVeinProgress={hiddenVeinProgress} defeatedFactionLeaderIds={sharedDefeatedLeaderIds}
             realtimeSync
             onPositionChange={handlePositionChange}
             onLocationChange={setZone}
@@ -814,7 +821,7 @@ export default function UnifiedAvventura3D() {
             <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#9bd69b", boxShadow: "0 0 12px #9bd69b" }} /> IL MONDO DEI SOGNATORI
           </div>
           <h1 style={{ margin: "16px 0 9px", fontSize: "clamp(38px,7vw,68px)", lineHeight: .98, fontWeight: 1000, letterSpacing: "-.045em", color: "#fff2d8", textShadow: "0 5px 35px #f0c77c33" }}>L'AVVENTURA <span style={{ color: GOLD }}>TI ASPETTA</span></h1>
-          <p style={{ margin: "0 auto", color: "#c5d0bd", fontSize: 15, lineHeight: 1.6, maxWidth: 540 }}>Quattordici città da esplorare, incontri da vivere e amici da portare con te.</p>
+          <p style={{ margin: "0 auto", color: "#c5d0bd", fontSize: 15, lineHeight: 1.6, maxWidth: 540 }}>Tredici distretti da esplorare, incontri da vivere e amici da portare con te.</p>
           <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 8, marginTop: 17 }}>
             {["✦ 64 Sognatori", "◉ Multiplayer 1–5", "⌁ Esplorazione libera"].map((item) => <span key={item} style={{ color: "#d8dfce", background: "#ffffff0b", border: "1px solid #ffffff18", borderRadius: 999, padding: "7px 11px", fontSize: 11, fontWeight: 800 }}>{item}</span>)}
           </div>
@@ -907,7 +914,7 @@ export default function UnifiedAvventura3D() {
         )}
 
         <footer style={{ color: "#91a08e", textAlign: "center", fontSize: 11, marginTop: 24 }}>
-          Scegli il tuo Sognatore, viaggia tra 13 città e condividi l’esplorazione in tempo reale con il tuo gruppo.
+          Scegli il tuo Sognatore, viaggia tra 13 distretti e condividi l’esplorazione in tempo reale con il tuo gruppo.
         </footer>
       </div>
     </main>
