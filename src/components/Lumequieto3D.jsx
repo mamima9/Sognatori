@@ -200,9 +200,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    houseReservations.push({x,z,r:3.8});
   }
   function addNpc(id,name,x,z,bodyColor,hatColor,dialogue,type="npc",metadata={}){
-   // Ogni abitante, commerciante e boss del mondo deve essere un Sognatore:
-   // niente più avatar umani generici. Se una specie non ha un GLB dedicato,
-   // usiamo il suo artwork con il rig procedurale già condiviso dal roster.
+   // Gli NPC sono Sognatori reali: scegli una piazzola libera prima di creare mesh e interazioni.
    const normalizedId=String(id||"").toLowerCase();
    const namedMatch=ROSTER.find(character=>{
     const characterId=String(character.id||"").toLowerCase();
@@ -210,17 +208,20 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    });
    let hash=0;for(let i=0;i<normalizedId.length;i++)hash=(hash*31+normalizedId.charCodeAt(i))>>>0;
    const sognatore=namedMatch||ROSTER[hash%Math.max(1,ROSTER.length)];
-   const npc=new THREE.Group();npc.position.set(x,0,z);scene.add(npc);
+   const npcSpawn=cityMode?findSafeAdventureSognatoreSpawn({x,z},colliders.concat(houseReservations,sognatoreReservations),{radius:1.35,minX:-16,maxX:16,minZ:-37,maxZ:15,maxSearchRadius:4.5}):{x,z};
+   const npcX=npcSpawn?.x??x,npcZ=npcSpawn?.z??z;
+   const npcCollider={x:npcX,z:npcZ,r:1.05};
+   const npc=new THREE.Group();npc.position.set(npcX,0,npcZ);scene.add(npc);
    const fallbackMaterial=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08});
    const fallbackSprite=new THREE.Mesh(new THREE.PlaneGeometry(1.55,1.95),fallbackMaterial);
    fallbackSprite.position.y=1.02;npc.add(fallbackSprite);
    const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:type==="resident-quest"?"#a8e7a7":"#ffe19a"}));
-   marker.position.set(x,3.15,z);marker.userData.baseY=3.15;scene.add(marker);markers.push(marker);
-   const glow=new THREE.PointLight("#e9c477",.65,5);glow.position.set(x,1.25,z);scene.add(glow);
+   marker.position.set(npcX,3.15,npcZ);marker.userData.baseY=3.15;scene.add(marker);markers.push(marker);
+   const glow=new THREE.PointLight("#e9c477",.65,5);glow.position.set(npcX,1.25,npcZ);scene.add(glow);
    const registerSognatore=(model)=>{
     if(!model||!running){if(model)disposeAdventureModel(model);return;}
     npc.add(model);fallbackSprite.visible=false;
-    modelBillboards.push({group:npc,phase:(hash%100)*.071,model,homeX:x,homeZ:z,behavior:"wander"});
+    modelBillboards.push({group:npc,phase:(hash%100)*.071,model,homeX:npcX,homeZ:npcZ,behavior:"wander",collider:npcCollider});
    };
    const loadArtwork=()=>{
     if(!sognatore?.img)return;
@@ -238,7 +239,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
      .catch(loadArtwork);
    }else loadArtwork();
    interactables.push({type,id,name,dialogue,position:npc.position,rosterId:sognatore?.id,...metadata});
-   colliders.push({x,z,r:.72});
+   colliders.push(npcCollider);
+   if(cityMode)sognatoreReservations.push({x:npcX,z:npcZ,r:1.4});
   }
   function addChest(id,name,x,z,dialogue,metadata={}){
    const chest=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(1.2,.68,.86),mat("#80502f")),lid=new THREE.Mesh(new THREE.BoxGeometry(1.2,.34,.9),mat("#b77c43")),bands=mat("#e7c77f");
