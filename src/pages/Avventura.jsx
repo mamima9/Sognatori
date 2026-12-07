@@ -2607,6 +2607,72 @@ const [message, setMessage] = useState("");
         );
       }
 
+      // CIELO SEMPRE PRESENTE: stelle visibili e nuvole tinte secondo il distretto.
+      // Il livello è in coordinate schermo, così resta leggibile durante l'esplorazione.
+      const skyPalette = {
+        Demone: ["#ff805f", "#ffbd83", "#7d3944"],
+        Robot: ["#b8e7ee", "#e4f6ff", "#587f91"],
+        Natura: ["#9bdc91", "#d4f4b7", "#416b4a"],
+        Nuvola: ["#d9eaff", "#ffffff", "#829fc7"],
+        Umano: ["#e8d5a8", "#fff0ce", "#8d795f"],
+        Luce: ["#ffe58a", "#fff6c8", "#b58b42"],
+        Dolce: ["#ffb9d8", "#ffe0ed", "#a65e91"],
+        Marino: ["#79e5f1", "#c5f8ff", "#286b91"],
+        Orso: ["#d7b17b", "#f0d7a8", "#79573d"],
+        Mago: ["#c9aaff", "#f0ddff", "#66518f"],
+        Salato: ["#e9b9b1", "#fff0e8", "#a97978"],
+      };
+      const cloudColors = skyPalette[activeCity.faction] || skyPalette.Natura;
+      const skyNow = performance.now();
+      const starDensity = Math.max(34, Math.floor((w * h) / 11500));
+      for (let i = 0; i < starDensity; i++) {
+        const sx = ((i * 197.37 + 31) % w);
+        const sy = ((i * 83.19 + 17) % h);
+        const twinkle = 0.48 + (Math.sin(skyNow / 520 + i * 1.7) + 1) * 0.26;
+        const radius = i % 11 === 0 ? 1.8 : i % 4 === 0 ? 1.25 : 0.75;
+        ctx.globalAlpha = twinkle * (night > 0 ? 1 : 0.78);
+        ctx.fillStyle = i % 7 === 0 ? cloudColors[1] : "#fff8df";
+        ctx.beginPath();
+        ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+        ctx.fill();
+        if (i % 11 === 0) {
+          ctx.fillRect(sx - 3, sy - 0.5, 6, 1);
+          ctx.fillRect(sx - 0.5, sy - 3, 1, 6);
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // Nubi morbide in movimento, con tonalità specifiche della fazione.
+      const cloudBands = [
+        { x: (skyNow * 0.008) % (w + 260) - 130, y: h * 0.13, scale: 1.0 },
+        { x: w - ((skyNow * 0.005 + 210) % (w + 300)), y: h * 0.29, scale: 0.78 },
+        { x: ((skyNow * 0.003 + w * 0.55) % (w + 340)) - 170, y: h * 0.07, scale: 0.62 },
+      ];
+      for (const cloud of cloudBands) {
+        ctx.save();
+        ctx.translate(cloud.x, cloud.y);
+        ctx.scale(cloud.scale, cloud.scale);
+        ctx.globalAlpha = 0.25;
+        ctx.fillStyle = cloudColors[2];
+        ctx.beginPath();
+        ctx.ellipse(0, 8, 92, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.42;
+        ctx.fillStyle = cloudColors[0];
+        for (const puff of [[-54, 2, 29], [-20, -12, 36], [19, -8, 31], [52, 4, 25]]) {
+          ctx.beginPath();
+          ctx.arc(puff[0], puff[1], puff[2], 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 0.32;
+        ctx.fillStyle = cloudColors[1];
+        ctx.beginPath();
+        ctx.ellipse(-18, -19, 34, 13, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+
       frame =
         requestAnimationFrame(
           draw
