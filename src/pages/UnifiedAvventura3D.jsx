@@ -662,7 +662,7 @@ export default function UnifiedAvventura3D() {
         <section style={{ ...panelStyle, maxWidth: 440, textAlign: "center" }}>
           <div style={{ fontSize: 42 }}>✦</div>
           <h1 style={{ color: GOLD, fontSize: 28, fontWeight: 950 }}>SOGNATORI · AVVENTURA 3D</h1>
-          <p style={{ color: MUTED, lineHeight: 1.6 }}>Accedi per esplorare le tredici distretti da solo o insieme ad altri quattro giocatori.</p>
+          <p style={{ color: MUTED, lineHeight: 1.6 }}>Accedi per esplorare i tredici distretti da solo o insieme ad altri quattro giocatori.</p>
           <a href={`/login?returnTo=${encodeURIComponent(returnTo)}`} style={{ ...buttonStyle, display: "inline-block", textDecoration: "none", marginTop: 12 }}>ACCEDI</a>
         </section>
       </main>
