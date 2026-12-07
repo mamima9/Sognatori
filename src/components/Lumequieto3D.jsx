@@ -17,6 +17,7 @@ import { getAdventureCameraDragDelta, isAdventureCameraDrag } from "@/lib/advent
 import { getAdventureRenderProfile } from "@/lib/adventureRenderProfile";
 import { getAdventureSognatoreDialogue } from "@/lib/adventureSognatoreDialogues";
 import { resolveAdventureWorldMovement } from "@/lib/adventureWorldCollision";
+import { ADVENTURE_CITY_BENCH_SPOTS, ADVENTURE_CITY_PLANTER_SPOTS, findSafeAdventureSognatoreSpawn, getAdventureCityHouseLayout, getAdventureHouseCollisionFootprints, getAdventureHouseDoorApproach } from "@/lib/adventureHousePlacement";
 
 const WORLD_CITIES = createAdventureWorldCityCatalog(ADVENTURE_CITIES.filter((city) => city.id !== "amaro"), ADVENTURE_FACTION_LORE);
 
@@ -73,6 +74,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   };
   const trunk=mat("#765036"),leaf=mat(cityMode && city.biome==="cloud"?"#dcebf5":cityMode && city.biome==="candy"?"#d88fbd":stage===3?"#4b456c":"#42834b"),leaf2=mat(cityMode?city.accent:stage===3?"#6d5b91":"#6ca45c"),stone=mat(stage===3?"#776a9e":"#9a9885"),roof=mat(cityMode?city.accent:"#8b5540");
   const colliders=[],climbableSurfaces=[],fishingSpots=[],lanterns=[],interactables=[],markers=[],modelBillboards=[],remoteAvatars=new Map(),arabniteJarTargets=[],candyShots=[];
+  const houseReservations=[],sognatoreReservations=[];
+  let pendingWildSognatori=[];
   function tree(x,z,s=1){
    const t=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.3*s,1.65*s,9),trunk);t.position.set(x,.82*s,z);t.castShadow=true;scene.add(t);
    const branch=new THREE.Mesh(new THREE.CylinderGeometry(.07*s,.1*s,.8*s,7),trunk);branch.position.set(x+.28*s,1.35*s,z);branch.rotation.z=-.55;scene.add(branch);
@@ -81,6 +84,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    colliders.push({x,z,r:1.05*s});
   }
   function building(x,z){
+   const firstHouseObjectIndex=scene.children.length;
    const faction=city?.faction||"Umano";
    const palette={
     Nuvola:{wall:"#dcebf5",trim:"#8ca1a5",wood:"#607d91",roof:"#f7fbff"},
@@ -101,12 +105,19 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    // Materials used by the biome-specific facade details below.
    const accent=mat(city?.accent||palette.trim),dark=mat("#3a302b"),glow=new THREE.MeshStandardMaterial({color:city?.accent||palette.trim,emissive:city?.accent||palette.trim,emissiveIntensity:.72,roughness:.3});
    const foundation=new THREE.Mesh(new THREE.BoxGeometry(4.35,.42,4.35),stone);foundation.position.set(x,.22,z);scene.add(foundation);
-   const b=new THREE.Mesh(new THREE.BoxGeometry(4,3,4),wall);b.position.set(x,1.72,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);
+   const wallSection=(width,height,depth,px,py,pz)=>{const part=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),wall);part.position.set(px,py,pz);part.castShadow=true;part.receiveShadow=true;scene.add(part);};
+   wallSection(4,3,.2,x,1.72,z-1.9);
+   wallSection(.2,3,3.8,x-1.9,1.72,z);
+   wallSection(.2,3,3.8,x+1.9,1.72,z);
+   wallSection(1.2,3,.2,x-1.4,1.72,z+1.9);
+   wallSection(1.2,3,.2,x+1.4,1.72,z+1.9);
    const roofGeometry=faction==="Nuvola"?new THREE.ConeGeometry(3.05,2.1,6):faction==="Robot"?new THREE.CylinderGeometry(2.85,3.1,1.1,8):faction==="Demone"?new THREE.ConeGeometry(3.15,2.5,4):new THREE.ConeGeometry(3.15,1.95,4);
    const r=new THREE.Mesh(roofGeometry,roofMat);r.rotation.y=Math.PI/4;r.position.set(x,faction==="Robot"?3.8:4.15,z);r.castShadow=true;scene.add(r);
    const eave=new THREE.Mesh(new THREE.BoxGeometry(4.65,.18,4.65),trim);eave.position.set(x,3.18,z);scene.add(eave);
-   const door=new THREE.Mesh(new THREE.BoxGeometry(.88,1.72,.14),wood);door.position.set(x,.98,z+2.06);scene.add(door);
-   const doorFrame=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.94,.1),trim);doorFrame.position.set(x,.98,z+2.02);scene.add(doorFrame);
+   const door=new THREE.Mesh(new THREE.BoxGeometry(.88,1.9,.12),wood);door.position.set(x-.78,.95,z+2.02);door.rotation.y=Math.PI/2;scene.add(door);
+   const doorPostLeft=new THREE.Mesh(new THREE.BoxGeometry(.14,2.45,.18),trim);doorPostLeft.position.set(x-.84,1.225,z+2.02);scene.add(doorPostLeft);
+   const doorPostRight=new THREE.Mesh(new THREE.BoxGeometry(.14,2.45,.18),trim);doorPostRight.position.set(x+.84,1.225,z+2.02);scene.add(doorPostRight);
+   const doorHeader=new THREE.Mesh(new THREE.BoxGeometry(1.8,.18,.18),trim);doorHeader.position.set(x,2.55,z+2.02);scene.add(doorHeader);
    for(const wx of [x-1.22,x+1.22]){const frame=new THREE.Mesh(new THREE.BoxGeometry(.82,1.05,.14),trim);frame.position.set(wx,1.95,z+2.08);scene.add(frame);const pane=new THREE.Mesh(new THREE.BoxGeometry(.62,.82,.08),glass);pane.position.set(wx,1.95,z+2.17);scene.add(pane);for(const side of [-1,1]){const shutter=new THREE.Mesh(new THREE.BoxGeometry(.18,.95,.12),wood);shutter.position.set(wx+side*.52,1.95,z+2.12);scene.add(shutter)}}
    if(faction==="Nuvola"){for(let side of [-1,1]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,3.8,8),trim);pillar.position.set(x+side*2.15,1.9,z);scene.add(pillar);}}
    else if(faction==="Robot"){const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.06,.12,1.5,8),trim);antenna.position.set(x,5,z);scene.add(antenna);const orb=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),glass);orb.position.set(x,5.8,z);scene.add(orb);}
@@ -130,8 +141,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    }else if(city?.biome==="lava"){
     // Braciombra: heavy basalt buttresses and a visible furnace glow.
     for(const side of [-1,1]){facade(new THREE.BoxGeometry(.42,2.65,.42),wood,x+side*2.05,1.55,front-.05);facade(new THREE.ConeGeometry(.34,.72,5),roofMat,x+side*2.05,3.15,front-.05);}
-    facade(new THREE.BoxGeometry(1.35,.72,.12),dark,x,1.55,front+.12);
-    facade(new THREE.BoxGeometry(.9,.38,.08),glow,x,1.55,front+.22);
+    facade(new THREE.BoxGeometry(.12,.72,1.35),dark,x+2.08,1.55,z);
+    facade(new THREE.BoxGeometry(.08,.38,.9),glow,x+2.16,1.55,z);
     facade(new THREE.ConeGeometry(.38,.85,6),glow,x,5.15,z-.25);
    }else if(city?.biome==="forest"||city?.biome==="coffee"){
     // Verdelume and Amargenta: timber framing, living vines and planted window boxes.
@@ -168,13 +179,13 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    }else if(city?.biome==="prairie"){
     // Crocevia: welcoming guild-house frontage with timber braces, notice board and travel pennants.
     for(const side of [-1,1]){facade(new THREE.BoxGeometry(.2,2.8,.2),wood,x+side*1.82,1.7,front+.16);facade(new THREE.BoxGeometry(.95,.14,.16),trim,x+side*1.35,2.95,front+.16);}
-    facade(new THREE.BoxGeometry(1.75,1.05,.16),wood,x,2.05,front+.2);
-    facade(new THREE.BoxGeometry(1.42,.72,.08),glass,x,2.05,front+.3);
+    facade(new THREE.BoxGeometry(1.75,.72,.16),wood,x,2.88,front+.2);
+    facade(new THREE.BoxGeometry(1.42,.48,.08),glass,x,2.88,front+.3);
     facade(new THREE.BoxGeometry(3.55,.18,.9),trim,x,3.35,front+.48);
     for(let pennant=0;pennant<3;pennant++){const flag=facade(new THREE.ConeGeometry(.28,.62,3),pennant%2?accent:roofMat,x+(pennant-1)*.72,4.35,z-.2);flag.rotation.z=Math.PI;}
    }else if(city?.biome==="arcane"){
     // Arcania: rune arch and levitating-looking crystal crown.
-    facade(new THREE.TorusGeometry(.78,.11,10,28),glow,x,2.25,front+.18,Math.PI/2);
+    facade(new THREE.TorusGeometry(.78,.11,10,28),glow,x,3.05,front+.18,Math.PI/2);
     facade(new THREE.OctahedronGeometry(.48),glass,x,5.05,z-.2);
     for(const side of [-1,1])facade(new THREE.SphereGeometry(.16,10,8),accent,x+side*1.85,3.75,front+.1);
    }else{
@@ -184,7 +195,9 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     facade(new THREE.BoxGeometry(3.5,.16,1.05),trim,x,3.25,front+.5);
     for(const side of [-1,1])facade(new THREE.CylinderGeometry(.09,.12,1.35,8),wood,x+side*1.55,2.55,front+.82);
    }
-   colliders.push({x,z,r:2.8});climbableSurfaces.push({x,z,r:3.2,height:4.8});
+   scene.children.slice(firstHouseObjectIndex).forEach((object)=>{if(object.isMesh)object.userData.skipAutoWorldCollision=true;});
+   colliders.push(...getAdventureHouseCollisionFootprints(x,z));
+   houseReservations.push({x,z,r:3.8});
   }
   function addNpc(id,name,x,z,bodyColor,hatColor,dialogue,type="npc",metadata={}){
    const npc=new THREE.Group(),skin=mat("#f0cda6"),outfit=mat(bodyColor),hatMat=mat(hatColor),dark=mat("#49382f"),gold=mat("#e9c477");
@@ -217,7 +230,11 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    if(stage<3)interactables.push({type:"portal",id:"runeGate-"+stage,name:"Porta delle Rune",dialogue:stage===0?"Per aprire il Bosco, esplorate almeno una zona della piazza e raccogliete gli indizi del Custode delle Lanterne e della Guida. Il passaggio viene salvato per tutta la squadra.":"Il passaggio viene verificato e salvato nella sessione condivisa.",targetStage:stage+1,position:new THREE.Vector3(x,0,z)});
   }
   function addWildSognatore(sognatore,index,total){
-   const angle=index*2.399,ring=18.2+(index%3)*1.35,x=Math.cos(angle)*ring,z=-15+Math.sin(angle)*ring;
+   const angle=index*2.399,ring=18.2+(index%3)*1.35;
+   const preferred={x:Math.cos(angle)*ring,z:-15+Math.sin(angle)*ring};
+   const spawn=findSafeAdventureSognatoreSpawn(preferred,colliders.concat(houseReservations,sognatoreReservations),{radius:2.65,minX:-16,maxX:16,minZ:-37,maxZ:15,maxSearchRadius:26});
+   if(!spawn){console.warn("[Sognatori Avventura 3D] Nessuna piazzola libera per",sognatore.id);return;}
+   const {x,z}=spawn;
    const habitat=getLegacySognatoreHabitat(sognatore.id,city?.faction,index);
    if(habitat){
     // Habitat 3D con forme fisiche: nessuna grafica piatta o testo stampato sul terreno.
@@ -244,7 +261,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    }else if(sognatore.img){new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;const sognatoreModel=createSognatoreRiggedModel(THREE,sognatore,{targetHeight:1.9,artworkTexture:texture});if(sognatoreModel)registerWildModel(sognatoreModel);else{material.map=texture;material.needsUpdate=true;}},undefined,()=>{});}
    const characterDialogue=getAdventureSognatoreDialogue(sognatore)||sognatore.nome+" ti osserva in silenzio: avvicinati per conoscerlo.";
    interactables.push({type:"wild-sognatore",id:"wild-"+sognatore.id,name:sognatore.nome,dialogue:characterDialogue+" Il suo habitat è "+(habitat?.loreSite||habitat?.habitatId||"un sentiero selvaggio")+".",rosterId:sognatore.id,recruitable:true,faction:sognatore.tipo||sognatore.fazione,cityId:city?.id,habitatId:habitat?.habitatId||null,habitatLoreSite:habitat?.loreSite||null,position:group.position});
-   colliders.push({x,z,r:.58});
+   sognatoreReservations.push({x,z,r:3});
+   colliders.push({x,z,r:1.05});
   }
   function addArabnitePackPickup(id,x,z){
    const group=new THREE.Group();group.position.set(x,.62,z);scene.add(group);colliders.push({x,z,r:.52});
@@ -386,23 +404,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     pathMesh.position.set((x1+x2)/2,.052,(z1+z2)/2);
     pathMesh.receiveShadow=true;scene.add(pathMesh);
    };
-   const HOUSE_LAYOUTS={
-     cloud:[[-14,-10],[14,-10],[-15,1],[15,1],[-10,11],[10,11]],
-     lava:[[-13,-11],[13,-11],[-15,0],[15,0],[-9,12],[9,12]],
-     circuit:[[-14,-9],[14,-9],[-14,2],[14,2],[-8,12],[8,12]],
-     forest:[[-13,-10],[13,-10],[-15,1],[15,1],[-9,11],[9,11]],
-     ocean:[[-14,-9],[14,-9],[-15,2],[15,2],[-9,12],[9,12]],
-     desert:[[-14,-11],[14,-11],[-15,0],[15,0],[-9,12],[9,12]],
-     candy:[[-13,-9],[13,-9],[-15,2],[15,2],[-9,12],[9,12]],
-     mountain:[[-14,-10],[14,-10],[-15,1],[15,1],[-9,11],[9,11]],
-     crystal:[[-14,-9],[14,-9],[-15,2],[15,2],[-9,12],[9,12]],
-     arcane:[[-13,-11],[13,-11],[-15,0],[15,0],[-9,12],[9,12]],
-     prairie:[[-13,-9],[13,-9],[-15,2],[15,2],[-9,12],[9,12]],
-     sun:[[-14,-10],[14,-10],[-15,1],[15,1],[-9,12],[9,12]],
-     coffee:[[-13,-10],[13,-10],[-15,1],[15,1],[-9,11],[9,11]]
-    };
-   const houseSpots=HOUSE_LAYOUTS[activeCity.biome]||[[-13,-9],[13,-9],[-13,1],[13,1],[-8,11],[8,11]];
-   houseSpots.forEach(([x,z])=>addPath(0,-15,x,z,2.1));
+   const houseSpots=getAdventureCityHouseLayout(activeCity.biome);
+   houseSpots.forEach(([x,z])=>{const doorApproach=getAdventureHouseDoorApproach(x,z);addPath(0,-15,doorApproach.x,doorApproach.z,2.1);});
    const streetStone=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const wood=mat("#765238"),lampGlow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:.9,roughness:.24});
    const addStreetLamp=(x,z)=>{
@@ -421,21 +424,22 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     bench.position.set(x,0,z);bench.rotation.y=rotation;bench.traverse(part=>{if(part.isMesh){part.castShadow=true;part.receiveShadow=true;}});scene.add(bench);
     colliders.push({x,z,r:.95});
    };
-   addBench(-7.2,-15,Math.PI/2);addBench(7.2,-15,-Math.PI/2);addBench(-5.1,-22,.35);addBench(5.1,-8,-.35);
+   ADVENTURE_CITY_BENCH_SPOTS.forEach(([x,z],index)=>addBench(x,z,index%2?-.35:.35));
    const addPlanter=(x,z)=>{
     const base=new THREE.Mesh(new THREE.CylinderGeometry(.68,.78,.34,10),streetStone);base.position.set(x,.17,z);scene.add(base);
     const plantMaterial=activeCity.biome==="lava"?lampGlow:mat(activeCity.biome==="candy"?"#f1a4c7":activeCity.biome==="ocean"?"#65bcae":"#75a95d");
     for(let j=0;j<3;j++){const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.55+j*.12,6),wood);stem.position.set(x+(j-1)*.27,.55,z);scene.add(stem);const bloom=new THREE.Mesh(new THREE.SphereGeometry(.2,8,7),j%2?lampGlow:plantMaterial);bloom.position.set(x+(j-1)*.27,.88+j*.1,z);scene.add(bloom);}
    };
-   [[-9.2,-9.2],[9.2,-9.2],[-9.2,-20.8],[9.2,-20.8]].forEach(([x,z])=>addPlanter(x,z));
+   ADVENTURE_CITY_PLANTER_SPOTS.forEach(([x,z])=>addPlanter(x,z));
    const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const residents=activeCity.npcs||[];
    houseSpots.forEach(([x,z],i)=>{
     building(x,z);
     const trim=new THREE.Mesh(new THREE.BoxGeometry(4.5,.16,4.5),wallMat);trim.position.set(x,3.15,z);scene.add(trim);
     const resident=residents[i]||{id:activeCity.id+"-house-"+i,name:["Elda","Timo","Nora","Berto","Lumi","Riko"][i],dialogue:"Questa casa custodisce una storia di "+activeCity.city+"."};
+    const doorApproach=getAdventureHouseDoorApproach(x,z);
     const house={id:activeCity.id+"-house-"+i,city:{id:activeCity.id,city:activeCity.city,faction:activeCity.faction},number:i+1,resident:resident.name,dialogue:resident.dialogue,x,y:z};
-    interactables.push({type:"house",id:house.id,name:"Casa di "+resident.name,dialogue:"Una casa visitabile. Entra per parlare con "+resident.name+" e leggere il volume custodito qui.",house,position:new THREE.Vector3(x,0,z)});
+    interactables.push({type:"house",id:house.id,name:"Casa di "+resident.name,dialogue:"Ingresso libero: premi E davanti alla porta per entrare e visitare la casa di "+resident.name+".",house,position:new THREE.Vector3(doorApproach.x,0,doorApproach.z)});
    });
    addCityLandmark(activeCity);
    if(["amargenta","marino"].includes(activeCity.id)){const pond=new THREE.Mesh(new THREE.CircleGeometry(3.8,32),new THREE.MeshStandardMaterial({color:"#4bb6c5",transparent:true,opacity:.82,roughness:.2,metalness:.12}));pond.rotation.x=-Math.PI/2;pond.position.set(14,.08,-15);scene.add(pond);fishingSpots.push({x:14,z:-15,r:5.2});}
@@ -458,7 +462,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     for(let pillarIndex=0;pillarIndex<4;pillarIndex++){const angle=pillarIndex*Math.PI/2+Math.PI/4,px=13+Math.cos(angle)*5.35,pz=-28+Math.sin(angle)*5.35;const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.42,.62,2.8,8),new THREE.MeshStandardMaterial({color:activeCity.accent,roughness:.58,metalness:.16}));pillar.position.set(px,1.4,pz);pillar.castShadow=true;scene.add(pillar);const crown=new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshStandardMaterial({color:cityDungeonBoss.color,emissive:cityDungeonBoss.color,emissiveIntensity:.5}));crown.position.set(px,3.05,pz);scene.add(crown);colliders.push({x:px,z:pz,r:.7});}
     addNpc("dungeon-"+cityDungeonBoss.id,cityDungeonBoss.name,13,-28,cityDungeonBoss.color,activeCity.accent,cityDungeonBoss.lore,"dungeon-boss",{dungeonBossId:cityDungeonBoss.id,cityId:activeCity.id,city:activeCity.city,faction:cityDungeonBoss.faction,traveler:cityDungeonBoss.name,title:cityDungeonBoss.title,lore:cityDungeonBoss.lore,district:cityDungeonBoss.district,color:cityDungeonBoss.color});
    }
-   (activeCity.wildRoster||[]).forEach((sognatore,index,total)=>addWildSognatore(sognatore,index,total));
+   pendingWildSognatori=activeCity.wildRoster||[];
    addChest(activeCity.id+"-city-chest","Scrigno di "+activeCity.city,0,-3,"Un dono custodito dagli abitanti di "+activeCity.city+".",{cityId:activeCity.id});
    addGate(0,-34);
    const scatterMat=mat(activeCity.accent);
@@ -512,7 +516,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   // Ground planes, thin decals and open portal rings stay traversable.
   scene.updateMatrixWorld(true);
   scene.traverse((object)=>{
-    if(!object.isMesh||!object.geometry||object.geometry.type==="TorusGeometry"||object.geometry.type==="PlaneGeometry"||object.geometry.type==="CircleGeometry")return;
+    if(!object.isMesh||!object.geometry||object.userData.skipAutoWorldCollision||object.geometry.type==="TorusGeometry"||object.geometry.type==="PlaneGeometry"||object.geometry.type==="CircleGeometry")return;
     object.geometry.computeBoundingBox();
     if(!object.geometry.boundingBox)return;
     const bounds=object.geometry.boundingBox.clone().applyMatrix4(object.matrixWorld);
@@ -522,6 +526,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     if(bounds.max.y<.18||bounds.min.y>1.85||height<.12||width<.12||depth<.12||(height<.55&&bounds.max.y<.7))return;
     colliders.push({type:"rect",x:(bounds.min.x+bounds.max.x)/2,z:(bounds.min.z+bounds.max.z)/2,hw:width/2,hd:depth/2});
   });
+  pendingWildSognatori.forEach((sognatore,index,total)=>addWildSognatore(sognatore,index,total));
   const avatar=new THREE.Group(),rig=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,4,8),mat("#3477a5"));body.position.y=1.1;body.castShadow=true;rig.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat("#e9c29b"));head.position.y=1.95;head.castShadow=true;rig.add(head);const cap=new THREE.Mesh(new THREE.ConeGeometry(.42,.55,8),mat("#6dbd72"));cap.position.y=2.28;cap.rotation.z=.2;rig.add(cap);const backpack=new THREE.Mesh(new THREE.BoxGeometry(.42,.55,.25),mat("#b88743"));backpack.position.set(0,1.15,-.36);rig.add(backpack);const armL=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.42,3,6),mat("#e9c29b")),armR=armL.clone();armL.position.set(-.52,1.12,0);armR.position.set(.52,1.12,0);rig.add(armL,armR);avatar.add(rig);const characterPlane=new THREE.Mesh(new THREE.PlaneGeometry(1.35,2.25),new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08}));characterPlane.position.set(0,1.15,.18);characterPlane.visible=false;avatar.add(characterPlane);characterPlaneRef.current=characterPlane;characterRigRef.current=rig;const initial=restorePositionRef.current||{x:0,y:0,z:3};avatar.position.set(THREE.MathUtils.clamp(Number(initial.x)||0,-18,18),THREE.MathUtils.clamp(Number(initial.y)||0,0,5.5),THREE.MathUtils.clamp(Number(initial.z??3),ADVENTURE_WORLD_CITY_BOUNDS.minZ,maxCityZ));scene.add(avatar);
   camera.position.set(0,5,9);camera.lookAt(avatar.position);let cameraAngle=0,cameraPitch=.52;
   let keys={},move={x:0,z:0},running=true,last=0,lastFrame=0,walk=0,interact=false,currentZone=map.areaA,lastPositionSync=0,lastPositionSyncY=avatar.position.y,wasMoving=false,lastRemoteSync=0,jumpHeight=Math.max(0,avatar.position.y-getGroundHeight(avatar.position.x,avatar.position.z)),jumpVelocity=0,jumpRequested=false,abilityRequested=false,climbHeight=0,climbingWall=null,dashTimer=0,skateTimer=0,dashDirection=new THREE.Vector3();
