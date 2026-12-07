@@ -1,5 +1,6 @@
 const DEFAULT_RADIUS = 0.45;
 const DEFAULT_STEP = 0.12;
+const MAX_SWEEP_STEPS = 512;
 
 function isBlocked(x, z, colliders, radius) {
   if (!Number.isFinite(x) || !Number.isFinite(z) || !Array.isArray(colliders)) return false;
@@ -34,6 +35,7 @@ export function resolveAdventureWorldMovement(x, z, dx, dz, colliders = [], opti
   const distance = Math.hypot(dx, dz);
   if (!Number.isFinite(distance)) return { x, z };
   const steps = Math.max(1, Math.ceil(distance / step));
+  if (steps > MAX_SWEEP_STEPS) return { x, z };
   const stepX = dx / steps;
   const stepZ = dz / steps;
   let nextX = x;
