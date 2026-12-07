@@ -1,1 +1,3 @@
 import test from "node:test"; import assert from "node:assert/strict"; import { readFile } from "node:fs/promises"; test("city music uses directional resolver and adventure loop",async()=>{const s=await readFile(new URL("../src/components/game/GlobalMusicPlayer.jsx",import.meta.url),"utf8");assert.match(s,/getAdventureCityTrackUrl/);assert.match(s,/audio\.loop = musicMode === "adventure"/);});
+
+test("directional city music falls back to the previous direction for unknown input",()=>{assert.equal(getAdventureCityTrackUrl("east","south",{url:"base.mp3",northUrl:"north.mp3",southUrl:"south.mp3"}),"south.mp3");});
