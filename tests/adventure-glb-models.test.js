@@ -8,26 +8,27 @@ const roster = await readFile(new URL("../src/lib/sognatoriData.js", import.meta
 const cities = await readFile(new URL("../src/lib/adventureWorldCities.js", import.meta.url), "utf8");
 
 test("Biglia and Brama use dedicated GLB assets in Adventure", () => {
-  assert.match(helper, /biglia:\s*"\/models\/biglia\.glb"/);
-  assert.match(helper, /brama:\s*"\/models\/brama\.glb"/);
-  assert.match(scene, /loadAdventureGLBModel\(sognatore\.id/);
-  assert.match(scene, /loadAdventureGLBModel\(avatarCharacter\.id/);
-  assert.match(scene, /loadAdventureGLBModel\(p\.character_id/);
+  assert.match(helper, /biglia:\s*"\\/models\\/biglia\\.glb"/);
+  assert.match(helper, /brama:\s*"\\/models\\/brama\\.glb"/);
+  assert.match(scene, /loadAdventureGLBModel\\(sognatore\\.id/);
+  assert.match(scene, /loadAdventureGLBModel\\(avatarCharacter\\.id/);
+  assert.match(scene, /loadAdventureGLBModel\\(p\\.character_id/);
 });
 
 test("Biglia and Brama are included in Amargenta's wild Sognatori roster", () => {
-  assert.match(roster, /\["biglia",\s*"brama"\]\.includes\(sognatore\.id\)/);
-  assert.match(cities, /option\.id === "amargenta" \? ROSTER_AMARGENTA/);
+  assert.match(roster, /\\["biglia",\\s*"brama"\\]\\.includes\\(sognatore\\.id\\)/);
+  assert.match(cities, /option\\.id === "amargenta" \\? ROSTER_AMARGENTA/);
 });
 
 test("GLB character loading normalizes scale and grounds models on the world floor", () => {
-  assert.match(helper, /new THREE\.Box3\(\)\.setFromObject\(model\)/);
-  assert.match(helper, /targetHeight \/ size\.y/);
-  assert.match(helper, /-bounds\.min\.y \* scale/);
-  assert.match(helper, /node\.castShadow = true/);
+  assert.match(helper, /new THREE\\.Box3\\(\\)\\.setFromObject\\(model\\)/);
+  assert.match(helper, /targetHeight \\/ size\\.y/);
+  assert.match(helper, /const scaledBounds = new THREE\\.Box3\\(\\)\\.setFromObject\\(model\\)/);
+  assert.match(helper, /-scaledBounds\\.min\\.y \\+ 0\\.015/);
+  assert.match(helper, /node\\.castShadow = true/);
 });
 
 test("GLB loading failure retains the existing artwork-based 3D fallback", () => {
-  assert.match(scene, /\.catch\(\(\)=>\{if\(!running\|\|!sognatore\.img\)return;/);
-  assert.match(scene, /\.catch\(\(\)=>\{if\(!cancelled\)loadArtworkFallback\(\);\}\)/);
+  assert.match(scene, /\\.catch\\(\\(\\)=>\\{if\\(!running\\|\\|!sognatore\\.img\\)return;/);
+  assert.match(scene, /\\.catch\\(\\(\\)=>\\{if\\(!cancelled\\)loadArtworkFallback\\(\\);\\}\\)/);
 });
