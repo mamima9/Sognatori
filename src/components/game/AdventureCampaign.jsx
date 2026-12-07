@@ -344,7 +344,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
     } else if (encounter) {
       // Le prove delle fazioni restano sempre rigiocabili: la fiducia e la gemma
       // già conquistate non vengono azzerate, ma non bloccano un nuovo incontro.
-      // Solo i boss dei dungeon mantengono lo stato "completato".
+      // Solo le prove dei Sognatori custodi dei dungeon mantengono lo stato "completato".
       const alreadyDefeated = encounter.dungeonBossId ? Boolean(encounter.alreadyDefeated) : false;
       setPhase(alreadyDefeated ? "completed" : "traveler");
       if (encounter.dungeonBossId && alreadyDefeated && previousBossEncounterRef.current !== encounter.id) {
@@ -480,7 +480,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       return;
     }
     if (outcome === "win") {
-      // Ogni Capo fazione sconfitto consegna una sola gemma del colore
+      // Ogni prova di fazione superata consegna una sola gemma del colore
       // della propria fazione: nessun Sognatore viene assegnato come premio.
       const alreadyDefeated = (save.conqueredLeaders || []).includes(encounter.id);
       const completedCount = new Set([...(save.conqueredLeaders || []).filter((id) => id !== "amaro"), encounter.id]).size;
@@ -580,7 +580,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
             </button>
             {menuContent}
             <div className="px-3 py-2 text-[10px] font-black uppercase tracking-[.2em] text-amber-200/70">
-              CAPI FAZIONE SCONFITTI · {new Set((save.conqueredLeaders || []).filter((id) => id !== "amaro")).size}/11
+              PROVE DI FAZIONE SUPERATE · {new Set((save.conqueredLeaders || []).filter((id) => id !== "amaro")).size}/11
             </div>
             <div className="mx-3 mb-2 rounded-xl border border-white/10 bg-white/[0.04] p-3">
               <div className="mb-3 text-[10px] font-black uppercase tracking-[.18em] text-white/55">
@@ -596,7 +596,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
                   ))}
                 </div>
               ) : (
-                <p className="text-[10px] text-white/35">Sconfiggi un Capo fazione per ottenere la sua gemma.</p>
+                <p className="text-[10px] text-white/35">Supera la prova dei quattro Sognatori per ottenere la gemma della fazione.</p>
               )}
             </div>
             <button onClick={() => { setPanel("party"); setMenuOpen(false); }} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-black text-emerald-100 hover:bg-white/10">
@@ -710,7 +710,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
                 <button key={faction} onClick={() => answerStarterQuestion(faction)} className="rounded-xl border border-white/10 bg-white/5 p-3 text-left text-sm font-semibold transition hover:border-emerald-200/50 hover:bg-emerald-300/10">{label}</button>
               ))}
             </div>
-            <p className="mt-4 text-center text-[11px] text-white/40">Il tuo primo legame darà inizio al viaggio tra le undici civiltà. Dovrai conquistare la fiducia dei Sognatori e affrontare tutti gli undici Capi fazione.</p>
+            <p className="mt-4 text-center text-[11px] text-white/40">Il tuo primo legame darà inizio al viaggio tra le undici fazioni Sognatori. Dovrai conquistare la fiducia dei Sognatori e superare la prova dei quattro Sognatori in ogni fazione.</p>
           </div>
         </div>
       )}
@@ -833,7 +833,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
             </div>
             <div className="grid grid-cols-2 gap-2 p-4 sm:px-7 sm:pb-7">
               <button onClick={() => { onClose?.(); setPhase("idle"); }} className="rounded-xl border border-white/10 bg-white/5 py-3 text-xs font-bold text-white/70 transition hover:bg-white/10">TORNA A ESPLORARE</button>
-              <button disabled={party.length < 2 || cityTeam.length !== expectedCityTeamSize} onClick={startCityBattle} className="rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 py-3 text-xs font-black tracking-wide text-[#241b16] shadow-lg shadow-amber-950/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35">{party.length < 2 ? "SERVONO 2 COMPAGNI" : encounter.dungeonBossId ? "AFFRONTA IL BOSS" : "AFFRONTA I QUATTRO SOGNATORI"}</button>
+              <button disabled={party.length < 2 || cityTeam.length !== expectedCityTeamSize} onClick={startCityBattle} className="rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 py-3 text-xs font-black tracking-wide text-[#241b16] shadow-lg shadow-amber-950/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35">{party.length < 2 ? "SERVONO 2 COMPAGNI" : encounter.dungeonBossId ? "AFFRONTA IL SOGNATORE CUSTODE" : "AFFRONTA I QUATTRO SOGNATORI"}</button>
             </div>
           </div>
         </div>
