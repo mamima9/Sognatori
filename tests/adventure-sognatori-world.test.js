@@ -27,5 +27,5 @@ test("visible world inhabitants use real roster Sognatori from their district fa
   assert.match(world, /rosterId:sognatore\?\.id/);
   assert.match(world, /colliders\.push\(npcCollider\)/);
   assert.match(world, /houseEntry\.house\.resident=sognatoreName/);
-  assert.doesNotMatch(world, /\\\\n\s+const sognatore/);
+  assert.doesNotMatch(world, /\\n\s+const sognatore/);
 });
