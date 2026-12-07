@@ -1,0 +1,1 @@
+import test from "node:test"; import assert from "node:assert/strict"; import { getAdventureWorldAbilityCoverage } from "../src/lib/adventureWorldAbilities.js"; test("blank roster IDs are excluded from ability coverage",()=>{assert.equal(getAdventureWorldAbilityCoverage([{id:"  "},{id:"talpitrippa"}]).total,1);});
