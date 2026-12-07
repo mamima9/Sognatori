@@ -186,7 +186,7 @@ test("unknown city identifiers safely resolve to Braciombra without mutating the
   const before = [...ADVENTURE_WORLD_CITY_IDS];
   assert.equal(normalizeAdventureWorldCityId("not-a-city"), "demone");
   assert.equal(getAdventureWorldCity("not-a-city"), null);
-  assert.equal(normalizeAdventureWorldCityId("not-a-city"), "lumequieto");
+  assert.equal(normalizeAdventureWorldCityId("not-a-city"), "demone");
   assert.deepEqual(ADVENTURE_WORLD_CITY_IDS, before);
 });
 
