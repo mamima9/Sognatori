@@ -376,7 +376,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
   }, [save.partyIds, save.starterIds]);
 
   const deposit = owned.filter((s) => !save.partyIds.includes(s.id));
-  const expectedCityTeamSize = encounter?.faction === "Nuvola" ? 5 : 4;
+  const expectedCityTeamSize = 4;
   const cityTeam = useMemo(
     () => encounter
       ? (encounter.team?.length === expectedCityTeamSize
@@ -808,7 +808,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
                 <div className="absolute bottom-0 left-1/2 h-px w-24 -translate-x-1/2 bg-gradient-to-r from-transparent via-amber-200/50 to-transparent" />
               </div>
               <div className="min-w-0 self-center py-3">
-                <div className="text-[9px] font-black uppercase tracking-[.28em] text-amber-200/65">{encounter.city} · {encounter.faction} · {encounter.dungeonBossId ? "PROVA DEL DUNGEON" : "CAPO FAZIONE"}</div>
+                <div className="text-[9px] font-black uppercase tracking-[.28em] text-amber-200/65">{encounter.city} · {encounter.faction} · {encounter.dungeonBossId ? "PROVA DEL DUNGEON" : "PROVA DEI QUATTRO SOGNATORI"}</div>
                 {difficulty==="infame"&&<div className="mt-2 inline-flex rounded-full border border-orange-300/40 bg-orange-400/10 px-2 py-1 text-[9px] font-black tracking-widest text-orange-200">MODALITÀ INFAME · NEMICI POTENZIATI</div>}
                 <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-4xl">{encounter.traveler || encounter.name}</h2>
                 <div className="text-[10px] font-black uppercase tracking-widest text-amber-100/60">{encounter.title || "Custode della fazione"}</div>
@@ -830,7 +830,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
             </div>
             <div className="grid grid-cols-2 gap-2 p-4 sm:px-7 sm:pb-7">
               <button onClick={() => { onClose?.(); setPhase("idle"); }} className="rounded-xl border border-white/10 bg-white/5 py-3 text-xs font-bold text-white/70 transition hover:bg-white/10">TORNA A ESPLORARE</button>
-              <button disabled={party.length < 2 || cityTeam.length !== expectedCityTeamSize} onClick={startCityBattle} className="rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 py-3 text-xs font-black tracking-wide text-[#241b16] shadow-lg shadow-amber-950/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35">{party.length < 2 ? "SERVONO 2 COMPAGNI" : encounter.dungeonBossId ? "AFFRONTA IL BOSS" : "SFIDA IL CAPO FAZIONE"}</button>
+              <button disabled={party.length < 2 || cityTeam.length !== expectedCityTeamSize} onClick={startCityBattle} className="rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 py-3 text-xs font-black tracking-wide text-[#241b16] shadow-lg shadow-amber-950/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35">{party.length < 2 ? "SERVONO 2 COMPAGNI" : encounter.dungeonBossId ? "AFFRONTA IL BOSS" : "AFFRONTA I QUATTRO SOGNATORI"}</button>
             </div>
           </div>
         </div>
@@ -909,8 +909,8 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       {encounter && phase === "rewardDone" && (
         <div className="absolute inset-0 z-[90] flex items-center justify-center bg-black/80 p-4">
           <div className="w-full max-w-md rounded-3xl border border-emerald-200/20 bg-slate-950 p-6 text-center text-white">
-            <div className="text-4xl">✧</div><h2 className="mt-2 text-2xl font-black">{encounter.dungeonBossId ? "Capitolo conquistato" : "La città ti accoglie"}</h2>
-            <p className="mt-2 text-sm text-white/65">{encounter.dungeonBossId ? "Hai superato la prova di " + (encounter.traveler || encounter.name) + ". La ricompensa della squadra è stata registrata nella progressione condivisa." : "Hai sconfitto il Capo fazione di " + encounter.city + ". La città riconosce il tuo valore e la tua vittoria."}</p>
+            <div className="text-4xl">✧</div><h2 className="mt-2 text-2xl font-black">{encounter.dungeonBossId ? "Capitolo conquistato" : "La fazione ti accoglie"}</h2>
+            <p className="mt-2 text-sm text-white/65">{encounter.dungeonBossId ? "Hai superato la prova di " + (encounter.traveler || encounter.name) + ". La ricompensa della squadra è stata registrata nella progressione condivisa." : "Hai superato la prova dei quattro Sognatori di " + encounter.city + ". Il distretto riconosce il tuo valore e la tua vittoria."}</p>
             <button onClick={() => { setPhase("idle"); onClose?.(); }} className="mt-5 w-full rounded-xl bg-emerald-300 py-3 font-black text-black">TORNA ALL'AVVENTURA</button>
           </div>
         </div>
