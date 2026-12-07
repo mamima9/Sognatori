@@ -21,10 +21,14 @@ export function resolveAdventureInteriorMovement(x, z, dx, dz, radius = 0.28) {
     return { x: Number.isFinite(x) ? x : 0, z: Number.isFinite(z) ? z : 0 };
   }
   const safeRadius = Number.isFinite(radius) && radius >= 0 ? radius : 0.28;
-  const nextX = Math.max(INTERIOR_LIMITS.minX, Math.min(INTERIOR_LIMITS.maxX, x + dx));
-  const resolvedX = blocked(nextX, z, safeRadius) ? x : nextX;
-  const nextZ = Math.max(INTERIOR_LIMITS.minZ, Math.min(INTERIOR_LIMITS.maxZ, z + dz));
-  const resolvedZ = blocked(resolvedX, nextZ, safeRadius) ? z : nextZ;
+  // Recover an out-of-bounds spawn before applying movement; otherwise a blocked
+  // first step could preserve an invalid position forever.
+  const startX = Math.max(INTERIOR_LIMITS.minX, Math.min(INTERIOR_LIMITS.maxX, x));
+  const startZ = Math.max(INTERIOR_LIMITS.minZ, Math.min(INTERIOR_LIMITS.maxZ, z));
+  const nextX = Math.max(INTERIOR_LIMITS.minX, Math.min(INTERIOR_LIMITS.maxX, startX + dx));
+  const resolvedX = blocked(nextX, startZ, safeRadius) ? startX : nextX;
+  const nextZ = Math.max(INTERIOR_LIMITS.minZ, Math.min(INTERIOR_LIMITS.maxZ, startZ + dz));
+  const resolvedZ = blocked(resolvedX, nextZ, safeRadius) ? startZ : nextZ;
   return { x: resolvedX, z: resolvedZ };
 }
 
