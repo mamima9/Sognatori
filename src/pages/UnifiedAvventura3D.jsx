@@ -483,6 +483,13 @@ export default function UnifiedAvventura3D() {
       setChallengerEncounter({...event,kind:"dungeon",dungeonBossId:event.dungeonBossId,id:event.cityId+"-"+event.dungeonBossId,name:event.traveler||event.name,traveler:event.traveler||event.name,city:event.city||activeCity.city,team});
       return;
     }
+    if(event.type==="district-portal"&&event.cityId===activeCityId){
+      if(!event.targetCityId){setAbilityToast("Hai completato la progressione dei distretti disponibili.");return;}
+      if(!isHost){setAbilityToast("Chiedi all'host di attivare il portale.");return;}
+      if(!sessionId){setError("Il portale richiede una sessione attiva.");return;}
+      void runSessionAction(()=>worldSession.setCity(sessionId,event.targetCityId));
+      return;
+    }
     if (event.type === "boss" && event.cityId) {
       setChallengerEncounter({
         ...event,
@@ -534,7 +541,7 @@ export default function UnifiedAvventura3D() {
       }).catch((jarError) => setError(jarError?.message || "Ricompensa del barattolo non disponibile."));
       return;
     }
-  }, [sessionId, activeCityId, refreshSession, session]);
+  }, [sessionId, activeCityId, refreshSession, session, isHost, runSessionAction]);
 
   const handleResidentQuestAction=useCallback(async(action)=>{
     if(!residentQuestDialog||!sessionId||busy)return;
@@ -716,7 +723,7 @@ export default function UnifiedAvventura3D() {
              onAdventureEvent={handleAdventureEvent}
             remotePlayers={remotePlayers}
             collectedResourceNodeIds={collectedResourceNodeIds}
-            hiddenVeinProgress={hiddenVeinProgress}
+            hiddenVeinProgress={hiddenVeinProgress} defeatedFactionLeaderIds={sharedDefeatedLeaderIds}
             realtimeSync
             onPositionChange={handlePositionChange}
             onLocationChange={setZone}
