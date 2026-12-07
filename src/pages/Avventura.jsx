@@ -304,8 +304,13 @@ function drawAdventureRunePortal(ctx, x, y) {
   ctx.globalAlpha = 1; ctx.fillStyle = "rgba(7,13,18,.92)"; ctx.fillRect(-76, 66, 152, 25);
   ctx.fillStyle = "#f0e2ff"; ctx.font = "bold 12px monospace"; ctx.textAlign = "center"; ctx.fillText("PORTALE DELLE RUNE", 0, 83); ctx.restore();
 }
+const ADVENTURE_INTERACTIVE_PROPS = {
+  chest: { x: 1510, y: 884, radius: 150 },
+  bench: { x: 1690, y: 1040, radius: 150 },
+};
+
 function drawAdventureInteractiveProps(ctx, chestOpen = false, seated = false) {
-  // Scrigno e panchina collocati in una radura della piazza, lontani da porte e case.
+  // Scrigno e panchina: coordinate condivise con il sistema d'interazione.
   ctx.save();
   // Scrigno: coperchio visibilmente ruotato quando viene aperto.
   ctx.fillStyle = "rgba(0,0,0,.28)";
@@ -1596,6 +1601,17 @@ const [message, setMessage] = useState("");
 
     const runePortalDistance = distance(current, RUNE_PORTAL);
     if (runePortalDistance < RUNE_PORTAL.radius) return { name: "Portale delle Rune", action: "Apri", detail: "Viaggia verso un distretto sbloccato" };
+
+    const chestDistance = distance(current, ADVENTURE_INTERACTIVE_PROPS.chest);
+    const benchDistance = distance(current, ADVENTURE_INTERACTIVE_PROPS.bench);
+    if (seatedRef.current) return { name: "Panchina", action: "Alzati", detail: "Sei seduto · interazione gratuita" };
+    if (benchDistance <= ADVENTURE_INTERACTIVE_PROPS.bench.radius &&
+        benchDistance <= chestDistance) return { name: "Panchina", action: "Siediti", detail: "Riposa un momento · interazione gratuita" };
+    if (chestDistance <= ADVENTURE_INTERACTIVE_PROPS.chest.radius) return {
+      name: "Scrigno del distretto",
+      action: interactiveChestRef.current[activeMapId] ? "Richiudi" : "Apri",
+      detail: "Interagisci per " + (interactiveChestRef.current[activeMapId] ? "chiudere" : "aprire") + " lo scrigno · gratuito",
+    };
 
     const southDoorDistance = distance(current, MAP_DOOR);
     if (southDoorDistance < MAP_DOOR.radius + 42) {
@@ -2934,29 +2950,36 @@ const [message, setMessage] = useState("");
 
 
     // Oggetti ambientali realmente interattivi: scrigno apribile e panchina utilizzabile.
-    const chestDistance = Math.hypot(currentPosition.x - 1510, currentPosition.y - 884);
-    const benchDistance = Math.hypot(currentPosition.x - 1690, currentPosition.y - 1040);
-    if (chestDistance < 112 && chestDistance <= benchDistance) {
-      if (!spendExpeditionAction("Apri", "Scrigno")) return;
-      const isOpen = !!interactiveChestRef.current[activeMapId];
-      interactiveChestRef.current = { ...interactiveChestRef.current, [activeMapId]: !isOpen };
-      setMessage(isOpen ? "Hai richiuso lo scrigno." : "Lo scrigno si apre! Il coperchio si solleva e rivela il suo contenuto.");
-      setTimeout(() => setMessage(""), 2600);
-      return;
-    }
-    if (benchDistance < 118) {
-      if (!spendExpeditionAction("Siediti", "Panchina")) return;
-      seatedRef.current = !seatedRef.current;
+    const chestDistance = distance(currentPosition, ADVENTURE_INTERACTIVE_PROPS.chest);
+    const benchDistance = distance(currentPosition, ADVENTURE_INTERACTIVE_PROPS.bench);
+
+    // Oggetti ambientali: interazioni gratuite, indipendenti dai Punti Azione
+    // della spedizione. La panchina resta attivabile anche per rialzarsi.
+    if (seatedRef.current || (benchDistance <= ADVENTURE_INTERACTIVE_PROPS.bench.radius &&
+        benchDistance <= chestDistance)) {
       if (seatedRef.current) {
-        const facing = playerFacingRef.current || { x: 0, y: -1 };
-        playerRef.current = { x: 1690, y: 1040 };
+        seatedRef.current = false;
+        keysRef.current = {};
+        setMessage("Ti sei alzato dalla panchina.");
+      } else {
+        seatedRef.current = true;
+        playerFacingRef.current = { x: 0, y: -1 };
+        playerRef.current = { x: ADVENTURE_INTERACTIVE_PROPS.bench.x, y: ADVENTURE_INTERACTIVE_PROPS.bench.y };
         cameraRef.current = { ...playerRef.current };
         setPlayer({ ...playerRef.current });
-        setMessage("Ti sei seduto sulla panchina. Interagisci di nuovo per alzarti.");
-      } else {
-        setMessage("Ti sei alzato dalla panchina.");
+        keysRef.current = {};
+        setMessage("Ti sei seduto sulla panchina. Premi E per alzarti.");
       }
-      setTimeout(() => setMessage(""), 2600);
+      window.setTimeout(() => setMessage(""), 2600);
+      return;
+    }
+    if (chestDistance <= ADVENTURE_INTERACTIVE_PROPS.chest.radius) {
+      const isOpen = !!interactiveChestRef.current[activeMapId];
+      interactiveChestRef.current = { ...interactiveChestRef.current, [activeMapId]: !isOpen };
+      setMessage(isOpen
+        ? "Hai richiuso lo scrigno."
+        : "Lo scrigno si apre! Il coperchio si solleva e rivela il suo contenuto.");
+      window.setTimeout(() => setMessage(""), 2600);
       return;
     }
 
