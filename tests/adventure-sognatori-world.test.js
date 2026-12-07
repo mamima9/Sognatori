@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const campaign = read("../src/components/game/AdventureCampaign.jsx");
+const lore = read("../src/lib/adventureCampaignData.js");
+const books = read("../src/components/game/AdventureHouseInterior.jsx");
+const activities = read("../src/lib/adventureCityActivities.js");
+const quests = read("../src/lib/cityxiv/residentQuests.js");
+const page = read("../src/pages/UnifiedAvventura3D.jsx");
+const world = read("../src/components/Lumequieto3D.jsx");
+
+test("Avventura copy describes a world inhabited by Sognatori", () => {
+  for (const source of [campaign, lore, books, activities, quests, page]) {
+    assert.doesNotMatch(source, /\b(persona|persone|viandante|viandanti|viaggiatore|viaggiatori|abitante|abitanti|mercanti|Umani)\b/i);
+  }
+  assert.match(lore, /Sognatori della fazione Umano/);
+  assert.match(books, /i sogni di Sognatori lontani/);
+  assert.match(quests, /missioni dei Sognatori/);
+  assert.match(page, /MISSIONE DEL SOGNATORE/);
+});
+
+test("visible world inhabitants use real roster Sognatori from their district faction", () => {
+  assert.match(world, /ROSTER\.filter\(character=>character\.tipo===metadata\.faction\)/);
+  assert.match(world, /name:sognatore\?\.nome\|\|name/);
+  assert.match(world, /rosterId:sognatore\?\.id/);
+  assert.match(world, /colliders\.push\(npcCollider\)/);
+  assert.match(world, /houseEntry\.house\.resident=sognatoreName/);
+  assert.doesNotMatch(world, /\\\\n\s+const sognatore/);
+});
