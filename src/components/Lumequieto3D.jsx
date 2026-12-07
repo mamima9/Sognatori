@@ -207,7 +207,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     return characterId && (normalizedId===characterId || normalizedId.includes(characterId));
    });
    let hash=0;for(let i=0;i<normalizedId.length;i++)hash=(hash*31+normalizedId.charCodeAt(i))>>>0;
-   const factionRoster=metadata.faction?ROSTER.filter(character=>character.tipo===metadata.faction):ROSTER;\n   const sognatore=namedMatch||factionRoster[hash%Math.max(1,factionRoster.length)]||ROSTER[hash%Math.max(1,ROSTER.length)];
+   const factionRoster=metadata.faction?ROSTER.filter(character=>character.tipo===metadata.faction):ROSTER;
+   const sognatore=namedMatch||factionRoster[hash%Math.max(1,factionRoster.length)]||ROSTER[hash%Math.max(1,ROSTER.length)];
    const npcSpawn=cityMode?findSafeAdventureSognatoreSpawn({x,z},colliders.concat(houseReservations,sognatoreReservations),{radius:1.35,minX:-16,maxX:16,minZ:-37,maxZ:15,maxSearchRadius:4.5}):{x,z};
    const npcX=npcSpawn?.x??x,npcZ=npcSpawn?.z??z;
    const npcCollider={x:npcX,z:npcZ,r:1.05};
@@ -238,9 +239,10 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
      .then(registerSognatore)
      .catch(loadArtwork);
    }else loadArtwork();
-   interactables.push({type,id,name:sognatore?.nome||name,dialogue,position:npc.position,rosterId:sognatore?.id,...metadata,traveler:sognatore?.nome||metadata.traveler});\n   return sognatore?.nome||name;
+   interactables.push({type,id,name:sognatore?.nome||name,dialogue,position:npc.position,rosterId:sognatore?.id,...metadata,traveler:sognatore?.nome||metadata.traveler});
    colliders.push(npcCollider);
    if(cityMode)sognatoreReservations.push({x:npcX,z:npcZ,r:1.4});
+   return sognatore?.nome||name;
   }
   function addChest(id,name,x,z,dialogue,metadata={}){
    const chest=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(1.2,.68,.86),mat("#80502f")),lid=new THREE.Mesh(new THREE.BoxGeometry(1.2,.34,.9),mat("#b77c43")),bands=mat("#e7c77f");
