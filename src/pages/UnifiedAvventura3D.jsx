@@ -283,7 +283,7 @@ export default function UnifiedAvventura3D() {
           <div style={{borderRadius:10,background:"#ffffff08",padding:11}}>
             <div style={{fontSize:10,fontWeight:900,letterSpacing:1,color:"#b7c5b5"}}>INCARICO DI {activeCity.city.toUpperCase()}</div>
             <div style={{fontWeight:900,marginTop:5}}>{residentQuestCopy?.title||"Nessun incarico disponibile"}</div>
-            <p style={{fontSize:12,lineHeight:1.5,color:"#d8dfce",margin:"6px 0"}}>{residentQuestCopy?.request||"Esplora la città e parla con i suoi abitanti."}</p>
+            <p style={{fontSize:12,lineHeight:1.5,color:"#d8dfce",margin:"6px 0"}}>{residentQuestCopy?.request||"Esplora il distretto e parla con i suoi abitanti."}</p>
             <div style={{fontSize:11,color:"#cfe5c5",fontWeight:850}}>
               {residentQuestView.status==="completed"?"✓ COMPLETATO":residentQuestView.status==="ready"?"✓ PRONTO PER LA CONSEGNA":residentQuestView.status==="accepted"?"IN CORSO · "+residentQuestView.progress+"/3 "+residentQuestView.material:"DA ACCETTARE"}
             </div>
@@ -324,7 +324,7 @@ export default function UnifiedAvventura3D() {
         <div style={{padding:"0 14px 14px"}}>
           <div style={{fontSize:11,color:"#b7c5b5",marginBottom:8}}>CITTÀ ATTUALE · <strong style={{color:"#fff4df"}}>{activeCity.city}</strong></div>
           {isHost
-            ? <select aria-label="Cambia città dal menu Avventura" value={activeCityId} onChange={event=>changeCity(event.target.value)} disabled={busy} style={{width:"100%",border:"1px solid #d6b77a88",borderRadius:10,padding:11,background:"#17241f",color:"#fff4df",fontWeight:850}}>
+            ? <select aria-label="Cambia distretto dal menu Avventura" value={activeCityId} onChange={event=>changeCity(event.target.value)} disabled={busy} style={{width:"100%",border:"1px solid #d6b77a88",borderRadius:10,padding:11,background:"#17241f",color:"#fff4df",fontWeight:850}}>
                 {ADVENTURE_WORLD_CITY_OPTIONS.map(city=><option key={city.id} value={city.id} disabled={["arabnite","amargenta"].includes(city.id)&&!isPersonalTester}>{city.city}{["arabnite","amargenta"].includes(city.id)&&!isPersonalTester?" · SIGILLATA":""}</option>)}
               </select>
             : <p style={{fontSize:11,lineHeight:1.5,color:"#b7c5b5",margin:0}}>Solo l'host può cambiare città. La scelta verrà applicata a tutta la squadra.</p>}
@@ -373,7 +373,7 @@ export default function UnifiedAvventura3D() {
       setRestoreKey((key) => key + 1);
       const nextCity = ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === nextCityId);
       setZone(nextCity?.areaA || "Piazza della Prima Scintilla");
-      setAbilityToast("Benvenuti a " + (nextCity?.city || "Braciombra") + "!");
+      setAbilityToast("Benvenuti nel distretto " + (nextCity?.city || "Braciombra") + "!");
       setResidentQuestDialog(null);
     }
   }, [sessionId, session?.world_state?.city_id]);
@@ -475,7 +475,7 @@ export default function UnifiedAvventura3D() {
       const alreadyDefeated=defeated[activeCityId]===event.dungeonBossId;
       if(alreadyDefeated){setAbilityToast("Questo guardiano è già stato sconfitto dalla squadra.");return;}
       const factionRoster=ROSTER.filter(character=>(character.tipo||character.fazione)===event.faction);
-      const teamSize=event.faction==="Nuvola"?5:4;
+      const teamSize=4;
       const team=Array.from({length:teamSize},(_,index)=>{
         const character=factionRoster[index%Math.max(1,factionRoster.length)]||ROSTER[index];
         return {...character,id:character.id+"-dungeon-"+event.dungeonBossId+"-"+index,originalId:character.id};
@@ -602,11 +602,11 @@ export default function UnifiedAvventura3D() {
       if(result?.correct){
         await refreshSession();
         setCityActivityResult(result.already_claimed?{already_claimed:true}:{correct:true});
-        if(!result.already_claimed)setAbilityToast("Prova completata! +1 Sigillo della Città.");
+        if(!result.already_claimed)setAbilityToast("Prova completata! +1 Sigillo del Distretto.");
       }else{
         setCityActivityResult({correct:false});
       }
-    }catch(activityError){setError(activityError?.message||"La prova della città non è disponibile.");}
+    }catch(activityError){setError(activityError?.message||"La prova del distretto non è disponibile.");}
     finally{setBusy(false);}
   },[cityActivityDialog,sessionId,busy,refreshSession]);
 
