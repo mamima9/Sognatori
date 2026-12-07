@@ -24,7 +24,7 @@ test("adventure menu contains consultable quest, materials, field kits and all t
 
 test("city travel is available from the menu only to the host", () => {
   assert.match(route, /CAMBIA DISTRETTO/);
-  assert.match(route, /Cambia città dal menu Avventura/);
+  assert.match(route, /Cambia distretto dal menu Avventura/);
   assert.match(route, /isHost\s*\?/);
   assert.match(route, /worldSession\.setCity\(sessionId, nextCityId\)/);
   assert.match(route, /hideExitMenuAction/);
