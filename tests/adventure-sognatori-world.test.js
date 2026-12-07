@@ -34,6 +34,12 @@ test("the four elemental districts have distinct immersive environments", () => 
   assert.match(world, /kelpMat/);
   assert.match(world, /coralGroup/);
   assert.match(world, /abyssGlow/);
+  assert.match(world, /Fantastical underwater sky: bioluminescent stars and drifting water-clouds/);
+  assert.match(world, /underwaterSkyStars/);
+  assert.match(world, /underwaterWaterClouds/);
+  assert.match(world, /starGlowMat/);
+  assert.match(world, /waterCloudHighlight/);
+  assert.match(world, /underwaterWaterClouds\.forEach/);
   assert.match(world, /if\(activeCity\.id==="nuvola"\)/);
   assert.match(world, /cloudShadow/);
   assert.match(world, /cloudFloor/);
