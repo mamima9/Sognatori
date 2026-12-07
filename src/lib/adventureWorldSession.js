@@ -67,7 +67,7 @@ export function applyWorldPlayerChange(players, payload, { sessionId = null } = 
   const current = Array.isArray(players) ? players : [];
   const eventType = payload?.eventType;
   const row = eventType === "DELETE" ? payload?.old : payload?.new;
-  if (!row || typeof row.user_id !== "string") return current;
+  if (!row || typeof row.user_id !== "string" || !row.user_id.trim()) return current;
   if (sessionId !== null && row.session_id !== sessionId) return current;
 
   if (eventType === "DELETE") {
