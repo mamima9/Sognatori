@@ -284,7 +284,7 @@ export default function UnifiedAvventura3D() {
           <div style={{borderRadius:10,background:"#ffffff08",padding:11}}>
             <div style={{fontSize:10,fontWeight:900,letterSpacing:1,color:"#b7c5b5"}}>INCARICO DI {activeCity.city.toUpperCase()}</div>
             <div style={{fontWeight:900,marginTop:5}}>{residentQuestCopy?.title||"Nessun incarico disponibile"}</div>
-            <p style={{fontSize:12,lineHeight:1.5,color:"#d8dfce",margin:"6px 0"}}>{residentQuestCopy?.request||"Esplora il distretto e parla con i suoi abitanti."}</p>
+            <p style={{fontSize:12,lineHeight:1.5,color:"#d8dfce",margin:"6px 0"}}>{residentQuestCopy?.request||"Esplora il distretto e incontra gli altri Sognatori."}</p>
             <div style={{fontSize:11,color:"#cfe5c5",fontWeight:850}}>
               {residentQuestView.status==="completed"?"✓ COMPLETATO":residentQuestView.status==="ready"?"✓ PRONTO PER LA CONSEGNA":residentQuestView.status==="accepted"?"IN CORSO · "+residentQuestView.progress+"/3 "+residentQuestView.material:"DA ACCETTARE"}
             </div>
@@ -456,7 +456,7 @@ export default function UnifiedAvventura3D() {
           const amount=Number.isInteger(result?.amount)?result.amount:1;
           setAbilityToast(result?.already_collected?"Questo nodo è già stato raccolto dalla squadra.":(result?.material||event.material||"Materiale")+" +"+amount+(result?.kit_used?" · Kit +3":"")+" · "+(result?.progress??0)+"/3");
         })
-        .catch(progressError=>setError(progressError?.message||"Accetta prima l'incarico del residente per raccogliere i materiali."));
+        .catch(progressError=>setError(progressError?.message||"Accetta prima la missione del Sognatore per raccogliere i materiali."));
       return;
     }
     if(event.type==="treasure"&&event.cityId===activeCityId&&event.id){
@@ -550,7 +550,7 @@ export default function UnifiedAvventura3D() {
     try{
       const result=await worldSession.updateProgression(sessionId,{action,cityId:residentQuestDialog.cityId});
       await refreshSession();
-      if(action==="accept_quest")setAbilityToast(result?.already_exists?"L'incarico del residente è già stato accettato dalla squadra.":"Incarico accettato: raccogli materiali dai nodi del distretto.");
+      if(action==="accept_quest")setAbilityToast(result?.already_exists?"La missione del Sognatore è già stata accettata dalla squadra.":"Missione accettata: raccogli materiali dai nodi del distretto.");
       else if(result?.already_completed)setAbilityToast("Questo incarico è già stato completato.");
       else if(result?.reward?.type==="field-kit")setAbilityToast("Kit da campo ottenuto · "+result.reward.field_kits+"/3.");
       else if(result?.reward?.type==="materials")setAbilityToast("+3 "+result.reward.material+" · inventario dei materiali condiviso.");
@@ -779,11 +779,11 @@ export default function UnifiedAvventura3D() {
         {residentQuestDialog&&residentQuestDialogCopy&&(
           <div role="dialog" aria-modal="true" aria-labelledby="resident-quest-title" style={{position:"absolute",inset:0,zIndex:30,display:"grid",placeItems:"center",padding:18,background:"rgba(4,9,7,.68)"}}>
             <section style={{...panelStyle,width:"min(100%,520px)",color:TEXT}}>
-              <div style={{color:GOLD,fontSize:10,fontWeight:950,letterSpacing:2}}>INCARICO DEL RESIDENTE · {residentQuestDialog.city||activeCity.city}</div>
+              <div style={{color:GOLD,fontSize:10,fontWeight:950,letterSpacing:2}}>MISSIONE DEL SOGNATORE · {residentQuestDialog.city||activeCity.city}</div>
               <h2 id="resident-quest-title" style={{color:GOLD,fontSize:24,margin:"10px 0"}}>{residentQuestDialogCopy.title}</h2>
               <p style={{color:TEXT,lineHeight:1.65}}>{residentQuestDialogCopy.request}</p>
               {residentQuestDialogView?.status==="accepted"&&<p style={{color:"#cfe5c5"}}>Materiali raccolti dalla squadra: {residentQuestDialogView.progress}/3 {residentQuestDialogView.material}. I progressi restano validi anche se i materiali vengono spesi.</p>}
-              {residentQuestDialogView?.status==="ready"&&<p style={{color:"#cfe5c5"}}>La squadra ha raccolto tutto il necessario. Torna dal residente per ricevere la ricompensa.</p>}
+              {residentQuestDialogView?.status==="ready"&&<p style={{color:"#cfe5c5"}}>La squadra ha raccolto tutto il necessario. Torna dal Sognatore che ti ha affidato la missione per ricevere la ricompensa.</p>}
               {residentQuestDialogView?.status==="completed"&&<p style={{color:"#cfe5c5"}}>{residentQuestDialogCopy.completion}</p>}
               <p style={{color:MUTED,fontSize:12}}>Kit da campo condivisi: {fieldKits}/3. Se l'inventario è pieno, la ricompensa diventa +3 {residentQuestDialogView?.material||"materiali"}.</p>
               <div style={{display:"flex",flexWrap:"wrap",gap:9,marginTop:18}}>
