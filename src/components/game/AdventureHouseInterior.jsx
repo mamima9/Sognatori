@@ -17,7 +17,6 @@ const THEMES={
  Orso:{wall:"#514032",floor:"#aa8b64",trim:"#ecd6a6",accent:"#b88b55",light:"#f0dfbb"},
  Mago:{wall:"#423858",floor:"#9588b1",trim:"#e8ddf7",accent:"#a48bd8",light:"#f2eaff"},
  Salato:{wall:"#666d69",floor:"#c3c2b5",trim:"#f4ecd5",accent:"#aab6ae",light:"#f7f3e7"},
- Lumequieto:{wall:"#263d32",floor:"#b6a77b",trim:"#f2d89d",accent:"#e6b95d",light:"#f6e8bd"},
  Arabnite:{wall:"#5a3d55",floor:"#b78d61",trim:"#f4d18c",accent:"#e68e5c",light:"#fff0c8"},
  Amargenta:{wall:"#3b4d3e",floor:"#ad8968",trim:"#f1d4a0",accent:"#77b78b",light:"#f5e5c3"}
 };
@@ -33,7 +32,6 @@ const LORE={
  orso:["La Gara della Gentilezza","La vittoria appartiene a chi protegge i più fragili."],
  mago:["Le Lettere Mai Consegnate","Lettere senza destinatario alimentano uno scambio misterioso."],
  salato:["Il Manuale delle Pietre che Cantano","Pietre diverse si uniscono per creare una melodia."],
- lumequieto:["Le Lanterne che Ricordano","Ogni lanterna custodisce la voce di chi ha attraversato la piazza."],
  arabnite:["Il Registro dei Cinque Barattoli","I mercanti trasformarono la mira gentile in una ricompensa condivisa."],
  amargenta:["Il Giardino del Retrogusto","Il primo giardino insegna che il raccolto migliore nasce dalla cura condivisa."]
 };
