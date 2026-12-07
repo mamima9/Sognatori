@@ -85,7 +85,7 @@ export function getAdventureWorldAbility(characterId) {
 
 export function getAdventureWorldAbilityCoverage(roster) {
   const ids = Array.isArray(roster)
-    ? [...new Set(roster.map((entry) => entry?.id).filter((id) => typeof id === "string"))]
+    ? [...new Set(roster.map((entry) => entry?.id).filter((id) => typeof id === "string" && id.length > 0))]
     : [];
   const implemented = ids.filter((id) => hasOwn(ADVENTURE_WORLD_ABILITIES, id));
   const pending = ids.filter((id) => !hasOwn(ADVENTURE_WORLD_ABILITIES, id));
