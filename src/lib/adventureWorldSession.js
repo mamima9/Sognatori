@@ -85,7 +85,8 @@ export function normalizeWorldPosition(position) {
     throw new TypeError("La posizione deve contenere coordinate numeriche finite.");
   }
 
-  const normalizedYaw = ((yaw + Math.PI) % TWO_PI + TWO_PI) % TWO_PI - Math.PI;
+  // atan2 avoids precision loss from adding PI to very large but finite angles.
+  const normalizedYaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
   return {
     x: Math.max(-10_000, Math.min(10_000, x)),
     y: Math.max(0, Math.min(1_000, y)),
