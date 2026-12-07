@@ -94,12 +94,12 @@ export function createAdventureWorldCityCatalog(cities = [], lore = {}) {
     const source = byId.get(option.id);
     const factionLore = lore?.[option.id] || {};
     const npcs = source
-      ? (Array.isArray(factionLore.npcs) ? factionLore.npcs : []).map(([name, dialogue], index) => ({
+      ? (Array.isArray(factionLore.npcs) ? factionLore.npcs : []).map(([name, dialogue], index) => Object.freeze({
           id: option.id + "-resident-" + index,
           name,
           dialogue,
         }))
-      : (EXTRA_NPCS[option.id] || []).map(([name, dialogue], index) => ({
+      : (EXTRA_NPCS[option.id] || []).map(([name, dialogue], index) => Object.freeze({
           id: option.id === "lumequieto" && index === 0 ? "lanternKeeper"
             : option.id === "lumequieto" && index === 1 ? "townGuide"
               : option.id + "-resident-" + index,
