@@ -28,9 +28,9 @@ function pointToSegmentDistance(point, start, end) {
   return Math.hypot(point[0] - (start[0] + t * dx), point[1] - (start[1] + t * dz));
 }
 
-test("all fourteen cities receive six separated house positions", () => {
+test("all listed city destinations and the Lumequieto starter have six separated house positions", () => {
   assert.equal(Object.keys(ADVENTURE_CITY_HOUSE_LAYOUTS).length, 13);
-  assert.equal(ADVENTURE_WORLD_CITY_OPTIONS.length, 14);
+  assert.equal(ADVENTURE_WORLD_CITY_OPTIONS.length, 13);
   for (const city of ADVENTURE_WORLD_CITY_OPTIONS) {
     const houses = getAdventureCityHouseLayout(city.biome);
     assert.equal(houses.length, 6, city.id + " must keep six houses");
@@ -41,6 +41,7 @@ test("all fourteen cities receive six separated house positions", () => {
       }
     }
   }
+  assert.equal(getAdventureCityHouseLayout("forest").length, 6, "Lumequieto starter must keep six houses");
 });
 
 test("house entrances have a real 1.6m collision-free opening and solid side walls", () => {
