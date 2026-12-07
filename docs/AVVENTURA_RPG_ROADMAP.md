@@ -66,7 +66,7 @@ Nel prodotto e nell'interfaccia usare sempre il termine **distretto** (mai «cit
 - La vittoria concede la fiducia completa della fazione e sblocca il portale verso il distretto successivo.
 - Non esistono boss tradizionali come requisito per avanzare nella sequenza dei distretti.
 - Conservare la regola di combattimento: esplorazione e cooperazione in tempo reale; le prove dei quattro Sognatori e gli incontri con Sognatori nemici restano a turni come Arcade.
-- Ricompense e completamento del boss convalidati lato server.
+- Vittoria della prova, fiducia della fazione e sblocco del portale convalidati lato server.
 
 **Completamento:** vittoria, fiducia della fazione, sblocco del portale e ricompense restano sincronizzati per tutti i membri della sessione.
 
@@ -79,7 +79,7 @@ Nel prodotto e nell'interfaccia usare sempre il termine **distretto** (mai «cit
 **Completamento:** progressi permanenti, condizioni di sblocco verificabili e nessuna perdita al riavvio.
 
 ### 8. Eventi del mondo
-- Eventi di distretto, raccolte collettive, invasioni, tesori temporanei e boss mondiali.
+- Eventi di distretto, raccolte collettive, invasioni, tesori temporanei e incontri cooperativi speciali.
 - Calendario e condizioni deterministici lato server.
 - Premi con limiti, durata e criteri di partecipazione espliciti.
 
