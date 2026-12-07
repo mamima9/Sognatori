@@ -96,7 +96,7 @@ export default function UnifiedAvventura3D() {
   const [restoreKey, setRestoreKey] = useState(0);
   const [presenceNow, setPresenceNow] = useState(Date.now());
   const [connection, setConnection] = useState("CONNECTING");
-  const [zone, setZone] = useState("Piazza delle Lanterne");
+  const [zone, setZone] = useState("Piazza della Prima Scintilla");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [abilityToast, setAbilityToast] = useState("");
@@ -231,8 +231,6 @@ export default function UnifiedAvventura3D() {
     ]);
     if (legacyFactionCityIds.has(activeCityId)) {
       setMusicMode("adventure", { cityId: activeCityId });
-    } else if (activeCityId === "lumequieto") {
-      setMusicMode("adventure", { cityId: "natura" });
     } else {
       setMusicMode("main");
     }
@@ -294,7 +292,7 @@ export default function UnifiedAvventura3D() {
           <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
             <div style={{background:"#ffffff08",borderRadius:10,padding:10}}>
               <div style={{fontSize:10,color:"#b7c5b5",fontWeight:900}}>SIGILLI CITTÀ</div>
-              <div style={{fontSize:23,fontWeight:950,color:"#e5bd7c"}}>{cityActivityMarks}/14</div>
+              <div style={{fontSize:23,fontWeight:950,color:"#e5bd7c"}}>{cityActivityMarks}/13</div>
             </div>
             <div style={{background:"#ffffff08",borderRadius:10,padding:10}}>
               <div style={{fontSize:10,color:"#b7c5b5",fontWeight:900}}>KIT DA CAMPO</div>
@@ -302,7 +300,7 @@ export default function UnifiedAvventura3D() {
             </div>
           </div>
           <div style={{borderRadius:10,background:"#ffffff08",padding:11}}>
-            <div style={{fontSize:10,fontWeight:900,letterSpacing:1,color:"#b7c5b5",marginBottom:8}}>REGISTRO DEI 14 SIGILLI</div>
+            <div style={{fontSize:10,fontWeight:900,letterSpacing:1,color:"#b7c5b5",marginBottom:8}}>REGISTRO DEI 13 SIGILLI</div>
             <div style={{display:"grid",gap:6}}>
               {ADVENTURE_WORLD_CITY_OPTIONS.map(city=>{
                 const claimed=cityActivityClaims[city.id]===true;
@@ -374,8 +372,8 @@ export default function UnifiedAvventura3D() {
       setPosition(getAdventureWorldCitySpawn(nextCityId));
       setRestoreKey((key) => key + 1);
       const nextCity = ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === nextCityId);
-      setZone(nextCity?.areaA || "Piazza delle Lanterne");
-      setAbilityToast("Benvenuti a " + (nextCity?.city || "Lumequieto") + "!");
+      setZone(nextCity?.areaA || "Piazza della Prima Scintilla");
+      setAbilityToast("Benvenuti a " + (nextCity?.city || "Braciombra") + "!");
       setResidentQuestDialog(null);
     }
   }, [sessionId, session?.world_state?.city_id]);
@@ -428,45 +426,13 @@ export default function UnifiedAvventura3D() {
   });
 
   const changeCity = useCallback((nextCityId) => {
-    if (!isHost || !sessionId || busy || nextCityId === activeCityId) return;
+    if (!isHost || !sessionId || busy || nextCityId === session?.world_state?.city_id) return;
     return runSessionAction(() => worldSession.setCity(sessionId, nextCityId));
-  }, [isHost, sessionId, busy, activeCityId, runSessionAction]);
+  }, [isHost, sessionId, busy, session?.world_state?.city_id, runSessionAction]);
 
 
   const handleAdventureEvent = useCallback((event) => {
     if (!event || typeof event !== "object") return;
-    if(activeCityId==="lumequieto"&&(event.type==="zone"||event.type==="npc")){
-      const stage=Number.isInteger(event.stage)?event.stage:0;
-      const eventType=event.type==="zone"?"explore":"clue";
-      const eventId=event.type==="zone"?String(event.name||""):String(event.id||"");
-      const authoredEvents={
-        0:{explore:["Piazza","Sentiero delle Lanterne"],clue:["lanternKeeper","townGuide"]},
-        1:{explore:["Bosco","Radura dei Sussurri"],clue:["cartographer"]},
-        2:{explore:["Archivio","Sala delle Rune"],clue:["archivist"]},
-        3:{explore:["Sala del Sigillo","Cerchio Vivente"],clue:["sealWatcher"]},
-      };
-      const allowed=authoredEvents[stage]?.[eventType]||[];
-      if(!allowed.includes(eventId))return;
-      if(sessionId){
-        worldSession.recordLumequietoEvent(sessionId,{eventType,stage,eventId})
-          .then(async result=>{
-            await refreshSession();
-            if(result?.already_recorded)return;
-            setAbilityToast(eventType==="clue"?"Indizio registrato per la squadra.":"Zona di Lumequieto esplorata.");
-          })
-          .catch(progressError=>setError(progressError?.message||"Progressione di Lumequieto non aggiornata."));
-      }
-      return;
-    }
-    if(event.type==="portal"&&activeCityId==="lumequieto"&&Number.isInteger(event.targetStage)){
-      if(!sessionId){setError("La progressione di Lumequieto richiede una sessione Avventura attiva.");return;}
-      const currentStage=Number(session?.world_state?.progression?.lumequieto_dungeon?.stage)||0;
-      if(event.targetStage!==currentStage+1){setAbilityToast("Questo portale non è il prossimo passaggio della squadra.");return;}
-      worldSession.advanceLumequietoStage(sessionId,currentStage,event.targetStage)
-        .then(async result=>{await refreshSession();setAbilityToast("Capitolo "+(result?.stage??event.targetStage+1)+" sbloccato per tutta la squadra.");})
-        .catch(stageError=>setError(stageError?.message||"Il portale non è ancora disponibile."));
-      return;
-    }
     if(event.type==="resident-quest"&&event.cityId===activeCityId&&event.faction){setResidentQuestDialog(event);return;}
     if(event.type==="hidden-vein"&&event.cityId===activeCityId&&event.zoneId){
       if(!sessionId){setError("La scoperta richiede una sessione Avventura attiva.");return;}
@@ -505,12 +471,8 @@ export default function UnifiedAvventura3D() {
       return;
     }
     if(event.type==="dungeon-boss"&&event.cityId===activeCityId&&event.dungeonBossId){
-      const defeated=activeCityId==="lumequieto"
-        ? (Array.isArray(progression.lumequieto_dungeon?.bosses)?progression.lumequieto_dungeon.bosses:[])
-        : (progression.city_dungeon_bosses&&typeof progression.city_dungeon_bosses==="object"?progression.city_dungeon_bosses:{});
-      const alreadyDefeated=activeCityId==="lumequieto"
-        ? defeated.includes(event.dungeonBossId)
-        : defeated[activeCityId]===event.dungeonBossId;
+      const defeated=progression.city_dungeon_bosses&&typeof progression.city_dungeon_bosses==="object"?progression.city_dungeon_bosses:{};
+      const alreadyDefeated=defeated[activeCityId]===event.dungeonBossId;
       if(alreadyDefeated){setAbilityToast("Questo guardiano è già stato sconfitto dalla squadra.");return;}
       const factionRoster=ROSTER.filter(character=>(character.tipo||character.fazione)===event.faction);
       const teamSize=event.faction==="Nuvola"?5:4;
@@ -621,9 +583,7 @@ export default function UnifiedAvventura3D() {
   const handleDungeonBossDefeated = useCallback(async (bossId) => {
     if(!sessionId){setError("La vittoria del dungeon richiede una sessione attiva.");return;}
     try{
-      const result=activeCityId==="lumequieto"
-        ? await worldSession.completeLumequietoBoss(sessionId,bossId)
-        : await worldSession.completeCityDungeonBoss(sessionId,activeCityId,bossId);
+      const result=await worldSession.completeCityDungeonBoss(sessionId,activeCityId,bossId);
       await refreshSession();
       const reward=result?.reward||{};
       const parts=[];
@@ -695,7 +655,7 @@ export default function UnifiedAvventura3D() {
         <section style={{ ...panelStyle, maxWidth: 440, textAlign: "center" }}>
           <div style={{ fontSize: 42 }}>✦</div>
           <h1 style={{ color: GOLD, fontSize: 28, fontWeight: 950 }}>SOGNATORI · AVVENTURA 3D</h1>
-          <p style={{ color: MUTED, lineHeight: 1.6 }}>Accedi per esplorare la Piazza delle Lanterne da solo o insieme ad altri quattro giocatori.</p>
+          <p style={{ color: MUTED, lineHeight: 1.6 }}>Accedi per esplorare le tredici città da solo o insieme ad altri quattro giocatori.</p>
           <a href={`/login?returnTo=${encodeURIComponent(returnTo)}`} style={{ ...buttonStyle, display: "inline-block", textDecoration: "none", marginTop: 12 }}>ACCEDI</a>
         </section>
       </main>
@@ -746,7 +706,7 @@ export default function UnifiedAvventura3D() {
         <div style={{ position: "absolute", inset: 0 }}>
           <Lumequieto3D
             cityId={activeCityId}
-            stage={Number(session?.world_state?.progression?.lumequieto_dungeon?.stage)||0}
+            stage={0}
             restorePosition={position}
             restoreKey={restoreKey}
             avatarCharacter={activeCharacter}
@@ -947,7 +907,7 @@ export default function UnifiedAvventura3D() {
         )}
 
         <footer style={{ color: "#91a08e", textAlign: "center", fontSize: 11, marginTop: 24 }}>
-          Scegli il tuo Sognatore, viaggia tra 14 città e condividi l’esplorazione in tempo reale con il tuo gruppo.
+          Scegli il tuo Sognatore, viaggia tra 13 città e condividi l’esplorazione in tempo reale con il tuo gruppo.
         </footer>
       </div>
     </main>
