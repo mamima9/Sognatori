@@ -1896,12 +1896,14 @@ const [message, setMessage] = useState("");
           }
         }
 
-        // I Sognatori sono creature fisiche: il primo dorme sul sentiero come un
-        // guardiano vivente. Non si attraversa il suo corpo: bisogna avvicinarsi e interagire.
+        // I Sognatori incontrati durante l'esplorazione non devono diventare muri:
+        // si può camminare accanto e oltrepassarli liberamente. Solo eventuali
+        // guardiani esplicitamente marcati come ostacolo mantengono una collisione morbida.
         if (!blocked && !inMainCityPassage) {
           for (const wild of wildRef.current) {
-            const bodyRadius = wild.isSleepingBlocker ? 78 : 34;
-            if (Math.hypot(next.x - wild.x, next.y - wild.y) < bodyRadius + PLAYER.size * 0.45) {
+            if (!wild.isSleepingBlocker) continue;
+            const bodyRadius = 42;
+            if (Math.hypot(next.x - wild.x, next.y - wild.y) < bodyRadius + PLAYER.size * 0.3) {
               blocked = true;
               break;
             }
