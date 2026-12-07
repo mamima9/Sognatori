@@ -3211,6 +3211,35 @@ const [message, setMessage] = useState("");
           </div>
         </div>
       )}
+      {runePortalOpen && (
+        <div className="fixed inset-0 z-[85] flex items-center justify-center bg-[#080611]/90 p-3 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="rune-portal-title">
+          <div className="max-h-[88dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-violet-200/35 bg-gradient-to-b from-[#292044] to-[#100d1c] p-4 shadow-[0_24px_90px_rgba(0,0,0,.75)]">
+            <div className="flex items-start justify-between gap-3">
+              <div><div className="text-[10px] font-black uppercase tracking-[.24em] text-violet-200/70">Viaggio istantaneo</div><h2 id="rune-portal-title" className="mt-1 text-xl font-black text-white">Portale delle Rune</h2><p className="mt-1 text-xs leading-5 text-white/65">Scegli un distretto già sbloccato. Quelli ancora sigillati non possono essere raggiunti.</p></div>
+              <button type="button" onClick={() => setRunePortalVisibility(false)} className="rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-black text-white/80">CHIUDI</button>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {availableCities.map((city) => {
+                const unlocked = city.id === activeMapId || personalAllDoorsUnlocked || defeatedLeaders.has(city.id);
+                const selected = city.id === activeMapId;
+                return (
+                  <button key={city.id} type="button" disabled={!unlocked} onClick={() => {
+                    if (!unlocked) return;
+                    setCityEntryDirection("north"); setActiveMapId(city.id);
+                    playerRef.current = { ...MAP_SPAWN }; cameraRef.current = { ...MAP_SPAWN }; setPlayer({ ...MAP_SPAWN });
+                    keysRef.current = {}; setRunePortalVisibility(false);
+                    setMessage("Teletrasporto completato · " + city.city); window.setTimeout(() => setMessage(""), 2400);
+                  }} className={"rounded-xl border px-3 py-3 text-left transition " + (selected ? "border-violet-200 bg-violet-300/20 shadow-[0_0_20px_rgba(196,181,253,.12)]" : unlocked ? "border-emerald-200/25 bg-emerald-900/25 hover:bg-emerald-800/45" : "cursor-not-allowed border-white/10 bg-black/20 opacity-45")}>
+                    <div className="flex items-center justify-between gap-2"><span className="font-black text-white">{city.city}</span><span className={"text-[9px] font-black uppercase tracking-wider " + (unlocked ? "text-emerald-200" : "text-white/35")}>{selected ? "QUI" : unlocked ? "SBLOCCATO" : "SIGILLATO"}</span></div>
+                    <div className="mt-1 text-[10px] font-semibold" style={{ color: city.color }}>{city.faction}</div>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3 text-center text-[10px] text-white/40">Il viaggio non modifica le conquiste o i progressi dei distretti.</div>
+          </div>
+        </div>
+      )}
       {message && (
         <div className="fixed bottom-24 left-1/2 z-[65] -translate-x-1/2 rounded-full border border-white/15 bg-black/85 px-5 py-3 text-center text-xs font-bold shadow-2xl">
           {message}
