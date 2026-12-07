@@ -29,12 +29,18 @@ test("the four elemental districts have distinct immersive environments", () => 
   assert.match(cities, /theme: "abyssal-reef", biome: "ocean"/);
   assert.match(world, /if\(activeCity\.id==="demone"\)/);
   assert.match(world, /flameOuter/);
+  assert.match(world, /for\(let tongue=0;tongue<3;tongue\+\+\)/);
   assert.match(world, /if\(activeCity\.id==="marino"\)/);
   assert.match(world, /kelpMat/);
+  assert.match(world, /coralGroup/);
+  assert.match(world, /abyssGlow/);
   assert.match(world, /if\(activeCity\.id==="nuvola"\)/);
   assert.match(world, /cloudShadow/);
+  assert.match(world, /cloudFloor/);
+  assert.match(world, /underside/);
   assert.match(world, /if\(activeCity\.id==="natura"\)/);
   assert.match(world, /Dense forest wall around the walkable village/);
+  assert.match(world, /ancientTrunkMat/);
 });
 
 test("visible world inhabitants use real roster Sognatori from their district faction", () => {
