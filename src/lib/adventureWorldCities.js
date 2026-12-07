@@ -38,7 +38,7 @@ export const ADVENTURE_WORLD_CITY_OPTIONS = Object.freeze([
   { id: "salato", city: "Salmastra", faction: "Salato", theme: "salt-crystal", biome: "crystal", landmark: "salt-cathedral", areaA: "Piazza dei Cristalli", areaB: "Distese di Sale", sky: "#a6b8b6", fog: "#d2d8ca", ground: "#778b83", path: "#e1ddc8", accent: "#f3eedc" },
   { id: "arabnite", city: "Arabnite", faction: "Arabnite", theme: "desert-bazaar", biome: "desert", landmark: "arabnite-bazaar", areaA: "Bazar delle Caramelle", areaB: "Giardini delle Monete", sky: "#e2a35d", fog: "#d99b69", ground: "#9b613d", path: "#e4c18b", accent: "#ffcf7a", district: "Il bazar dei Sognatori: barattoli, caramelle, mercanti e ricompense da raccogliere." },
   { id: "amargenta", city: "Amargenta", faction: "Amaro", theme: "coffee-garden", biome: "coffee", landmark: "coffee-heart", areaA: "Piazza del Retrogusto", areaB: "Giardino del Retrogusto", sky: "#718d7c", fog: "#9eb5a5", ground: "#3d693d", path: "#c18a58", accent: "#d6a36a", district: "Borgo montano terrazzato, torrefazione, fontana-tazzina, serre e giardini segreti." },
-]);
+].map((city) => Object.freeze(city)));
 
 const EXTRA_CITY_SPECIALS = {
   lumequieto: [
