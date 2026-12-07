@@ -9,13 +9,15 @@ const interior=readFileSync(new URL("../src/components/game/AdventureHouseInteri
 const route=readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx",import.meta.url),"utf8");
 const renderer=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
 
-test("all 14 destinations use six faction-biome house entry spots",()=>{
- assert.equal(ADVENTURE_WORLD_CITY_IDS.length,14);
+test("all listed destinations and the Lumequieto starter fallback use six-house layouts",()=>{
+ assert.equal(ADVENTURE_WORLD_CITY_IDS.length,13);
+ assert.equal(ADVENTURE_WORLD_CITY_OPTIONS.length,13);
  assert.equal(Object.keys(ADVENTURE_CITY_HOUSE_LAYOUTS).length,13);
  assert.match(renderer,/getAdventureCityHouseLayout\(activeCity\.biome\)/);
  assert.match(renderer,/getAdventureHouseDoorApproach\(x,z\)/);
  assert.match(renderer,/type:\s*["']house["']/);
  for(const city of ADVENTURE_WORLD_CITY_OPTIONS) assert.equal(getAdventureCityHouseLayout(city.biome).length,6,"missing six-house layout "+city.id);
+ assert.equal(getAdventureCityHouseLayout("forest").length,6,"Lumequieto starter must keep six forest houses");
  assert.deepEqual(getAdventureHouseDoorApproach(2,4),{x:2,z:6.85});
 });
 
