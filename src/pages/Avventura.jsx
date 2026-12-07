@@ -1788,6 +1788,8 @@ const [message, setMessage] = useState("");
         dx += 1;
       }
 
+      if (seatedRef.current) { dx = 0; dy = 0; }
+
       if (dx || dy) {
         const length = Math.hypot(dx, dy);
 
