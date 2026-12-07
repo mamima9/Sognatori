@@ -2,7 +2,6 @@ import { EXPEDITION_MATERIAL_BY_FACTION } from "./expeditionResources.js";
 
 export const RESIDENT_QUEST_MATERIAL_BY_FACTION = Object.freeze({
   ...EXPEDITION_MATERIAL_BY_FACTION,
-  Lumequieto: "Lanterne",
   Arabnite: "Caramelle",
   Amaro: "Chicchi",
 });
@@ -65,11 +64,6 @@ const RESIDENT_QUEST_COPY = Object.freeze({
     request: "Saleh sta consolidando un passaggio tra le distese saline. Raccogli 3 Sale compatto per rendere stabile il tratto più fragile.",
     completion: "Il ponte riflette il cielo e il passaggio è di nuovo sicuro.",
   }),
-  Lumequieto: Object.freeze({
-    title: "Le lanterne del ritorno",
-    request: "Il Custode delle Lanterne vuole riaccendere i segnavia del Bosco dei Sussurri. Recupera 3 Lanterne integre: ogni luce deve guidare anche chi viaggia da solo.",
-    completion: "Le lanterne tornano a brillare lungo il sentiero. «Ora chiunque potrà trovare la strada di casa».",
-  }),
   Arabnite: Object.freeze({
     title: "Una scorta per il bazar",
     request: "Adli deve preparare una nuova scorta per le bancarelle. Raccogli 3 Caramelle del bazar: non tutte sono dolci, alcune custodiscono piccoli ricordi.",
@@ -96,7 +90,7 @@ export function getResidentQuestCopy(faction) {
 }
 
 /**
- * Restore only one-time resident requests belonging to the fourteen authored cities.
+ * Restore only one-time resident requests belonging to the thirteen playable cities.
  * Progress is stored separately from the material bag, so crafting cannot erase it.
  */
 export function normalizeResidentQuests(saved, availableCities = []) {
@@ -221,7 +215,7 @@ export function completeResidentQuest(quests, cityId, availableCities = []) {
 export const RESIDENT_QUEST_CITY_FACTIONS = Object.freeze({
   demone:"Demone",robot:"Robot",natura:"Natura",nuvola:"Nuvola",umano:"Umano",
   luce:"Luce",dolce:"Dolce",marino:"Marino",orso:"Orso",mago:"Mago",salato:"Salato",
-  lumequieto:"Lumequieto",arabnite:"Arabnite",amargenta:"Amaro",
+  arabnite:"Arabnite",amargenta:"Amaro",
 });
 export const STANDARD_RESIDENT_QUEST_CITY_IDS=Object.freeze([
   "demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato",
@@ -234,7 +228,7 @@ const RESIDENT_QUEST_RESOURCE_LABELS=Object.freeze({
   Germogli:"Germoglio",Braci:"Brace",Circuiti:"Circuito",Filamenti:"Filamento",
   Relitti:"Relitto",Cristalli:"Cristallo",Zuccheri:"Zucchero cristallino",
   Conchiglie:"Conchiglia",Pelli:"Pelle",Rune:"Runa",Sale:"Sale compatto",
-  Lanterne:"Lanterna",Caramelle:"Caramella",Chicchi:"Chicco di caffè",
+  Caramelle:"Caramella",Chicchi:"Chicco di caffè",
 });
 export function getResidentQuestResourceNodes(cityId,faction){
   if(!hasOwn(RESIDENT_QUEST_CITY_FACTIONS,cityId)||RESIDENT_QUEST_CITY_FACTIONS[cityId]!==faction||!hasOwn(RESIDENT_QUEST_MATERIAL_BY_FACTION,faction))return [];
