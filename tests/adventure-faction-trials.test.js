@@ -9,15 +9,12 @@ const cityCatalog=readFileSync(new URL("../src/lib/adventureWorldCities.js",impo
 const world=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
 const route=readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx",import.meta.url),"utf8");
 
-test("all thirteen district faction teams contain exactly four Sognatori",()=>{
+test("all thirteen district faction catalogs define four-member team fallbacks",()=>{
  assert.equal(ADVENTURE_WORLD_CITY_OPTIONS.length,13);
  assert.match(campaignData,/const teamSize = 4/);
  assert.match(campaignData,/ROSTER_AMARGENTA/);
  assert.match(campaignData,/ROSTER_ARABNITE/);
  assert.match(cityCatalog,/const teamSize = 4/);
- for(const district of ADVENTURE_WORLD_CITY_OPTIONS){
-
- }
 });
 
 test("faction trials use four Sognatori instead of a traditional faction boss",()=>{
