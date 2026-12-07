@@ -342,12 +342,15 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       setWildQuestFeedback("");
       setPhase("wildTalk");
     } else if (encounter) {
-      const alreadyDefeated = encounter.dungeonBossId ? Boolean(encounter.alreadyDefeated) : (save.conqueredLeaders || []).includes(encounter.id);
+      // Le prove delle fazioni restano sempre rigiocabili: la fiducia e la gemma
+      // già conquistate non vengono azzerate, ma non bloccano un nuovo incontro.
+      // Solo i boss dei dungeon mantengono lo stato "completato".
+      const alreadyDefeated = encounter.dungeonBossId ? Boolean(encounter.alreadyDefeated) : false;
       setPhase(alreadyDefeated ? "completed" : "traveler");
-      if (alreadyDefeated && previousBossEncounterRef.current !== encounter.id) {
+      if (encounter.dungeonBossId && alreadyDefeated && previousBossEncounterRef.current !== encounter.id) {
         previousBossEncounterRef.current = encounter.id;
         onLeaderDefeated?.(encounter.id);
-      } else if (!alreadyDefeated) {
+      } else {
         previousBossEncounterRef.current = encounter.id;
       }
     } else {
@@ -355,7 +358,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       if (!save.introDone) setPhase("intro");
       else if (phase !== "intro") setPhase("idle");
     }
-  }, [encounter?.id, encounter?.dungeonBossId, encounter?.alreadyDefeated, wildEncounter?.id, save.conqueredLeaders, onLeaderDefeated]);
+  }, [encounter?.id, encounter?.dungeonBossId, encounter?.alreadyDefeated, wildEncounter?.id, onLeaderDefeated]);
 
   useEffect(() => {
     if (phase === "reward" && currentReward) {
@@ -498,7 +501,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
         };
       });
       if (!alreadyDefeated) onLeaderDefeated?.(encounter.id);
-      setPhase(completedCount >= 11 ? "campaignWon" : "rewardDone");
+      setPhase(!alreadyDefeated && completedCount >= 11 ? "campaignWon" : "rewardDone");
     } else if (outcome === "escape") {
       setPhase("idle");
       onClose?.();
