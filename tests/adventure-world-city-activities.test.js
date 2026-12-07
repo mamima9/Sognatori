@@ -10,9 +10,10 @@ const scene = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.
 const panel = readFileSync(new URL("../src/components/game/AdventureWorldSystems.jsx", import.meta.url), "utf8");
 const session = readFileSync(new URL("../src/lib/adventureWorldSession.js", import.meta.url), "utf8");
 
-test("all fourteen cities have one authored activity with three choices and a valid answer", () => {
+test("all thirteen cities have one authored activity with three choices and a valid answer", () => {
   assert.deepEqual(Object.keys(ADVENTURE_CITY_ACTIVITIES).sort(), [...ADVENTURE_WORLD_CITY_IDS].sort());
-  assert.equal(Object.keys(ADVENTURE_CITY_ACTIVITIES).length, 14);
+  assert.equal(Object.keys(ADVENTURE_CITY_ACTIVITIES).length, 13);
+  assert.ok(!("lumequieto" in ADVENTURE_CITY_ACTIVITIES));
   for (const cityId of ADVENTURE_WORLD_CITY_IDS) {
     const activity = getAdventureCityActivity(cityId);
     assert.ok(activity?.id && activity.title && activity.prompt, cityId);
