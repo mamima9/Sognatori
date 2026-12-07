@@ -12,7 +12,7 @@ export const ADVENTURE_CITIES = [
   { id:"marino", city:"Marequieto", faction:"Marino", traveler:"Aragostino", x:3000, y:1900, color:"#53c2d2", line:"Tutto scorre e cambia. Anche tu saprai adattarti?" },
   { id:"orso", city:"Zannaforte", faction:"Orso", traveler:"Ring-Ape", x:430, y:2050, color:"#b88b55", line:"La forza viene dall'istinto. Non confondere la calma con la debolezza." },
   { id:"mago", city:"Arcania", faction:"Mago", traveler:"Adli", x:2020, y:560, color:"#a58be1", line:"Le parole aprono porte che la forza non può nemmeno vedere." },
-  { id:"salato", city:"Salmastra", faction:"Salato", traveler:"Toasty", x:2110, y:2130, color:"#d6a6a5", line:"L'equilibrio nasce dagli opposti. Sai convivere con ciò che non ti somiglia?" },
+  { id:"salato", city:"Salmastra", faction:"Salato", traveler:"Toasty", x:2110, y:2130, color:"#e5b9ae", line:"L'equilibrio nasce dagli opposti. Sai convivere con ciò che non ti somiglia?" },
 ];
 
 export function buildCityTeam(faction, cityId) {
@@ -64,7 +64,7 @@ export const ADVENTURE_WILD_AREAS = [
   { id:"wild-marino", name:"Abisso delle Maree", faction:"Marino", biome:"ocean", x:2740, y:2180, radius:310, color:"#53c2d2", sognatore:"Aragostino", detail:"Scogliere marine, pozze profonde e coralli luminosi." },
   { id:"wild-orso", name:"Altopiano degli Artigli", faction:"Orso", biome:"mountain", x:250, y:1740, radius:310, color:"#b88b55", sognatore:"Ring-Ape", detail:"Pini antichi, massi e tane tra le montagne." },
   { id:"wild-mago", name:"Rovine dell'Etere", faction:"Mago", biome:"arcane", x:2300, y:900, radius:310, color:"#a58be1", sognatore:"Uesditti", detail:"Pietre runiche, archi spezzati e anomalie magiche." },
-  { id:"wild-salato", name:"Distese di Sale", faction:"Salato", biome:"crystal", x:2180, y:1730, radius:310, color:"#d6a6a5", sognatore:"Toasty", detail:"Cristalli salini, canyon chiari e geyser minerali." },
+  { id:"wild-salato", name:"Distese di Sale Rosa Himalaya", faction:"Salato", biome:"crystal", x:2180, y:1730, radius:310, color:"#e5b9ae", sognatore:"Toasty", detail:"Cristalli salini, canyon chiari e geyser minerali." },
 ];
 
 
@@ -216,7 +216,7 @@ export const ADVENTURE_FACTION_LORE = {
   salato: {
     leader: "Toasty", title: "Primo Alchimista delle Maree Bianche",
     lore: "Salmastra nacque nel luogo in cui un lago dolce incontrò un mare salato senza che nessuno dei due scomparisse. I Salato studiano l'equilibrio degli opposti: conservano ciò che rischia di dissolversi e insegnano che una differenza può diventare una risorsa.",
-    district: "Canyon di sale, vasche evaporanti, ponti minerali e cristalli-sonori compongono una città chiara e tagliente.",
+    district: "Canyon di sale rosa dell’Himalaya, vasche evaporanti rosa-beige, ponti di salgemma e cristalli-sonori bianco minerale compongono una città luminosa, con dune saline e guglie cristalline.",
     npcs: [
       ["Saleh", "Il lago e il mare si incontrarono senza vincitori. La prima regola di Salmastra è non confondere equilibrio e immobilità."],
       ["Gesso", "I cristalli-sonori registrano le vibrazioni della città. Se senti una nota stonata, qualcuno ha bisogno di aiuto."],
