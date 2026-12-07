@@ -484,7 +484,6 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     const questGiver=index===(activeCity.id==="lumequieto"?2:0)&&getResidentQuestResourceNodes(activeCity.id,activeCity.faction).length>0;
     const npcX=questGiver?-9:Math.cos(angle)*radius,npcZ=questGiver?-22:-15+Math.sin(angle)*radius;
     const sognatoreName=addNpc(resident.id,resident.name,npcX,npcZ,activeCity.accent,index%2?"#654b78":"#80583d",resident.dialogue,questGiver?"resident-quest":"npc",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction});
-    resident.sognatoreName=sognatoreName;
     const houseEntry=interactables.find(item=>item.type==="house"&&item.house?.id===activeCity.id+"-house-"+index);
     if(houseEntry){
      houseEntry.name="Casa di "+sognatoreName;
