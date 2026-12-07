@@ -546,6 +546,52 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     else if(activeCity.biome==="mountain"||activeCity.biome==="crystal"){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.8+(i%3)*.25),scatterMat);crystal.position.set(x,1,z);crystal.scale.y=1.8;scene.add(crystal);}
     else {const rune=new THREE.Mesh(new THREE.TorusGeometry(.45,.08,6,16),scatterMat);rune.position.set(x,1.2,z);scene.add(rune);}
    }
+   // Distinctive, unmistakable environmental silhouettes for the four elemental districts.
+   if(activeCity.id==="demone"){
+    const flameCore=new THREE.MeshStandardMaterial({color:"#fff2a1",emissive:"#ff9a32",emissiveIntensity:2.4,roughness:.25});
+    const flameOuter=new THREE.MeshStandardMaterial({color:"#ff542b",emissive:"#d92713",emissiveIntensity:1.6,transparent:true,opacity:.9,roughness:.3});
+    const emberMat=new THREE.MeshBasicMaterial({color:"#ffb347"});
+    [[-17,-7],[17,-7],[-18,-23],[18,-23],[-9,-34],[9,-34],[0,2]].forEach(([x,z],i)=>{
+     const brazier=new THREE.Group();brazier.position.set(x,0,z);
+     const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.72,.9,.42,10),dark);bowl.position.y=.35;brazier.add(bowl);
+     const outer=new THREE.Mesh(new THREE.ConeGeometry(.52,1.65,7),flameOuter);outer.position.y=1.35;outer.rotation.z=(i%2?.1:-.1);brazier.add(outer);
+     const inner=new THREE.Mesh(new THREE.ConeGeometry(.27,1.12,7),flameCore);inner.position.set(0,1.25,.02);brazier.add(inner);
+     const light=new THREE.PointLight("#ff642e",1.8,9);light.position.y=1.4;brazier.add(light);scene.add(brazier);
+     for(let e=0;e<4;e++){const ember=new THREE.Mesh(new THREE.SphereGeometry(.055,6,5),emberMat);ember.position.set(x+(e-1.5)*.22,1.8+(e%2)*.3,z+(i%2)*.2);scene.add(ember);}
+    });
+    for(let i=0;i<8;i++){const x=(i%2?1:-1)*(7+(i%4)*3),z=-5-Math.floor(i/2)*8;const crack=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,3.8),new THREE.MeshBasicMaterial({color:"#ff5b2e"}));crack.position.set(x,.22,z);crack.rotation.y=(i%3)*.35;scene.add(crack);}
+   }
+   if(activeCity.id==="marino"){
+    const kelpMat=new THREE.MeshStandardMaterial({color:"#287f72",roughness:.72,side:THREE.DoubleSide});
+    const bubbleMat=new THREE.MeshBasicMaterial({color:"#b9f4f4",transparent:true,opacity:.48});
+    for(let i=0;i<22;i++){
+     const angle=i*2.399,radius=17+(i%4)*2,x=Math.cos(angle)*radius,z=-15+Math.sin(angle)*radius;
+     const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.11,2.4+(i%3)*.65,6),kelpMat);stem.position.set(x,1.25+(i%2)*.25,z);stem.rotation.z=Math.sin(i)*.22;scene.add(stem);
+     for(let leafIndex=0;leafIndex<3;leafIndex++){const frond=new THREE.Mesh(new THREE.ConeGeometry(.22,.95,6),kelpMat);frond.position.set(x+(leafIndex-1)*.28,1.2+leafIndex*.55,z);frond.rotation.z=(leafIndex-1)*.55;scene.add(frond);}
+     if(i%2===0){const bubble=new THREE.Mesh(new THREE.SphereGeometry(.12+(i%3)*.04,8,7),bubbleMat);bubble.position.set(x+.45,2.4+(i%4)*.35,z+.2);scene.add(bubble);}
+    }
+    const seabedMat=new THREE.MeshStandardMaterial({color:"#1c5367",roughness:.94});
+    for(let i=0;i<10;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.8+(i%3)*.3),seabedMat);const angle=i*2.4;rock.position.set(Math.cos(angle)*20,.35,-15+Math.sin(angle)*20);rock.scale.y=.55;scene.add(rock);}
+   }
+   if(activeCity.id==="nuvola"){
+    const cloudMat=new THREE.MeshStandardMaterial({color:"#f2f8ff",roughness:1,transparent:true,opacity:.88});
+    const cloudShadow=new THREE.MeshStandardMaterial({color:"#b9d1e4",roughness:1,transparent:true,opacity:.5});
+    for(let i=0;i<18;i++){
+     const angle=i*2.399,radius=20+(i%3)*2.5,x=Math.cos(angle)*radius,z=-15+Math.sin(angle)*radius;
+     const cloud=new THREE.Group();cloud.position.set(x,.3+(i%4)*.65,z);
+     for(let puff=0;puff<4;puff++){const sphere=new THREE.Mesh(new THREE.SphereGeometry(.95+(puff%2)*.25,10,8),puff===0?cloudShadow:cloudMat);sphere.position.set((puff-1.5)*.68,(puff%2)*.32,Math.sin(puff)*.25);cloud.add(sphere);}
+     scene.add(cloud);
+    }
+    const islandMat=new THREE.MeshStandardMaterial({color:"#7d9eae",roughness:.9});
+    for(let i=0;i<5;i++){const angle=i*Math.PI*2/5,radius=16+(i%2)*5,x=Math.cos(angle)*radius,z=-15+Math.sin(angle)*radius;const island=new THREE.Mesh(new THREE.CylinderGeometry(2.2,1.1,1.5,7),islandMat);island.position.set(x,-.45,z);island.rotation.z=.12;scene.add(island);const grass=new THREE.Mesh(new THREE.CylinderGeometry(2.18,2.18,.16,7),mat("#b7d4d0"));grass.position.set(x,.36,z);scene.add(grass);}
+   }
+   if(activeCity.id==="natura"){
+    // Dense forest wall around the walkable village, with tall canopy layers.
+    for(let i=0;i<26;i++){const angle=i*Math.PI*2/26,radius=25+(i%3)*2,x=Math.cos(angle)*radius,z=-15+Math.sin(angle)*radius;tree(x,z,1.45+(i%4)*.22);}
+    for(let i=0;i<12;i++){const angle=i*2.399,radius=14+(i%3)*2,x=Math.cos(angle)*radius,z=-15+Math.sin(angle)*radius;tree(x,z,1.05+(i%3)*.18);}
+    const canopyMat=new THREE.MeshStandardMaterial({color:"#315f3b",roughness:1,transparent:true,opacity:.16,side:THREE.DoubleSide});
+    const canopy=new THREE.Mesh(new THREE.CircleGeometry(27,48),canopyMat);canopy.rotation.x=-Math.PI/2;canopy.position.y=8.5;scene.add(canopy);
+   }
    if(activeCity.id==="arabnite"){[[-10,-5],[10,-5],[-10,-22],[10,-22],[0,-31]].forEach(([x,z],index)=>addArabniteJar(x,z,index+1));}
    if(activeCity.id==="arabnite"){
     [["first-pack-01",-14,-8],["first-pack-02",14,-8],["first-pack-03",-14,-25],["first-pack-04",14,-25],["first-pack-05",0,-36]].forEach(([id,x,z])=>addArabnitePackPickup(id,x,z));
