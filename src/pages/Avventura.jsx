@@ -40,8 +40,9 @@ import { drawAdventureCitySpecials, ADVENTURE_CITY_SPECIALS } from "@/lib/advent
 */
 
 const WORLD = {
-  width: 3600,
-  height: 2400,
+  // Ogni distretto dispone di un territorio continuo molto più ampio.
+  width: 7200,
+  height: 4800,
 };
 
 const PLAYER = {
@@ -72,9 +73,9 @@ const EXPEDITION_DISCOVERY_CLUES = {
 // Ogni specie compare una sola volta nella città della propria fazione.
 const WILD_CORNER_ANCHORS = [
   { x: 430, y: 390, corner: "NO" },
-  { x: 3170, y: 390, corner: "NE" },
-  { x: 430, y: 2010, corner: "SO" },
-  { x: 3170, y: 2010, corner: "SE" },
+  { x: 6770, y: 390, corner: "NE" },
+  { x: 430, y: 4410, corner: "SO" },
+  { x: 6770, y: 4410, corner: "SE" },
 ];
 
 const FACTION_LORE_SITES = {
@@ -464,7 +465,7 @@ function buildWorld() {
   const trees = [];
   const rocks = [];
 
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < 600; i++) {
     const x = 80 + rand() * (WORLD.width - 160);
     const y = 80 + rand() * (WORLD.height - 160);
 
@@ -494,7 +495,7 @@ function buildWorld() {
     });
   }
 
-  for (let i = 0; i < 65; i++) {
+  for (let i = 0; i < 260; i++) {
     const x = 80 + rand() * (WORLD.width - 160);
     const y = 80 + rand() * (WORLD.height - 160);
     if (
@@ -591,32 +592,32 @@ const ZONES = [
     name: "Prato dei Sogni",
     x: 0,
     y: 0,
-    w: 1800,
-    h: 1200,
+    w: 3600,
+    h: 2400,
     color: "#5b8f4d",
   },
   {
     name: "Bosco delle Ombre",
     x: 0,
-    y: 1200,
-    w: 1600,
-    h: 1200,
+    y: 2400,
+    w: 3600,
+    h: 2400,
     color: "#355c43",
   },
   {
     name: "Monti di Cenere",
-    x: 1800,
-    y: 1200,
-    w: 1800,
-    h: 1200,
+    x: 3600,
+    y: 2400,
+    w: 3600,
+    h: 2400,
     color: "#655d55",
   },
   {
     name: "Valle Dorata",
-    x: 1800,
+    x: 3600,
     y: 0,
-    w: 1800,
-    h: 1200,
+    w: 3600,
+    h: 2400,
     color: "#a38b45",
   },
 ];
