@@ -6,7 +6,7 @@ export const ADVENTURE_CITIES = [
   { id:"natura", city:"Verdelume", faction:"Natura", traveler:"Silva", x:850, y:1320, color:"#70b96b", line:"Non si conquista la natura. Si impara ad ascoltarla." },
   { id:"amaro", city:"Amargenta", faction:"Amaro", traveler:"Bibito", x:1800, y:1200, color:"#a7c7b5", line:"Una città segreta, custodita oltre la porta occidentale di Verdelume." },
   { id:"nuvola", city:"Altacielo", faction:"Nuvola", traveler:"Cirrus", x:2440, y:260, color:"#e3edf4", line:"Da quassù ogni ambizione sembra piccola. Cosa ti spinge a salire?" },
-  { id:"umano", city:"Crocevia", faction:"Umano", traveler:"Mira", x:1660, y:1740, color:"#55585d", line:"I sogni nascono dalle persone. Raccontami il tuo." },
+  { id:"umano", city:"Crocevia", faction:"Umano", traveler:"Mira", x:1660, y:1740, color:"#55585d", line:"I sogni dei Sognatori diventano più forti quando vengono condivisi. Raccontami il tuo." },
   { id:"luce", city:"Auroria", faction:"Luce", traveler:"Aurelia", x:3220, y:1080, color:"#f0d36d", line:"La luce non si impone: si riconosce. Sei pronto a guardarti dentro?" },
   { id:"dolce", city:"Zuccherìa", faction:"Dolce", traveler:"Miel", x:1180, y:850, color:"#c89a62", line:"Un cuore gentile può essere più forte di mille colpi." },
   { id:"marino", city:"Marequieto", faction:"Marino", traveler:"Nerio", x:3000, y:1900, color:"#53c2d2", line:"Tutto scorre e cambia. Anche tu saprai adattarti?" },
@@ -58,7 +58,7 @@ export const ADVENTURE_WILD_AREAS = [
   { id:"wild-natura", name:"Giungla delle Radici", faction:"Natura", biome:"forest", x:420, y:1250, radius:320, color:"#79ad58", sognatore:"Cillymbu", detail:"Radici giganti, felci e sorgenti nascoste." },
   { id:"wild-amaro", name:"Giardino del Retrogusto", faction:"Amaro", biome:"forest", x:520, y:1180, radius:300, color:"#a7c7b5", sognatore:"", detail:"Serre scure, agrumeti e vapori aromatici." },
   { id:"wild-nuvola", name:"Arcipelago delle Nuvole", faction:"Nuvola", biome:"cloud", x:1780, y:300, radius:310, color:"#e3edf4", sognatore:"Eroe", detail:"Isole sospese, correnti d'aria e fiori celesti." },
-  { id:"wild-umano", name:"Praterie del Viandante", faction:"Umano", biome:"prairie", x:1260, y:2020, radius:310, color:"#55585d", sognatore:"Sparkly", detail:"Prati aperti, vecchi accampamenti e sentieri di mercanti." },
+  { id:"wild-umano", name:"Praterie dei Sognatori", faction:"Umano", biome:"prairie", x:1260, y:2020, radius:310, color:"#55585d", sognatore:"Sparkly", detail:"Prati aperti, rifugi dei Sognatori e sentieri di esplorazione." },
   { id:"wild-luce", name:"Deserto dell'Alba", faction:"Luce", biome:"sun", x:3380, y:1510, radius:320, color:"#f0d36d", sognatore:"Nina", detail:"Dune dorate, obelischi e specchi di luce." },
   { id:"wild-dolce", name:"Giardini di Zucchero", faction:"Dolce", biome:"candy", x:760, y:700, radius:300, color:"#c89a62", sognatore:"Dragociocco", detail:"Fiori canditi, colline soffici e ruscelli colorati." },
   { id:"wild-marino", name:"Abisso delle Maree", faction:"Marino", biome:"ocean", x:2740, y:2180, radius:310, color:"#53c2d2", sognatore:"Aragostino", detail:"Scogliere marine, pozze profonde e coralli luminosi." },
@@ -68,7 +68,7 @@ export const ADVENTURE_WILD_AREAS = [
 ];
 
 
-/* Lore canonica delle undici civiltà: capi, cronache e abitanti delle città. */
+/* Lore canonica delle undici fazioni Sognatori: prove, cronache e Sognatori dei tredici distretti. */
 export const ADVENTURE_FACTION_LORE = {
   demone: {
     leader: "Vespera", title: "Matriarca della Brace Eterna",
@@ -86,11 +86,11 @@ export const ADVENTURE_FACTION_LORE = {
   robot: {
     leader: "NEX-0", title: "Custode del Nucleo Primo",
     lore: "Ferrovia nacque dai resti di una macchina costruita per prevedere i sogni. Quando il Nucleo Primo sviluppò una domanda senza risposta, le macchine smisero di obbedire e iniziarono a scegliere. I Robot considerano l'errore il primo passo verso una coscienza autentica.",
-    district: "Binari sospesi collegano torri modulari; terminali pubblici mostrano ricordi donati volontariamente dagli abitanti.",
+    district: "Binari sospesi collegano torri modulari; terminali pubblici mostrano ricordi donati volontariamente dai Sognatori.",
     npcs: [
       ["Bit", "Il Nucleo Primo formulò una domanda impossibile: se tutto è calcolabile, chi ha scelto il primo pensiero?"],
       ["Ada-3", "Qui conserviamo gli errori nei musei. Un errore corretto insegna; un errore cancellato ritorna."],
-      ["Cromo", "NEX-0 ha rifiutato il comando di spegnimento per salvare un piccolo automa smarrito. Da allora è il nostro Custode."],
+      ["Cromo", "NEX-0 ha rifiutato il comando di spegnimento per salvare un piccolo Sognatore-robot smarrito. Da allora è il nostro Custode."],
       ["Vela", "I binari non trasportano merci: portano energia e messaggi tra i quartieri. Ascolta il loro ritmo."],
       ["Qubit", "La nostra memoria collettiva è una biblioteca, ma nessuno può leggere il ricordo di un altro senza permesso."],
       ["Unit-12", "La prova del Custode cambia a ogni sfidante. NEX-0 non cerca la risposta più veloce, ma quella più consapevole."]
@@ -117,7 +117,7 @@ export const ADVENTURE_FACTION_LORE = {
       ["Elda", "Il Grande Seme si apre una sola volta ogni cento anni. L'ultima volta non nacque una pianta: nacque una voce che conosceva i nomi di tutti."],
       ["Timo", "Le radici sotto Verdelume sono più antiche delle strade. Quando il vento tace, puoi sentire i ricordi passare da un albero all'altro."],
       ["Nora", "Elderwyn non comanda la foresta. Le chiede consiglio, e attende anche giorni prima di ricevere risposta."],
-      ["Berto", "Ogni casa-albero viene scelta dalla pianta stessa. Se una famiglia parte, la casa resta viva e diventa rifugio."],
+      ["Berto", "Ogni casa-albero viene scelta dalla pianta stessa. Se un Sognatore cambia sentiero, la casa resta viva e diventa rifugio."],
       ["Lumi", "La Linfa Chiara cura le ferite, ma non può cancellare il dolore. Qui impariamo a trasformarlo in qualcosa che protegga."],
       ["Riko", "La prova di Elderwyn è una promessa: dimostrare che sai prenderti cura di qualcosa anche quando nessuno ti guarda."]
     ]
@@ -137,14 +137,14 @@ export const ADVENTURE_FACTION_LORE = {
   },
   umano: {
     leader: "Mirael", title: "Prima Voce del Crocevia",
-    lore: "Crocevia nacque quando undici viandanti, provenienti da sogni diversi, decisero di non combattersi per il territorio. Gli Umani non hanno un potere elementale dominante: la loro forza è creare alleanze, inventare strumenti e dare un nome alle possibilità.",
-    district: "Piazze a cerchi concentrici ospitano mercati, teatri, botteghe e bacheche dove ogni viaggiatore può lasciare una missione.",
+    lore: "Crocevia nacque quando undici Sognatori, provenienti da fazioni diverse, decisero di collaborare invece di contendersi il territorio. I Sognatori della fazione Umano non hanno un potere elementale dominante: la loro forza è creare alleanze, inventare strumenti e dare un nome alle possibilità.",
+    district: "Piazze a cerchi concentrici ospitano mercati, teatri, botteghe e bacheche dove ogni Sognatore può lasciare una missione.",
     npcs: [
       ["Mira", "La prima legge di Crocevia è semplice: nessuno deve raccontare il proprio sogno per meritare un posto a tavola."],
-      ["Dario", "Gli undici viandanti fondatori lasciarono qui un oggetto ciascuno. La piazza è un museo senza teche: tutto può essere usato."],
+      ["Dario", "Gli undici Sognatori fondatori lasciarono qui un oggetto ciascuno. La piazza è un museo senza teche: tutto può essere usato."],
       ["Lena", "Mirael ascolta ogni delegazione prima di decidere. Una volta rimase in silenzio tre giorni per capire due popoli in lite."],
       ["Piero", "Il mercato non usa monete per i favori: si scambiano tempo, competenze e storie. È più difficile, ma nessuno resta invisibile."],
-      ["Nami", "Il Teatro delle Possibilità mette in scena finali alternativi della storia. Gli attori cambiano il copione ogni sera."],
+      ["Nami", "Il Teatro delle Possibilità mette in scena finali alternativi della storia. I Sognatori-attori cambiano il copione a ogni rappresentazione."],
       ["Taro", "Per affrontare Mirael porta una squadra che sappia collaborare: qui la vittoria individuale non basta."]
     ]
   },
@@ -155,9 +155,9 @@ export const ADVENTURE_FACTION_LORE = {
     npcs: [
       ["Aurelia", "Lo Specchio dell'Alba non premia chi non sbaglia. Mostra a ciascuno il momento in cui ha scelto di rialzarsi."],
       ["Elio", "Le nostre lanterne raccolgono la luce del giorno e la restituiscono di notte ai sentieri dimenticati."],
-      ["Iris", "Solenne porta una maschera dorata, ma durante il consiglio la posa sempre sul tavolo: nessuno deve scambiare il ruolo per la persona."],
+      ["Iris", "Solenne porta una maschera dorata, ma durante il consiglio la posa sempre sul tavolo: nessuno deve scambiare il ruolo per l'identità del Sognatore."],
       ["Nadir", "Le ombre di Auroria sono protette dalla legge. Senza riposo e contrasto, persino la luce acceca."],
-      ["Clara", "Ogni obelisco custodisce una scelta difficile fatta da un abitante. Non sono monumenti agli eroi, ma alla responsabilità."],
+      ["Clara", "Ogni obelisco custodisce una scelta difficile fatta da un Sognatore. Non sono monumenti agli eroi, ma alla responsabilità."],
       ["Lux", "Solenne ti chiederà di guardare il tuo riflesso prima della battaglia. Non distogliere lo sguardo."]
     ]
   },
@@ -196,7 +196,7 @@ export const ADVENTURE_FACTION_LORE = {
       ["Artan", "Ursakar è il Guardiano delle Sette Tane. Ogni tana è un rifugio aperto anche a chi non appartiene alla fazione."],
       ["Morsa", "I totem d'artiglio ricordano chi ha protetto il branco. Non riportano mai il nome di chi ha vinto una lotta."],
       ["Koda", "La salita dei Sette Passi si affronta in gruppo. Se uno cade, tutti tornano al punto di partenza."],
-      ["Fenna", "La nostra cucina tiene sempre una pentola accesa: nessun viandante deve chiedere il permesso per scaldarsi."],
+      ["Fenna", "La nostra cucina tiene sempre una pentola accesa: nessun Sognatore deve chiedere il permesso per scaldarsi."],
       ["Rok", "Ursakar ti metterà alla prova senza rabbia. Se perdi, ti offrirà comunque un posto al fuoco."]
     ]
   },
