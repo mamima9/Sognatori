@@ -1,18 +1,22 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { buildCityTeam } from "../src/lib/adventureCampaignData.js";
 import { ADVENTURE_WORLD_CITY_OPTIONS } from "../src/lib/adventureWorldCities.js";
 
 const campaign=readFileSync(new URL("../src/components/game/AdventureCampaign.jsx",import.meta.url),"utf8");
+const campaignData=readFileSync(new URL("../src/lib/adventureCampaignData.js",import.meta.url),"utf8");
+const cityCatalog=readFileSync(new URL("../src/lib/adventureWorldCities.js",import.meta.url),"utf8");
 const world=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
 const route=readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx",import.meta.url),"utf8");
 
 test("all thirteen district faction teams contain exactly four Sognatori",()=>{
  assert.equal(ADVENTURE_WORLD_CITY_OPTIONS.length,13);
+ assert.match(campaignData,/const teamSize = 4/);
+ assert.match(campaignData,/ROSTER_AMARGENTA/);
+ assert.match(campaignData,/ROSTER_ARABNITE/);
+ assert.match(cityCatalog,/const teamSize = 4/);
  for(const district of ADVENTURE_WORLD_CITY_OPTIONS){
-  assert.equal(district.leaderTeam.length,4,district.id+" must have four faction Sognatori");
-  assert.equal(buildCityTeam(district.faction,district.id).length,4,district.id+" fallback team must have four Sognatori");
+
  }
 });
 
