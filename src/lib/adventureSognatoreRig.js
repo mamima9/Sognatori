@@ -33,7 +33,7 @@ export function getSognatoreRigProfile(character={}){
    : null;
  const shape=signatureShape||base;
  const variation=(seed%17)/100;
- return {id:String(character.id||"unknown"),name:String(character.nome||"Sognatore"),type:String(character.tipo||"Umano"),color:shape.color,body:shape.body,appendage:shape.appendage,torso:shape.torso.map((v,i)=>v*(1+(((seed>>(i*3))&7)-3)*.025)),head:shape.head*(1+variation),limb:shape.limb*(1+variation*.35),variation,seed,special,hasSignatureGeometry:Boolean(special),assetStatus:"procedural-rig"};
+ return Object.freeze({id:String(character.id||"unknown"),name:String(character.nome||"Sognatore"),type:String(character.tipo||"Umano"),color:shape.color,body:shape.body,appendage:shape.appendage,torso:Object.freeze(shape.torso.map((v,i)=>v*(1+(((seed>>(i*3))&7)-3)*.025))),head:shape.head*(1+variation),limb:shape.limb*(1+variation*.35),variation,seed,special,hasSignatureGeometry:Boolean(special),assetStatus:"procedural-rig"});
 }
 function add(parent,geometry,material,name,pos=[0,0,0],scale=[1,1,1]){
  const mesh=new THREE_DEFAULT.Mesh(geometry,material);mesh.name=name;mesh.position.set(...pos);mesh.scale.set(...scale);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
