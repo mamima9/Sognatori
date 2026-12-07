@@ -29,7 +29,7 @@ function splitPlayerNameGraphemes(value) {
 }
 
 export function normalizeWorldPlayerName(value) {
-  const name = typeof value === "string" ? value.replace(/[\\p{Cc}\\p{Cf}]/gu, "").trim() : "";
+  const name = typeof value === "string" ? value.normalize("NFKC").replace(/[\p{Cc}\p{Cf}]/gu, (character) => character === "\u200D" ? character : "").replace(/\s+/g, " ").trim() : "";
   return splitPlayerNameGraphemes(name || "Player").slice(0, 32).join("");
 }
 
