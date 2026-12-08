@@ -2,12 +2,10 @@ import React,{useEffect,useRef,useState} from "react";
 import * as THREE from "three";
 import { loadAdventureGLBModel, isAdventureGLBCharacter } from "@/lib/adventureGLBModels";
 import { ADVENTURE_CITIES, ADVENTURE_FACTION_LORE, ADVENTURE_WILD_AREAS } from "@/lib/adventureCampaignData";
-import { ADVENTURE_WORLD_CITY_BOUNDS, ADVENTURE_WORLD_CITY_OPTIONS, ADVENTURE_WORLD_TRUST_GEM_ORDER, createAdventureWorldCityCatalog, getAdventureWorldCity } from "@/lib/adventureWorldCities";
 import { ADVENTURE_CITY_SPECIALS } from "@/lib/adventureCitySpecials";
 import { getAdventureCityDungeonBoss } from "@/lib/adventureCityDungeonBosses";
 import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
 import { getResidentQuestResourceNodes } from "@/lib/cityxiv/residentQuests";
-import { getAdventureWorldVeinNodes } from "@/lib/adventureWorldVeins";
 import { getLegacySognatoreHabitat } from "@/lib/legacySognatoreHabitats";
 import { getAdventureJoystickInput, getCameraRelativeAdventureVector } from "@/lib/adventureJoystick";
 import { createSognatoreRiggedModel } from "@/lib/adventureSognatoreRig";
@@ -29,9 +27,9 @@ const MAPS=[
  {name:"Archivio Sommerso",areaA:"Archivio",areaB:"Sala delle Rune",sky:"#607d9f",fog:"#607d9f",ground:"#455c70",path:"#c0b9a5"},
  {name:"Sala del Sigillo",areaA:"Sala del Sigillo",areaB:"Cerchio Vivente",sky:"#514578",fog:"#514578",ground:"#302746",path:"#9382b6"}
 ];
-export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePosition={x:0,z:3},restoreKey=0,avatarCharacter=null,controlsHidden=false,realtimeSync=false,worldAbilityCharacterId=null,onWorldAbilityFeedback=()=>{},onPositionChange=()=>{},onLocationChange=()=>{},onAdventureEvent=()=>{},remotePlayers=[],collectedResourceNodeIds=[],hiddenVeinProgress={},defeatedFactionLeaderIds=[]}){
+
  const mount=useRef(null),eventRef=useRef(onAdventureEvent),locationRef=useRef(onLocationChange),positionCallbackRef=useRef(onPositionChange),restorePositionRef=useRef(restorePosition),stageRef=useRef(stage),remotePlayersRef=useRef(remotePlayers),controlsHiddenRef=useRef(controlsHidden),abilityCharacterRef=useRef(worldAbilityCharacterId),abilityFeedbackRef=useRef(onWorldAbilityFeedback);
- const characterPlaneRef=useRef(null),characterRigRef=useRef(null),characterModelRef=useRef(null),characterTextureRef=useRef(null),resourceNodeGroupsRef=useRef(new Map()),hiddenVeinGroupsRef=useRef(new Map()),collectedResourceNodeIdsRef=useRef(new Set(collectedResourceNodeIds)),hiddenVeinProgressRef=useRef(hiddenVeinProgress||{});
+ const characterPlaneRef=useRef(null),characterRigRef=useRef(null),characterModelRef=useRef(null),characterTextureRef=useRef(null),resourceNodeGroupsRef=useRef(new Map());
  const [hint,setHint]=useState("Esplora la mappa"),[dialog,setDialog]=useState(""),[dialogTitle,setDialogTitle]=useState(""),[mobile,setMobile]=useState(false),[joystick,setJoystick]=useState({x:0,y:0}),[nearbyInteractable,setNearbyInteractable]=useState(null),[worldError,setWorldError]=useState("");
  const nearbyInteractableRef=useRef(null);
  useEffect(()=>{eventRef.current=onAdventureEvent;locationRef.current=onLocationChange;positionCallbackRef.current=onPositionChange;restorePositionRef.current=restorePosition;stageRef.current=stage;remotePlayersRef.current=remotePlayers;controlsHiddenRef.current=controlsHidden;abilityCharacterRef.current=worldAbilityCharacterId;abilityFeedbackRef.current=onWorldAbilityFeedback},[onAdventureEvent,onLocationChange,onPositionChange,restorePosition,stage,remotePlayers,controlsHidden,worldAbilityCharacterId,onWorldAbilityFeedback]);
@@ -40,14 +38,6 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   collectedResourceNodeIdsRef.current=collected;
   resourceNodeGroupsRef.current.forEach((entry,id)=>{const visible=!collected.has(id);entry.group.visible=visible;entry.marker.visible=visible;});
  },[collectedResourceNodeIds]);
- useEffect(()=>{
-  const progress=hiddenVeinProgress&&typeof hiddenVeinProgress==="object"&&!Array.isArray(hiddenVeinProgress)?hiddenVeinProgress:{};
-  hiddenVeinProgressRef.current=progress;
-  hiddenVeinGroupsRef.current.forEach((entry,key)=>{
-   const count=Number.isInteger(progress[key]?.clue_count)?progress[key].clue_count:0;
-   const visible=count<3;entry.group.visible=visible;entry.marker.visible=visible;
-  });
- },[hiddenVeinProgress]);
  useEffect(()=>{
   const host=mount.current;if(!host)return;
   setWorldError("");
@@ -449,21 +439,6 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    resourceNodeGroupsRef.current.set(node.id,{group,marker});colliders.push({x:node.position.x,z:node.position.z,r:.92});
    interactables.push({type:"resident-resource",id:node.id,nodeId:node.id,name:node.name,dialogue:"Raccogli "+node.material+" per l'missione del Sognatore.",material:node.material,cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,position:group.position,group,marker});
   }
-  function addHiddenVeinNode(activeCity,node){
-   const group=new THREE.Group();group.position.set(node.position.x,0,node.position.z);
-   const base=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.1,.24,12),mat("#303a32"));base.position.y=.12;group.add(base);
-   const crystalMat=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:.72,roughness:.3,metalness:.2});
-   for(let i=0;i<4;i++){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.42+(i%2)*.16),crystalMat);crystal.position.set((i-1.5)*.34,.62+(i%2)*.16,(i%2?-.12:.12));crystal.scale.y=1.5;crystal.rotation.y=i*.55;crystal.castShadow=true;group.add(crystal);}
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.055,8,28),new THREE.MeshStandardMaterial({color:"#f3d48b",emissive:"#c49a52",emissiveIntensity:.55,roughness:.28}));ring.rotation.x=Math.PI/2;ring.position.y=.28;group.add(ring);
-   scene.add(group);
-   const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:"#f3d48b"}));marker.position.set(node.position.x,2.05,node.position.z);marker.userData.baseY=2.05;
-   const progressKey=activeCity.id+":"+node.zoneId;
-   const count=Number.isInteger(hiddenVeinProgressRef.current?.[progressKey]?.clue_count)?hiddenVeinProgressRef.current[progressKey].clue_count:0;
-   const visible=count<3;group.visible=visible;marker.visible=visible;scene.add(marker);markers.push(marker);
-   hiddenVeinGroupsRef.current.set(progressKey,{group,marker});
-   interactables.push({type:"hidden-vein",id:node.id,name:node.name,dialogue:"Una vena nascosta custodisce "+node.material+". Cerca tre indizi e scegli come completare l'estrazione.",cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,material:node.material,zoneId:node.zoneId,zoneName:node.zoneName,position:group.position,group,marker});
-   colliders.push({x:node.position.x,z:node.position.z,r:1.05});
-  }
   function buildCityWorld(activeCity){
    const guideCharacter=ROSTER.find(character=>character.nome===activeCity.leader);
    districtGuideRosterId=guideCharacter?.id||null;
@@ -545,16 +520,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     }
    });
    getResidentQuestResourceNodes(activeCity.id,activeCity.faction).forEach(node=>addResidentResourceNode(activeCity,node));
-   getAdventureWorldVeinNodes(activeCity.id,activeCity.faction).forEach(node=>addHiddenVeinNode(activeCity,node));
-   if(activeCity.leader&&activeCity.id!=="lumequieto"){addNpc("leader-"+activeCity.id,activeCity.leader,0,-40,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" Quattro Sognatori della fazione ti mettono alla prova. Superali per ottenere la fiducia completa e sbloccare il portale del distretto successivo.", "boss",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,title:activeCity.leaderTitle,lore:activeCity.lore,district:activeCity.district,color:activeCity.accent,team:activeCity.leaderTeam,isDistrictGuide:true,trialType:"four-sognatori-trial"});}
-   const defeatedFactionLeaders=Array.isArray(defeatedFactionLeaderIds)?defeatedFactionLeaderIds:[];
-   let unlockedDistrictCount=1;
-   for(let index=0;index<ADVENTURE_WORLD_TRUST_GEM_ORDER.length-1;index++){
-    if(defeatedFactionLeaders.includes(ADVENTURE_WORLD_TRUST_GEM_ORDER[index])) unlockedDistrictCount=index+2;
-    else break;
-   }
-   const unlockedDistrictIds=ADVENTURE_WORLD_TRUST_GEM_ORDER.slice(0,unlockedDistrictCount);
-   const portalTargets=unlockedDistrictIds.filter(id=>id!==activeCity.id);
+   const portalTargets=ADVENTURE_WORLD_CITY_OPTIONS.map(district=>district.id).filter(id=>id!==activeCity.id);
    if(cityMode&&portalTargets.length){
     const spacing=3.9;
     const startX=-((portalTargets.length-1)*spacing)/2;
@@ -577,8 +543,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
      light.position.set(portalX,1.7,-70);portal.add(light);scene.add(portal);
      interactables.push({
       type:"district-portal",id:"district-portal-"+activeCity.id+"-"+targetCityId,
-      name:"Portale per "+targetDistrict.city,
-      dialogue:"La Gemma della Fiducia ti permette di raggiungere "+targetDistrict.city+". Puoi anche tornare in ogni distretto già sbloccato.",
+
       cityId:activeCity.id,targetCityId,position:new THREE.Vector3(portalX,0,-70)
      });
     });
@@ -774,8 +739,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     colliders.push({type:"rect",x,z:-78,hw:3.15,hd:3.7},{type:"rect",x,z:25,hw:3.15,hd:3.7});
    }
   }
-  else   if(stage===0){
-   for(let i=0;i<10;i++){
+  else   
     const x=(i%2?-1:1)*(5.5+(i%3)*1.1),z=-4-i*3.2;
     const base=new THREE.Mesh(new THREE.CylinderGeometry(.2,.26,.22,8),stone);base.position.set(x,.11,z);scene.add(base);
     const post=new THREE.Mesh(new THREE.CylinderGeometry(.08,.11,2.2,8),trunk);post.position.set(x,1.2,z);post.castShadow=true;scene.add(post);colliders.push({x,z,r:.35});
@@ -793,9 +757,9 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    for(let i=0;i<26;i++){const x=-5+(i%7)*1.55,z=-21+Math.floor(i/7)*1.15;if(Math.abs(x)<4.8){const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.22,5),mat("#4d8c4c"));stem.position.set(x,.11,z);scene.add(stem);const bloom=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),mat(["#f3c7d0","#f5dc8a","#d7c3f4","#fff0d2"][i%4]));bloom.position.set(x,.25,z);scene.add(bloom)}}
    addGate(0,-32);
   }
-  if(stage===1){for(let i=0;i<64;i++){const x=((i*17)%49)-24,z=-((i*13)%52)-2;if(Math.abs(x)>4.2&&!(Math.abs(x-7)<3&&Math.abs(z+15)<4))tree(x,z,.75+((i%5)*.12))}const stream=new THREE.Mesh(new THREE.PlaneGeometry(4,48),mat("#579ab6"));stream.rotation.x=-Math.PI/2;stream.position.set(7,.04,-20);scene.add(stream);colliders.push({type:"rect",x:7,z:-5.5,hw:2,hd:7.5},{type:"rect",x:7,z:-28,hw:2,hd:11});const bridge=new THREE.Mesh(new THREE.BoxGeometry(5,.35,4),mat("#9b704a"));bridge.position.set(7,.25,-15);scene.add(bridge);for(let i=0;i<8;i++){const x=(i%2?9:5),z=-9-i*3;if(Math.abs(x-7)<3&&Math.abs(z+15)<3)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.45+(i%3)*.16,0),stone);rock.position.set(x,.3,z);scene.add(rock);colliders.push({x,z,r:.6})}addNpc("cartographer","Cartografa del Bosco",-3,-17,"#719a65","#8b5540","Le lanterne segnano il sentiero. Il sigillo si trova oltre le rovine.");addNpc("forestGuardian","Custode delle Radici",-10,-25,"#557b45","#b6d78b","Hai seguito le tracce fino al cuore del bosco. Dimostra di saper proteggere ciò che cresce.","dungeon-boss",{dungeonBossId:"forest-guardian",cityId:"lumequieto",city:"Lumequieto",faction:"Natura",traveler:"Custode delle Radici",title:"Guardiano del Bosco",lore:"Le radici si intrecciano sotto l’arena. Il Custode protegge il passaggio verso l’Archivio.",district:"Bosco dei Sussurri"});addChest("forestChest","Scrigno del Bosco",10,-21,"Uno scrigno nascosto: una pozione e monete attendono chi lo trova.");addGate(0,-32)}
-  if(stage===2){const tiles=mat("#8795a6");for(let i=0;i<8;i++){const slab=new THREE.Mesh(new THREE.BoxGeometry(8,.3,8),tiles);slab.position.set((i%2?4:-4),.05,-4-i*5);scene.add(slab)}for(let i=0;i<16;i++){const x=(i%2?1:-1)*(5+(i%4)),z=-5-i*2.1;const p=new THREE.Mesh(new THREE.CylinderGeometry(.4,.65,4.2,10),stone);p.position.set(x,2,z);p.castShadow=true;scene.add(p);colliders.push({x,z,r:.9})}addNpc("archivist","Archivista delle Rune",3,-12,"#8796b6","#473f70","Tre rune rispondono al sigillo. Non confondere il potere con la sua custodia.");addNpc("archiveSentinel","Sentinella dell'Archivio",8,-25,"#596b91","#d1c7f0","Le rune hanno riconosciuto i vostri indizi. Ora dimostrate di meritare la conoscenza custodita qui.","dungeon-boss",{dungeonBossId:"archive-sentinel",cityId:"lumequieto",city:"Lumequieto",faction:"Mago",traveler:"Sentinella dell'Archivio",title:"Custode della Conoscenza",lore:"Le pagine si sollevano come scudi. La Sentinella difende il sigillo che conduce alla sala finale.",district:"Archivio Sommerso"});addChest("archiveCache","Cassa dell'Archivio",-8,-20,"Una cassa sigillata tra le rovine.");addGate(0,-32)}
-  if(stage===3){const arena=new THREE.Mesh(new THREE.CircleGeometry(15,48),mat("#40395f"));arena.rotation.x=-Math.PI/2;arena.position.y=.06;scene.add(arena);for(let r=4;r<=12;r+=4){const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.16,12,64),new THREE.MeshBasicMaterial({color:r===4?"#f1b4ff":"#a99bff"}));ring.rotation.x=Math.PI/2;ring.position.y=.35;scene.add(ring)}for(let i=0;i<8;i++){const a=i*Math.PI/4,x=Math.cos(a)*12,z=Math.sin(a)*12;const p=new THREE.Mesh(new THREE.CylinderGeometry(.55,.8,4,8),stone);p.position.set(x,2,z);scene.add(p);colliders.push({x,z,r:1.1})}addNpc("sealWatcher","Custode del Sigillo",0,-13,"#6f5d9d","#b7a5e8","Il Sigillo Vivente è l'ultima prova. La vostra squadra deve agire insieme.");addNpc("livingSeal","Sigillo Vivente",0,-23,"#40315f","#c6a9ff","Il sigillo pulsa al ritmo dei vostri passi. Superate la prova e Lumequieto riavrà la sua luce.","dungeon-boss",{dungeonBossId:"living-seal",cityId:"lumequieto",city:"Lumequieto",faction:"Luce",traveler:"Sigillo Vivente",title:"Prova finale · due fasi",lore:"Quando la sua energia scende a metà, il Sigillo risveglia la seconda forma. Solo una squadra unita può spezzare il vincolo.",district:"Sala del Sigillo"});addGate(0,-32)}
+const x=((i*17)%49)-24,z=-((i*13)%52)-2;if(Math.abs(x)>4.2&&!(Math.abs(x-7)<3&&Math.abs(z+15)<4))tree(x,z,.75+((i%5)*.12))}const stream=new THREE.Mesh(new THREE.PlaneGeometry(4,48),mat("#579ab6"));stream.rotation.x=-Math.PI/2;stream.position.set(7,.04,-20);scene.add(stream);colliders.push({type:"rect",x:7,z:-5.5,hw:2,hd:7.5},{type:"rect",x:7,z:-28,hw:2,hd:11});const bridge=new THREE.Mesh(new THREE.BoxGeometry(5,.35,4),mat("#9b704a"));bridge.position.set(7,.25,-15);scene.add(bridge);for(let i=0;i<8;i++){const x=(i%2?9:5),z=-9-i*3;if(Math.abs(x-7)<3&&Math.abs(z+15)<3)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.45+(i%3)*.16,0),stone);rock.position.set(x,.3,z);scene.add(rock);colliders.push({x,z,r:.6})}addNpc("cartographer","Cartografa del Bosco",-3,-17,"#719a65","#8b5540","Le lanterne segnano il sentiero. Il sigillo si trova oltre le rovine.");addNpc("forestGuardian","Custode delle Radici",-10,-25,"#557b45","#b6d78b","Hai seguito le tracce fino al cuore del bosco. Dimostra di saper proteggere ciò che cresce.","dungeon-boss",{dungeonBossId:"forest-guardian",cityId:"lumequieto",city:"Lumequieto",faction:"Natura",traveler:"Custode delle Radici",title:"Guardiano del Bosco",lore:"Le radici si intrecciano sotto l’arena. Il Custode protegge il passaggio verso l’Archivio.",district:"Bosco dei Sussurri"});addChest("forestChest","Scrigno del Bosco",10,-21,"Uno scrigno nascosto: una pozione e monete attendono chi lo trova.");addGate(0,-32)}
+for(let i=0;i<8;i++){const slab=new THREE.Mesh(new THREE.BoxGeometry(8,.3,8),tiles);slab.position.set((i%2?4:-4),.05,-4-i*5);scene.add(slab)}for(let i=0;i<16;i++){const x=(i%2?1:-1)*(5+(i%4)),z=-5-i*2.1;const p=new THREE.Mesh(new THREE.CylinderGeometry(.4,.65,4.2,10),stone);p.position.set(x,2,z);p.castShadow=true;scene.add(p);colliders.push({x,z,r:.9})}addNpc("archivist","Archivista delle Rune",3,-12,"#8796b6","#473f70","Tre rune rispondono al sigillo. Non confondere il potere con la sua custodia.");addNpc("archiveSentinel","Sentinella dell'Archivio",8,-25,"#596b91","#d1c7f0","Le rune hanno riconosciuto i vostri indizi. Ora dimostrate di meritare la conoscenza custodita qui.","dungeon-boss",{dungeonBossId:"archive-sentinel",cityId:"lumequieto",city:"Lumequieto",faction:"Mago",traveler:"Sentinella dell'Archivio",title:"Custode della Conoscenza",lore:"Le pagine si sollevano come scudi. La Sentinella difende il sigillo che conduce alla sala finale.",district:"Archivio Sommerso"});addChest("archiveCache","Cassa dell'Archivio",-8,-20,"Una cassa sigillata tra le rovine.");addGate(0,-32)}
+mat("#40395f"));arena.rotation.x=-Math.PI/2;arena.position.y=.06;scene.add(arena);for(let r=4;r<=12;r+=4){const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.16,12,64),new THREE.MeshBasicMaterial({color:r===4?"#f1b4ff":"#a99bff"}));ring.rotation.x=Math.PI/2;ring.position.y=.35;scene.add(ring)}for(let i=0;i<8;i++){const a=i*Math.PI/4,x=Math.cos(a)*12,z=Math.sin(a)*12;const p=new THREE.Mesh(new THREE.CylinderGeometry(.55,.8,4,8),stone);p.position.set(x,2,z);scene.add(p);colliders.push({x,z,r:1.1})}addNpc("sealWatcher","Custode del Sigillo",0,-13,"#6f5d9d","#b7a5e8","Il Sigillo Vivente è l'ultima prova. La vostra squadra deve agire insieme.");addNpc("livingSeal","Sigillo Vivente",0,-23,"#40315f","#c6a9ff","Il sigillo pulsa al ritmo dei vostri passi. Superate la prova e Lumequieto riavrà la sua luce.","dungeon-boss",{dungeonBossId:"living-seal",cityId:"lumequieto",city:"Lumequieto",faction:"Luce",traveler:"Sigillo Vivente",title:"Prova finale · due fasi",lore:"Quando la sua energia scende a metà, il Sigillo risveglia la seconda forma. Solo una squadra unita può spezzare il vincolo.",district:"Sala del Sigillo"});addGate(0,-32)}
   // Register collision footprints from every solid static mesh in the built scene.
   // Ground planes, thin decals and open portal rings stay traversable.
   scene.updateMatrixWorld(true);
@@ -891,13 +855,13 @@ let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.
    if(controlsHiddenRef.current){interact=false}else if(interact){interact=false;if(nearby){if(!["arabnite-pack","arabnite-album","resident-quest","resident-resource"].includes(nearby.type)){setDialogTitle(nearby.name);setDialog(nearby.dialogue);}if(nearby.type==="arabnite-pack"&&nearby.group)nearby.group.visible=false;eventRef.current({type:nearby.type,id:nearby.id,name:nearby.name,stage:stage,targetStage:nearby.targetStage,targetCityId:nearby.targetCityId,zone:currentZone,cityId:nearby.cityId,city:nearby.city,faction:nearby.faction,traveler:nearby.traveler,title:nearby.title,lore:nearby.lore,district:nearby.district,color:nearby.color,team:nearby.team,dungeonBossId:nearby.dungeonBossId,rosterId:nearby.rosterId,recruitable:nearby.recruitable,house:nearby.house,pickupId:nearby.pickupId,nodeId:nearby.nodeId,material:nearby.material,zoneId:nearby.zoneId,zoneName:nearby.zoneName})}else{setHint("Avvicinati a un Sognatore o a un oggetto per interagire.")}}
    characterPlane.position.y=1.15+rig.position.y;characterPlane.rotation.y=cameraAngle-avatar.rotation.y;const cameraDistance=7.5,cameraOffset=getAdventureCameraOffset(cameraAngle,cameraPitch,cameraDistance);camera.position.lerp(new THREE.Vector3(avatar.position.x+cameraOffset.x,avatar.position.y+1+cameraOffset.y,avatar.position.z+cameraOffset.z),.16);camera.lookAt(avatar.position.x,avatar.position.y+1,avatar.position.z-1);renderer.render(scene,camera)}catch(error){running=false;console.error("[Sognatori Avventura 3D] Frame interrotto:",error);setWorldError(error?.message||"Errore durante il rendering del mondo 3D.");}};
   setHint(map.areaA);setDialog("");locationRef.current(map.areaA);eventRef.current({type:"zone",id:"stage-"+stage+"-"+map.areaA,name:map.areaA,stage:stage});requestAnimationFrame(animate);const setMove=(x,z)=>move={x,z};host.__setMove=setMove;host.__setCamera=(deltaYaw,deltaPitch=0)=>{cameraAngle=(cameraAngle+deltaYaw)%(Math.PI*2);cameraPitch=clampAdventureCameraPitch(cameraPitch+deltaPitch)};host.__interact=()=>{if(!controlsHiddenRef.current)interact=true};host.__useAbility=()=>{if(!controlsHiddenRef.current)abilityRequested=true};host.__pressFlight=()=>{if(abilityCharacterRef.current==="piocino"&&!controlsHiddenRef.current){jumpRequested=true;keys[" "]=true;abilityFeedbackRef.current?.("Piocino prende il volo!");}};host.__releaseFlight=()=>{keys[" "]=false};
-  return()=>{running=false;resizeObserver?.disconnect();window.removeEventListener("keydown",keydown);window.removeEventListener("keyup",keyup);window.removeEventListener("resize",resize);renderer.domElement.removeEventListener("webglcontextlost",onContextLost,false);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored,false);if(host.__setMove)delete host.__setMove;if(host.__setCamera)delete host.__setCamera;if(host.__interact)delete host.__interact;if(host.__pressFlight)delete host.__pressFlight;if(host.__releaseFlight)delete host.__releaseFlight;if(host.__useAbility)delete host.__useAbility;remoteAvatars.forEach(entry=>{scene.remove(entry.group);entry.plane.material.map?.dispose();entry.plane.geometry.dispose();entry.plane.material.dispose();disposeAdventureModel(entry.model)});remoteAvatars.clear();resourceNodeGroupsRef.current.clear();hiddenVeinGroupsRef.current.clear();scene.traverse(o=>{o.geometry?.dispose();if(o.material?.map)o.material.map.dispose();if(o.material?.dispose)o.material.dispose()});renderer.dispose();characterPlane.geometry.dispose();characterPlane.material.dispose();if(characterPlaneRef.current===characterPlane)characterPlaneRef.current=null;if(characterRigRef.current===rig)characterRigRef.current=null;if(characterModelRef.current){characterModelRef.current=null;}if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement)};
+  return()=>{running=false;resizeObserver?.disconnect();window.removeEventListener("keydown",keydown);window.removeEventListener("keyup",keyup);window.removeEventListener("resize",resize);renderer.domElement.removeEventListener("webglcontextlost",onContextLost,false);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored,false);if(host.__setMove)delete host.__setMove;if(host.__setCamera)delete host.__setCamera;if(host.__interact)delete host.__interact;if(host.__pressFlight)delete host.__pressFlight;if(host.__releaseFlight)delete host.__releaseFlight;if(host.__useAbility)delete host.__useAbility;remoteAvatars.forEach(entry=>{scene.remove(entry.group);entry.plane.material.map?.dispose();entry.plane.geometry.dispose();entry.plane.material.dispose();disposeAdventureModel(entry.model)});remoteAvatars.clear();(o=>{o.geometry?.dispose();if(o.material?.map)o.material.map.dispose();if(o.material?.dispose)o.material.dispose()});renderer.dispose();characterPlane.geometry.dispose();characterPlane.material.dispose();if(characterPlaneRef.current===characterPlane)characterPlaneRef.current=null;if(characterRigRef.current===rig)characterRigRef.current=null;if(characterModelRef.current){characterModelRef.current=null;}if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement)};
  } catch(error) {
   console.error("[Sognatori Avventura 3D] Inizializzazione fallita:",error);
   setWorldError(error?.message||"Il dispositivo non è riuscito ad avviare il mondo 3D.");
   return undefined;
  }
- },[cityId,stage,restoreKey,realtimeSync,worldAbilityCharacterId,defeatedFactionLeaderIds]);
+ 
  useEffect(()=>{
   const plane=characterPlaneRef.current,rig=characterRigRef.current;
   if(!plane||!rig)return;
