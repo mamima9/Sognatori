@@ -101,7 +101,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     Luce:{wall:"#e4d59b",trim:"#fff1bb",wood:"#80653d",roof:"#b89b55"},
     Dolce:{wall:"#d7a1bd",trim:"#ffe5ed",wood:"#83536f",roof:"#a96691"},
     Orso:{wall:"#947858",trim:"#e2c99a",wood:"#513e2e",roof:"#65513c"},
-    Salato:{wall:"#c6d0c7",trim:"#f4ecd5",wood:"#64736f",roof:"#879b96"},
+    Salato:{wall:"#e7b9b0",trim:"#fff0e8",wood:"#9c625d",roof:"#c98279"},
     Umano:{wall:"#e7d6b3",trim:"#a9784b",wood:"#60432e",roof:"#8b5540"},
     Arabnite:{wall:"#d5a56d",trim:"#f4d18c",wood:"#70452f",roof:"#b56d45"},
     Amaro:{wall:"#a9b88c",trim:"#f1d4a0",wood:"#654b34",roof:"#6b8758"}
@@ -570,7 +570,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     else if(activeCity.biome==="sun"||activeCity.biome==="desert"){const cactus=new THREE.Mesh(new THREE.CylinderGeometry(.28,.4,2.5,7),leaf);cactus.position.set(x,1.25,z);scene.add(cactus);for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,1,6),leaf);arm.position.set(x+side*.35,1.5,z);arm.rotation.z=side*.7;scene.add(arm);}}
     else if(activeCity.biome==="candy"){const sweet=new THREE.Mesh(new THREE.SphereGeometry(.8+(i%2)*.25,10,8),scatterMat);sweet.position.set(x,1.2,z);scene.add(sweet);}
     else if(activeCity.biome==="ocean"){const coral=new THREE.Mesh(new THREE.ConeGeometry(.45,2.3,6),scatterMat);coral.position.set(x,1.15,z);scene.add(coral);}
-    else if(activeCity.biome==="mountain"||activeCity.biome==="crystal"){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.8+(i%3)*.25),scatterMat);crystal.position.set(x,1,z);crystal.scale.y=1.8;scene.add(crystal);}
+    else if(activeCity.id==="salato"){const saltShades=["#fff1e9","#f3c6bb","#df9e91","#f8ded3"];for(let shard=0;shard<3;shard++){const mineral=new THREE.MeshStandardMaterial({color:saltShades[(i+shard)%saltShades.length],roughness:.3,metalness:.08});const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.72+shard*.18),mineral);crystal.position.set(x+(shard-1)*.42,.85+shard*.18,z+(shard%2?-.22:.22));crystal.scale.set(.78,1.9+shard*.22,.78);crystal.rotation.y=(i+shard)*.45;crystal.castShadow=true;scene.add(crystal);}}else if(activeCity.biome==="mountain"||activeCity.biome==="crystal"){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.8+(i%3)*.25),scatterMat);crystal.position.set(x,1,z);crystal.scale.y=1.8;scene.add(crystal);}
     else {const rune=new THREE.Mesh(new THREE.TorusGeometry(.45,.08,6,16),scatterMat);rune.position.set(x,1.2,z);scene.add(rune);}
    }
    // Distinctive, unmistakable environmental silhouettes for the four elemental districts.
