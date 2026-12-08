@@ -57,5 +57,5 @@ export const FACTION_COLORS = {
   Robot:   "#B8B8B8",
   Orso:    "#8B5A2B",
   Nuvola:  "#D5D5D0",
-  Salato:  "#FFA630",
+  Salato:  "#E5B9AE",
 };
