@@ -111,7 +111,7 @@ const MAPS=[
    const roofGeometry=faction==="Nuvola"?new THREE.ConeGeometry(3.05,2.1,6):faction==="Robot"?new THREE.CylinderGeometry(2.85,3.1,1.1,8):faction==="Demone"?new THREE.ConeGeometry(3.15,2.5,4):new THREE.ConeGeometry(3.15,1.95,4);
    const r=new THREE.Mesh(roofGeometry,roofMat);r.rotation.y=Math.PI/4;r.position.set(x,faction==="Robot"?3.8:4.15,z);r.castShadow=true;scene.add(r);
    const eave=new THREE.Mesh(new THREE.BoxGeometry(4.65,.18,4.65),trim);eave.position.set(x,3.18,z);scene.add(eave);
-   const door=new THREE.Mesh(new THREE.BoxGeometry(.88,1.9,.12),wood);door.position.set(x-.78,.95,z+2.02);door.rotation.y=Math.PI/2;scene.add(door);
+   const door=new THREE.Mesh(new THREE.BoxGeometry(1.48,2.1,.14),wood);door.position.set(x,1.15,z+2.02);door.rotation.y=0;door.castShadow=true;scene.add(door);const doorHandle=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),glow);doorHandle.position.set(x+.48,1.12,z+2.12);scene.add(doorHandle);
    const doorPostLeft=new THREE.Mesh(new THREE.BoxGeometry(.14,2.45,.18),trim);doorPostLeft.position.set(x-.84,1.225,z+2.02);scene.add(doorPostLeft);
    const doorPostRight=new THREE.Mesh(new THREE.BoxGeometry(.14,2.45,.18),trim);doorPostRight.position.set(x+.84,1.225,z+2.02);scene.add(doorPostRight);
    const doorHeader=new THREE.Mesh(new THREE.BoxGeometry(1.8,.18,.18),trim);doorHeader.position.set(x,2.55,z+2.02);scene.add(doorHeader);
