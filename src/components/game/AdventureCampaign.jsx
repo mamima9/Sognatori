@@ -280,11 +280,12 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
   });
 
   useEffect(() => {
+    const validFactionTrialIds = new Set(ADVENTURE_CITIES.map((city) => city.id));
     const completedCount = new Set([
-      ...(save.conqueredLeaders || []),
-      ...(Array.isArray(sharedDefeatedLeaderIds) ? sharedDefeatedLeaderIds : []),
+      ...(save.conqueredLeaders || []).filter((id) => validFactionTrialIds.has(id)),
+      ...(Array.isArray(sharedDefeatedLeaderIds) ? sharedDefeatedLeaderIds.filter((id) => validFactionTrialIds.has(id)) : []),
     ]).size;
-    if (completedCount >= 13 && !campaignCelebrationDismissed && phase !== "campaignWon") {
+    if (completedCount >= 12 && !campaignCelebrationDismissed && phase !== "campaignWon") {
       setPhase("campaignWon");
     }
   }, [save.conqueredLeaders, sharedDefeatedLeaderIds, phase, campaignCelebrationDismissed]);
@@ -494,7 +495,8 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       // Ogni prova di fazione superata consegna una sola gemma del colore
       // della propria fazione: nessun Sognatore viene assegnato come premio.
       const alreadyDefeated = (save.conqueredLeaders || []).includes(encounter.id);
-      const completedCount = new Set([...(save.conqueredLeaders || []), encounter.id]).size;
+      const validFactionTrialIds = new Set(ADVENTURE_CITIES.map((city) => city.id));
+      const completedCount = new Set([...(save.conqueredLeaders || []).filter((id) => validFactionTrialIds.has(id)), encounter.id]).size;
       setSave((old) => {
         const conqueredLeaders = Array.from(new Set([...(old.conqueredLeaders || []), encounter.id]));
         const factionGems = (old.factionGems || []).some((gem) => gem.leaderId === encounter.id)
@@ -512,7 +514,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
         };
       });
       if (!alreadyDefeated) onLeaderDefeated?.(encounter.id);
-      setPhase(!alreadyDefeated && completedCount >= 11 ? "campaignWon" : "rewardDone");
+      setPhase(!alreadyDefeated && completedCount >= 12 ? "campaignWon" : "rewardDone");
     } else if (outcome === "escape") {
       setPhase("idle");
       onClose?.();
@@ -885,9 +887,9 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
         <div className="absolute inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/90 p-4 backdrop-blur-md">
           <div className="my-auto w-full max-w-xl rounded-[2rem] border border-amber-200/30 bg-gradient-to-b from-[#30294a] to-slate-950 p-7 text-center text-white shadow-2xl">
             <div className="text-5xl">✦</div>
-            <div className="mt-3 text-[10px] font-black uppercase tracking-[.35em] text-amber-200">Le undici alleanze sono compiute</div>
+            <div className="mt-3 text-[10px] font-black uppercase tracking-[.35em] text-amber-200">Le dodici alleanze sono compiute</div>
             <h2 className="mt-3 text-3xl font-black sm:text-4xl">Hai unito le fazioni!</h2>
-            <p className="mt-4 text-sm leading-7 text-white/75">Hai superato le prove delle undici fazioni e conquistato la fiducia dei Sognatori. Le antiche rivalità si placano: Demoni, Robot, Natura, Nuvola, Sognatori della fazione Umano, Luce, Dolce, Marino, Orso, Mago e Salato condividono finalmente lo stesso sogno.</p>
+            <p className="mt-4 text-sm leading-7 text-white/75">Hai superato le 12 prove di fazione e conquistato la fiducia dei Sognatori. Le antiche rivalità si placano: Demoni, Robot, Natura, Nuvola, Umano, Luce, Dolce, Marino, Orso, Mago, Salato e Amaro condividono finalmente lo stesso sogno.</p>
             <div className="my-5 grid grid-cols-4 gap-2 text-[10px] font-black text-amber-100/75 sm:grid-cols-6">
               {["DEMONE","ROBOT","NATURA","NUVOLA","UMANO","LUCE","DOLCE","MARINO","ORSO","MAGO","SALATO"].map((f) => <div key={f} className="rounded-lg border border-white/10 bg-white/5 px-1 py-3">{f}</div>)}
             </div>
