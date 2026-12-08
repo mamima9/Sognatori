@@ -21,7 +21,7 @@ export const ADVENTURE_WORLD_SESSION_LIMITS = Object.freeze({
 });
 
 export function normalizeWorldPlayerName(value) {
-  const name = typeof value === "string" ? value.normalize("NFKC").replace(/[\p{Cc}\p{Cf}]/gu, (character) => character === "\u200D" ? character : "").replace(/\s+/g, " ").trim() : "";
+  const name = typeof value === "string" ? value.normalize("NFKC").replace(/[\p{Cc}\p{Cf}]/gu, (character) => character === "\u200D" ? character : " ").replace(/\s+/g, " ").trim() : "";
   const normalized = name || "Player";
   const graphemes = typeof Intl !== "undefined" && typeof Intl.Segmenter === "function"
     ? Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(normalized), (part) => part.segment)
@@ -86,7 +86,8 @@ export function normalizeWorldPosition(position) {
   }
 
   // atan2 avoids precision loss from adding PI to very large but finite angles.
-  const normalizedYaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+  const wrappedYaw = ((yaw % TWO_PI) + TWO_PI) % TWO_PI;
+  const normalizedYaw = wrappedYaw >= Math.PI ? wrappedYaw - TWO_PI : wrappedYaw;
   return {
     x: Math.max(-10_000, Math.min(10_000, x)),
     y: Math.max(0, Math.min(1_000, y)),
@@ -111,7 +112,7 @@ export function toRemoteWorldPlayers(rows, {
     .sort((a, b) => String(a?.joined_at || "").localeCompare(String(b?.joined_at || "")) || String(a?.user_id || "").localeCompare(String(b?.user_id || "")))
     .filter((row) => {
       const seenAt = Date.parse(row.last_seen || "");
-      return Number.isFinite(seenAt) && seenAt <= safeNow + 5_000 && safeNow - seenAt <= safeStaleAfterMs;
+      return Number.isFinite(seenAt) && seenAt <= safeNow + 5_000 && safeNow - seenAt < safeStaleAfterMs;
     })
     .flatMap((row) => {
       const character = ROSTER_BY_ID.get(row.character_id);

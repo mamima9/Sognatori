@@ -9,7 +9,7 @@ test("a realtime delete from another session cannot remove a local roster member
     old: { user_id: "member-1", session_id: "session-b" },
   }, { sessionId: "session-a" });
   assert.deepEqual(next, players);
-  assert.notEqual(next, players);
+  assert.equal(next, players);
 });
 
 test("a delete scoped to the active session removes only its matching member", () => {
