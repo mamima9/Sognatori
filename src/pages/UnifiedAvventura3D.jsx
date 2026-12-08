@@ -14,7 +14,7 @@ import { getAdventureCityActivity } from "@/lib/adventureCityActivities";
 import { getResidentQuestCopy, getResidentQuestView } from "@/lib/cityxiv/residentQuests";
 import { getAdventureWorldVeinClue, getAdventureWorldVeinZoneName } from "@/lib/adventureWorldVeins";
 import { EXPEDITION_MATERIAL_BY_FACTION, getHiddenVeinPresentation, getKitRecipe } from "@/lib/cityxiv/expeditionResources";
-import { ADVENTURE_WORLD_CITY_OPTIONS, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
+import { ADVENTURE_WORLD_CITY_OPTIONS, ADVENTURE_WORLD_TRUST_GEM_ORDER, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
 import {
   applyWorldPlayerChange,
   createAdventureWorldSessionClient,
@@ -254,7 +254,7 @@ export default function UnifiedAvventura3D() {
       : "Il sorteggio è fallito: nessun traditore in questa campagna.");
   }, [sessionId, session?.status, adventureDifficulty, infameTraitStatus]);
   const sharedDefeatedLeaderIds=Array.isArray(progression.defeated_faction_leaders)?progression.defeated_faction_leaders:EMPTY_SHARED_LEADER_IDS;
-  const trustGemOrder=["demone","natura","nuvola","robot","umano","luce","dolce","marino","orso","mago","salato","arabnite","amargenta"];
+  const trustGemOrder=ADVENTURE_WORLD_TRUST_GEM_ORDER;
   const defeatedTrustGems=new Set(sharedDefeatedLeaderIds);
   let unlockedTrustDistrictCount=1;
   for(let index=0;index<trustGemOrder.length-1;index++){
