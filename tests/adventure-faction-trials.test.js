@@ -25,9 +25,9 @@ test("faction trials use four Sognatori instead of a traditional faction boss",(
 });
 
 test("the next district portal depends on shared faction victory and updates the shared session",()=>{
- assert.match(world,/defeatedFactionLeaders\.includes\(activeCity\.id\)/);
+ assert.match(world,/defeatedFactionLeaders\.includes\(ADVENTURE_WORLD_TRUST_GEM_ORDER\[index\]\)/);
  assert.match(world,/type:"district-portal"/);
- assert.match(world,/targetCityId:nextDistrict\.id/);
+ assert.match(world,/portalTargets=unlockedDistrictIds\.filter/);\n assert.match(world,/targetCityId/);\n assert.match(world,/ADVENTURE_WORLD_TRUST_GEM_ORDER/);
  assert.match(route,/event\.type==="district-portal"/);
- assert.match(route,/worldSession\.setCity\(sessionId,event\.targetCityId\)/);
+ assert.match(route,/worldSession\.setCity\(sessionId,event\.targetCityId\)/);\n assert.match(route,/unlockedDistrictIds\.includes\(event\.targetCityId\)/);
 });
