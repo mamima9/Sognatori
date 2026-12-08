@@ -26,6 +26,7 @@ const BACKGROUND = "#101713";
 const PANEL = "rgba(25, 39, 32, .88)";
 const GOLD = "#f2cb83";
 const TEXT = "#fff4df";
+const EMPTY_SHARED_LEADER_IDS = Object.freeze([]);
 const MUTED = "#b7c5b5";
 const buttonStyle = {
   border: "1px solid #ffe2a766",
@@ -96,7 +97,7 @@ export default function UnifiedAvventura3D() {
   const [restoreKey, setRestoreKey] = useState(0);
   const [presenceNow, setPresenceNow] = useState(Date.now());
   const [connection, setConnection] = useState("CONNECTING");
-  const [zone, setZone] = useState("Piazza delle Lanterne");
+  const [zone, setZone] = useState("Piazza della Prima Scintilla");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [abilityToast, setAbilityToast] = useState("");
@@ -231,8 +232,6 @@ export default function UnifiedAvventura3D() {
     ]);
     if (legacyFactionCityIds.has(activeCityId)) {
       setMusicMode("adventure", { cityId: activeCityId });
-    } else if (activeCityId === "lumequieto") {
-      setMusicMode("adventure", { cityId: "natura" });
     } else {
       setMusicMode("main");
     }
@@ -254,7 +253,7 @@ export default function UnifiedAvventura3D() {
       ? "Il sorteggio è riuscito: un traditore si nasconde tra voi."
       : "Il sorteggio è fallito: nessun traditore in questa campagna.");
   }, [sessionId, session?.status, adventureDifficulty, infameTraitStatus]);
-  const sharedDefeatedLeaderIds=Array.isArray(progression.defeated_faction_leaders)?progression.defeated_faction_leaders:[];
+  const sharedDefeatedLeaderIds=Array.isArray(progression.defeated_faction_leaders)?progression.defeated_faction_leaders:EMPTY_SHARED_LEADER_IDS;
   const residentQuestRecords=progression.resident_quests||{};
   const residentQuestView=getResidentQuestView(residentQuestRecords,activeCityId,activeCity.faction);
   const residentQuestCopy=getResidentQuestCopy(activeCity.faction);
@@ -267,8 +266,8 @@ export default function UnifiedAvventura3D() {
     return Object.keys(collected).filter(nodeId=>nodeId.startsWith(activeCityId+"-resource-"));
   },[progression.collected_nodes,activeCityId]);
   const fieldKits=Number.isInteger(progression.field_kits)?Math.max(0,Math.min(3,progression.field_kits)):0;
-  const cityActivityMarks=Number.isInteger(progression.city_activity_marks)?Math.max(0,progression.city_activity_marks):0;
   const cityActivityClaims=progression.city_activity_claims&&typeof progression.city_activity_claims==="object"&&!Array.isArray(progression.city_activity_claims)?progression.city_activity_claims:{};
+  const cityActivityMarks=ADVENTURE_WORLD_CITY_OPTIONS.filter(city=>Boolean(cityActivityClaims[city.id])).length;
   const expeditionMaterials=progression.materials&&typeof progression.materials==="object"&&!Array.isArray(progression.materials)?progression.materials:{};
   const kitRecipe=useMemo(()=>getKitRecipe(expeditionMaterials),[progression.materials]);
   const materialCount=Object.entries(expeditionMaterials).reduce((total,[name,count])=>{
@@ -285,7 +284,7 @@ export default function UnifiedAvventura3D() {
           <div style={{borderRadius:10,background:"#ffffff08",padding:11}}>
             <div style={{fontSize:10,fontWeight:900,letterSpacing:1,color:"#b7c5b5"}}>INCARICO DI {activeCity.city.toUpperCase()}</div>
             <div style={{fontWeight:900,marginTop:5}}>{residentQuestCopy?.title||"Nessun incarico disponibile"}</div>
-            <p style={{fontSize:12,lineHeight:1.5,color:"#d8dfce",margin:"6px 0"}}>{residentQuestCopy?.request||"Esplora la città e parla con i suoi abitanti."}</p>
+            <p style={{fontSize:12,lineHeight:1.5,color:"#d8dfce",margin:"6px 0"}}>{residentQuestCopy?.request||"Esplora il distretto e incontra gli altri Sognatori."}</p>
             <div style={{fontSize:11,color:"#cfe5c5",fontWeight:850}}>
               {residentQuestView.status==="completed"?"✓ COMPLETATO":residentQuestView.status==="ready"?"✓ PRONTO PER LA CONSEGNA":residentQuestView.status==="accepted"?"IN CORSO · "+residentQuestView.progress+"/3 "+residentQuestView.material:"DA ACCETTARE"}
             </div>
@@ -293,8 +292,8 @@ export default function UnifiedAvventura3D() {
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
             <div style={{background:"#ffffff08",borderRadius:10,padding:10}}>
-              <div style={{fontSize:10,color:"#b7c5b5",fontWeight:900}}>SIGILLI CITTÀ</div>
-              <div style={{fontSize:23,fontWeight:950,color:"#e5bd7c"}}>{cityActivityMarks}/14</div>
+              <div style={{fontSize:10,color:"#b7c5b5",fontWeight:900}}>SIGILLI DEI DISTRETTI</div>
+              <div style={{fontSize:23,fontWeight:950,color:"#e5bd7c"}}>{cityActivityMarks}/13</div>
             </div>
             <div style={{background:"#ffffff08",borderRadius:10,padding:10}}>
               <div style={{fontSize:10,color:"#b7c5b5",fontWeight:900}}>KIT DA CAMPO</div>
@@ -302,10 +301,10 @@ export default function UnifiedAvventura3D() {
             </div>
           </div>
           <div style={{borderRadius:10,background:"#ffffff08",padding:11}}>
-            <div style={{fontSize:10,fontWeight:900,letterSpacing:1,color:"#b7c5b5",marginBottom:8}}>REGISTRO DEI 14 SIGILLI</div>
+            <div style={{fontSize:10,fontWeight:900,letterSpacing:1,color:"#b7c5b5",marginBottom:8}}>REGISTRO DEI 13 SIGILLI</div>
             <div style={{display:"grid",gap:6}}>
               {ADVENTURE_WORLD_CITY_OPTIONS.map(city=>{
-                const claimed=cityActivityClaims[city.id]===true;
+                const claimed=Boolean(cityActivityClaims[city.id]);
                 return <div key={city.id} style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:11,color:claimed?"#cfe5c5":"#aab5a8"}}>
                   <span>{city.city}</span><strong>{claimed?"✓ OTTENUTO":"○ DA OTTENERE"}</strong>
                 </div>;
@@ -322,14 +321,14 @@ export default function UnifiedAvventura3D() {
         </div>
       </details>
       <details style={{border:"1px solid #d6b77a55",borderRadius:13,background:"#ffffff08",overflow:"hidden"}}>
-        <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>🗺️ CAMBIA CITTÀ</summary>
+        <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>🗺️ CAMBIA DISTRETTO</summary>
         <div style={{padding:"0 14px 14px"}}>
-          <div style={{fontSize:11,color:"#b7c5b5",marginBottom:8}}>CITTÀ ATTUALE · <strong style={{color:"#fff4df"}}>{activeCity.city}</strong></div>
+          <div style={{fontSize:11,color:"#b7c5b5",marginBottom:8}}>DISTRETTO ATTUALE · <strong style={{color:"#fff4df"}}>{activeCity.city}</strong></div>
           {isHost
-            ? <select aria-label="Cambia città dal menu Avventura" value={activeCityId} onChange={event=>changeCity(event.target.value)} disabled={busy} style={{width:"100%",border:"1px solid #d6b77a88",borderRadius:10,padding:11,background:"#17241f",color:"#fff4df",fontWeight:850}}>
+            ? <select aria-label="Cambia distretto dal menu Avventura" value={activeCityId} onChange={event=>changeCity(event.target.value)} disabled={busy} style={{width:"100%",border:"1px solid #d6b77a88",borderRadius:10,padding:11,background:"#17241f",color:"#fff4df",fontWeight:850}}>
                 {ADVENTURE_WORLD_CITY_OPTIONS.map(city=><option key={city.id} value={city.id} disabled={["arabnite","amargenta"].includes(city.id)&&!isPersonalTester}>{city.city}{["arabnite","amargenta"].includes(city.id)&&!isPersonalTester?" · SIGILLATA":""}</option>)}
               </select>
-            : <p style={{fontSize:11,lineHeight:1.5,color:"#b7c5b5",margin:0}}>Solo l'host può cambiare città. La scelta verrà applicata a tutta la squadra.</p>}
+            : <p style={{fontSize:11,lineHeight:1.5,color:"#b7c5b5",margin:0}}>Solo l'host può cambiare distretto. La scelta verrà applicata a tutta la squadra.</p>}
         </div>
       </details>
       <button type="button" onClick={() => leaveSession()} disabled={busy} style={{width:"100%",padding:"12px 14px",border:"1px solid #e3a18a55",borderRadius:11,background:"#632f2b66",color:"#ffd9ce",fontWeight:950,fontSize:11}}>
@@ -374,8 +373,8 @@ export default function UnifiedAvventura3D() {
       setPosition(getAdventureWorldCitySpawn(nextCityId));
       setRestoreKey((key) => key + 1);
       const nextCity = ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === nextCityId);
-      setZone(nextCity?.areaA || "Piazza delle Lanterne");
-      setAbilityToast("Benvenuti a " + (nextCity?.city || "Lumequieto") + "!");
+      setZone(nextCity?.areaA || "Piazza della Prima Scintilla");
+      setAbilityToast("Benvenuti nel distretto " + (nextCity?.city || "Braciombra") + "!");
       setResidentQuestDialog(null);
     }
   }, [sessionId, session?.world_state?.city_id]);
@@ -428,45 +427,13 @@ export default function UnifiedAvventura3D() {
   });
 
   const changeCity = useCallback((nextCityId) => {
-    if (!isHost || !sessionId || busy || nextCityId === activeCityId) return;
+    if (!isHost || !sessionId || busy || nextCityId === session?.world_state?.city_id) return;
     return runSessionAction(() => worldSession.setCity(sessionId, nextCityId));
-  }, [isHost, sessionId, busy, activeCityId, runSessionAction]);
+  }, [isHost, sessionId, busy, session?.world_state?.city_id, runSessionAction]);
 
 
   const handleAdventureEvent = useCallback((event) => {
     if (!event || typeof event !== "object") return;
-    if(activeCityId==="lumequieto"&&(event.type==="zone"||event.type==="npc")){
-      const stage=Number.isInteger(event.stage)?event.stage:0;
-      const eventType=event.type==="zone"?"explore":"clue";
-      const eventId=event.type==="zone"?String(event.name||""):String(event.id||"");
-      const authoredEvents={
-        0:{explore:["Piazza","Sentiero delle Lanterne"],clue:["lanternKeeper","townGuide"]},
-        1:{explore:["Bosco","Radura dei Sussurri"],clue:["cartographer"]},
-        2:{explore:["Archivio","Sala delle Rune"],clue:["archivist"]},
-        3:{explore:["Sala del Sigillo","Cerchio Vivente"],clue:["sealWatcher"]},
-      };
-      const allowed=authoredEvents[stage]?.[eventType]||[];
-      if(!allowed.includes(eventId))return;
-      if(sessionId){
-        worldSession.recordLumequietoEvent(sessionId,{eventType,stage,eventId})
-          .then(async result=>{
-            await refreshSession();
-            if(result?.already_recorded)return;
-            setAbilityToast(eventType==="clue"?"Indizio registrato per la squadra.":"Zona di Lumequieto esplorata.");
-          })
-          .catch(progressError=>setError(progressError?.message||"Progressione di Lumequieto non aggiornata."));
-      }
-      return;
-    }
-    if(event.type==="portal"&&activeCityId==="lumequieto"&&Number.isInteger(event.targetStage)){
-      if(!sessionId){setError("La progressione di Lumequieto richiede una sessione Avventura attiva.");return;}
-      const currentStage=Number(session?.world_state?.progression?.lumequieto_dungeon?.stage)||0;
-      if(event.targetStage!==currentStage+1){setAbilityToast("Questo portale non è il prossimo passaggio della squadra.");return;}
-      worldSession.advanceLumequietoStage(sessionId,currentStage,event.targetStage)
-        .then(async result=>{await refreshSession();setAbilityToast("Capitolo "+(result?.stage??event.targetStage+1)+" sbloccato per tutta la squadra.");})
-        .catch(stageError=>setError(stageError?.message||"Il portale non è ancora disponibile."));
-      return;
-    }
     if(event.type==="resident-quest"&&event.cityId===activeCityId&&event.faction){setResidentQuestDialog(event);return;}
     if(event.type==="hidden-vein"&&event.cityId===activeCityId&&event.zoneId){
       if(!sessionId){setError("La scoperta richiede una sessione Avventura attiva.");return;}
@@ -489,7 +456,7 @@ export default function UnifiedAvventura3D() {
           const amount=Number.isInteger(result?.amount)?result.amount:1;
           setAbilityToast(result?.already_collected?"Questo nodo è già stato raccolto dalla squadra.":(result?.material||event.material||"Materiale")+" +"+amount+(result?.kit_used?" · Kit +3":"")+" · "+(result?.progress??0)+"/3");
         })
-        .catch(progressError=>setError(progressError?.message||"Accetta prima l'incarico del residente per raccogliere i materiali."));
+        .catch(progressError=>setError(progressError?.message||"Accetta prima la missione del Sognatore per raccogliere i materiali."));
       return;
     }
     if(event.type==="treasure"&&event.cityId===activeCityId&&event.id){
@@ -505,20 +472,23 @@ export default function UnifiedAvventura3D() {
       return;
     }
     if(event.type==="dungeon-boss"&&event.cityId===activeCityId&&event.dungeonBossId){
-      const defeated=activeCityId==="lumequieto"
-        ? (Array.isArray(progression.lumequieto_dungeon?.bosses)?progression.lumequieto_dungeon.bosses:[])
-        : (progression.city_dungeon_bosses&&typeof progression.city_dungeon_bosses==="object"?progression.city_dungeon_bosses:{});
-      const alreadyDefeated=activeCityId==="lumequieto"
-        ? defeated.includes(event.dungeonBossId)
-        : defeated[activeCityId]===event.dungeonBossId;
+      const defeated=progression.city_dungeon_bosses&&typeof progression.city_dungeon_bosses==="object"?progression.city_dungeon_bosses:{};
+      const alreadyDefeated=defeated[activeCityId]===event.dungeonBossId;
       if(alreadyDefeated){setAbilityToast("Questo guardiano è già stato sconfitto dalla squadra.");return;}
       const factionRoster=ROSTER.filter(character=>(character.tipo||character.fazione)===event.faction);
-      const teamSize=event.faction==="Nuvola"?5:4;
+      const teamSize=4;
       const team=Array.from({length:teamSize},(_,index)=>{
         const character=factionRoster[index%Math.max(1,factionRoster.length)]||ROSTER[index];
         return {...character,id:character.id+"-dungeon-"+event.dungeonBossId+"-"+index,originalId:character.id};
       });
       setChallengerEncounter({...event,kind:"dungeon",dungeonBossId:event.dungeonBossId,id:event.cityId+"-"+event.dungeonBossId,name:event.traveler||event.name,traveler:event.traveler||event.name,city:event.city||activeCity.city,team});
+      return;
+    }
+    if(event.type==="district-portal"&&event.cityId===activeCityId){
+      if(!event.targetCityId){setAbilityToast("Hai completato la progressione dei distretti disponibili.");return;}
+      if(!isHost){setAbilityToast("Chiedi all'host di attivare il portale.");return;}
+      if(!sessionId){setError("Il portale richiede una sessione attiva.");return;}
+      void runSessionAction(()=>worldSession.setCity(sessionId,event.targetCityId));
       return;
     }
     if (event.type === "boss" && event.cityId) {
@@ -572,7 +542,7 @@ export default function UnifiedAvventura3D() {
       }).catch((jarError) => setError(jarError?.message || "Ricompensa del barattolo non disponibile."));
       return;
     }
-  }, [sessionId, activeCityId, refreshSession, session]);
+  }, [sessionId, activeCityId, refreshSession, session, isHost, runSessionAction]);
 
   const handleResidentQuestAction=useCallback(async(action)=>{
     if(!residentQuestDialog||!sessionId||busy)return;
@@ -580,7 +550,7 @@ export default function UnifiedAvventura3D() {
     try{
       const result=await worldSession.updateProgression(sessionId,{action,cityId:residentQuestDialog.cityId});
       await refreshSession();
-      if(action==="accept_quest")setAbilityToast(result?.already_exists?"L'incarico del residente è già stato accettato dalla squadra.":"Incarico accettato: raccogli materiali dai nodi della città.");
+      if(action==="accept_quest")setAbilityToast(result?.already_exists?"La missione del Sognatore è già stata accettata dalla squadra.":"Missione accettata: raccogli materiali dai nodi del distretto.");
       else if(result?.already_completed)setAbilityToast("Questo incarico è già stato completato.");
       else if(result?.reward?.type==="field-kit")setAbilityToast("Kit da campo ottenuto · "+result.reward.field_kits+"/3.");
       else if(result?.reward?.type==="materials")setAbilityToast("+3 "+result.reward.material+" · inventario dei materiali condiviso.");
@@ -621,9 +591,7 @@ export default function UnifiedAvventura3D() {
   const handleDungeonBossDefeated = useCallback(async (bossId) => {
     if(!sessionId){setError("La vittoria del dungeon richiede una sessione attiva.");return;}
     try{
-      const result=activeCityId==="lumequieto"
-        ? await worldSession.completeLumequietoBoss(sessionId,bossId)
-        : await worldSession.completeCityDungeonBoss(sessionId,activeCityId,bossId);
+      const result=await worldSession.completeCityDungeonBoss(sessionId,activeCityId,bossId);
       await refreshSession();
       const reward=result?.reward||{};
       const parts=[];
@@ -642,22 +610,22 @@ export default function UnifiedAvventura3D() {
       if(result?.correct){
         await refreshSession();
         setCityActivityResult(result.already_claimed?{already_claimed:true}:{correct:true});
-        if(!result.already_claimed)setAbilityToast("Prova completata! +1 Sigillo della Città.");
+        if(!result.already_claimed)setAbilityToast("Prova completata! +1 Sigillo del Distretto.");
       }else{
         setCityActivityResult({correct:false});
       }
-    }catch(activityError){setError(activityError?.message||"La prova della città non è disponibile.");}
+    }catch(activityError){setError(activityError?.message||"La prova del distretto non è disponibile.");}
     finally{setBusy(false);}
   },[cityActivityDialog,sessionId,busy,refreshSession]);
 
   const handleLeaderDefeated = useCallback(async (leaderId) => {
-    setAbilityToast("Capo fazione sconfitto! Sincronizzo la vittoria per tutta la squadra…");
+    setAbilityToast("Prova di fazione superata! Sincronizzo la fiducia per tutta la squadra…");
     if (sessionId) {
       try {
         await worldSession.recordFactionLeaderDefeat(sessionId, leaderId);
         await refreshSession();
       } catch (syncError) {
-        setError("La vittoria locale è stata registrata, ma la progressione cooperativa non si è sincronizzata: " + (syncError?.message || "errore Supabase"));
+        setError("La vittoria locale è stata registrata, ma la fiducia della fazione non si è sincronizzata: " + (syncError?.message || "errore Supabase"));
       }
     }
     const { data, error: rewardError } = await supabase.rpc("sognatore_adventure_boss_reward", {
@@ -695,7 +663,7 @@ export default function UnifiedAvventura3D() {
         <section style={{ ...panelStyle, maxWidth: 440, textAlign: "center" }}>
           <div style={{ fontSize: 42 }}>✦</div>
           <h1 style={{ color: GOLD, fontSize: 28, fontWeight: 950 }}>SOGNATORI · AVVENTURA 3D</h1>
-          <p style={{ color: MUTED, lineHeight: 1.6 }}>Accedi per esplorare la Piazza delle Lanterne da solo o insieme ad altri quattro giocatori.</p>
+          <p style={{ color: MUTED, lineHeight: 1.6 }}>Accedi per esplorare i tredici distretti da solo o insieme ad altri quattro giocatori.</p>
           <a href={`/login?returnTo=${encodeURIComponent(returnTo)}`} style={{ ...buttonStyle, display: "inline-block", textDecoration: "none", marginTop: 12 }}>ACCEDI</a>
         </section>
       </main>
@@ -746,7 +714,7 @@ export default function UnifiedAvventura3D() {
         <div style={{ position: "absolute", inset: 0 }}>
           <Lumequieto3D
             cityId={activeCityId}
-            stage={Number(session?.world_state?.progression?.lumequieto_dungeon?.stage)||0}
+            stage={0}
             restorePosition={position}
             restoreKey={restoreKey}
             avatarCharacter={activeCharacter}
@@ -756,7 +724,7 @@ export default function UnifiedAvventura3D() {
              onAdventureEvent={handleAdventureEvent}
             remotePlayers={remotePlayers}
             collectedResourceNodeIds={collectedResourceNodeIds}
-            hiddenVeinProgress={hiddenVeinProgress}
+            hiddenVeinProgress={hiddenVeinProgress} defeatedFactionLeaderIds={sharedDefeatedLeaderIds}
             realtimeSync
             onPositionChange={handlePositionChange}
             onLocationChange={setZone}
@@ -778,12 +746,12 @@ export default function UnifiedAvventura3D() {
             <section style={{ ...panelStyle, width: "min(100%, 520px)", textAlign: "center", color: TEXT }}>
               <div style={{ color: GOLD, fontSize: 10, fontWeight: 950, letterSpacing: 2 }}>MODALITÀ INFAME · ESITO FINALE</div>
               <h2 id="infame-outcome-title" style={{ color: infameOutcome === "infame_won" ? "#ffb17e" : "#cfe5c5", fontSize: 24, fontWeight: 1000, margin: "12px 0" }}>
-                {infameOutcome === "infame_won" ? "IL CAPO FAZIONE HA PREVALSO" : "VITTORIA AVVENTURIERI"}
+                {infameOutcome === "infame_won" ? "LA PROVA DI FAZIONE È ANCORA APERTA" : "VITTORIA DEI SOGNATORI"}
               </h2>
               <p style={{ color: MUTED, fontSize: 13, lineHeight: 1.6 }}>
                 {infameOutcome === "infame_won"
-                  ? "L'Infame ha completato il piano segreto prima che la squadra sconfiggesse tutti gli 11 Capi Fazione."
-                  : "La squadra ha sconfitto tutti gli 11 Capi Fazione prima che il piano segreto fosse completato."}
+                  ? "L'Infame ha completato il piano segreto prima che la squadra superasse le prove di tutte le 11 fazioni."
+                  : "La squadra ha superato le prove di tutte le 11 fazioni prima che il piano segreto fosse completato."}
               </p>
               <button type="button" onClick={leaveSession} style={{ ...buttonStyle, width: "100%", marginTop: 12 }}>TORNA AL MENU</button>
             </section>
@@ -811,11 +779,11 @@ export default function UnifiedAvventura3D() {
         {residentQuestDialog&&residentQuestDialogCopy&&(
           <div role="dialog" aria-modal="true" aria-labelledby="resident-quest-title" style={{position:"absolute",inset:0,zIndex:30,display:"grid",placeItems:"center",padding:18,background:"rgba(4,9,7,.68)"}}>
             <section style={{...panelStyle,width:"min(100%,520px)",color:TEXT}}>
-              <div style={{color:GOLD,fontSize:10,fontWeight:950,letterSpacing:2}}>INCARICO DEL RESIDENTE · {residentQuestDialog.city||activeCity.city}</div>
+              <div style={{color:GOLD,fontSize:10,fontWeight:950,letterSpacing:2}}>MISSIONE DEL SOGNATORE · {residentQuestDialog.city||activeCity.city}</div>
               <h2 id="resident-quest-title" style={{color:GOLD,fontSize:24,margin:"10px 0"}}>{residentQuestDialogCopy.title}</h2>
               <p style={{color:TEXT,lineHeight:1.65}}>{residentQuestDialogCopy.request}</p>
               {residentQuestDialogView?.status==="accepted"&&<p style={{color:"#cfe5c5"}}>Materiali raccolti dalla squadra: {residentQuestDialogView.progress}/3 {residentQuestDialogView.material}. I progressi restano validi anche se i materiali vengono spesi.</p>}
-              {residentQuestDialogView?.status==="ready"&&<p style={{color:"#cfe5c5"}}>La squadra ha raccolto tutto il necessario. Torna dal residente per ricevere la ricompensa.</p>}
+              {residentQuestDialogView?.status==="ready"&&<p style={{color:"#cfe5c5"}}>La squadra ha raccolto tutto il necessario. Torna dal Sognatore che ti ha affidato la missione per ricevere la ricompensa.</p>}
               {residentQuestDialogView?.status==="completed"&&<p style={{color:"#cfe5c5"}}>{residentQuestDialogCopy.completion}</p>}
               <p style={{color:MUTED,fontSize:12}}>Kit da campo condivisi: {fieldKits}/3. Se l'inventario è pieno, la ricompensa diventa +3 {residentQuestDialogView?.material||"materiali"}.</p>
               <div style={{display:"flex",flexWrap:"wrap",gap:9,marginTop:18}}>
@@ -854,7 +822,7 @@ export default function UnifiedAvventura3D() {
             <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#9bd69b", boxShadow: "0 0 12px #9bd69b" }} /> IL MONDO DEI SOGNATORI
           </div>
           <h1 style={{ margin: "16px 0 9px", fontSize: "clamp(38px,7vw,68px)", lineHeight: .98, fontWeight: 1000, letterSpacing: "-.045em", color: "#fff2d8", textShadow: "0 5px 35px #f0c77c33" }}>L'AVVENTURA <span style={{ color: GOLD }}>TI ASPETTA</span></h1>
-          <p style={{ margin: "0 auto", color: "#c5d0bd", fontSize: 15, lineHeight: 1.6, maxWidth: 540 }}>Quattordici città da esplorare, incontri da vivere e amici da portare con te.</p>
+          <p style={{ margin: "0 auto", color: "#c5d0bd", fontSize: 15, lineHeight: 1.6, maxWidth: 540 }}>Tredici distretti da esplorare, incontri da vivere e amici da portare con te.</p>
           <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 8, marginTop: 17 }}>
             {["✦ 64 Sognatori", "◉ Multiplayer 1–5", "⌁ Esplorazione libera"].map((item) => <span key={item} style={{ color: "#d8dfce", background: "#ffffff0b", border: "1px solid #ffffff18", borderRadius: 999, padding: "7px 11px", fontSize: 11, fontWeight: 800 }}>{item}</span>)}
           </div>
@@ -886,7 +854,7 @@ export default function UnifiedAvventura3D() {
               <option value="normale">Normale</option>
               <option value="infame">Infame · traditore segreto (50%)</option>
             </select>
-            <p style={{ color: MUTED, fontSize: 11, lineHeight: 1.45, margin: "-7px 0 15px" }}>{selectedDifficulty === "infame" ? "Minimo 3 giocatori. Al via il server sorteggia al 50% un alleato segreto del Capo Fazione. Il ruolo non viene mostrato agli altri." : "La difficoltà viene fissata quando crei il mondo e non si può cambiare durante l'avventura."}</p>
+            <p style={{ color: MUTED, fontSize: 11, lineHeight: 1.45, margin: "-7px 0 15px" }}>{selectedDifficulty === "infame" ? "Minimo 3 giocatori. Al via il server sorteggia al 50% un alleato segreto tra i Sognatori della squadra di prova. Il ruolo non viene mostrato agli altri." : "La difficoltà viene fissata quando crei il mondo e non si può cambiare durante l'avventura."}</p>
             <label htmlFor="adventure-max-players" style={{ display: "block", color: MUTED, fontSize: 12, marginBottom: 7 }}>Numero massimo giocatori</label>
             <select id="adventure-max-players" value={maxPlayers} onChange={(event) => setMaxPlayers(Number(event.target.value))} style={inputStyle}>
               {[1, 2, 3, 4, 5].map((count) => <option key={count} value={count} disabled={selectedDifficulty === "infame" && count < 3}>{count} {count === 1 ? "giocatore" : "giocatori"}</option>)}
@@ -947,7 +915,7 @@ export default function UnifiedAvventura3D() {
         )}
 
         <footer style={{ color: "#91a08e", textAlign: "center", fontSize: 11, marginTop: 24 }}>
-          Scegli il tuo Sognatore, viaggia tra 14 città e condividi l’esplorazione in tempo reale con il tuo gruppo.
+          Scegli il tuo Sognatore, viaggia tra 13 distretti e condividi l’esplorazione in tempo reale con il tuo gruppo.
         </footer>
       </div>
     </main>
