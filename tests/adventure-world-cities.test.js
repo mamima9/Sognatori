@@ -38,6 +38,19 @@ test("the 3D catalog contains the eleven legacy cities plus Arabnite and Amargen
   }
 });
 
+test("every district has at least double the former walkable area and a connected frontier zone", () => {
+  const previousArea = (18 - -18) * (18 - -39);
+  const expandedArea = (ADVENTURE_WORLD_CITY_BOUNDS.maxX - ADVENTURE_WORLD_CITY_BOUNDS.minX)
+    * (ADVENTURE_WORLD_CITY_BOUNDS.maxZ - ADVENTURE_WORLD_CITY_BOUNDS.minZ);
+  assert.ok(expandedArea >= previousArea * 2);
+  const renderer = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  assert.match(renderer, /new THREE\.PlaneGeometry\(8,80\)/);
+  assert.match(renderer, /addPath\(0,-15,0,-48,3\.1\)/);
+  assert.match(renderer, /Scrigno della Radura del Confine/);
+  assert.match(renderer, /Radura del Confine/);
+  assert.match(renderer, /ridgePoints\.push\(\[-30,-65\+t\*87\],\[30,-65\+t\*87\]\)/);
+});
+
 test("every city has its own 3D theme, landmark, palette and two exploration areas", () => {
   for (const city of ADVENTURE_WORLD_CITY_OPTIONS) {
     assert.ok(city.theme);
