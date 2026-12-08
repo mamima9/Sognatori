@@ -18,7 +18,7 @@ test("adventure menu contains consultable quests, materials and field kits witho
   assert.match(route, /INCARICHI E PROGRESSI/);
   assert.match(route, /MATERIALI DI FAZIONE/);
   assert.match(route, /KIT DA CAMPO/);
-  assert.match(route, /REGISTRO DEI 13 SIGILLI/);
+  assert.doesNotMatch(route, /SIGILLI DEI DISTRETTI|REGISTRO DEI 13 SIGILLI|city_activity_claims/);
   assert.match(route, /ADVENTURE_WORLD_CITY_OPTIONS\.map\(city=>/);
 });
 
