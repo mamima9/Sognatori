@@ -21,8 +21,12 @@ export const ADVENTURE_WORLD_SESSION_LIMITS = Object.freeze({
 });
 
 export function normalizeWorldPlayerName(value) {
-  const name = typeof value === "string" ? value.trim() : "";
-  return (name || "Player").slice(0, 32);
+  const name = typeof value === "string" ? value.normalize("NFKC").replace(/[\p{Cc}\p{Cf}]/gu, (character) => character === "\u200D" ? character : "").replace(/\s+/g, " ").trim() : "";
+  const normalized = name || "Player";
+  const graphemes = typeof Intl !== "undefined" && typeof Intl.Segmenter === "function"
+    ? Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(normalized), (part) => part.segment)
+    : Array.from(normalized);
+  return graphemes.slice(0, 32).join("");
 }
 
 export function normalizeWorldSessionRequest({ playerName, characterId, maxPlayers = 5, difficulty = "normale" } = {}) {
@@ -59,8 +63,8 @@ export function applyWorldPlayerChange(players, payload, { sessionId = null } = 
   const current = Array.isArray(players) ? players : [];
   const eventType = payload?.eventType;
   const row = eventType === "DELETE" ? payload?.old : payload?.new;
-  if (!row || typeof row.user_id !== "string") return current;
-  if (sessionId && row.session_id !== sessionId) return current;
+  if (!row || typeof row.user_id !== "string" || !row.user_id.trim()) return current;
+  if (sessionId !== null && sessionId !== undefined && row.session_id !== sessionId) return current;
 
   if (eventType === "DELETE") {
     return current.filter((player) => player?.user_id !== row.user_id);
@@ -69,7 +73,7 @@ export function applyWorldPlayerChange(players, payload, { sessionId = null } = 
 
   const next = current.filter((player) => player?.user_id !== row.user_id);
   next.push(row);
-  return next.sort((a, b) => String(a?.joined_at || "").localeCompare(String(b?.joined_at || "")));
+  return next.sort((a, b) => String(a?.joined_at || "").localeCompare(String(b?.joined_at || "")) || String(a?.user_id || "").localeCompare(String(b?.user_id || "")));
 }
 
 export function normalizeWorldPosition(position) {
@@ -81,7 +85,8 @@ export function normalizeWorldPosition(position) {
     throw new TypeError("La posizione deve contenere coordinate numeriche finite.");
   }
 
-  const normalizedYaw = ((yaw + Math.PI) % TWO_PI + TWO_PI) % TWO_PI - Math.PI;
+  // atan2 avoids precision loss from adding PI to very large but finite angles.
+  const normalizedYaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
   return {
     x: Math.max(-10_000, Math.min(10_000, x)),
     y: Math.max(0, Math.min(1_000, y)),
@@ -96,12 +101,17 @@ export function toRemoteWorldPlayers(rows, {
   staleAfterMs = ADVENTURE_WORLD_SESSION_LIMITS.staleAfterMs,
 } = {}) {
   if (!Array.isArray(rows)) return [];
+  const safeNow = Number.isFinite(now) ? now : Date.now();
+  const safeStaleAfterMs = Number.isFinite(staleAfterMs) && staleAfterMs >= 0
+    ? Math.min(staleAfterMs, 10 * 60_000)
+    : ADVENTURE_WORLD_SESSION_LIMITS.staleAfterMs;
 
   return rows
-    .filter((row) => row && typeof row.user_id === "string" && row.user_id !== selfId)
+    .filter((row) => row && typeof row.user_id === "string" && row.user_id.trim() && row.user_id !== selfId)
+    .sort((a, b) => String(a?.joined_at || "").localeCompare(String(b?.joined_at || "")) || String(a?.user_id || "").localeCompare(String(b?.user_id || "")))
     .filter((row) => {
       const seenAt = Date.parse(row.last_seen || "");
-      return Number.isFinite(seenAt) && seenAt <= now + 5_000 && now - seenAt <= staleAfterMs;
+      return Number.isFinite(seenAt) && seenAt <= safeNow + 5_000 && safeNow - seenAt <= safeStaleAfterMs;
     })
     .flatMap((row) => {
       const character = ROSTER_BY_ID.get(row.character_id);
