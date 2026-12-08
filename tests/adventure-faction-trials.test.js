@@ -10,7 +10,7 @@ const route=readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx",import.me
 test("all thirteen districts are available without faction gem trials",()=>{
  assert.equal(ADVENTURE_WORLD_CITY_OPTIONS.length,13);
  assert.match(world,/portalTargets=ADVENTURE_WORLD_CITY_OPTIONS\.map\(district=>district\.id\)\.filter\(id=>id!==activeCity\.id\)/);
- assert.match(route,/ADVENTURE_WORLD_CITY_OPTIONS\.map\(city=><option key=\{city\.id\} value=\{city\.id\}>\{city\.city\}<\/option>\)/);
+ assert.match(route,/ADVENTURE_WORLD_CITY_OPTIONS\.map\(city=><option key=\{city\.id\} value=\{city\.id\}\\s*>\{city\.city\}<\/option>\)/);
  assert.match(route,/worldSession\.setCity\(sessionId, nextCityId\)/);
  assert.doesNotMatch(route,/unlockedDistrictIds|ADVENTURE_WORLD_TRUST_GEM_ORDER|Sfida della Fiducia/);
 });
