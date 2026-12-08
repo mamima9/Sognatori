@@ -283,8 +283,8 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
     const completedCount = new Set([
       ...(save.conqueredLeaders || []),
       ...(Array.isArray(sharedDefeatedLeaderIds) ? sharedDefeatedLeaderIds : []),
-    ].filter((id) => id !== "amaro")).size;
-    if (completedCount >= 11 && !campaignCelebrationDismissed && phase !== "campaignWon") {
+    ]).size;
+    if (completedCount >= 13 && !campaignCelebrationDismissed && phase !== "campaignWon") {
       setPhase("campaignWon");
     }
   }, [save.conqueredLeaders, sharedDefeatedLeaderIds, phase, campaignCelebrationDismissed]);
@@ -494,7 +494,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       // Ogni prova di fazione superata consegna una sola gemma del colore
       // della propria fazione: nessun Sognatore viene assegnato come premio.
       const alreadyDefeated = (save.conqueredLeaders || []).includes(encounter.id);
-      const completedCount = new Set([...(save.conqueredLeaders || []).filter((id) => id !== "amaro"), encounter.id]).size;
+      const completedCount = new Set([...(save.conqueredLeaders || []), encounter.id]).size;
       setSave((old) => {
         const conqueredLeaders = Array.from(new Set([...(old.conqueredLeaders || []), encounter.id]));
         const factionGems = (old.factionGems || []).some((gem) => gem.leaderId === encounter.id)
