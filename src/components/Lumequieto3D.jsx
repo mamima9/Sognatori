@@ -738,7 +738,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const cloudShadowTint=cloudTint.clone().multiplyScalar(.58);
    for(let i=0;i<11;i++){
     const angle=i*2.399963229728653;
-    const radius=32+(i%4)*4.2;
+    const radius=27+(i%4)*2.8;
     const cloud=new THREE.Group();
     cloud.position.set(Math.cos(angle)*radius,8+(i%4)*2.15,-27+Math.sin(angle)*radius);
     cloud.userData.phase=i*.83;
