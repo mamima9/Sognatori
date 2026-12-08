@@ -149,6 +149,16 @@ export default function UnifiedAvventura3D() {
     }
   }, [user?.id]);
 
+  const handleRestartCampaign = useCallback(async () => {
+    try {
+      await worldSession.resetTorsoGraffitiProgress();
+      setTorsoGraffitiProgress(normalizeTorsoGraffitiProgress(null));
+      await refreshTorsoGraffiti();
+    } catch (resetError) {
+      setError(resetError?.message || "Non è stato possibile azzerare i graffiti raccolti.");
+    }
+  }, [refreshTorsoGraffiti]);
+
   useEffect(() => {
     if (user?.id) void refreshTorsoGraffiti();
   }, [user?.id, refreshTorsoGraffiti]);
@@ -753,6 +763,7 @@ export default function UnifiedAvventura3D() {
           onClose={() => setChallengerEncounter(null)}
           onWildClose={handleWildClose}
           onPauseChange={setCampaignPaused}
+          onRestart={handleRestartCampaign}
           onLeaderDefeated={handleLeaderDefeated}
           onDungeonBossDefeated={handleDungeonBossDefeated}
           difficulty={adventureDifficulty}
