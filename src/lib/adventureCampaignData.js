@@ -13,7 +13,6 @@ export const ADVENTURE_CITIES = [
   { id:"orso", city:"Zannaforte", faction:"Orso", traveler:"Ring-Ape", x:430, y:2050, color:"#b88b55", line:"La forza viene dall'istinto. Non confondere la calma con la debolezza." },
   { id:"mago", city:"Arcania", faction:"Mago", traveler:"Adli", x:2020, y:560, color:"#a58be1", line:"Le parole aprono porte che la forza non può nemmeno vedere." },
   { id:"salato", city:"Salmastra", faction:"Salato", traveler:"Toasty", x:2110, y:2130, color:"#e5b9ae", line:"L'equilibrio nasce dagli opposti. Sai convivere con ciò che non ti somiglia?" },
-  { id:"arabnite", city:"Arabnite", faction:"Arabnite", traveler:"Adli", x:2700, y:2240, color:"#e6a45f", line:"Il bazar custodisce una prova di fiducia: dimostra di saper condividere ciò che trovi." },
 ];
 
 export function buildCityTeam(faction, cityId) {
