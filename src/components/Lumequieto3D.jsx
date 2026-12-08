@@ -67,9 +67,9 @@ const MAPS=[
   const sun=new THREE.DirectionalLight(stage===3?"#e2d4ff":"#fff0d6",2.65);sun.position.set(-12,20,8);sun.castShadow=!renderProfile.constrained;sun.shadow.mapSize.set(renderProfile.shadowMapSize,renderProfile.shadowMapSize);sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;sun.shadow.bias=-.00035;scene.add(sun);
   const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),groundMat=mat(map.ground),pathMat=mat(map.path);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(cityMode?190:130,cityMode?220:130),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-  const path=new THREE.Mesh(new THREE.PlaneGeometry(stage===3?28:cityMode?9:7,cityMode?112:58),pathMat);path.rotation.x=-Math.PI/2;path.position.set(0,.025,cityMode?-27:-15);scene.add(path);
+  // Terreno continuo: niente nastri/strisce 2D sovrapposti al suolo.
   const groundRaycaster=new THREE.Raycaster();
-  const walkableSurfaces=[ground,path];
+  const walkableSurfaces=[ground];
   const getGroundHeight=(x,z)=>{
    groundRaycaster.set(new THREE.Vector3(x,30,z),new THREE.Vector3(0,-1,0));
    const hits=groundRaycaster.intersectObjects(walkableSurfaces,false);
@@ -477,26 +477,12 @@ const MAPS=[
    const dark=mat("#3a302b"),glow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:1.1,roughness:.25});
    const plaza=new THREE.Mesh(new THREE.CylinderGeometry(13,14,.32,48),stone);plaza.position.set(0,.12,-15);plaza.receiveShadow=true;scene.add(plaza);
    const paving= new THREE.Mesh(new THREE.CircleGeometry(10.8,48),pathMat);paving.rotation.x=-Math.PI/2;paving.position.set(0,.3,-15);scene.add(paving);
-   const road=new THREE.Mesh(new THREE.PlaneGeometry(8,80),pathMat);road.rotation.x=-Math.PI/2;road.position.set(0,.035,-21.5);scene.add(road);
-   // A connected pedestrian network links the central square to every residential doorstep.
-   const pavingMaterial=mat(activeCity.path||"#c7a779");
-   const addPath=(x1,z1,x2,z2,width=2.25)=>{
-    const dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz);
-    const pathMesh=new THREE.Mesh(new THREE.PlaneGeometry(width,length),pavingMaterial);
-    pathMesh.rotation.set(-Math.PI/2,Math.atan2(dx,dz),0);
-    pathMesh.position.set((x1+x2)/2,.052,(z1+z2)/2);
-    pathMesh.receiveShadow=true;scene.add(pathMesh);
-   };
+   // I percorsi piatti sono stati rimossi: la navigazione resta sul terreno 3D.
    const houseSpots=getAdventureCityHouseLayout(activeCity.biome).map(([x,z])=>[x*1.35,z*1.35]);
-   houseSpots.forEach(([x,z])=>{const doorApproach=getAdventureHouseDoorApproach(x,z);addPath(0,-15,doorApproach.x,doorApproach.z,2.1);});
-   // Nuova area meridionale esplorabile, collegata alla piazza e ai sentieri residenziali.
-   addPath(0,-15,0,-58,3.1);
-   addPath(0,-58,-22,-58,2.2);
-   addPath(0,-58,22,-58,2.2);
+
    const frontierPlaza=new THREE.Mesh(new THREE.CircleGeometry(9.2,40),new THREE.MeshStandardMaterial({color:activeCity.path||"#c7a779",roughness:.88}));
    frontierPlaza.rotation.x=-Math.PI/2;frontierPlaza.position.set(0,.065,-58);frontierPlaza.receiveShadow=true;scene.add(frontierPlaza);
-   const frontierRing=new THREE.Mesh(new THREE.TorusGeometry(9.15,.12,8,48),new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:.18,roughness:.5}));
-   frontierRing.rotation.x=Math.PI/2;frontierRing.position.set(0,.17,-58);scene.add(frontierRing);
+
    const streetStone=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const wood=mat("#765238"),lampGlow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:.9,roughness:.24});
    const addStreetLamp=(x,z)=>{
