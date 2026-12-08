@@ -73,3 +73,61 @@ revoke all on function public.adventure_world_get_torso_graffiti_progress() from
 grant execute on function public.adventure_world_get_torso_graffiti_progress() to authenticated;
 revoke all on function public.adventure_world_collect_torso_graffiti(uuid,text) from public,anon;
 grant execute on function public.adventure_world_collect_torso_graffiti(uuid,text) to authenticated;
+
+-- The faction trial is shared by every member of the active session.
+-- Record the victory in the authoritative world_state so every connected client
+-- sees the trust increase and the next portal unlock in realtime.
+create or replace function public.adventure_world_record_leader_defeat(
+ p_session_id uuid,
+ p_leader_id text
+) returns jsonb
+language plpgsql
+security definer
+set search_path=public,pg_temp
+as $$
+declare
+ v_user uuid:=auth.uid();
+ v_status text;
+ v_world_state jsonb;
+ v_progression jsonb;
+ v_leaders jsonb;
+ v_revision integer:=0;
+ v_next_state jsonb;
+ v_already boolean:=false;
+begin
+ if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
+ if p_leader_id is null or p_leader_id not in (
+  'demone','robot','natura','nuvola','umano','luce','dolce','marino','orso','mago','salato'
+ ) then raise exception 'INVALID_FACTION_LEADER';
+ end if;
+ select status,world_state into v_status,v_world_state
+ from public.adventure_world_sessions where id=p_session_id for update;
+ if not found then raise exception 'SESSION_NOT_FOUND'; end if;
+ if v_status is distinct from 'playing' then raise exception 'SESSION_NOT_ACTIVE'; end if;
+ if not exists(select 1 from public.adventure_world_players where session_id=p_session_id and user_id=v_user)
+ then raise exception 'NOT_A_SESSION_MEMBER'; end if;
+
+ v_progression:=coalesce(v_world_state->'progression','{}'::jsonb);
+ if jsonb_typeof(v_progression) is distinct from 'object' then raise exception 'INVALID_PROGRESSION_STATE'; end if;
+ v_leaders:=coalesce(v_progression->'defeated_faction_leaders','[]'::jsonb);
+ if jsonb_typeof(v_leaders) is distinct from 'array' then raise exception 'INVALID_FACTION_TRUST_STATE'; end if;
+ v_already:=v_leaders ? p_leader_id;
+ if not v_already then
+  v_leaders:=v_leaders||jsonb_build_array(p_leader_id);
+  v_progression:=jsonb_set(v_progression,'{defeated_faction_leaders}',v_leaders,true);
+  if coalesce(v_world_state->>'revision','')~'^[0-9]{1,9}$' then v_revision:=(v_world_state->>'revision')::integer; end if;
+  v_next_state:=jsonb_set(coalesce(v_world_state,'{}'::jsonb),'{progression}',v_progression,true);
+  v_next_state:=jsonb_set(v_next_state,'{revision}',to_jsonb(v_revision+1),true);
+  update public.adventure_world_sessions set world_state=v_next_state,updated_at=clock_timestamp() where id=p_session_id;
+ else
+  v_next_state:=v_world_state;
+ end if;
+ return jsonb_build_object(
+  'ok',true,'already_defeated',v_already,'leader_id',p_leader_id,
+  'defeated_faction_leaders',v_leaders,'trust_count',jsonb_array_length(v_leaders),
+  'world_state',v_next_state
+ );
+end;
+$$;
+revoke all on function public.adventure_world_record_leader_defeat(uuid,text) from public,anon;
+grant execute on function public.adventure_world_record_leader_defeat(uuid,text) to authenticated;

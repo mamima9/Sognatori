@@ -6,6 +6,7 @@ import { ADVENTURE_WORLD_CITY_IDS } from "../src/lib/adventureWorldCities.js";
 const route = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
 const session = readFileSync(new URL("../src/lib/adventureWorldSession.js", import.meta.url), "utf8");
 const world = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+const progressionMigration = readFileSync(new URL("../supabase/migrations/202612080001_adventure_torso_graffiti.sql", import.meta.url), "utf8");
 
 test("all thirteen districts are included in the live adventure catalog", () => {
   assert.equal(ADVENTURE_WORLD_CITY_IDS.length, 13);
@@ -24,6 +25,8 @@ test("dungeon, mission, treasure and hidden-vein interactions are routed to serv
 
 test("faction trial and portal progression are shared through the realtime session", () => {
   assert.match(session, /adventure_world_record_leader_defeat/);
+  assert.match(progressionMigration, /create or replace function public\.adventure_world_record_leader_defeat/);
+  assert.match(progressionMigration, /defeated_faction_leaders/);
   assert.match(session, /table: "adventure_world_sessions"/);
   assert.match(session, /table: "adventure_world_players"/);
   assert.match(route, /event.type==="district-portal"/);
