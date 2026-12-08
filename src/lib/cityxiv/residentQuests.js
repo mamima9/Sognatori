@@ -2,7 +2,6 @@ import { EXPEDITION_MATERIAL_BY_FACTION } from "./expeditionResources.js";
 
 export const RESIDENT_QUEST_MATERIAL_BY_FACTION = Object.freeze({
   ...EXPEDITION_MATERIAL_BY_FACTION,
-  Lumequieto: "Lanterne",
   Arabnite: "Caramelle",
   Amaro: "Chicchi",
 });
@@ -22,7 +21,7 @@ const RESIDENT_QUEST_COPY = Object.freeze({
   }),
   Robot: Object.freeze({
     title: "Memoria da riparare",
-    request: "Bit sta ricostruendo un terminale che conserva i ricordi donati dagli abitanti. Recupera 3 Circuiti per rimetterlo in funzione.",
+    request: "Bit sta ricostruendo un terminale che conserva i ricordi donati dagli altri Sognatori. Recupera 3 Circuiti per rimetterlo in funzione.",
     completion: "Il terminale si illumina e restituisce alla piazza una voce dimenticata. «Errore corretto. Fiducia aggiornata».",
   }),
   Nuvola: Object.freeze({
@@ -31,7 +30,7 @@ const RESIDENT_QUEST_COPY = Object.freeze({
     completion: "La vela riprende a gonfiarsi e indica una corrente sicura.",
   }),
   Umano: Object.freeze({
-    title: "La bacheca dei viandanti",
+    title: "La bacheca delle missioni dei Sognatori",
     request: "Mira sta preparando un punto di ristoro per chi arriva a Crocevia. Servono 3 Relitti riutilizzabili per costruire un riparo.",
     completion: "Il riparo è pronto e la bacheca torna a riempirsi di messaggi. «Un favore ben fatto apre altre strade».",
   }),
@@ -52,7 +51,7 @@ const RESIDENT_QUEST_COPY = Object.freeze({
   }),
   Orso: Object.freeze({
     title: "Un rifugio per tutti",
-    request: "Bruma sta rinforzando un rifugio aperto a ogni viandante. Servono 3 Pelli per isolare l'ingresso dal vento della montagna.",
+    request: "Bruma sta rinforzando un rifugio aperto a ogni Sognatore. Servono 3 Pelli per isolare l'ingresso dal vento della montagna.",
     completion: "Il rifugio è caldo e pronto ad accogliere chi arriverà. «La forza serve a non lasciare indietro nessuno».",
   }),
   Mago: Object.freeze({
@@ -64,11 +63,6 @@ const RESIDENT_QUEST_COPY = Object.freeze({
     title: "Il ponte di cristallo",
     request: "Saleh sta consolidando un passaggio tra le distese saline. Raccogli 3 Sale compatto per rendere stabile il tratto più fragile.",
     completion: "Il ponte riflette il cielo e il passaggio è di nuovo sicuro.",
-  }),
-  Lumequieto: Object.freeze({
-    title: "Le lanterne del ritorno",
-    request: "Il Custode delle Lanterne vuole riaccendere i segnavia del Bosco dei Sussurri. Recupera 3 Lanterne integre: ogni luce deve guidare anche chi viaggia da solo.",
-    completion: "Le lanterne tornano a brillare lungo il sentiero. «Ora chiunque potrà trovare la strada di casa».",
   }),
   Arabnite: Object.freeze({
     title: "Una scorta per il bazar",
@@ -96,7 +90,7 @@ export function getResidentQuestCopy(faction) {
 }
 
 /**
- * Restore only one-time resident requests belonging to the fourteen authored cities.
+ * Restore only one-time resident requests belonging to the thirteen playable cities.
  * Progress is stored separately from the material bag, so crafting cannot erase it.
  */
 export function normalizeResidentQuests(saved, availableCities = []) {
@@ -221,7 +215,7 @@ export function completeResidentQuest(quests, cityId, availableCities = []) {
 export const RESIDENT_QUEST_CITY_FACTIONS = Object.freeze({
   demone:"Demone",robot:"Robot",natura:"Natura",nuvola:"Nuvola",umano:"Umano",
   luce:"Luce",dolce:"Dolce",marino:"Marino",orso:"Orso",mago:"Mago",salato:"Salato",
-  lumequieto:"Lumequieto",arabnite:"Arabnite",amargenta:"Amaro",
+  arabnite:"Arabnite",amargenta:"Amaro",
 });
 export const STANDARD_RESIDENT_QUEST_CITY_IDS=Object.freeze([
   "demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato",
@@ -234,7 +228,7 @@ const RESIDENT_QUEST_RESOURCE_LABELS=Object.freeze({
   Germogli:"Germoglio",Braci:"Brace",Circuiti:"Circuito",Filamenti:"Filamento",
   Relitti:"Relitto",Cristalli:"Cristallo",Zuccheri:"Zucchero cristallino",
   Conchiglie:"Conchiglia",Pelli:"Pelle",Rune:"Runa",Sale:"Sale compatto",
-  Lanterne:"Lanterna",Caramelle:"Caramella",Chicchi:"Chicco di caffè",
+  Caramelle:"Caramella",Chicchi:"Chicco di caffè",
 });
 export function getResidentQuestResourceNodes(cityId,faction){
   if(!hasOwn(RESIDENT_QUEST_CITY_FACTIONS,cityId)||RESIDENT_QUEST_CITY_FACTIONS[cityId]!==faction||!hasOwn(RESIDENT_QUEST_MATERIAL_BY_FACTION,faction))return [];

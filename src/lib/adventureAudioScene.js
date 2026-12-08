@@ -13,4 +13,5 @@ const AUDIO_SCENES=Object.freeze({
  desert:{music:"arabnite-bazaar",ambience:"desert-market",musicGain:.76,ambienceGain:.3},
  coffee:{music:"amargenta-retrogusto",ambience:"greenhouse-and-roastery",musicGain:.72,ambienceGain:.24}
 });
+export const ADVENTURE_AUDIO_BIOMES = Object.freeze(Object.keys(AUDIO_SCENES));
 export function getAdventureAudioScene(biome){const scene=AUDIO_SCENES[typeof biome==="string"?biome:""]||AUDIO_SCENES.forest;return {...scene};}

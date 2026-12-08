@@ -7,7 +7,7 @@ const cities = readFileSync(new URL("../src/lib/adventureWorldCities.js", import
 const houses = readFileSync(new URL("../src/components/game/AdventureHouseInterior.jsx", import.meta.url), "utf8");
 
 const legacyCityIds = ["demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato"];
-const extraCityIds = ["lumequieto","arabnite","amargenta"];
+const extraCityIds = ["arabnite","amargenta"];
 const allCityIds = [...legacyCityIds,...extraCityIds];
 
 function dialoguePairs(block) {
@@ -25,9 +25,9 @@ function sectionFor(source, start, end) {
   return source.slice(from, to);
 }
 
-test("all fourteen 3D cities are present in the world catalog", () => {
+test("all thirteen 3D cities are present in the world catalog", () => {
   for (const cityId of allCityIds) assert.match(cities, new RegExp('id: "' + cityId + '"'));
-  assert.equal(allCityIds.length, 14);
+  assert.equal(allCityIds.length, 13);
 });
 
 test("all eleven legacy cities have six distinct authored resident conversations", () => {
@@ -45,7 +45,7 @@ test("all eleven legacy cities have six distinct authored resident conversations
   }
 });
 
-test("Lumequieto, Arabnite and Amargenta each have six unique resident conversations", () => {
+test("Arabnite and Amargenta each have six unique resident conversations", () => {
   const extras = sectionFor(cities, "const EXTRA_NPCS = {", "\n};");
   for (const cityId of extraCityIds) {
     const cityBlock = sectionFor(extras, "\n  " + cityId + ": [", "\n  ],");
@@ -57,7 +57,7 @@ test("Lumequieto, Arabnite and Amargenta each have six unique resident conversat
   }
 });
 
-test("all 84 city residents have globally unique authored dialogue", () => {
+test("all 78 city residents have globally unique authored dialogue", () => {
   const campaignSource = readFileSync(new URL("../src/lib/adventureCampaignData.js", import.meta.url), "utf8");
   const citySource = readFileSync(new URL("../src/lib/adventureWorldCities.js", import.meta.url), "utf8");
   const legacyIds = ["demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato"];
@@ -69,13 +69,13 @@ test("all 84 city residents have globally unique authored dialogue", () => {
     allDialogues.push(...dialoguePairs(match?.[1] || "").map((entry) => entry.dialogue));
   }
   const extras = citySource.split("const EXTRA_NPCS = {")[1]?.split("\n};")[0] || "";
-  for (const cityId of ["lumequieto","arabnite","amargenta"]) {
+  for (const cityId of ["arabnite","amargenta"]) {
     const start = extras.indexOf("\n  " + cityId + ": [");
     const end = extras.indexOf("\n  ],", start);
     allDialogues.push(...dialoguePairs(extras.slice(start, end)).map((entry) => entry.dialogue));
   }
-  assert.equal(allDialogues.length, 84);
-  assert.equal(new Set(allDialogues).size, 84);
+  assert.equal(allDialogues.length, 78);
+  assert.equal(new Set(allDialogues).size, 78);
 });
 
 test("house books and resident conversations use city, resident and house identity", () => {
