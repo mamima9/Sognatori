@@ -483,13 +483,13 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const houseSpots=getAdventureCityHouseLayout(activeCity.biome);
    houseSpots.forEach(([x,z])=>{const doorApproach=getAdventureHouseDoorApproach(x,z);addPath(0,-15,doorApproach.x,doorApproach.z,2.1);});
    // Nuova area meridionale esplorabile, collegata alla piazza e ai sentieri residenziali.
-   addPath(0,-15,0,-48,3.1);
-   addPath(0,-48,-17,-48,2.2);
-   addPath(0,-48,17,-48,2.2);
+   addPath(0,-15,0,-43,3.1);
+   addPath(0,-43,-17,-43,2.2);
+   addPath(0,-43,17,-43,2.2);
    const frontierPlaza=new THREE.Mesh(new THREE.CircleGeometry(8.2,40),new THREE.MeshStandardMaterial({color:activeCity.path||"#c7a779",roughness:.88}));
-   frontierPlaza.rotation.x=-Math.PI/2;frontierPlaza.position.set(0,.065,-48);frontierPlaza.receiveShadow=true;scene.add(frontierPlaza);
+   frontierPlaza.rotation.x=-Math.PI/2;frontierPlaza.position.set(0,.065,-43);frontierPlaza.receiveShadow=true;scene.add(frontierPlaza);
    const frontierRing=new THREE.Mesh(new THREE.TorusGeometry(8.15,.12,8,48),new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:.18,roughness:.5}));
-   frontierRing.rotation.x=Math.PI/2;frontierRing.position.set(0,.17,-48);scene.add(frontierRing);
+   frontierRing.rotation.x=Math.PI/2;frontierRing.position.set(0,.17,-43);scene.add(frontierRing);
    const streetStone=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const wood=mat("#765238"),lampGlow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:.9,roughness:.24});
    const addStreetLamp=(x,z)=>{
@@ -554,11 +554,11 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     const portal=new THREE.Group();
     const portalStone=new THREE.MeshStandardMaterial({color:activeCity.accent,roughness:.48,metalness:.22});
     const portalGlow=new THREE.MeshStandardMaterial({color:"#e7fff5",emissive:activeCity.accent,emissiveIntensity:1.15,roughness:.24,transparent:true,opacity:.88});
-    for(const side of [-1,1]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,3.2,8),portalStone);pillar.position.set(side*1.35,1.6,-35);pillar.castShadow=true;portal.add(pillar);}
-    const arch=new THREE.Mesh(new THREE.TorusGeometry(1.35,.17,10,40,Math.PI),portalStone);arch.position.set(0,3.15,-35);portal.add(arch);
-    const gateway=new THREE.Mesh(new THREE.CircleGeometry(1.2,40),portalGlow);gateway.position.set(0,1.75,-35);portal.add(gateway);
-    const light=new THREE.PointLight(activeCity.accent,2.4,11);light.position.set(0,2,-35);portal.add(light);scene.add(portal);
-    interactables.push({type:"district-portal",id:"district-portal-"+activeCity.id,name:"Portale per "+nextDistrict.city,dialogue:"La fazione ti ha riconosciuto. Il portale conduce al distretto di "+nextDistrict.city+".",cityId:activeCity.id,targetCityId:nextDistrict.id,position:new THREE.Vector3(0,0,-35)});
+    for(const side of [-1,1]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,3.2,8),portalStone);pillar.position.set(side*1.35,1.6,-56);pillar.castShadow=true;portal.add(pillar);}
+    const arch=new THREE.Mesh(new THREE.TorusGeometry(1.35,.17,10,40,Math.PI),portalStone);arch.position.set(0,3.15,-56);portal.add(arch);
+    const gateway=new THREE.Mesh(new THREE.CircleGeometry(1.2,40),portalGlow);gateway.position.set(0,1.75,-56);portal.add(gateway);
+    const light=new THREE.PointLight(activeCity.accent,2.4,11);light.position.set(0,2,-56);portal.add(light);scene.add(portal);
+    interactables.push({type:"district-portal",id:"district-portal-"+activeCity.id,name:"Portale per "+nextDistrict.city,dialogue:"La fazione ti ha riconosciuto. Il portale conduce al distretto di "+nextDistrict.city+".",cityId:activeCity.id,targetCityId:nextDistrict.id,position:new THREE.Vector3(0,0,-56)});
    }
    const cityDungeonBoss=getAdventureCityDungeonBoss(activeCity.id);
    if(cityDungeonBoss){
@@ -569,8 +569,13 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    }
    pendingWildSognatori=(activeCity.wildRoster||[]).filter(character=>character.id!==districtGuideRosterId);
    addChest(activeCity.id+"-city-chest","Scrigno di "+activeCity.city,0,-3,"Un dono custodito dai Sognatori di "+activeCity.city+".",{cityId:activeCity.id});
-   addGate(0,-34);
-   addChest(activeCity.id+"-frontier-chest","Scrigno della Radura del Confine",0,-53,"Un tesoro nascosto oltre il portale esterno, custodito dalla fazione di "+activeCity.city+".",{cityId:activeCity.id});
+   addGate(0,-55);
+   const frontierMarker=new THREE.Group();
+   const frontierStone=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:.14,roughness:.52});
+   const frontierObelisk=new THREE.Mesh(new THREE.CylinderGeometry(.32,.58,2.6,6),frontierStone);frontierObelisk.position.y=1.3;frontierObelisk.castShadow=true;frontierMarker.add(frontierObelisk);
+   const frontierCrown=new THREE.Mesh(new THREE.OctahedronGeometry(.72),frontierStone);frontierCrown.position.y=2.95;frontierMarker.add(frontierCrown);
+   frontierMarker.position.set(0,0,-43);scene.add(frontierMarker);colliders.push({x:0,z:-43,r:.82});
+   interactables.push({type:"frontier-lore",id:activeCity.id+"-frontier-lore",name:"Stele del Confine",dialogue:"La stele racconta le antiche storie della fazione "+activeCity.faction+" e indica i sentieri più remoti del distretto.",position:frontierMarker.position,cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction});
    const scatterMat=mat(activeCity.accent);
    for(let i=0;i<16;i++){
     const angle=i*2.399,distance=18+(i%3)*2,x=Math.cos(angle)*distance,z=-15+Math.sin(angle)*distance;
@@ -586,7 +591,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    }
    // Secondo anello di esplorazione: scenari coerenti con il bioma di ciascun distretto.
    for(let i=0;i<18;i++){
-    const angle=i*2.399963229728653,distance=9+(i%4)*2.1,x=Math.cos(angle)*distance,z=-48+Math.sin(angle)*distance;
+    const angle=i*2.399963229728653,distance=9+(i%4)*2.1,x=Math.cos(angle)*distance,z=-43+Math.sin(angle)*distance;
     if(activeCity.biome==="forest"||activeCity.biome==="coffee"){tree(x,z,.72+(i%3)*.14);}
     else if(activeCity.biome==="lava"){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1+(i%3)*.25),dark);rock.position.set(x,.55,z);rock.castShadow=true;scene.add(rock);const flame=new THREE.Mesh(new THREE.ConeGeometry(.22,.85,6),glow);flame.position.set(x,1.05,z);scene.add(flame);}
     else if(activeCity.biome==="circuit"){const p=new THREE.Mesh(new THREE.CylinderGeometry(.14,.24,3.2+(i%3),8),scatterMat);p.position.set(x,1.7,z);scene.add(p);}
@@ -844,7 +849,7 @@ if(abilityRequested&&!controlsHiddenRef.current){
     if(climbHeight<=.01){climbHeight=0;climbingWall=null;}
   }else if(climbingWall){climbHeight=0;climbingWall=null;}
   if(jumpRequested&&jumpHeight<=.001)jumpVelocity=8.2;const piocinoFlying=abilityCharacterRef.current==="piocino"&&keys[" "];jumpRequested=false;if(piocinoFlying){jumpVelocity=0;jumpHeight=THREE.MathUtils.damp(jumpHeight,5,5.5,dt)}else if(jumpHeight>0||jumpVelocity>0){jumpVelocity-=18*dt;jumpHeight+=jumpVelocity*dt;if(jumpHeight<=0){jumpHeight=0;jumpVelocity=0}}avatar.position.y=getGroundHeight(avatar.position.x,avatar.position.z)+jumpHeight+climbHeight;
-let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0),rawZ=controlsHiddenRef.current?0:move.z+(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0);if(climbingWall&&abilityCharacterRef.current==="moci-moci"){rawX=0;rawZ=0;}const relativeMove=getCameraRelativeAdventureVector(rawX,rawZ,cameraAngle);let dx=relativeMove.x,dz=relativeMove.z,len=Math.hypot(dx,dz);if(dashTimer>0){dx=dashDirection.x;dz=dashDirection.z;len=1;dashTimer=Math.max(0,dashTimer-dt);}const movingNow=len>.04;if(characterModelRef.current)characterModelRef.current.userData?.updateAnimation?.(t/1000,movingNow||avatar.position.y>.15);if(movingNow){const moveSpeed=(dashTimer>0?14:skateTimer>0?8:abilityCharacterRef.current==="piocino"&&avatar.position.y>1.35?6.5:3.4)*Math.min(1,len);skateTimer=Math.max(0,skateTimer-dt);const playerColliders=colliders.concat(Array.from(remoteAvatars.values(),entry=>({x:entry.group.position.x,z:entry.group.position.z,r:.62})));const nextPosition=resolveAdventureWorldMovement(avatar.position.x,avatar.position.z,dx*moveSpeed*dt,dz*moveSpeed*dt,playerColliders,{radius:.45,minX:-18,maxX:18,minZ:ADVENTURE_WORLD_CITY_BOUNDS.minZ,maxZ:maxCityZ});avatar.position.x=nextPosition.x;avatar.position.z=nextPosition.z;avatar.rotation.y=Math.atan2(dx,dz);walk+=dt*9;rig.position.y=Math.max(0,Math.sin(walk)*.07);armL.rotation.x=Math.sin(walk)*.65;armR.rotation.x=-Math.sin(walk)*.65;const zone=avatar.position.z>-13?map.areaA:avatar.position.z<-40?"Radura del Confine":map.areaB;setHint(zone);if(zone!==currentZone){currentZone=zone;locationRef.current(zone);eventRef.current({type:"zone",id:"stage-"+stage+"-"+zone,name:zone,stage:stage})}}else{rig.position.y=Math.max(0,Math.sin(t*.0018)*.025);armL.rotation.x=armR.rotation.x=0}avatar.position.y=getGroundHeight(avatar.position.x,avatar.position.z)+jumpHeight+climbHeight;const movedVertically=Math.abs(avatar.position.y-lastPositionSyncY)>.12;if(((movingNow||movedVertically)&&t-lastPositionSync>=(realtimeSync?250:500))||(!movingNow&&wasMoving)){positionCallbackRef.current?.({x:avatar.position.x,y:avatar.position.y,z:avatar.position.z,yaw:avatar.rotation.y});lastPositionSync=t;lastPositionSyncY=avatar.position.y}wasMoving=movingNow;
+let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0),rawZ=controlsHiddenRef.current?0:move.z+(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0);if(climbingWall&&abilityCharacterRef.current==="moci-moci"){rawX=0;rawZ=0;}const relativeMove=getCameraRelativeAdventureVector(rawX,rawZ,cameraAngle);let dx=relativeMove.x,dz=relativeMove.z,len=Math.hypot(dx,dz);if(dashTimer>0){dx=dashDirection.x;dz=dashDirection.z;len=1;dashTimer=Math.max(0,dashTimer-dt);}const movingNow=len>.04;if(characterModelRef.current)characterModelRef.current.userData?.updateAnimation?.(t/1000,movingNow||avatar.position.y>.15);if(movingNow){const moveSpeed=(dashTimer>0?14:skateTimer>0?8:abilityCharacterRef.current==="piocino"&&avatar.position.y>1.35?6.5:3.4)*Math.min(1,len);skateTimer=Math.max(0,skateTimer-dt);const playerColliders=colliders.concat(Array.from(remoteAvatars.values(),entry=>({x:entry.group.position.x,z:entry.group.position.z,r:.62})));const nextPosition=resolveAdventureWorldMovement(avatar.position.x,avatar.position.z,dx*moveSpeed*dt,dz*moveSpeed*dt,playerColliders,{radius:.45,minX:-18,maxX:18,minZ:ADVENTURE_WORLD_CITY_BOUNDS.minZ,maxZ:maxCityZ});avatar.position.x=nextPosition.x;avatar.position.z=nextPosition.z;avatar.rotation.y=Math.atan2(dx,dz);walk+=dt*9;rig.position.y=Math.max(0,Math.sin(walk)*.07);armL.rotation.x=Math.sin(walk)*.65;armR.rotation.x=-Math.sin(walk)*.65;const zone=avatar.position.z>-13?map.areaA:avatar.position.z<-36?"Radura del Confine":map.areaB;setHint(zone);if(zone!==currentZone){currentZone=zone;locationRef.current(zone);eventRef.current({type:"zone",id:"stage-"+stage+"-"+zone,name:zone,stage:stage})}}else{rig.position.y=Math.max(0,Math.sin(t*.0018)*.025);armL.rotation.x=armR.rotation.x=0}avatar.position.y=getGroundHeight(avatar.position.x,avatar.position.z)+jumpHeight+climbHeight;const movedVertically=Math.abs(avatar.position.y-lastPositionSyncY)>.12;if(((movingNow||movedVertically)&&t-lastPositionSync>=(realtimeSync?250:500))||(!movingNow&&wasMoving)){positionCallbackRef.current?.({x:avatar.position.x,y:avatar.position.y,z:avatar.position.z,yaw:avatar.rotation.y});lastPositionSync=t;lastPositionSyncY=avatar.position.y}wasMoving=movingNow;
    for(let i=candyShots.length-1;i>=0;i--){
     const shot=candyShots[i];shot.mesh.position.addScaledVector(shot.velocity,dt);shot.life-=dt;
     const target=arabniteJarTargets.find(item=>item.active&&Math.hypot(shot.mesh.position.x-item.x,shot.mesh.position.z-item.z)<1.35&&shot.mesh.position.y<3.2);

@@ -45,8 +45,8 @@ test("every district has at least double the former walkable area and a connecte
   assert.ok(expandedArea >= previousArea * 2);
   const renderer = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
   assert.match(renderer, /new THREE\.PlaneGeometry\(8,80\)/);
-  assert.match(renderer, /addPath\(0,-15,0,-48,3\.1\)/);
-  assert.match(renderer, /Scrigno della Radura del Confine/);
+  assert.match(renderer, /addPath\(0,-15,0,-43,3\.1\)/);
+  assert.match(renderer, /Stele del Confine/);
   assert.match(renderer, /Radura del Confine/);
   assert.match(renderer, /ridgePoints\.push\(\[-30,-65\+t\*87\],\[30,-65\+t\*87\]\)/);
 });
