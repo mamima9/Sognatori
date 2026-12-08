@@ -555,7 +555,7 @@ export default function UnifiedAvventura3D() {
       }).catch((jarError) => setError(jarError?.message || "Ricompensa del barattolo non disponibile."));
       return;
     }
-  }, [sessionId, activeCityId, refreshSession, session, isHost, runSessionAction]);
+  }, [sessionId, activeCityId, refreshSession, session, isHost, runSessionAction, unlockedDistrictIds]);
 
   const handleResidentQuestAction=useCallback(async(action)=>{
     if(!residentQuestDialog||!sessionId||busy)return;
