@@ -492,16 +492,17 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     const light=new THREE.PointLight(activeCity.accent,.38,5.5);light.position.set(x,2.65,z);scene.add(light);
    };
    for(let i=0;i<8;i++){const angle=Math.PI*2*i/8;addStreetLamp(Math.cos(angle)*10.7,-15+Math.sin(angle)*10.7);}
-   const addBench=(x,z,rotation=0,index=0)=>{
+   const addBench=(x,z,rotation=0)=>{
     const bench=new THREE.Group();
     const seat=new THREE.Mesh(new THREE.BoxGeometry(1.65,.14,.48),wood);seat.position.y=.62;bench.add(seat);
     const back=new THREE.Mesh(new THREE.BoxGeometry(1.65,.62,.12),streetStone);back.position.set(0,.94,-.19);bench.add(back);
     for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.13,.62,.4),streetStone);leg.position.set(side*.62,.31,0);bench.add(leg);}
     bench.position.set(x,0,z);bench.rotation.y=rotation;bench.traverse(part=>{if(part.isMesh){part.castShadow=true;part.receiveShadow=true;}});scene.add(bench);
     colliders.push({x,z,r:.95});
-    interactables.push({type:"bench",id:activeCity.id+"-bench-"+index,name:"Panchina",dialogue:"Ti siedi qualche istante. Il distretto si fa silenzioso e puoi riprendere il viaggio con calma.",position:bench.position,cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction});
+    const benchIndex=interactables.filter(item=>item.type==="bench").length;
+    interactables.push({type:"bench",id:activeCity.id+"-bench-"+benchIndex,name:"Panchina",dialogue:"Ti siedi qualche istante. Il distretto si fa silenzioso e puoi riprendere il viaggio con calma.",position:bench.position,cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction});
    };
-   ADVENTURE_CITY_BENCH_SPOTS.forEach(([x,z],index)=>addBench(x,z,index%2?-.35:.35,index));
+   ADVENTURE_CITY_BENCH_SPOTS.forEach(([x,z],index)=>addBench(x,z,index%2?-.35:.35));
    const addPlanter=(x,z)=>{
     const base=new THREE.Mesh(new THREE.CylinderGeometry(.68,.78,.34,10),streetStone);base.position.set(x,.17,z);scene.add(base);
     const plantMaterial=activeCity.biome==="lava"?lampGlow:mat(activeCity.biome==="candy"?"#f1a4c7":activeCity.biome==="ocean"?"#65bcae":"#75a95d");
