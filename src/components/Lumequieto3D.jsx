@@ -279,8 +279,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    if(stage<3)interactables.push({type:"portal",id:"runeGate-"+stage,name:"Porta delle Rune",dialogue:stage===0?"Per aprire il Bosco, esplorate almeno una zona della piazza e raccogliete gli indizi del Custode delle Lanterne e della Guida. Il passaggio viene salvato per tutta la squadra.":"Il passaggio viene verificato e salvato nella sessione condivisa.",targetStage:stage+1,position:new THREE.Vector3(x,0,z)});
   }
   function addWildSognatore(sognatore,index,total){
-   const angle=index*2.399,ring=18.2+(index%3)*1.35;
-   const preferred={x:Math.cos(angle)*ring,z:-15+Math.sin(angle)*ring};
+   const angle=index*2.399,ring=24+(index%4)*3.2;
+   const preferred={x:Math.cos(angle)*ring,z:-29+Math.sin(angle)*ring};
    const spawn=findSafeAdventureSognatoreSpawn(preferred,colliders.concat(houseReservations,sognatoreReservations),{radius:3.1,minX:-31,maxX:31,minZ:-70,maxZ:15,maxSearchRadius:34});
    if(!spawn){console.warn("[Sognatori Avventura 3D] Nessuna piazzola libera per",sognatore.id);return;}
    const {x,z}=spawn;
@@ -317,8 +317,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   function addSkySognatore(sognatore,index,total){
    if(!sognatore)return;
    const angle=index*Math.PI*2/Math.max(1,total)+(city?.id==="natura"?.7:0);
-   const radius=11+(index%3)*5;
-   const homeX=Math.cos(angle)*radius,homeZ=-13+Math.sin(angle)*radius;
+   const radius=18+(index%3)*5.5;
+   const homeX=Math.cos(angle)*radius,homeZ=-27+Math.sin(angle)*radius;
    const group=new THREE.Group();group.position.set(homeX,7+(index%3)*1.15,homeZ);scene.add(group);
    const registerSkyModel=(model)=>{
     if(!model||!running){if(model)disposeAdventureModel(model);return;}
@@ -820,7 +820,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const dodo=ROSTER.find((character)=>character.id==="dodo");
    if(dodo)Array.from({length:4},(_,index)=>addSkySognatore(dodo,index,4));
   }
-  const avatar=new THREE.Group(),rig=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,4,8),mat("#3477a5"));body.position.y=1.1;body.castShadow=true;rig.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat("#e9c29b"));head.position.y=1.95;head.castShadow=true;rig.add(head);const cap=new THREE.Mesh(new THREE.ConeGeometry(.42,.55,8),mat("#6dbd72"));cap.position.y=2.28;cap.rotation.z=.2;rig.add(cap);const backpack=new THREE.Mesh(new THREE.BoxGeometry(.42,.55,.25),mat("#b88743"));backpack.position.set(0,1.15,-.36);rig.add(backpack);const armL=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.42,3,6),mat("#e9c29b")),armR=armL.clone();armL.position.set(-.52,1.12,0);armR.position.set(.52,1.12,0);rig.add(armL,armR);avatar.add(rig);const characterPlane=new THREE.Mesh(new THREE.PlaneGeometry(1.35,2.25),new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08}));characterPlane.position.set(0,1.15,.18);characterPlane.visible=false;avatar.add(characterPlane);characterPlaneRef.current=characterPlane;characterRigRef.current=rig;const initial=restorePositionRef.current||{x:0,y:0,z:3};avatar.position.set(THREE.MathUtils.clamp(Number(initial.x)||0,-44,44),THREE.MathUtils.clamp(Number(initial.y)||0,0,5.5),THREE.MathUtils.clamp(Number(initial.z??3),-90,36));scene.add(avatar);
+  const avatar=new THREE.Group(),rig=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,4,8),mat("#3477a5"));body.position.y=1.1;body.castShadow=true;rig.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat("#e9c29b"));head.position.y=1.95;head.castShadow=true;rig.add(head);const cap=new THREE.Mesh(new THREE.ConeGeometry(.42,.55,8),mat("#6dbd72"));cap.position.y=2.28;cap.rotation.z=.2;rig.add(cap);const backpack=new THREE.Mesh(new THREE.BoxGeometry(.42,.55,.25),mat("#b88743"));backpack.position.set(0,1.15,-.36);rig.add(backpack);const armL=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.42,3,6),mat("#e9c29b")),armR=armL.clone();armL.position.set(-.52,1.12,0);armR.position.set(.52,1.12,0);rig.add(armL,armR);avatar.add(rig);const characterPlane=new THREE.Mesh(new THREE.PlaneGeometry(1.35,2.25),new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08}));characterPlane.position.set(0,1.15,.18);characterPlane.visible=false;avatar.add(characterPlane);characterPlaneRef.current=characterPlane;characterRigRef.current=rig;const initial=restorePositionRef.current||{x:0,y:0,z:3};avatar.position.set(THREE.MathUtils.clamp(Number(initial.x)||0,cityMode?-44:-18,cityMode?44:18),THREE.MathUtils.clamp(Number(initial.y)||0,0,5.5),THREE.MathUtils.clamp(Number(initial.z??3),-90,36));scene.add(avatar);
   camera.position.set(0,5,9);camera.lookAt(avatar.position);let cameraAngle=0,cameraPitch=.52;
   let keys={},move={x:0,z:0},running=true,last=0,lastFrame=0,walk=0,interact=false,currentZone=map.areaA,lastPositionSync=0,lastPositionSyncY=avatar.position.y,wasMoving=false,lastRemoteSync=0,jumpHeight=Math.max(0,avatar.position.y-getGroundHeight(avatar.position.x,avatar.position.z)),jumpVelocity=0,jumpRequested=false,abilityRequested=false,climbHeight=0,climbingWall=null,dashTimer=0,skateTimer=0,dashDirection=new THREE.Vector3();
   const keydown=e=>{if(controlsHiddenRef.current)return;const key=e.key.toLowerCase();keys[key]=true;if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key))e.preventDefault();if(key==="f"&&!e.repeat)abilityRequested=true;if(key==="e"||(key===" "&&abilityCharacterRef.current!=="piocino")){interact=true}},keyup=e=>keys[e.key.toLowerCase()]=false;
