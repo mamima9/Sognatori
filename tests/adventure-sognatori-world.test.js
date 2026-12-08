@@ -78,3 +78,11 @@ test("visible world inhabitants use real roster Sognatori from their district fa
   assert.match(world, /houseEntry\.house\.resident=sognatoreName/);
   assert.doesNotMatch(world, /\\n\s+const sognatore/);
 });
+
+test("overworld district boundaries use a continuous rounded ridge without zig-zag peaks", () => {
+ const source=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
+ const ridge=source.slice(source.indexOf("const ridgePoints=[]"),source.indexOf("// Collider rettangolari sovrapposti",source.indexOf("const ridgePoints=[]")));
+ assert.match(ridge,/Broad overlapping hill forms/);
+ assert.match(ridge,/new THREE\.SphereGeometry\(1,24,16\)/);
+ assert.doesNotMatch(ridge,/DodecahedronGeometry|shoulder|i%5|rotation\.y=i/);
+});
