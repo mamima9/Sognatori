@@ -20,43 +20,12 @@ import {
 
 
 const getTypeStyle = (tipo) => {
-  switch (tipo) {
-    case "Mago":
-      return "bg-violet-500/20 text-violet-300 border-violet-400/30";
-
-    case "Dolce":
-      return "bg-pink-500/20 text-pink-300 border-pink-400/30";
-
-    case "Nuvola":
-      return "bg-sky-500/20 text-sky-300 border-sky-400/30";
-
-    case "Robot":
-      return "bg-slate-500/20 text-slate-300 border-slate-400/30";
-
-    case "Marino":
-      return "bg-cyan-500/20 text-cyan-300 border-cyan-400/30";
-
-    case "Umano":
-      return "bg-amber-500/20 text-amber-300 border-amber-400/30";
-
-    case "Luce":
-      return "bg-yellow-500/20 text-yellow-300 border-yellow-400/30";
-
-    case "Natura":
-      return "bg-emerald-500/20 text-emerald-300 border-emerald-400/30";
-
-    case "Demone":
-      return "bg-red-500/20 text-red-300 border-red-400/30";
-
-    case "Orso":
-      return "bg-amber-700/20 text-amber-300 border-amber-600/30";
-
-    case "Salato":
-      return "bg-rose-500/20 text-rose-300 border-rose-400/30";
-
-    default:
-      return "bg-white/10 text-slate-300 border-white/10";
-  }
+  const color = FACTION_COLORS[tipo] || "#94a3b8";
+  return {
+    backgroundColor: `${color}22`,
+    color,
+    borderColor: `${color}88`,
+  };
 };
 
 
@@ -531,9 +500,8 @@ export default function SognatoriStats() {
                   {/* TIPO */}
 
                   <span
-                    className={`inline-flex mt-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${getTypeStyle(
-                      s.tipo
-                    )}`}
+                    className="inline-flex mt-1 px-2 py-0.5 rounded-full border text-[10px] font-bold"
+                    style={getTypeStyle(s.tipo)}
                   >
                     {isEnglish ? ({ Mago: "Mage", Dolce: "Sweet", Nuvola: "Cloud", Marino: "Marine", Umano: "Human", Luce: "Light", Natura: "Nature", Demone: "Demon", Orso: "Bear", Salato: "Savory" }[s.tipo] || s.tipo) : s.tipo}
                   </span>
