@@ -11,7 +11,7 @@ test("unified adventure imports the articulated Sognatore rig builder", () => {
 test("wild and selected Sognatori use the named anatomical rig builder", () => {
   assert.match(source, /createSognatoreRiggedModel\(THREE,sognatore/);
   assert.match(source, /createSognatoreRiggedModel\(THREE,avatarCharacter/);
-  assert.match(source, /else\{material\.map=texture;material\.needsUpdate=true;\}/);
+  assert.match(source, /else texture\.dispose\(\)/);
 });
 
 test("remote players receive and dispose their extruded Sognatore models", () => {
@@ -33,7 +33,7 @@ test("the scene does not create black voxel InstancedMesh characters", () => {
 });
 
 test("contextual interact button appears only for a nearby visible interactable and CAM buttons are gone", () => {
-  assert.match(source, /find\(o=>o\.distance<4\.2\)/);
+  assert.match(source, /find\(o=>o\.distance<\(o\.type===\"house\"\?1\.8:4\.2\)\)/);
   assert.match(source, /nearbyInteractable&&<button/);
   assert.match(source, /onClick=\{\(\)=>mount\.current\?\.__interact\?\.\(\)\}/);
   assert.doesNotMatch(source, />CAM</);
