@@ -95,3 +95,9 @@ test("house joystick uses the same camera-relative forward and strafe basis at e
   assert.ok(Math.abs(right.z+Math.sin(yaw))<1e-9);
  }
 });
+
+test("overworld NPCs and wild Sognatori never fall back to flat 2D artwork planes", () => {
+ assert.doesNotMatch(renderer,/fallbackSprite/);
+ assert.doesNotMatch(renderer,/const sprite=new THREE\.Mesh\(new THREE\.PlaneGeometry\(1\.55,1\.95\)/);
+ assert.match(renderer,/else texture\.dispose\(\)/);
+});
