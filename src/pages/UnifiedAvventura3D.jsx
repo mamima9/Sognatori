@@ -229,6 +229,7 @@ export default function UnifiedAvventura3D() {
   );
   const me = players.find((player) => player.user_id === user?.id);
   const adventureRoster = useMemo(() => torsoGraffitiProgress.torsoUnlocked ? [...ROSTER, TORSO_65] : ROSTER, [torsoGraffitiProgress.torsoUnlocked]);
+  useEffect(() => { if (!torsoGraffitiProgress.torsoUnlocked && selectedCharacter === "torso65") setSelectedCharacter(ROSTER[0]?.id || ""); }, [torsoGraffitiProgress.torsoUnlocked, selectedCharacter]);
   const activeCharacter = adventureRoster.find((character) => character.id === selectedCharacter) || ROSTER[0];
   const isHost = session?.host_id === user?.id;
   const allReady = onlinePlayers.length > 0 && onlinePlayers.every((player) => player.ready);
