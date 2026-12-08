@@ -33,3 +33,10 @@ test("warden rewards are validated by city, active membership and persisted idem
   assert.match(migration,/revoke all on function public\.adventure_world_complete_city_dungeon_boss/);
   assert.doesNotMatch(migration,/delete from|truncate|drop table|update public\.(profiles|sognatore_cards|sognatore_card_instances)/i);
 });
+
+test("dungeon boss encounters challenge only the district custodian",()=>{
+  assert.match(route,/const guardian=factionRoster\.find\(character=>character\.nome/);
+  assert.match(route,/const team=guardian\?\[\{\.\.\.guardian/);
+  assert.match(campaign,/const expectedCityTeamSize = encounter\?\.dungeonBossId \? 1 : 4/);
+  assert.match(campaign,/encounter\.dungeonBossId \? "IL SOGNATORE CUSTODE" : "I QUATTRO SOGNATORI DELLA FAZIONE"/);
+});
