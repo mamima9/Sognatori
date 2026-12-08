@@ -9,7 +9,7 @@ import AdventureHouseInterior from "@/components/game/AdventureHouseInterior";
 import AdventureWorldSystems from "@/components/game/AdventureWorldSystems";
 import ArabniteCollectionPanel from "@/components/game/ArabniteCollectionPanel";
 import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
-import { ROSTER } from "@/lib/sognatoriData";
+import { ROSTER, TORSO_65 } from "@/lib/sognatoriData";
 import { getAdventureCityActivity } from "@/lib/adventureCityActivities";
 import { getResidentQuestCopy, getResidentQuestView } from "@/lib/cityxiv/residentQuests";
 import { getAdventureWorldVeinClue, getAdventureWorldVeinZoneName } from "@/lib/adventureWorldVeins";
@@ -228,7 +228,8 @@ export default function UnifiedAvventura3D() {
     [players, user?.id, presenceNow],
   );
   const me = players.find((player) => player.user_id === user?.id);
-  const activeCharacter = ROSTER.find((character) => character.id === selectedCharacter) || ROSTER[0];
+  const adventureRoster = useMemo(() => torsoGraffitiProgress.torsoUnlocked ? [...ROSTER, TORSO_65] : ROSTER, [torsoGraffitiProgress.torsoUnlocked]);
+  const activeCharacter = adventureRoster.find((character) => character.id === selectedCharacter) || ROSTER[0];
   const isHost = session?.host_id === user?.id;
   const allReady = onlinePlayers.length > 0 && onlinePlayers.every((player) => player.ready);
   const isPlaying = session?.status === "playing";
@@ -878,7 +879,7 @@ export default function UnifiedAvventura3D() {
             <h2 style={{ color: GOLD, fontSize: 13, fontWeight: 950, margin: "0 0 16px", letterSpacing: 2 }}>01 / IL TUO SOGNATORE</h2>
             <label htmlFor="adventure-character" style={{ display: "block", color: MUTED, fontSize: 12, marginBottom: 7 }}>Scegli tra tutto il roster</label>
             <select id="adventure-character" value={selectedCharacter} onChange={(event) => setSelectedCharacter(event.target.value)} style={inputStyle}>
-              {ROSTER.map((character) => <option key={character.id} value={character.id}>{character.nome} · {character.tipo}</option>)}
+              {adventureRoster.map((character) => <option key={character.id} value={character.id}>{character.nome}{character.numero ? ` #${character.numero}` : ""} · {character.tipo}</option>)}
             </select>
             <div style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 18, minHeight: 132 }}>
               <div style={{ width: 116, height: 132, flex: "0 0 116px", display: "grid", placeItems: "center", borderRadius: 20, background: "radial-gradient(ellipse at 50% 60%, #e8c77b30, #ffffff08 65%)", border: "1px solid #f2cb8333", boxShadow: "inset 0 0 28px #f2cb8310" }}><img src={activeCharacter?.img} alt="" style={{ width: 112, height: 126, objectFit: "contain", imageRendering: "auto", filter: "drop-shadow(0 12px 15px #000b)" }} /></div>
