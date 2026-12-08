@@ -24,7 +24,6 @@ test("Torso #65 unlock is derived only from all thirteen distinct districts", ()
 
 
 test("the original orange artwork and Torso #65 artwork are included as game assets", () => {
-  const { existsSync } = await import("node:fs");
   assert.equal(existsSync(new URL("../public/images/torso-graffiti.png", import.meta.url)), true);
   assert.equal(existsSync(new URL("../public/images/torso-65.jpg", import.meta.url)), true);
 });
