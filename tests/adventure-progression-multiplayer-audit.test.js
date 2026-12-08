@@ -34,8 +34,8 @@ test("the HUD exposes found and missing graffiti by district", () => {
 });
 
 test("faction trial and portal progression are shared through the realtime session", () => {
-  assert.match(session, /adventure_world_record_leader_defeat/);
-  assert.match(progressionMigration, /create or replace function public\.adventure_world_record_leader_defeat/);
+  assert.match(session, /adventure_world_record_trust_gem/);
+  assert.match(progressionMigration, /create or replace function public\\.adventure_world_collect_torso_graffiti/);
   assert.match(progressionMigration, /defeated_faction_leaders/);
   assert.match(session, /table: "adventure_world_sessions"/);
   assert.match(session, /table: "adventure_world_players"/);
