@@ -19,15 +19,16 @@ test("adventure menu contains consultable quests, materials and field kits witho
   assert.match(route, /MATERIALI DI FAZIONE/);
   assert.match(route, /KIT DA CAMPO/);
   assert.doesNotMatch(route, /SIGILLI DEI DISTRETTI|REGISTRO DEI 13 SIGILLI|city_activity_claims/);
-  assert.match(route, /ADVENTURE_WORLD_CITY_OPTIONS\.map\(city=>/);
+  assert.match(route, /ADVENTURE_WORLD_TRUST_GEM_ORDER\.map/);
+  assert.match(route, /GEMME DELLA FIDUCIA/);
+  assert.match(route, /obtainedTrustGemCount\/12/);
+  assert.match(route, /OTTENUTA/);
+  assert.match(route, /NON OTTENUTA/);
 });
 
-test("city travel is available from the menu only to the host", () => {
-  assert.match(route, /CAMBIA DISTRETTO/);
-  assert.match(route, /Cambia distretto dal menu Avventura/);
-  assert.match(route, /isHost\s*\?/);
-  assert.match(route, /worldSession\.setCity\(sessionId, nextCityId\)/);
-  assert.match(route, /hideExitMenuAction/);
+test("district changes are removed from the menu and remain portal-only", () => {
+  assert.doesNotMatch(route, /CAMBIA DISTRETTO|Cambia distretto dal menu Avventura|changeCity\(/);
+  assert.match(route, /worldSession\.setCity\(sessionId,event\.targetCityId\)/);
   assert.match(campaign, /hideExitMenuAction = false/);
   assert.match(campaign, /!hideExitMenuAction && <button/);
 });
