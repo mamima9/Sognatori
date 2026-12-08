@@ -42,8 +42,9 @@ export function getAdventureHouseDoorApproach(x, z) {
 }
 
 /**
- * Four solid wall runs leave a 1.6m-wide opening in the front wall.
- * The door leaf is rendered open and is deliberately not part of this footprint.
+ * House walls and the closed front door are solid collision barriers.
+ * Players can still interact from the authored approach point outside the door,
+ * but cannot walk through the doorway into the house volume.
  */
 export function getAdventureHouseCollisionFootprints(x, z) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return [];
@@ -54,6 +55,7 @@ export function getAdventureHouseCollisionFootprints(x, z) {
     { type: "rect", x, z: z - 1.9, hw: 2, hd: 0.12 },
     { type: "rect", x: x - 1.4, z: wallZ, hw: 0.6, hd: 0.12 },
     { type: "rect", x: x + 1.4, z: wallZ, hw: 0.6, hd: 0.12 },
+    { type: "rect", x, z: z + 2.02, hw: 0.74, hd: 0.12 },
   ];
 }
 
