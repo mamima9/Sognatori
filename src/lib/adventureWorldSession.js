@@ -192,7 +192,7 @@ export function createAdventureWorldSessionClient(supabase) {
       if (typeof leaderId !== "string" || !ADVENTURE_WORLD_FACTION_LEADER_IDS.has(leaderId)) {
         throw new TypeError("Capo fazione non valido.");
       }
-      return rpc("adventure_world_record_leader_defeat", {
+      return rpc("adventure_world_record_trust_gem", {
         p_session_id: sessionId,
         p_leader_id: leaderId,
       });
