@@ -479,7 +479,8 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
   };
 
   const startCityBattle = () => {
-    if (party.length !== 4 || cityTeam.length !== expectedCityTeamSize) return;
+    const minimumPartySize = encounter?.dungeonBossId ? 2 : 4;
+    if (party.length < minimumPartySize || cityTeam.length !== expectedCityTeamSize) return;
     setBattleKey((n) => n + 1);
     setPhase("battle");
   };
@@ -845,7 +846,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
             </div>
             <div className="grid grid-cols-2 gap-2 p-3 sm:px-7 sm:pb-6 sm:pt-4">
               <button onClick={() => { onClose?.(); setPhase("idle"); }} className="min-w-0 rounded-xl border border-white/10 bg-white/5 px-2 py-3 text-[10px] font-bold text-white/70 transition hover:bg-white/10 sm:text-xs">TORNA A ESPLORARE</button>
-              <button disabled={party.length !== 4 || cityTeam.length !== expectedCityTeamSize} onClick={startCityBattle} className="min-w-0 rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 px-2 py-3 text-[10px] font-black tracking-wide text-[#241b16] shadow-lg shadow-amber-950/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35 sm:text-xs">{party.length !== 4 ? "SERVONO 4 SOGNATORI IN SQUADRA" : encounter.dungeonBossId ? "AFFRONTA IL SOGNATORE CUSTODE" : "AFFRONTA I QUATTRO SOGNATORI"}</button>
+              <button disabled={party.length < (encounter.dungeonBossId ? 2 : 4) || cityTeam.length !== expectedCityTeamSize} onClick={startCityBattle} className="min-w-0 rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 px-2 py-3 text-[10px] font-black tracking-wide text-[#241b16] shadow-lg shadow-amber-950/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35 sm:text-xs">{party.length < (encounter.dungeonBossId ? 2 : 4) ? (encounter.dungeonBossId ? "SERVONO 2 COMPAGNI" : "SERVONO 4 SOGNATORI IN SQUADRA") : encounter.dungeonBossId ? "AFFRONTA IL SOGNATORE CUSTODE" : "AFFRONTA I QUATTRO SOGNATORI"}</button>
             </div>
           </div>
         </div>
