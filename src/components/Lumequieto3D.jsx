@@ -290,7 +290,7 @@ const MAPS=[
    wall.position.set(x,0,z);scene.add(wall);colliders.push({x,z,r:.9});
    const interactionGroup=new THREE.Group();interactionGroup.visible=!found;scene.add(interactionGroup);
    torsoGraffitiGroupsRef.current.set(activeCity.id,{material:graffitiMaterial,interactionGroup});
-   interactables.push({type:"torso-graffiti",id:"torso-graffiti-"+activeCity.id,name:"Graffiti nascosto",dialogue:"Hai trovato un segno arancione nascosto. Premi E per registrarlo nella caccia a Torso.",cityId:activeCity.id,city:activeCity.city,position:new THREE.Vector3(x,0,z+1.15),group:interactionGroup});
+   interactables.push({type:"torso-graffiti",id:"torso-graffiti-"+activeCity.id,name:"Graffiti nascosto",dialogue:"Hai trovato un segno arancione nascosto. Interagisci per registrarlo nella caccia a Torso.",cityId:activeCity.id,city:activeCity.city,position:new THREE.Vector3(x,0,z+1.15),group:interactionGroup});
   }
   function addGate(x,z){
    for(const px of [x-3.2,x+3.2]){const base=new THREE.Mesh(new THREE.CylinderGeometry(.72,.82,.38,10),stone);base.position.set(px,.2,z);scene.add(base);const c=new THREE.Mesh(new THREE.CylinderGeometry(.42,.58,4.1,12),stone);c.position.set(px,2.35,z);c.castShadow=true;scene.add(c);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.22,12),roof);cap.position.set(px,4.42,z);scene.add(cap);colliders.push({x:px,z,r:1})}
@@ -518,7 +518,7 @@ const MAPS=[
     const resident=residents[i]||{id:activeCity.id+"-house-"+i,name:["Elda","Timo","Nora","Berto","Lumi","Riko"][i],dialogue:"Questa casa custodisce una storia di "+activeCity.city+"."};
     const doorApproach=getAdventureHouseDoorApproach(x,z);
     const house={id:activeCity.id+"-house-"+i,city:{id:activeCity.id,city:activeCity.city,faction:activeCity.faction},number:i+1,resident:resident.sognatoreName||resident.name,dialogue:resident.dialogue,x,y:z};
-    interactables.push({type:"house",id:house.id,name:"Casa di "+(resident.sognatoreName||resident.name),dialogue:"Ingresso libero: premi E davanti alla porta per entrare e visitare la casa di "+(resident.sognatoreName||resident.name)+".",house,position:new THREE.Vector3(doorApproach.x,0,doorApproach.z)});
+    interactables.push({type:"house",id:house.id,name:"Casa di "+(resident.sognatoreName||resident.name),dialogue:"Ingresso libero: interagisci davanti alla porta per entrare e visitare la casa di "+(resident.sognatoreName||resident.name)+".",house,position:new THREE.Vector3(doorApproach.x,0,doorApproach.z)});
    });
    addCityLandmark(activeCity);
    if(["amargenta","marino"].includes(activeCity.id)){const pond=new THREE.Mesh(new THREE.CircleGeometry(3.8,32),new THREE.MeshStandardMaterial({color:"#4bb6c5",transparent:true,opacity:.82,roughness:.2,metalness:.12}));pond.rotation.x=-Math.PI/2;pond.position.set(14,.08,-15);scene.add(pond);fishingSpots.push({x:14,z:-15,r:5.2});}
@@ -535,7 +535,7 @@ const MAPS=[
     if(houseEntry){
      houseEntry.name="Casa di "+sognatoreName;
      houseEntry.house.resident=sognatoreName;
-     houseEntry.dialogue="Ingresso libero: premi E davanti alla porta per entrare e visitare la casa di "+sognatoreName+".";
+     houseEntry.dialogue="Ingresso libero: interagisci davanti alla porta per entrare e visitare la casa di "+sognatoreName+".";
     }
    });
    getResidentQuestResourceNodes(activeCity.id,activeCity.faction).forEach(node=>addResidentResourceNode(activeCity,node));
