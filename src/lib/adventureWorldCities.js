@@ -3,7 +3,7 @@ import { ROSTER_AVVENTURA, ROSTER_AMARGENTA, ROSTER_ARABNITE } from "./sognatori
 
 export const ADVENTURE_WORLD_TRUST_GEM_ORDER = Object.freeze([
   "demone","natura","nuvola","robot","umano","luce","dolce",
-  "marino","orso","mago","salato","arabnite","amargenta",
+  "marino","orso","mago","salato","amargenta",
 ]);
 
 export const ADVENTURE_WORLD_CITY_IDS = Object.freeze([
