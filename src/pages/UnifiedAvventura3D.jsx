@@ -759,6 +759,7 @@ export default function UnifiedAvventura3D() {
           onLeaderDefeated={handleLeaderDefeated}
           onDungeonBossDefeated={handleDungeonBossDefeated}
           difficulty={adventureDifficulty}
+          grantAllFactionGems={isPersonalTester}
           sharedDefeatedLeaderIds={sharedDefeatedLeaderIds}
           menuContent={adventureMenuContent}
           hideExitMenuAction
