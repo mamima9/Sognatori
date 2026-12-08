@@ -713,8 +713,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     addNpc("arabnite-trix","Trix · Commerciante dei Doppioni",4,-4,"#8262a8","#d6bd78","Compro i doppioni degli artwork e ti restituisco una moneta.","arabnite-album");
     addNpc("arabnite-adli","Adli · Inventore del Gioco",0,-1,"#b08c5b","#7554a4","Completa l'album dei 64 artwork e torna da me per ricevere tre carte originali numerate.","arabnite-album");
    }
-   const sign=new THREE.Mesh(new THREE.BoxGeometry(8,.72,.18),dark);sign.position.set(0,3,-2);scene.add(sign);
-   const titleLight=new THREE.PointLight(activeCity.accent,1.3,10);titleLight.position.set(0,4,-2);scene.add(titleLight);
+   // Removed oversized floating dark sign; it was visible as a suspended black barrier in every district.
   }
 
   if(cityMode){
