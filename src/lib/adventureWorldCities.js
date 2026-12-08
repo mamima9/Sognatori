@@ -23,6 +23,7 @@ export const ADVENTURE_WORLD_CITY_HOUSE_SPOTS=Object.freeze([
   Object.freeze([-10,1]),Object.freeze([10,1]),Object.freeze([0,9]),
 ]);
 export const ADVENTURE_WORLD_CITY_OPTIONS = Object.freeze([
+
   { id: "demone", city: "Braciombra", faction: "Demone", theme: "ember-forge", biome: "lava", landmark: "first-spark-forge", areaA: "Piazza della Prima Scintilla", areaB: "Fornaci Rituali", sky: "#24151d", fog: "#5a2528", ground: "#241b20", path: "#9b5948", accent: "#ff7138" },
   { id: "robot", city: "Ferrovia", faction: "Robot", theme: "circuit-citadel", biome: "circuit", landmark: "prime-core", areaA: "Piazza del Nucleo", areaB: "Binari Sospesi", sky: "#233b4b", fog: "#315b68", ground: "#40545b", path: "#9aaeb0", accent: "#7be0d3" },
   { id: "natura", city: "Verdelume", faction: "Natura", theme: "ancient-grove", biome: "forest", landmark: "great-seed", areaA: "Piazza del Grande Seme", areaB: "Radici Ancestrali", sky: "#294d39", fog: "#527653", ground: "#203f2b", path: "#9a8057", accent: "#a9d879" },
@@ -36,7 +37,7 @@ export const ADVENTURE_WORLD_CITY_OPTIONS = Object.freeze([
   { id: "salato", city: "Salmastra", faction: "Salato", theme: "salt-crystal", biome: "crystal", landmark: "salt-cathedral", areaA: "Piazza dei Cristalli", areaB: "Distese di Sale", sky: "#a6b8b6", fog: "#d2d8ca", ground: "#778b83", path: "#e1ddc8", accent: "#f3eedc" },
   { id: "arabnite", city: "Arabnite", faction: "Arabnite", theme: "desert-bazaar", biome: "desert", landmark: "arabnite-bazaar", areaA: "Bazar delle Caramelle", areaB: "Giardini delle Monete", sky: "#e2a35d", fog: "#d99b69", ground: "#9b613d", path: "#e4c18b", accent: "#ffcf7a", district: "Il bazar dei Sognatori: barattoli, caramelle, mercanti e ricompense da raccogliere." },
   { id: "amargenta", city: "Amargenta", faction: "Amaro", theme: "coffee-garden", biome: "coffee", landmark: "coffee-heart", areaA: "Piazza del Retrogusto", areaB: "Giardino del Retrogusto", sky: "#718d7c", fog: "#9eb5a5", ground: "#3d693d", path: "#c18a58", accent: "#d6a36a", district: "Borgo montano terrazzato, torrefazione, fontana-tazzina, serre e giardini segreti." },
-]);
+].map((city) => Object.freeze(city)));
 
 const EXTRA_CITY_SPECIALS = {
   arabnite: [
@@ -78,12 +79,12 @@ export function createAdventureWorldCityCatalog(cities = [], lore = {}) {
     const source = byId.get(option.id);
     const factionLore = lore?.[option.id] || {};
     const npcs = source
-      ? (Array.isArray(factionLore.npcs) ? factionLore.npcs : []).map(([name, dialogue], index) => ({
+      ? (Array.isArray(factionLore.npcs) ? factionLore.npcs : []).map(([name, dialogue], index) => Object.freeze({
           id: option.id + "-resident-" + index,
           name,
           dialogue,
         }))
-      : (EXTRA_NPCS[option.id] || []).map(([name, dialogue], index) => ({
+      : (EXTRA_NPCS[option.id] || []).map(([name, dialogue], index) => Object.freeze({
           id: option.id + "-resident-" + index,
           name,
           dialogue,
