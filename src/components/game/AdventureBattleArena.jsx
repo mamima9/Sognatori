@@ -1003,31 +1003,6 @@ while (remainingActions.length > 0) {
           />
         </div>
 
-        {adventureMode && opponentTraveler && (
-          <section className="relative mb-3 min-h-[92px] overflow-hidden rounded-2xl border border-amber-200/20 bg-gradient-to-r from-[#171b32] via-[#352746] to-[#172b3b] shadow-[0_12px_36px_rgba(0,0,0,.32)]">
-            <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(circle at 76% 35%, rgba(244,190,111,.45), transparent 28%), linear-gradient(135deg, transparent 45%, rgba(255,255,255,.06) 46%, transparent 47%)" }} />
-            <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-200/50 to-transparent" />
-            <div className="relative flex min-h-[92px] items-center gap-3 px-4 sm:px-6">
-              <div className="min-w-0 flex-1 py-4">
-                <div className="mb-1 text-[9px] font-black uppercase tracking-[.28em] text-amber-200/65">
-                  {lang === "en" ? "CHALLENGER" : "SFIDANTE"}
-                </div>
-                <div className="truncate text-xl font-black tracking-tight text-white sm:text-2xl">
-                  {opponentTraveler}
-                </div>
-                <div className="mt-1 text-[10px] font-bold uppercase tracking-[.2em] text-amber-100/55">
-                  {opponentFaction ? (lang === "en" ? opponentFaction + " faction" : "Fazione " + opponentFaction) : (lang === "en" ? "Adventure rival" : "Rivale dell'avventura")}
-                </div>
-                <div className="mt-2 h-1 w-20 rounded-full bg-gradient-to-r from-amber-300/90 to-transparent" />
-              </div>
-              <div className="hidden pr-3 text-right sm:block">
-                <div className="text-[9px] font-black uppercase tracking-[.25em] text-white/35">{lang === "en" ? "DUEL" : "DUELLO"}</div>
-                <div className="mt-1 text-2xl font-black text-amber-100/80">VS</div>
-              </div>
-            </div>
-          </section>
-        )}
-
         {visibleLogs.length > 0 && (
           <div className="flex justify-center mb-2">
             <motion.div
