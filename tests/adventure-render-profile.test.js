@@ -78,8 +78,9 @@ test("constrained devices disable realtime shadows in both 3D scenes", async () 
     readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8"),
     readFile(new URL("../src/components/game/AdventureHouseInterior.jsx", import.meta.url), "utf8"),
   ]);
-  assert.match(overworld, /renderer\.shadowMap\.enabled=!renderProfile\.constrained/);
-  assert.match(overworld, /sun\.castShadow=!renderProfile\.constrained/);
+  // The overworld intentionally disables realtime shadows entirely to prevent the black shadow artifact.
+  assert.match(overworld, /renderer\.shadowMap\.enabled=false/);
+  assert.match(overworld, /sun\.castShadow=false/);
   assert.match(house, /renderer\.shadowMap\.enabled=!renderProfile\.constrained/);
   assert.match(house, /lamp\.castShadow=!renderProfile\.constrained/);
   assert.match(house, /sun\.castShadow=!renderProfile\.constrained/);
