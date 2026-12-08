@@ -13,7 +13,6 @@ Questo registro distingue ciò che è presente nel codice da ciò che è stato v
 
 | Destinazione | Landmark e 4 special | Residenti/dialoghi | Incarico residente | Risorse/vena | Interni | Dungeon/enigmi | Minigiochi/economia | Musica |
 |---|---|---|---|---|---|---|---|---|
-| Lumequieto | PRESENTE / testato | PRESENTE / testato | N/A | DA AUDITARE | DA AUDITARE | DA AUDITARE | PARZIALE | PARZIALE |
 | Braciombra | PRESENTE / testato | PRESENTE / testato | PARZIALE | PARZIALE | DA AUDITARE | DA AUDITARE | DA AUDITARE | PARZIALE |
 | Ferrovia | PRESENTE / testato | PRESENTE / testato | PARZIALE | PARZIALE | DA AUDITARE | DA AUDITARE | DA AUDITARE | PARZIALE |
 | Verdelume | PRESENTE / testato | PRESENTE / testato | PARZIALE | PARZIALE | DA AUDITARE | DA AUDITARE | DA AUDITARE | PARZIALE |
@@ -32,7 +31,7 @@ Questo registro distingue ciò che è presente nel codice da ciò che è stato v
 
 | Sistema | Stato | Criterio per dichiararlo completo |
 |---|---|---|
-| Catalogo di 14 destinazioni e landmark 3D distinti | PRESENTE / testato | ID, landmark e quattro special per città coperti dai test; non equivale al ripristino estetico completo |
+| Catalogo di 13 destinazioni e landmark 3D distinti | PRESENTE / testato | ID, landmark e quattro special per città coperti dai test; non equivale al ripristino estetico completo |
 | 11 incarichi residenti | PARZIALE | Test unitari sui dati e progressione; verificare ancora flusso autenticato, dialoghi in scena, consegna e persistenza condivisa end-to-end |
 | Nodi risorsa e field kit condivisi | PARZIALE | RPC server-authoritative e nodi definiti; migrazioni da applicare/verificare sul progetto Supabase e test multiutente reale ancora da fare |
 | 44 vene nascoste / 4 zone / 33 indizi | PARZIALE | Dati e RPC presenti; migrazione remota e comportamento multiutente non confermati |
@@ -281,3 +280,12 @@ Le note precedenti che descrivono i Sognatori come sole silhouette 2.5D sono sup
 - Corretto il controller del player: l'animazione del rig riceve lo stato effettivo di movimento e salto, anziché restare sempre in idle. Il modello eredita orientamento e posizione dal gruppo avatar.
 
 **Stato realistico:** prima implementazione funzionale dei 64 rig procedurali completata nel codice. Non sono ancora 64 modelli artistici indipendenti esportati in GLB/FBX né clip di animazione authored individualmente. Restano controllo visivo in browser/dispositivi, rifinitura delle silhouette per ogni identità e ottimizzazione delle performance su mobile. La CI sul commit più recente deve essere verificata prima di dichiarare stabile questo incremento.
+
+
+## Rimozione di Lumequieto dal mondo giocabile — 7 dicembre 2026
+
+- Lumequieto è stata rimossa dal catalogo canonico di Avventura 3D: le destinazioni giocabili sono ora 13.
+- Il renderer unificato parte sempre dal capitolo città standard; la vecchia progressione a capitoli di Lumequieto non viene più montata nella route di Avventura.
+- Le missioni residenti, le prove cittadine, il tema degli interni e le voci del catalogo non includono più Lumequieto.
+- I vecchi capitoli e le relative migrazioni restano nell'archivio storico del repository, ma non costituiscono più una città selezionabile.
+- La migrazione `202612070001_remove_lumequieto_city.sql` aggiorna le allowlist RPC e trasferisce le sessioni che puntavano a Lumequieto su Braciombra. Va applicata al database Supabase prima di considerare completata anche la rimozione lato server.

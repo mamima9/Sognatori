@@ -31,13 +31,13 @@ test("legacy forest treasure and final boss rewards are recorded without local-s
   assert.match(audit, /seconda fase al 50% degli HP/);
 });
 
-test("3D scenery is not mistaken for a connected playable dungeon chain", () => {
+test("the archived Lumequieto dungeon chain is not mounted in the thirteen-city 3D world", () => {
   assert.match(scene, /Bosco dei Sussurri/);
   assert.match(scene, /Archivista delle Rune/);
   assert.match(scene, /Custode del Sigillo/);
-  assert.match(unified, /stage=\{Number\(session\?\.world_state\?\.progression\?\.lumequieto_dungeon\?\.stage\)\|\|0\}/);
-  assert.match(unified, /advanceLumequietoStage/);
-  assert.match(scene, /targetStage:stage\+1/);
+  assert.match(unified, /stage=\{0\}/);
+  assert.doesNotMatch(unified, /advanceLumequietoStage|lumequieto_dungeon/);
+  assert.doesNotMatch(unified, /recordLumequietoEvent/);
   assert.match(audit, /non equivale ancora alla catena completa/);
   assert.match(audit, /Requisiti Piazza → Bosco.*PARZIALE/);
   assert.match(audit, /Requisiti Bosco → Archivio.*PARZIALE/);

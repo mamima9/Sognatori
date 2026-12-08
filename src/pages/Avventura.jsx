@@ -40,8 +40,9 @@ import { drawAdventureCitySpecials, ADVENTURE_CITY_SPECIALS } from "@/lib/advent
 */
 
 const WORLD = {
-  width: 3600,
-  height: 2400,
+  // Ogni distretto dispone di un territorio continuo molto più ampio.
+  width: 7200,
+  height: 4800,
 };
 
 const PLAYER = {
@@ -72,9 +73,9 @@ const EXPEDITION_DISCOVERY_CLUES = {
 // Ogni specie compare una sola volta nella città della propria fazione.
 const WILD_CORNER_ANCHORS = [
   { x: 430, y: 390, corner: "NO" },
-  { x: 3170, y: 390, corner: "NE" },
-  { x: 430, y: 2010, corner: "SO" },
-  { x: 3170, y: 2010, corner: "SE" },
+  { x: 6770, y: 390, corner: "NE" },
+  { x: 430, y: 4410, corner: "SO" },
+  { x: 6770, y: 4410, corner: "SE" },
 ];
 
 const FACTION_LORE_SITES = {
@@ -291,6 +292,61 @@ function drawSognatoreHabitat(ctx, rosterId, faction, x, y, label, cornerIndex =
   ctx.restore();
 }
 
+
+function drawAdventureRunePortal(ctx, x, y) {
+  ctx.save(); ctx.translate(x, y); ctx.imageSmoothingEnabled = false;
+  const pulse = 0.72 + Math.sin(performance.now() / 430) * 0.12; ctx.globalAlpha = pulse;
+  ctx.fillStyle = "rgba(0,0,0,.32)"; ctx.beginPath(); ctx.ellipse(0, 31, 82, 19, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#a98be9"; ctx.lineWidth = 12; ctx.beginPath(); ctx.ellipse(0, -25, 55, 76, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = "#e8d8ff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, -25, 42, 63, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "rgba(111,75,180,.25)"; ctx.beginPath(); ctx.ellipse(0, -25, 38, 59, 0, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + performance.now() / 1800; ctx.fillStyle = i % 2 ? "#f6df9b" : "#cbb7ff"; ctx.fillRect(Math.round(Math.cos(a) * 67 - 3), Math.round(-25 + Math.sin(a) * 86 - 3), 6, 6); }
+  ctx.globalAlpha = 1; ctx.fillStyle = "rgba(7,13,18,.92)"; ctx.fillRect(-76, 66, 152, 25);
+  ctx.fillStyle = "#f0e2ff"; ctx.font = "bold 12px monospace"; ctx.textAlign = "center"; ctx.fillText("PORTALE DELLE RUNE", 0, 83); ctx.restore();
+}
+const ADVENTURE_INTERACTIVE_PROPS = {
+  chest: { x: 1510, y: 884, radius: 150 },
+  bench: { x: 1690, y: 1040, radius: 150 },
+};
+
+function drawAdventureInteractiveProps(ctx, chestOpen = false, seated = false) {
+  // Scrigno e panchina: coordinate condivise con il sistema d'interazione.
+  ctx.save();
+  // Scrigno: coperchio visibilmente ruotato quando viene aperto.
+  ctx.fillStyle = "rgba(0,0,0,.28)";
+  ctx.beginPath(); ctx.ellipse(1510, 900, 48, 13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#5b3425"; ctx.fillRect(1474, 867, 72, 39);
+  ctx.fillStyle = "#9b6338"; ctx.fillRect(1479, 872, 62, 29);
+  ctx.fillStyle = "#d9ad58"; ctx.fillRect(1505, 872, 10, 29);
+  ctx.fillStyle = "#f4d477"; ctx.fillRect(1507, 883, 6, 9);
+  if (chestOpen) {
+    ctx.save(); ctx.translate(1510, 869); ctx.rotate(-0.72);
+    ctx.fillStyle = "#6b3d27"; ctx.fillRect(-36, -22, 72, 19);
+    ctx.fillStyle = "#c18a4d"; ctx.fillRect(-31, -18, 62, 11);
+    ctx.fillStyle = "#f7d879"; ctx.fillRect(-5, -17, 10, 9);
+    ctx.restore();
+    ctx.fillStyle = "rgba(255,215,105,.24)";
+    ctx.beginPath(); ctx.arc(1510, 858, 43, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffe69a"; ctx.fillRect(1499, 846, 22, 4);
+  } else {
+    ctx.fillStyle = "#6b3d27"; ctx.fillRect(1474, 854, 72, 16);
+    ctx.fillStyle = "#c18a4d"; ctx.fillRect(1479, 857, 62, 9);
+  }
+  // Panchina con seduta, schienale e gambe leggibili.
+  ctx.fillStyle = "rgba(0,0,0,.25)";
+  ctx.beginPath(); ctx.ellipse(1690, 1070, 65, 13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#493126"; ctx.fillRect(1637, 1022, 106, 13);
+  ctx.fillStyle = "#a66b3e"; ctx.fillRect(1641, 1025, 98, 8);
+  ctx.fillStyle = "#70452d"; ctx.fillRect(1641, 1040, 98, 13);
+  ctx.fillStyle = "#bd8750"; ctx.fillRect(1644, 1042, 92, 7);
+  ctx.fillStyle = "#493126"; ctx.fillRect(1647, 1034, 8, 39); ctx.fillRect(1725, 1034, 8, 39);
+  if (seated) {
+    ctx.fillStyle = "#e8d0a6"; ctx.fillRect(1681, 1010, 18, 10);
+    ctx.fillStyle = "#6b8cbd"; ctx.fillRect(1680, 1020, 20, 15);
+  }
+  ctx.restore();
+}
+
 function drawFactionLoreSite(ctx, faction, x, y, label, cornerIndex = 0) {
   const palettes = {
     Demone: ["#512d35", "#e86b4e", "#ffc06c"],
@@ -303,7 +359,7 @@ function drawFactionLoreSite(ctx, faction, x, y, label, cornerIndex = 0) {
     Marino: ["#20566c", "#57c1c8", "#c4f4e9"],
     Orso: ["#57412f", "#a9804e", "#e8c990"],
     Mago: ["#463b68", "#9e87d7", "#f2d68a"],
-    Salato: ["#646d69", "#bfc6b9", "#fff7e4"],
+    Salato: ["#9a7775", "#d9b8ad", "#fff4e8"],
   };
   const [dark, main, light] = palettes[faction] || palettes.Natura;
   ctx.save();
@@ -384,6 +440,7 @@ const MAP_DOOR = { x: 1800, y: 2220, radius: 94 };
 const MAP_NORTH_DOOR = { x: 1800, y: 150, radius: 94 };
 // Porta segreta sul margine occidentale di Verdelume/Amargenta.
 const AMARGENTA_DOOR = { x: 145, y: 1200, radius: 94 };
+const RUNE_PORTAL = { x: 2180, y: 1200, radius: 190 };
 const AMARGENTA_SPAWN = { x: 320, y: 1200 }; // punto di ritorno sul lato Natura
 const AMARGENTA_CITY_SPAWN = { x: 1190, y: 1200 }; // ingresso ovest della città, dentro la scena
 const MAP_SPAWN = { x: 1800, y: 320 };
@@ -464,7 +521,7 @@ function buildWorld() {
   const trees = [];
   const rocks = [];
 
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < 600; i++) {
     const x = 80 + rand() * (WORLD.width - 160);
     const y = 80 + rand() * (WORLD.height - 160);
 
@@ -494,7 +551,7 @@ function buildWorld() {
     });
   }
 
-  for (let i = 0; i < 65; i++) {
+  for (let i = 0; i < 260; i++) {
     const x = 80 + rand() * (WORLD.width - 160);
     const y = 80 + rand() * (WORLD.height - 160);
     if (
@@ -536,7 +593,7 @@ const NPC_FACTION_COLORS = {
   Demone: "#e87958", Robot: "#70d8cf", Natura: "#91c86b",
   Nuvola: "#c8e5ff", Umano: "#d6a36d", Luce: "#f5dc7b",
   Dolce: "#efa8d0", Marino: "#72d4dc", Orso: "#bd9562",
-  Mago: "#b9a1ed", Salato: "#d4d2bd",
+  Mago: "#b9a1ed", Salato: "#e5b9ae",
 };
 
 function buildOutdoorNPCs(city, lore, gameTime = 9) {
@@ -591,32 +648,32 @@ const ZONES = [
     name: "Prato dei Sogni",
     x: 0,
     y: 0,
-    w: 1800,
-    h: 1200,
+    w: 3600,
+    h: 2400,
     color: "#5b8f4d",
   },
   {
     name: "Bosco delle Ombre",
     x: 0,
-    y: 1200,
-    w: 1600,
-    h: 1200,
+    y: 2400,
+    w: 3600,
+    h: 2400,
     color: "#355c43",
   },
   {
     name: "Monti di Cenere",
-    x: 1800,
-    y: 1200,
-    w: 1800,
-    h: 1200,
+    x: 3600,
+    y: 2400,
+    w: 3600,
+    h: 2400,
     color: "#655d55",
   },
   {
     name: "Valle Dorata",
-    x: 1800,
+    x: 3600,
     y: 0,
-    w: 1800,
-    h: 1200,
+    w: 3600,
+    h: 2400,
     color: "#a38b45",
   },
 ];
@@ -648,20 +705,20 @@ function drawGroundTiles(ctx, camera, viewWidth, viewHeight, scale, faction = "N
     Marino: ["#367b88", "#438e9b", "#58a5ae", "#2e697e", "#80c1c5"],
     Orso: ["#766044", "#92734d", "#aa875a", "#624e3c", "#c09b69"],
     Mago: ["#62517f", "#79649a", "#907ab0", "#51436e", "#b09ad0"],
-    Salato: ["#a96f77", "#c98e91", "#d9a5a5", "#98676d", "#e8c5c2"],
+    Salato: ["#c59a94", "#dfbdb2", "#f1ded3", "#ae817e", "#fff4e8"],
     Amaro: ["#39252a", "#56352f", "#765044", "#9b6848", "#c18a50"],
   };
   const factionPalette = factionPalettes[faction] || palettes["Prato dei Sogni"];
   const detailColors = {
     Amaro: "#e5b66b", Robot: "#d4d9de", Nuvola: "#ffffff", Umano: "#858b91",
-    Dolce: "#e5c18a", Salato: "#e8c5c2",
+    Dolce: "#e5c18a", Salato: "#fff0e5",
   };
   const detailColor = detailColors[faction] || "#83b365";
   const flowerColors = faction === "Robot" ? ["#d4d9de", "#f6f8fa", "#aeb8c1", "#ffffff"]
     : faction === "Nuvola" ? ["#ffffff", "#f4f9fd", "#d3e2ec", "#ffffff"]
     : faction === "Umano" ? ["#858b91", "#d5d9dd", "#aeb3b8", "#ffffff"]
     : faction === "Dolce" ? ["#e5c18a", "#fff0d0", "#d9b17f", "#f0d7b5"]
-    : faction === "Salato" ? ["#e8c5c2", "#fff0e8", "#d9a5a5", "#f1d8d5"]
+    : faction === "Salato" ? ["#f1ded3", "#fff8ef", "#dfbdb2", "#ead0c6"]
     : ["#f4e8c4", "#e8a8c8", "#d7e9ef", "#f1cf72"];
   for (let y = top; y < bottom; y += tile) {
     for (let x = left; x < right; x += tile) {
@@ -769,7 +826,7 @@ function drawFactionBorderTerrain(ctx, faction) {
     Marino: ["#183747","#24566a","#347e8c","#69aeb0","#b5e0d5"],
     Orso: ["#30291f","#514333","#786044","#a4875b","#d0b98b"],
     Mago: ["#28233b","#403657","#62577f","#9384b4","#d2c5e8"],
-    Salato: ["#3e3035","#685057","#98767a","#c3a0a0","#ead8ce"],
+    Salato: ["#66504f","#987775","#c49d94","#e3c9bd","#fff1e5"],
   };
   const p = themes[faction] || themes.Natura;
   const seeded = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -828,19 +885,18 @@ function drawFactionBorderTerrain(ctx, faction) {
     fillRidge(null,p[2],side==="left"||side==="right"?330:300,side);
     fillRidge(null,p[0],side==="left"||side==="right"?150:135,side);
   }
-  // Paesaggi iconici dedicati: niente montagne generiche nelle cinque città speciali.
-  const customLandscape = ["Dolce","Nuvola","Marino","Mago","Robot"].includes(faction);
-  if (!customLandscape) {
-    for(let i=0;i<8;i++){
-      const x= -450+i*650;
-      drawMountain(x,-310,0.9+(i%3)*.18,faction==="Demone");
-      drawMountain(x,WORLD.height+310,0.82+(i%4)*.13,faction==="Demone");
-    }
-    for(let i=0;i<6;i++){
-      const y= -250+i*570;
-      ctx.save();ctx.translate(-320,y);ctx.rotate(-Math.PI/2);drawMountain(0,0,.78+(i%3)*.16,faction==="Demone");ctx.restore();
-      ctx.save();ctx.translate(WORLD.width+320,y);ctx.rotate(Math.PI/2);drawMountain(0,0,.78+(i%3)*.16,faction==="Demone");ctx.restore();
-    }
+  // Cinta montuosa continua: ogni distretto termina con montagne nei colori
+  // della propria fazione. Le creste entrano leggermente nella mappa per essere
+  // chiaramente visibili anche quando la camera raggiunge i confini.
+  for(let i=0;i<10;i++){
+    const x = -180 + i * 820;
+    drawMountain(x, 145, 0.9 + (i%3)*0.2, faction==="Demone");
+    drawMountain(x, WORLD.height - 145, 0.88 + (i%4)*0.16, faction==="Demone");
+  }
+  for(let i=0;i<8;i++){
+    const y = -120 + i * 720;
+    ctx.save();ctx.translate(145,y);ctx.rotate(-Math.PI/2);drawMountain(0,0,0.82+(i%3)*0.18,faction==="Demone");ctx.restore();
+    ctx.save();ctx.translate(WORLD.width-145,y);ctx.rotate(Math.PI/2);drawMountain(0,0,0.82+(i%4)*0.15,faction==="Demone");ctx.restore();
   }
 
   const drawCandyHill = (x,y,s) => {
@@ -1075,6 +1131,8 @@ export default function Avventura() {
 
   const keysRef = useRef({});
   const interactRef = useRef(null);
+  const interactiveChestRef = useRef({});
+  const seatedRef = useRef(false);
   const battleOpenRef = useRef(false);
   const setCampaignPause = useCallback((paused) => { battleOpenRef.current = paused; }, []);
 
@@ -1185,6 +1243,10 @@ const [message, setMessage] = useState("");
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
     };
   }, [environmentalEvent]);
+
+  const [runePortalOpen, setRunePortalOpen] = useState(false);
+  const runePortalOpenRef = useRef(false);
+  const setRunePortalVisibility = (open) => { runePortalOpenRef.current = open; if (open) keysRef.current = {}; setRunePortalOpen(open); };
 
   const [dialogue, setDialogue] = useState(null);
   const [interior, setInterior] = useState(null);
@@ -1536,6 +1598,20 @@ const [message, setMessage] = useState("");
       };
     }
 
+    const runePortalDistance = distance(current, RUNE_PORTAL);
+    if (runePortalDistance <= RUNE_PORTAL.radius + 55) return { name: "Portale delle Rune", action: "Apri", detail: "Viaggio rapido gratuito · scegli un distretto sbloccato" };
+
+    const chestDistance = distance(current, ADVENTURE_INTERACTIVE_PROPS.chest);
+    const benchDistance = distance(current, ADVENTURE_INTERACTIVE_PROPS.bench);
+    if (seatedRef.current) return { name: "Panchina", action: "Alzati", detail: "Sei seduto · interazione gratuita" };
+    if (benchDistance <= ADVENTURE_INTERACTIVE_PROPS.bench.radius &&
+        benchDistance <= chestDistance) return { name: "Panchina", action: "Siediti", detail: "Riposa un momento · interazione gratuita" };
+    if (chestDistance <= ADVENTURE_INTERACTIVE_PROPS.chest.radius) return {
+      name: "Scrigno del distretto",
+      action: interactiveChestRef.current[activeMapId] ? "Richiudi" : "Apri",
+      detail: "Interagisci per " + (interactiveChestRef.current[activeMapId] ? "chiudere" : "aprire") + " lo scrigno · gratuito",
+    };
+
     const southDoorDistance = distance(current, MAP_DOOR);
     if (southDoorDistance < MAP_DOOR.radius + 42) {
       const unlocked = personalAllDoorsUnlocked || defeatedLeaders.has(activeMapId);
@@ -1700,7 +1776,7 @@ const [message, setMessage] = useState("");
 
       last = now;
 
-      if (battleOpenRef.current || encounterOpenRef.current || challengerEncounterOpenRef.current || interior || expeditionJournalOpen || environmentalEventRef.current) {
+      if (battleOpenRef.current || encounterOpenRef.current || challengerEncounterOpenRef.current || interior || expeditionJournalOpen || environmentalEventRef.current || runePortalOpenRef.current) {
         animation = requestAnimationFrame(loop);
         return;
       }
@@ -1745,6 +1821,8 @@ const [message, setMessage] = useState("");
       ) {
         dx += 1;
       }
+
+      if (seatedRef.current) { dx = 0; dy = 0; }
 
       if (dx || dy) {
         const length = Math.hypot(dx, dy);
@@ -1817,12 +1895,14 @@ const [message, setMessage] = useState("");
           }
         }
 
-        // I Sognatori sono creature fisiche: il primo dorme sul sentiero come un
-        // guardiano vivente. Non si attraversa il suo corpo: bisogna avvicinarsi e interagire.
+        // I Sognatori incontrati durante l'esplorazione non devono diventare muri:
+        // si può camminare accanto e oltrepassarli liberamente. Solo eventuali
+        // guardiani esplicitamente marcati come ostacolo mantengono una collisione morbida.
         if (!blocked && !inMainCityPassage) {
           for (const wild of wildRef.current) {
-            const bodyRadius = wild.isSleepingBlocker ? 78 : 34;
-            if (Math.hypot(next.x - wild.x, next.y - wild.y) < bodyRadius + PLAYER.size * 0.45) {
+            if (!wild.isSleepingBlocker) continue;
+            const bodyRadius = 42;
+            if (Math.hypot(next.x - wild.x, next.y - wild.y) < bodyRadius + PLAYER.size * 0.3) {
               blocked = true;
               break;
             }
@@ -2076,7 +2156,7 @@ const [message, setMessage] = useState("");
       /* SENTIERI: bordi d'erba, terra calda e tracce di ghiaia. */
       const pathPalettes = {
         Robot: ["#4f5b65", "#8b969f", "#d4d9de", "#aeb8c1"],
-        Salato: ["#80565d", "#c98e91", "#e8c5c2", "#b9787e"],
+        Salato: ["#9a7775", "#d9b8ad", "#fff4e8", "#b78d88"],
         Dolce: ["#815333", "#c89a62", "#e5c18a", "#b77b45"],
         Nuvola: ["#aabac8", "#e3edf4", "#ffffff", "#d3e2ec"],
         Umano: ["#292c31", "#55585d", "#858b91", "#41454b"],
@@ -2147,6 +2227,9 @@ const [message, setMessage] = useState("");
         drawWildArea(ctx, activeWildArea);
       }
 
+      drawAdventureRunePortal(ctx, RUNE_PORTAL.x, RUNE_PORTAL.y);
+      drawAdventureInteractiveProps(ctx, !!interactiveChestRef.current[activeMapId], seatedRef.current);
+
       // Portale di collegamento: ogni mappa conduce alla successiva.
       const currentLeaderDefeated = defeatedLeaders.has(activeMapId);
       const canUseCityDoors = personalAllDoorsUnlocked || currentLeaderDefeated;
@@ -2184,7 +2267,7 @@ const [message, setMessage] = useState("");
           Marino: ["#294d60", "#4b8795", "#9bd1d0"],
           Orso: ["#49372b", "#806044", "#b9915c"],
           Mago: ["#3d3655", "#776b9d", "#c1b2e8"],
-          Salato: ["#80565d", "#c98e91", "#e8c5c2"],
+          Salato: ["#9a7775", "#d9b8ad", "#fff4e8"],
         };
         const [rockShadow, rockMid, rockLight] = rockPalettes[activeCity.faction] || rockPalettes.Natura;
         for (const rock of WORLD_OBJECTS.rocks) {
@@ -2247,7 +2330,7 @@ const [message, setMessage] = useState("");
           Umano:["#292c31","#55585d","#858b91"], Luce:["#796039","#c09a4c","#f4d887"],
           Dolce:["#815333","#c89a62","#e5c18a"], Marino:["#294d60","#4b8795","#9bd1d0"],
           Orso:["#49372b","#806044","#b9915c"], Mago:["#3d3655","#776b9d","#c1b2e8"],
-          Salato:["#80565d","#c98e91","#e8c5c2"],
+          Salato:["#9a7775","#d9b8ad","#fff4e8"],
         };
         const [rockShadow,rockMid,rockLight]=rockPalettes[activeCity.faction]||rockPalettes.Natura;
         for (const rock of WORLD_OBJECTS.rocks) {
@@ -2525,6 +2608,72 @@ const [message, setMessage] = useState("");
         );
       }
 
+      // CIELO SEMPRE PRESENTE: stelle visibili e nuvole tinte secondo il distretto.
+      // Il livello è in coordinate schermo, così resta leggibile durante l'esplorazione.
+      const skyPalette = {
+        Demone: ["#ff805f", "#ffbd83", "#7d3944"],
+        Robot: ["#b8e7ee", "#e4f6ff", "#587f91"],
+        Natura: ["#9bdc91", "#d4f4b7", "#416b4a"],
+        Nuvola: ["#d9eaff", "#ffffff", "#829fc7"],
+        Umano: ["#e8d5a8", "#fff0ce", "#8d795f"],
+        Luce: ["#ffe58a", "#fff6c8", "#b58b42"],
+        Dolce: ["#ffb9d8", "#ffe0ed", "#a65e91"],
+        Marino: ["#79e5f1", "#c5f8ff", "#286b91"],
+        Orso: ["#d7b17b", "#f0d7a8", "#79573d"],
+        Mago: ["#c9aaff", "#f0ddff", "#66518f"],
+        Salato: ["#e9b9b1", "#fff0e8", "#a97978"],
+      };
+      const cloudColors = skyPalette[activeCity.faction] || skyPalette.Natura;
+      const skyNow = performance.now();
+      const starDensity = Math.max(34, Math.floor((w * h) / 11500));
+      for (let i = 0; i < starDensity; i++) {
+        const sx = ((i * 197.37 + 31) % w);
+        const sy = ((i * 83.19 + 17) % h);
+        const twinkle = 0.48 + (Math.sin(skyNow / 520 + i * 1.7) + 1) * 0.26;
+        const radius = i % 11 === 0 ? 1.8 : i % 4 === 0 ? 1.25 : 0.75;
+        ctx.globalAlpha = twinkle * (night > 0 ? 1 : 0.78);
+        ctx.fillStyle = i % 7 === 0 ? cloudColors[1] : "#fff8df";
+        ctx.beginPath();
+        ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+        ctx.fill();
+        if (i % 11 === 0) {
+          ctx.fillRect(sx - 3, sy - 0.5, 6, 1);
+          ctx.fillRect(sx - 0.5, sy - 3, 1, 6);
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // Nubi morbide in movimento, con tonalità specifiche della fazione.
+      const cloudBands = [
+        { x: (skyNow * 0.008) % (w + 260) - 130, y: h * 0.13, scale: 1.0 },
+        { x: w - ((skyNow * 0.005 + 210) % (w + 300)), y: h * 0.29, scale: 0.78 },
+        { x: ((skyNow * 0.003 + w * 0.55) % (w + 340)) - 170, y: h * 0.07, scale: 0.62 },
+      ];
+      for (const cloud of cloudBands) {
+        ctx.save();
+        ctx.translate(cloud.x, cloud.y);
+        ctx.scale(cloud.scale, cloud.scale);
+        ctx.globalAlpha = 0.25;
+        ctx.fillStyle = cloudColors[2];
+        ctx.beginPath();
+        ctx.ellipse(0, 8, 92, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.42;
+        ctx.fillStyle = cloudColors[0];
+        for (const puff of [[-54, 2, 29], [-20, -12, 36], [19, -8, 31], [52, 4, 25]]) {
+          ctx.beginPath();
+          ctx.arc(puff[0], puff[1], puff[2], 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 0.32;
+        ctx.fillStyle = cloudColors[1];
+        ctx.beginPath();
+        ctx.ellipse(-18, -19, 34, 13, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+
       frame =
         requestAnimationFrame(
           draw
@@ -2787,7 +2936,7 @@ const [message, setMessage] = useState("");
   };
 
   const interact = () => {
-    if (environmentalEventRef.current || expeditionJournalOpen || dialogue || encounter || challengerEncounter || interior || battleOpenRef.current) return;
+    if (environmentalEventRef.current || runePortalOpenRef.current || expeditionJournalOpen || dialogue || encounter || challengerEncounter || interior || battleOpenRef.current) return;
 
     const currentPosition = playerRef.current;
     const interactionRadius = 105;
@@ -2816,6 +2965,14 @@ const [message, setMessage] = useState("");
       setPlayer({ ...AMARGENTA_SPAWN });
       setMessage("Sei tornato a Verdelume.");
       setTimeout(() => setMessage(""), 2200);
+      return;
+    }
+
+    // Il Portale delle Rune ha priorità su NPC e oggetti vicini.
+    if (distance(currentPosition, RUNE_PORTAL) <= RUNE_PORTAL.radius + 55) {
+      // Il viaggio rapido è un servizio del mondo: non consuma azioni della spedizione.
+      keysRef.current = {};
+      setRunePortalVisibility(true);
       return;
     }
 
@@ -2856,6 +3013,41 @@ const [message, setMessage] = useState("");
       }
       setMessage("Porta nord sigillata. La progressione avviene solo verso sud, dopo aver sconfitto il Capo fazione.");
       setTimeout(() => setMessage(""), 2800);
+      return;
+    }
+
+
+    // Oggetti ambientali realmente interattivi: scrigno apribile e panchina utilizzabile.
+    const chestDistance = distance(currentPosition, ADVENTURE_INTERACTIVE_PROPS.chest);
+    const benchDistance = distance(currentPosition, ADVENTURE_INTERACTIVE_PROPS.bench);
+
+    // Oggetti ambientali: interazioni gratuite, indipendenti dai Punti Azione
+    // della spedizione. La panchina resta attivabile anche per rialzarsi.
+    if (seatedRef.current || (benchDistance <= ADVENTURE_INTERACTIVE_PROPS.bench.radius &&
+        benchDistance <= chestDistance)) {
+      if (seatedRef.current) {
+        seatedRef.current = false;
+        keysRef.current = {};
+        setMessage("Ti sei alzato dalla panchina.");
+      } else {
+        seatedRef.current = true;
+        playerFacingRef.current = { x: 0, y: -1 };
+        playerRef.current = { x: ADVENTURE_INTERACTIVE_PROPS.bench.x, y: ADVENTURE_INTERACTIVE_PROPS.bench.y };
+        cameraRef.current = { ...playerRef.current };
+        setPlayer({ ...playerRef.current });
+        keysRef.current = {};
+        setMessage("Ti sei seduto sulla panchina. Premi E per alzarti.");
+      }
+      window.setTimeout(() => setMessage(""), 2600);
+      return;
+    }
+    if (chestDistance <= ADVENTURE_INTERACTIVE_PROPS.chest.radius) {
+      const isOpen = !!interactiveChestRef.current[activeMapId];
+      interactiveChestRef.current = { ...interactiveChestRef.current, [activeMapId]: !isOpen };
+      setMessage(isOpen
+        ? "Hai richiuso lo scrigno."
+        : "Lo scrigno si apre! Il coperchio si solleva e rivela il suo contenuto.");
+      window.setTimeout(() => setMessage(""), 2600);
       return;
     }
 
@@ -3106,7 +3298,7 @@ const [message, setMessage] = useState("");
         <div className="hidden text-center text-[10px] font-bold leading-5 text-white/45 sm:block">WASD / FRECCE<br/>PER MUOVERTI</div>
         <div className="flex items-center gap-1.5">
           <button type="button" onClick={endExpeditionTurn} disabled={turnAdvancePending || !!environmentalEvent} aria-label="Termina il turno e ripristina le tre azioni" className="rounded-lg border border-white/15 bg-[#29372e] px-2.5 py-3 text-[10px] font-black text-white/80 active:scale-95 disabled:cursor-wait disabled:opacity-50">{turnAdvancePending ? "..." : "FINE TURNO"}</button>
-          <button type="button" onClick={interact} disabled={expeditionActions === 0 || !!environmentalEvent} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-3 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">{expeditionActions === 0 ? "0 AP" : contextualInteraction ? "E · " + contextualInteraction.action.toUpperCase() : "E · ESPLORA"}</button>
+          <button type="button" onClick={interact} disabled={!!environmentalEvent} className="rounded-xl border border-emerald-200/30 bg-emerald-300 px-3 py-4 text-xs font-black tracking-wide text-[#142116] shadow-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">{contextualInteraction ? "E · " + contextualInteraction.action.toUpperCase() : expeditionActions === 0 ? "0 AP" : "E · ESPLORA"}</button>
         </div>
       </div>
 
@@ -3134,6 +3326,35 @@ const [message, setMessage] = useState("");
                 <button type="button" onClick={() => chooseEnvironmentalEvent("skip")} className="rounded-lg px-4 py-2 text-xs font-bold text-white/55 transition hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">Lascia la vena</button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+      {runePortalOpen && (
+        <div className="fixed inset-0 z-[85] flex items-center justify-center bg-[#080611]/90 p-3 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="rune-portal-title">
+          <div className="max-h-[88dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-violet-200/35 bg-gradient-to-b from-[#292044] to-[#100d1c] p-4 shadow-[0_24px_90px_rgba(0,0,0,.75)]">
+            <div className="flex items-start justify-between gap-3">
+              <div><div className="text-[10px] font-black uppercase tracking-[.24em] text-violet-200/70">Viaggio istantaneo</div><h2 id="rune-portal-title" className="mt-1 text-xl font-black text-white">Portale delle Rune</h2><p className="mt-1 text-xs leading-5 text-white/65">Scegli un distretto già sbloccato. Quelli ancora sigillati non possono essere raggiunti.</p></div>
+              <button type="button" onClick={() => setRunePortalVisibility(false)} className="rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-black text-white/80">CHIUDI</button>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {availableCities.map((city) => {
+                const unlocked = city.id === activeMapId || personalAllDoorsUnlocked || defeatedLeaders.has(city.id);
+                const selected = city.id === activeMapId;
+                return (
+                  <button key={city.id} type="button" disabled={!unlocked} onClick={() => {
+                    if (!unlocked) return;
+                    setCityEntryDirection("north"); setActiveMapId(city.id);
+                    playerRef.current = { ...MAP_SPAWN }; cameraRef.current = { ...MAP_SPAWN }; setPlayer({ ...MAP_SPAWN });
+                    keysRef.current = {}; setRunePortalVisibility(false);
+                    setMessage("Teletrasporto completato · " + city.city); window.setTimeout(() => setMessage(""), 2400);
+                  }} className={"rounded-xl border px-3 py-3 text-left transition " + (selected ? "border-violet-200 bg-violet-300/20 shadow-[0_0_20px_rgba(196,181,253,.12)]" : unlocked ? "border-emerald-200/25 bg-emerald-900/25 hover:bg-emerald-800/45" : "cursor-not-allowed border-white/10 bg-black/20 opacity-45")}>
+                    <div className="flex items-center justify-between gap-2"><span className="font-black text-white">{city.city}</span><span className={"text-[9px] font-black uppercase tracking-wider " + (unlocked ? "text-emerald-200" : "text-white/35")}>{selected ? "QUI" : unlocked ? "SBLOCCATO" : "SIGILLATO"}</span></div>
+                    <div className="mt-1 text-[10px] font-semibold" style={{ color: city.color }}>{city.faction}</div>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3 text-center text-[10px] text-white/40">Il viaggio non modifica le conquiste o i progressi dei distretti.</div>
           </div>
         </div>
       )}
@@ -3725,7 +3946,7 @@ function drawTree(ctx, x, y, r, faction = "Natura") {
     Marino: ["#31505a", "#27677a", "#3d9ba3", "#9ce0d9"],
     Orso: ["#49372b", "#604631", "#8b633d", "#c39a61"],
     Mago: ["#403553", "#554879", "#8571b5", "#c8b7f4"],
-    Salato: ["#80565d", "#a96f77", "#c98e91", "#f1d8d5"],
+    Salato: ["#8f6c6a", "#b78d88", "#dfbdb2", "#fff4e8"],
   };
   const [bark, shade, foliage, highlight] = palettes[faction] || palettes.Natura;
   const size = Math.max(32, Math.round(r * 1.9 / 4) * 4);
@@ -3987,7 +4208,7 @@ function drawNpc(ctx, npc) {
       ctx.fillRect(-8, -49, 16, 8); ctx.fillStyle = "#d4c3f4";
       ctx.fillRect(-3, -49, 6, 2); break;
     case "Salato":
-      ctx.fillStyle = "#c5c5b4"; ctx.fillRect(-9, -45, 5, 7);
+      ctx.fillStyle = "#e7c8bd"; ctx.fillRect(-9, -45, 5, 7);
       ctx.fillRect(-2, -49, 5, 11); ctx.fillRect(5, -45, 5, 7); break;
     default:
       ctx.fillStyle = npc.color; ctx.fillRect(-10, -40, 20, 3);
@@ -4065,8 +4286,8 @@ function drawCityIdentity(ctx, city) {
       ctx.fillStyle="#bca8f0";ctx.beginPath();ctx.moveTo(0,-80);ctx.lineTo(-12,-58);ctx.lineTo(12,-58);ctx.closePath();ctx.fill();
       ctx.fillStyle="#fff0bd";ctx.fillRect(-4,-15,8,8);break;
     case "Salato":
-      ctx.fillStyle="#8a918d";ctx.fillRect(-58,30,116,12);
-      for(const [x,y,h] of [[-34,10,65],[0,-12,90],[35,14,58]]){ctx.fillStyle="#e9e5d6";ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x-15,y+8);ctx.lineTo(x+15,y+8);ctx.closePath();ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(x-3,y-h+18,5,Math.max(8,h-22));}break;
+      ctx.fillStyle="#a9827c";ctx.fillRect(-58,30,116,12);
+      for(const [x,y,h] of [[-34,10,65],[0,-12,90],[35,14,58]]){ctx.fillStyle="#e7c9bd";ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x-15,y+8);ctx.lineTo(x+15,y+8);ctx.closePath();ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(x-3,y-h+18,5,Math.max(8,h-22));}break;
   }
   ctx.restore();
 }
@@ -4116,7 +4337,7 @@ function drawFactionDistrictDetails(ctx, city) {
       for (const x of [-190,190]) { ctx.strokeStyle="#c4b2f0";ctx.lineWidth=7;ctx.strokeRect(x-25,-44,50,100);ctx.strokeStyle="#f2d68a";ctx.lineWidth=3;ctx.strokeRect(x-14,-30,28,70);ctx.fillStyle="#f2d68a";ctx.fillRect(x-4,-62,8,12); }
       plaque("ARCHIVIO DELL'ETERE", "#c4b2f0");break;
     case "Salato":
-      for (const x of [-190,190]) { ctx.fillStyle="#8a918d";ctx.fillRect(x-32,42,64,14);ctx.fillStyle="#e8e4d5";ctx.beginPath();ctx.moveTo(x,-78);ctx.lineTo(x-28,42);ctx.lineTo(x+28,42);ctx.closePath();ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(x-3,-48,6,72); }
+      for (const x of [-190,190]) { ctx.fillStyle="#a9827c";ctx.fillRect(x-32,42,64,14);ctx.fillStyle="#f0ddd1";ctx.beginPath();ctx.moveTo(x,-78);ctx.lineTo(x-28,42);ctx.lineTo(x+28,42);ctx.closePath();ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(x-3,-48,6,72); }
       plaque("VASCHE DEL SALE", "#e8e4d5");break;
   }
   ctx.restore();
@@ -4250,10 +4471,10 @@ function drawCityDistrict(ctx, city) {
         ctx.strokeStyle = "#f2d68a"; ctx.lineWidth = 2; ctx.strokeRect(-7, -8, 14, 25);
         ctx.fillStyle = "#f2d68a"; ctx.fillRect(-2, -23, 4, 7); break;
       case "Salato":
-        ctx.fillStyle = "#777e7a"; ctx.fillRect(-17, 15, 34, 10);
-        ctx.fillStyle = "#e7e4d7"; ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(-15, 15); ctx.lineTo(15, 15); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#a9827c"; ctx.fillRect(-17, 15, 34, 10);
+        ctx.fillStyle = "#f0ddd1"; ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(-15, 15); ctx.lineTo(15, 15); ctx.closePath(); ctx.fill();
         ctx.fillStyle = "#fff"; ctx.fillRect(-2, -12, 4, 25);
-        ctx.fillStyle = "#b8b9ae"; ctx.fillRect(-20, 24, 40, 4); break;
+        ctx.fillStyle = "#c99f96"; ctx.fillRect(-20, 24, 40, 4); break;
     }
     ctx.restore();
   };
@@ -4276,7 +4497,7 @@ function drawCityDistrict(ctx, city) {
     Marino: { wall: "#34758a", roof: "#65c8d2", trim: "#d5f5ed", shadow: "#204d63" },
     Orso: { wall: "#74553c", roof: "#c49a61", trim: "#e8c990", shadow: "#49382d" },
     Mago: { wall: "#594b79", roof: "#b6a0e7", trim: "#f2d68a", shadow: "#39304f" },
-    Salato: { wall: "#85877e", roof: "#d2d0c2", trim: "#fff7e4", shadow: "#555b59" },
+    Salato: { wall: "#c6a49a", roof: "#f0ded2", trim: "#fff8ef", shadow: "#80615e" },
   };
   const style = architecture[city.faction] || architecture.Umano;
 
@@ -4568,7 +4789,7 @@ function drawAdventureFactionCityLife(ctx, city) {
     Nuvola:["#647fa5","#b9d8f3","#f7fbff"], Umano:["#6a4935","#c28a55","#f4d7a0"],
     Luce:["#8a6b2f","#f0d36d","#fff4bd"], Dolce:["#75476d","#d78db8","#ffe0ef"],
     Marino:["#174b63","#3aa9b8","#baf4e9"], Orso:["#49382b","#9a7046","#e7c48c"],
-    Mago:["#382d58","#9079c9","#e4d5ff"], Salato:["#4e5b5b","#aebbb2","#f3eedc"]
+    Mago:["#382d58","#9079c9","#e4d5ff"], Salato:["#80615e","#d9b8ad","#fff4e8"]
   };
   const [dark, main, glow] = palette[city.faction] || palette.Umano;
   const t = performance.now() / 1000;
@@ -4698,7 +4919,7 @@ function drawCityLandmark(ctx, city) {
     case "Mago":
       ctx.fillStyle="#554078";ctx.beginPath();ctx.moveTo(0,-58);ctx.lineTo(-29,-5);ctx.lineTo(29,-5);ctx.closePath();ctx.fill();ctx.fillStyle="#e6c44f";ctx.fillRect(-31,-7,62,9);ctx.fillStyle="#f2d66f";ctx.fillRect(-4,-39,8,8);ctx.fillRect(12,-24,6,6);break;
     case "Salato":
-      ctx.fillStyle="#80565d";ctx.beginPath();ctx.moveTo(-27,-10);ctx.lineTo(-22,-39);ctx.lineTo(2,-55);ctx.lineTo(28,-34);ctx.lineTo(24,-5);ctx.lineTo(0,13);ctx.closePath();ctx.fill();ctx.fillStyle="#c98e91";ctx.beginPath();ctx.moveTo(-17,-12);ctx.lineTo(-14,-34);ctx.lineTo(2,-45);ctx.lineTo(19,-30);ctx.lineTo(16,-7);ctx.lineTo(0,5);ctx.closePath();ctx.fill();ctx.fillStyle="#f1d8d5";ctx.fillRect(-8,-28,7,7);break;
+      ctx.fillStyle="#9a7775";ctx.beginPath();ctx.moveTo(-27,-10);ctx.lineTo(-22,-39);ctx.lineTo(2,-55);ctx.lineTo(28,-34);ctx.lineTo(24,-5);ctx.lineTo(0,13);ctx.closePath();ctx.fill();ctx.fillStyle="#dfbdb2";ctx.beginPath();ctx.moveTo(-17,-12);ctx.lineTo(-14,-34);ctx.lineTo(2,-45);ctx.lineTo(19,-30);ctx.lineTo(16,-7);ctx.lineTo(0,5);ctx.closePath();ctx.fill();ctx.fillStyle="#fff4e8";ctx.fillRect(-8,-28,7,7);break;
     default:
       ctx.fillStyle = accent; ctx.fillRect(-20, -22, 40, 39);
   }

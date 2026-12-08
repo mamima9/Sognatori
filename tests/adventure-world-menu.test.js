@@ -13,18 +13,18 @@ test("overworld HUD no longer shows the room code, exit action or city selector"
   assert.doesNotMatch(playScreen, />ESCI</);
 });
 
-test("adventure menu contains consultable quest, materials, field kits and all fourteen city seals", () => {
+test("adventure menu contains consultable quest, materials, field kits and all thirteen city seals", () => {
   assert.match(route, /menuContent=\{adventureMenuContent\}/);
   assert.match(route, /INCARICHI E PROGRESSI/);
   assert.match(route, /MATERIALI DI FAZIONE/);
   assert.match(route, /KIT DA CAMPO/);
-  assert.match(route, /REGISTRO DEI 14 SIGILLI/);
+  assert.match(route, /REGISTRO DEI 13 SIGILLI/);
   assert.match(route, /ADVENTURE_WORLD_CITY_OPTIONS\.map\(city=>/);
 });
 
 test("city travel is available from the menu only to the host", () => {
-  assert.match(route, /CAMBIA CITTÀ/);
-  assert.match(route, /Cambia città dal menu Avventura/);
+  assert.match(route, /CAMBIA DISTRETTO/);
+  assert.match(route, /Cambia distretto dal menu Avventura/);
   assert.match(route, /isHost\s*\?/);
   assert.match(route, /worldSession\.setCity\(sessionId, nextCityId\)/);
   assert.match(route, /hideExitMenuAction/);

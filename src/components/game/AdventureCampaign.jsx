@@ -3,7 +3,7 @@ import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
 import AdventureBattleArena from "@/components/game/AdventureBattleArena";
 import AdventureSognatoreSprite from "@/components/game/AdventureSognatoreSprite";
 import AdventureTravelerSprite from "@/components/game/AdventureTravelerSprite";
-import { getCityRewards, buildCityTeam, ADVENTURE_CITIES } from "@/lib/adventureCampaignData";
+import { getCityRewards, buildCityTeam, ADVENTURE_CITIES, ADVENTURE_FACTION_LORE } from "@/lib/adventureCampaignData";
 
 const ANSWERS = {
   Demone: "Non temo il tuo fuoco: voglio capire cosa protegge.",
@@ -23,7 +23,7 @@ const FIRST_BOND_QUESTIONS = [
   { q: "Quale luogo ti fa sentire davvero a casa?", a: [["Una foresta tranquilla","Natura"],["Una città piena di tecnologia","Robot"],["Una spiaggia sul mare","Marino"],["Una montagna sopra le nuvole","Nuvola"]] },
   { q: "Quale qualità apprezzi di più?", a: [["Il coraggio","Demone"],["La lealtà","Orso"],["La curiosità","Mago"],["La gentilezza","Dolce"]] },
   { q: "Quale dono sceglieresti?", a: [["Illuminare la strada agli altri","Luce"],["Adattarmi a ogni cambiamento","Marino"],["Costruire qualsiasi cosa","Robot"],["Comprendere la natura","Natura"]] },
-  { q: "Davanti a un'ingiustizia, come reagisci?", a: [["Mi oppongo senza tirarmi indietro","Demone"],["Cerco di unire le persone","Umano"],["Proteggo chi è in difficoltà","Orso"],["Cerco di capire ogni dettaglio","Mago"]] },
+  { q: "Davanti a un'ingiustizia, come reagisci?", a: [["Mi oppongo senza tirarmi indietro","Demone"],["Cerco di unire i Sognatori","Umano"],["Proteggo chi è in difficoltà","Orso"],["Cerco di capire ogni dettaglio","Mago"]] },
   { q: "Quale avventura ti attirerebbe di più?", a: [["Esplorare un mondo sconosciuto","Nuvola"],["Scoprire antiche magie","Mago"],["Attraversare oceani misteriosi","Marino"],["Visitare una città futuristica","Robot"]] },
   { q: "Cosa ti dà più energia?", a: [["Creare qualcosa insieme","Umano"],["Seguire il mio istinto","Demone"],["Prendermi cura di ciò che amo","Natura"],["Portare buonumore","Dolce"]] },
   { q: "Quale frase senti più vicina?", a: [["La conoscenza apre ogni porta","Mago"],["La forza serve a difendere","Orso"],["Cambiare è un'occasione","Marino"],["Anche una piccola luce conta","Luce"]] },
@@ -39,11 +39,11 @@ const WILD_RECRUIT_QUESTS = {
   "deb": { clue: "Deb deve consegnare un pacco fragile.", task: "Come reagisci?", choices: ["Controlla indirizzo, percorso e pacco","Corri senza verificare","Lo affidi a uno sconosciuto"], correct: 0, bond: "Deb apprezza la tua affidabilità." },
   "aragostino": { clue: "Aragostino protegge una pozza di marea.", task: "Come reagisci?", choices: ["Aspetta la marea giusta e rispetta il fondale","Svuota la pozza","Rompi la roccia"], correct: 0, bond: "Hai rispettato il suo piccolo mondo." },
   "sparkly": { clue: "Sparkly teme i complimenti falsi.", task: "Come reagisci?", choices: ["Digli con sincerità cosa apprezzi","Lo lusinghi esagerando","Lo giudichi subito"], correct: 0, bond: "La sincerità gentile ha fatto breccia." },
-  "nina": { clue: "Nina custodisce una lanterna per i viandanti.", task: "Come reagisci?", choices: ["Usa la luce per guidare chi si è perso","Tienila solo per te","La spegni"], correct: 0, bond: "Hai scelto di illuminare anche il cammino altrui." },
+  "nina": { clue: "Nina custodisce una lanterna per i Sognatori in viaggio.", task: "Come reagisci?", choices: ["Usa la luce per guidare chi si è perso","Tienila solo per te","La spegni"], correct: 0, bond: "Hai scelto di illuminare anche il cammino altrui." },
   "taomarco": { clue: "Tao Marco ti propone uno scambio rischioso.", task: "Come reagisci?", choices: ["Accetta condizioni chiare e mantieni la parola","Cambi le regole a metà","Vuoi vincere tutto"], correct: 0, bond: "La tua correttezza gli è piaciuta." },
   "riwupido": { clue: "Riwupido ti chiede conto di un errore.", task: "Come reagisci?", choices: ["Ammettilo e ripara il danno","Accusa un compagno","Nascondilo"], correct: 0, bond: "Hai dimostrato responsabilità." },
   "fourmori": { clue: "Fourmori coordina un gruppo al lavoro.", task: "Come reagisci?", choices: ["Scegli un compito e collabora","Imponi ordini","Lavori da solo"], correct: 0, bond: "Insieme avete fatto più strada." },
-  "ginza": { clue: "Ginza protegge un passaggio pericoloso.", task: "Come reagisci?", choices: ["Accompagna al sicuro il viandante ferito","Lo superi","Lo lasci lì"], correct: 0, bond: "La protezione è la tua vera forza." },
+  "ginza": { clue: "Ginza protegge un passaggio pericoloso.", task: "Come reagisci?", choices: ["Accompagna al sicuro il Sognatore ferito","Lo superi","Lo lasci lì"], correct: 0, bond: "La protezione è la tua vera forza." },
   "dragociocco": { clue: "Dragociocco cerca uova di cacao delicate.", task: "Come reagisci?", choices: ["Raccoglile con cura senza romperle","Scuoti i rami","Calpestale"], correct: 0, bond: "La tua delicatezza lo ha conquistato." },
   "tinia": { clue: "Tinia ti mostra un dipinto di nuvole rosa.", task: "Come reagisci?", choices: ["Chiedile cosa significa per lei e ascolta","Imponi la tua interpretazione","Lo deridi"], correct: 0, bond: "Hai accolto un punto di vista diverso." },
   "uesditti": { clue: "Uesditti ti sfida a verificare una formula.", task: "Come reagisci?", choices: ["Controlla i passaggi e porta prove","Copi la prima risposta","Segui la maggioranza"], correct: 0, bond: "Metodo e verifica: esattamente ciò che cercava." },
@@ -82,7 +82,7 @@ const WILD_RECRUIT_QUESTS = {
   "patatos": { clue: "Patatos ha trovato un seme che non riesce ancora a germogliare.", task: "Quale cura gli offri?", choices: ["Prepari un terreno morbido e annaffi con moderazione","Scavi ogni giorno per controllare","Allaghi il vaso"], correct: 0, bond: "Patatos ha visto che sai dare tempo alle idee di crescere." },
   "tartadino": { clue: "Tartadino deve attraversare un tratto di sentiero prima che arrivi la pioggia.", task: "Come organizzate il viaggio?", choices: ["Cercate un riparo lungo il percorso e partite con calma","Correte senza guardare il cielo","Lasciate indietro il suo rifugio"], correct: 0, bond: "Hai rispettato il suo bisogno di sentirsi al sicuro mentre esplora." },
   "moci-moci": { clue: "Moci-Moci ha individuato una parete con appigli nascosti.", task: "Come affrontate la salita?", choices: ["Controlli gli appigli uno alla volta e sali in sicurezza","Ti lanci verso la cima senza verificare","Stacchi gli appigli per usarli altrove"], correct: 0, bond: "Moci-Moci ha trovato in te un compagno attento durante le scalate." },
-  "piocino": { clue: "Piocino vola sopra un sentiero e vede un viaggiatore in difficoltà.", task: "Come lo aiuti?", choices: ["Indichi al gruppo un percorso sicuro e poi torni dagli amici","Ti allontani senza lasciare indicazioni","Voli via per primo"], correct: 0, bond: "Hai usato il tuo punto di vista per aiutare tutti." },
+  "piocino": { clue: "Piocino vola sopra un sentiero e vede un Sognatore in difficoltà.", task: "Come lo aiuti?", choices: ["Indichi al gruppo un percorso sicuro e poi torni dagli amici","Ti allontani senza lasciare indicazioni","Voli via per primo"], correct: 0, bond: "Hai usato il tuo punto di vista per aiutare tutti." },
   "talpitrippa": { clue: "Talpitrippa ha sentito un'eco provenire da sotto il terreno.", task: "Come cercate il passaggio?", choices: ["Ascolti l'eco e scavi con cautela nel punto giusto","Scavi ovunque senza controllare","Crolli il tunnel per vedere cosa c'è"], correct: 0, bond: "Talpitrippa si fida di chi esplora senza danneggiare ciò che trova." },
   "ripple": { clue: "Ripple ha notato un movimento leggero vicino alla riva.", task: "Come procedi?", choices: ["Aspetti il momento giusto e rispetti il pesce e il suo habitat","Agiti l'acqua per spaventarlo","Raccogli tutto ciò che si muove"], correct: 0, bond: "Ripple ha apprezzato la tua pazienza vicino all'acqua." },
   "cervio": { clue: "Cervio ti propone una corsa tra le dune mentre cambia il vento.", task: "Come scegli il momento della partenza?", choices: ["Osservi la sabbia e parti quando la raffica si placa","Corri controvento a occhi chiusi","Aspetti che la pista scompaia"], correct: 0, bond: "Cervio riconosce chi sa leggere il deserto prima di attraversarlo." },
@@ -90,15 +90,30 @@ const WILD_RECRUIT_QUESTS = {
   "rullino": { clue: "Rullino ha trovato una discesa liscia ma piena di curve.", task: "Come la percorrete?", choices: ["Mantieni l'equilibrio e rallenti prima delle curve","Ti butti giù alla massima velocità","Spingi gli amici per passare"], correct: 0, bond: "Rullino ha apprezzato il tuo senso del ritmo e dell'equilibrio." },
   "biglia": { clue: "Biglia deve attraversare un piccolo circuito senza uscire dal tracciato.", task: "Come lo aiuti?", choices: ["Dai una spinta misurata e osservi la curva successiva","La lanci con tutta la forza","Sposti gli ostacoli senza guardare"], correct: 0, bond: "Biglia ha trovato in te una mano leggera e precisa." },
   "brama": { clue: "Brama ha raccolto alcune monete dopo la gara dei barattoli.", task: "Che cosa proponi?", choices: ["Metti da parte una ricompensa anche per chi ha aiutato","Nascondi tutte le monete","Pretendi una quota più grande"], correct: 0, bond: "Brama ha scoperto che sai dare valore anche alla condivisione." },
-  "lumen": { clue: "Lumen ha trovato una lanterna spenta vicino a un passaggio poco visibile.", task: "Come la usate?", choices: ["La riaccendi e illumini il percorso per chi arriva dopo","La tieni nascosta","La punti negli occhi dei viandanti"], correct: 0, bond: "Lumen ha riconosciuto la tua attenzione verso chi è ancora in cammino." },
+  "lumen": { clue: "Lumen ha trovato una lanterna spenta vicino a un passaggio poco visibile.", task: "Come la usate?", choices: ["La riaccendi e illumini il percorso per chi arriva dopo","La tieni nascosta","La punti negli occhi degli altri Sognatori"], correct: 0, bond: "Lumen ha riconosciuto la tua attenzione verso chi è ancora in cammino." },
   "ponce": { clue: "Ponce ha seguito una strada che curva dietro una collina.", task: "Come decidete se proseguire?", choices: ["Cercate il segnale successivo prima di scegliere","Tornate indietro senza osservare","Correte fuori dal sentiero"], correct: 0, bond: "Ponce si fida di chi non giudica un percorso dal primo tratto." },
   "sanlegno": { clue: "Sanlegno protegge un germoglio vicino a una brace ancora calda.", task: "Come metti al sicuro entrambi?", choices: ["Sposti la brace e lasci al germoglio spazio e luce","Bruci il germoglio per liberare il terreno","Spegni tutto senza controllare"], correct: 0, bond: "Sanlegno ha visto che sai custodire insieme cambiamento e radici." },
   "trix": { clue: "Trix ha due carte uguali e sa che a un altro collezionista manca proprio quella.", task: "Come gestisci il doppione?", choices: ["Proponi uno scambio chiaro e concordato","Lo vendi come rarissimo senza dirlo","Lo butti via"], correct: 0, bond: "Trix apprezza chi riconosce il valore di uno scambio leale." },
-  "vudele": { clue: "Vudele ha trovato un piccolo ricordo lasciato da un viaggiatore.", task: "Che cosa fate?", choices: ["Cercate il proprietario e glielo restituite","Lo tenete senza chiedere","Lo lasciate sul sentiero"], correct: 0, bond: "Vudele ha capito che sai trasformare un incontro in un legame." },
+  "vudele": { clue: "Vudele ha trovato un piccolo ricordo lasciato da un Sognatore.", task: "Che cosa fate?", choices: ["Cercate il proprietario e glielo restituite","Lo tenete senza chiedere","Lo lasciate sul sentiero"], correct: 0, bond: "Vudele ha capito che sai trasformare un incontro in un legame." },
 };
 
 function getWildRecruitQuest(sognatore) {
   return WILD_RECRUIT_QUESTS[sognatore?.id] || null;
+}
+
+// Ordine diverso per ogni incontro, stabile durante il dialogo.
+export function getWildRecruitPresentation(sognatore, encounterId = "") {
+  const quest = getWildRecruitQuest(sognatore);
+  if (!quest) return null;
+  const seedText = String(sognatore?.id || "sognatore") + ":" + String(encounterId || "incontro");
+  let seed = Array.from(seedText).reduce((value, char) => (Math.imul(value, 31) + char.charCodeAt(0)) >>> 0, 7);
+  const order = quest.choices.map((_, index) => index);
+  for (let index = order.length - 1; index > 0; index -= 1) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const swapIndex = seed % (index + 1);
+    [order[index], order[swapIndex]] = [order[swapIndex], order[index]];
+  }
+  return { ...quest, choices: order.map((originalIndex) => quest.choices[originalIndex]), correct: order.indexOf(quest.correct) };
 }
 const TRIAL_RUNES = ["◆", "✦", "●", "▲", "☾", "✚"];
 function buildResonanceTrial(seedValue) {
@@ -327,12 +342,15 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       setWildQuestFeedback("");
       setPhase("wildTalk");
     } else if (encounter) {
-      const alreadyDefeated = encounter.dungeonBossId ? Boolean(encounter.alreadyDefeated) : (save.conqueredLeaders || []).includes(encounter.id);
+      // Le prove delle fazioni restano sempre rigiocabili: la fiducia e la gemma
+      // già conquistate non vengono azzerate, ma non bloccano un nuovo incontro.
+      // Solo le prove dei Sognatori custodi dei dungeon mantengono lo stato "completato".
+      const alreadyDefeated = encounter.dungeonBossId ? Boolean(encounter.alreadyDefeated) : false;
       setPhase(alreadyDefeated ? "completed" : "traveler");
-      if (alreadyDefeated && previousBossEncounterRef.current !== encounter.id) {
+      if (encounter.dungeonBossId && alreadyDefeated && previousBossEncounterRef.current !== encounter.id) {
         previousBossEncounterRef.current = encounter.id;
         onLeaderDefeated?.(encounter.id);
-      } else if (!alreadyDefeated) {
+      } else {
         previousBossEncounterRef.current = encounter.id;
       }
     } else {
@@ -340,7 +358,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       if (!save.introDone) setPhase("intro");
       else if (phase !== "intro") setPhase("idle");
     }
-  }, [encounter?.id, encounter?.dungeonBossId, encounter?.alreadyDefeated, wildEncounter?.id, save.conqueredLeaders, onLeaderDefeated]);
+  }, [encounter?.id, encounter?.dungeonBossId, encounter?.alreadyDefeated, wildEncounter?.id, onLeaderDefeated]);
 
   useEffect(() => {
     if (phase === "reward" && currentReward) {
@@ -361,7 +379,18 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
   }, [save.partyIds, save.starterIds]);
 
   const deposit = owned.filter((s) => !save.partyIds.includes(s.id));
-  const expectedCityTeamSize = encounter?.faction === "Nuvola" ? 5 : 4;
+  const factionLeader = useMemo(() => {
+    if (!encounter) return null;
+    const loreKey = String(encounter.id || "").toLowerCase();
+    const leaderName = ADVENTURE_FACTION_LORE[loreKey]?.leader
+      || ADVENTURE_CITIES.find((city) => city.id === encounter.id)?.traveler
+      || encounter.traveler
+      || encounter.name;
+    return ROSTER_AVVENTURA.find((s) => s.nome === leaderName)
+      || ROSTER.find((s) => s.nome === leaderName)
+      || null;
+  }, [encounter?.id, encounter?.traveler, encounter?.name]);
+  const expectedCityTeamSize = 4;
   const cityTeam = useMemo(
     () => encounter
       ? (encounter.team?.length === expectedCityTeamSize
@@ -462,7 +491,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       return;
     }
     if (outcome === "win") {
-      // Ogni Capo fazione sconfitto consegna una sola gemma del colore
+      // Ogni prova di fazione superata consegna una sola gemma del colore
       // della propria fazione: nessun Sognatore viene assegnato come premio.
       const alreadyDefeated = (save.conqueredLeaders || []).includes(encounter.id);
       const completedCount = new Set([...(save.conqueredLeaders || []).filter((id) => id !== "amaro"), encounter.id]).size;
@@ -483,7 +512,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
         };
       });
       if (!alreadyDefeated) onLeaderDefeated?.(encounter.id);
-      setPhase(completedCount >= 11 ? "campaignWon" : "rewardDone");
+      setPhase(!alreadyDefeated && completedCount >= 11 ? "campaignWon" : "rewardDone");
     } else if (outcome === "escape") {
       setPhase("idle");
       onClose?.();
@@ -562,7 +591,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
             </button>
             {menuContent}
             <div className="px-3 py-2 text-[10px] font-black uppercase tracking-[.2em] text-amber-200/70">
-              CAPI FAZIONE SCONFITTI · {new Set((save.conqueredLeaders || []).filter((id) => id !== "amaro")).size}/11
+              PROVE DI FAZIONE SUPERATE · {new Set((save.conqueredLeaders || []).filter((id) => id !== "amaro")).size}/11
             </div>
             <div className="mx-3 mb-2 rounded-xl border border-white/10 bg-white/[0.04] p-3">
               <div className="mb-3 text-[10px] font-black uppercase tracking-[.18em] text-white/55">
@@ -578,7 +607,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
                   ))}
                 </div>
               ) : (
-                <p className="text-[10px] text-white/35">Sconfiggi un Capo fazione per ottenere la sua gemma.</p>
+                <p className="text-[10px] text-white/35">Supera la prova dei quattro Sognatori per ottenere la gemma della fazione.</p>
               )}
             </div>
             <button onClick={() => { setPanel("party"); setMenuOpen(false); }} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-black text-emerald-100 hover:bg-white/10">
@@ -692,7 +721,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
                 <button key={faction} onClick={() => answerStarterQuestion(faction)} className="rounded-xl border border-white/10 bg-white/5 p-3 text-left text-sm font-semibold transition hover:border-emerald-200/50 hover:bg-emerald-300/10">{label}</button>
               ))}
             </div>
-            <p className="mt-4 text-center text-[11px] text-white/40">Il tuo primo legame darà inizio al viaggio tra le undici civiltà. Dovrai conquistare la fiducia dei Sognatori e affrontare tutti gli undici Capi fazione.</p>
+            <p className="mt-4 text-center text-[11px] text-white/40">Il tuo primo legame darà inizio al viaggio tra le undici fazioni Sognatori. Dovrai conquistare la fiducia dei Sognatori e superare la prova dei quattro Sognatori in ogni fazione.</p>
           </div>
         </div>
       )}
@@ -726,7 +755,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
               ) : !wildCanRecruit ? (
                 <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-4 text-sm leading-6 text-white/70">Questo esemplare vive in branco e non è arruolabile. Cerca il suo simile contrassegnato dalla stella dorata ✦: uno solo per specie può stringere il legame con te.</div>
               ) : (() => {
-                const quest = getWildRecruitQuest(wildSognatore);
+                const quest = getWildRecruitPresentation(wildSognatore, wildEncounter?.id);
                 return (
                   <div className="mt-4 rounded-2xl border border-cyan-200/15 bg-cyan-950/25 p-4 text-left">
                     <div className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-200">Conosciamoci · {wildQuestStep + 1}/3</div>
@@ -781,41 +810,42 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
         </div>
       )}
       {encounter && phase === "traveler" && (
-        <div className="absolute inset-0 z-[70] flex items-center justify-center bg-black/80 p-3 backdrop-blur-md">
-          <div className="relative w-full max-w-2xl overflow-hidden rounded-[28px] border border-amber-100/20 bg-gradient-to-br from-[#20233b] via-[#111a2b] to-[#172d31] text-white shadow-[0_24px_80px_rgba(0,0,0,.65)]">
-            <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-amber-200/80 to-transparent" />
-            <div className="grid grid-cols-[112px_1fr] gap-3 px-4 pt-5 sm:grid-cols-[180px_1fr] sm:gap-5 sm:px-7 sm:pt-7">
-              <div className="relative flex min-h-[190px] items-end justify-center sm:min-h-[230px]">
-                <div className="absolute bottom-2 h-7 w-28 rounded-full bg-black/35 blur-md" />
-                <div className="relative z-[1]">
-                  <AdventureTravelerSprite traveler={encounter.traveler || encounter.name} faction={encounter.faction} size={150} walking={false} />
-                </div>
-                <div className="absolute bottom-0 left-1/2 h-px w-24 -translate-x-1/2 bg-gradient-to-r from-transparent via-amber-200/50 to-transparent" />
+        <div className="absolute inset-0 z-[70] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/80 p-2 backdrop-blur-md sm:items-center sm:p-4">
+          <div className="relative my-auto max-h-[calc(100dvh-1rem)] w-full max-w-2xl min-w-0 overflow-y-auto overscroll-contain rounded-2xl border border-amber-100/20 bg-gradient-to-br from-[#20233b] via-[#111a2b] to-[#172d31] text-white shadow-[0_24px_80px_rgba(0,0,0,.65)] sm:rounded-[28px]">
+            <div className="sticky top-0 z-10 h-1 bg-gradient-to-r from-transparent via-amber-200/80 to-transparent" />
+            <div className="grid min-w-0 grid-cols-[76px_minmax(0,1fr)] gap-2 px-3 pt-3 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5 sm:px-7 sm:pt-6">
+              <div className="relative flex min-h-[112px] items-center justify-center sm:min-h-[190px]">
+                <div className="absolute bottom-2 h-5 w-16 rounded-full bg-black/35 blur-md sm:h-7 sm:w-28" />
+                {factionLeader?.img ? (
+                  <img src={factionLeader.img} alt={factionLeader.nome} className="relative z-[1] max-h-[112px] w-full object-contain sm:max-h-[190px]" />
+                ) : (
+                  <AdventureTravelerSprite traveler={encounter.traveler || encounter.name} faction={encounter.faction} size={104} walking={false} />
+                )}
               </div>
-              <div className="min-w-0 self-center py-3">
-                <div className="text-[9px] font-black uppercase tracking-[.28em] text-amber-200/65">{encounter.city} · {encounter.faction} · {encounter.dungeonBossId ? "PROVA DEL DUNGEON" : "CAPO FAZIONE"}</div>
-                {difficulty==="infame"&&<div className="mt-2 inline-flex rounded-full border border-orange-300/40 bg-orange-400/10 px-2 py-1 text-[9px] font-black tracking-widest text-orange-200">MODALITÀ INFAME · NEMICI POTENZIATI</div>}
-                <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-4xl">{encounter.traveler || encounter.name}</h2>
-                <div className="text-[10px] font-black uppercase tracking-widest text-amber-100/60">{encounter.title || "Custode della fazione"}</div>
-                <p className="mt-3 max-w-md text-xs leading-6 text-white/75 sm:text-sm">{encounter.lore || encounter.line || "Il capo fazione ti osserva in silenzio."}</p>
-                <p className="mt-2 max-w-md text-[10px] leading-5 text-white/45">{encounter.district}</p>
-                <div className="mt-4 flex items-center gap-2 text-[9px] font-black uppercase tracking-[.2em] text-white/35">
-                  <span className="h-px w-7 bg-amber-200/50" /> {encounter.dungeonBossId ? "BOSS DEL CAPITOLO" : "PROVA DEL CAPO FAZIONE"}
+              <div className="min-w-0 self-center py-2 sm:py-3">
+                <div className="break-words text-[8px] font-black uppercase tracking-[.12em] text-amber-200/65 sm:text-[9px] sm:tracking-[.28em]">{encounter.city} · {encounter.faction} · {encounter.dungeonBossId ? "PROVA DEL DUNGEON" : "PROVA DEI QUATTRO SOGNATORI"}</div>
+                {difficulty==="infame"&&<div className="mt-2 inline-flex max-w-full rounded-full border border-orange-300/40 bg-orange-400/10 px-2 py-1 text-[8px] font-black tracking-wide text-orange-200 sm:text-[9px] sm:tracking-widest">MODALITÀ INFAME · NEMICI POTENZIATI</div>}
+                <h2 className="mt-2 break-words text-lg font-black tracking-tight sm:text-4xl">{factionLeader?.nome || encounter.traveler || encounter.name}</h2>
+                <div className="break-words text-[9px] font-black uppercase tracking-wide text-amber-100/60 sm:text-[10px] sm:tracking-widest">{encounter.title || "Custode della fazione"}</div>
+                <p className="mt-2 break-words text-[11px] leading-5 text-white/75 sm:mt-3 sm:max-w-md sm:text-sm sm:leading-6">{encounter.lore || encounter.line || "I quattro Sognatori della fazione ti aspettano per la prova."}</p>
+                {encounter.district && <p className="mt-1 break-words text-[9px] leading-4 text-white/45 sm:mt-2 sm:text-[10px] sm:leading-5">{encounter.district}</p>}
+                <div className="mt-2 flex min-w-0 items-center gap-2 text-[8px] font-black uppercase tracking-wide text-white/35 sm:mt-4 sm:text-[9px] sm:tracking-[.2em]">
+                  <span className="h-px w-5 shrink-0 bg-amber-200/50 sm:w-7" /> {encounter.dungeonBossId ? "SOGNATORE CUSTODE DEL DUNGEON" : "PROVA DEI QUATTRO SOGNATORI"}
                 </div>
               </div>
             </div>
-            <div className="mx-4 mt-3 rounded-2xl border border-white/10 bg-black/20 p-3 sm:mx-7 sm:p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase tracking-[.22em] text-amber-100/60">SQUADRA DEL RIVALE</span>
-                <span className="text-[9px] font-bold text-white/35">{cityTeam.length} SOGNATORI</span>
+            <div className="mx-3 mt-2 rounded-xl border border-white/10 bg-black/20 p-2 sm:mx-7 sm:mt-3 sm:rounded-2xl sm:p-4">
+              <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
+                <span className="min-w-0 text-[8px] font-black uppercase tracking-wide text-amber-100/60 sm:text-[9px] sm:tracking-[.22em]">I QUATTRO SOGNATORI DELLA FAZIONE</span>
+                <span className="shrink-0 text-[8px] font-bold text-white/35 sm:text-[9px]">{cityTeam.length} SOGNATORI</span>
               </div>
-              <div className="flex justify-around gap-1">
-                {cityTeam.map((s) => <div key={s.id} className="flex min-w-0 flex-1 flex-col items-center"><AdventureSognatoreSprite s={s} size={52} walking={false} crisp={true}/><span className="mt-1 max-w-full truncate text-[8px] font-bold text-white/75">{s.nome}</span></div>)}
+              <div className="grid grid-cols-4 gap-1 sm:gap-2">
+                {cityTeam.map((s) => <div key={s.id} className="flex min-w-0 flex-col items-center"><AdventureSognatoreSprite s={s} size={40} walking={false} crisp={true}/><span className="mt-1 w-full truncate text-center text-[7px] font-bold text-white/75 sm:text-[9px]">{s.nome}</span></div>)}
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2 p-4 sm:px-7 sm:pb-7">
-              <button onClick={() => { onClose?.(); setPhase("idle"); }} className="rounded-xl border border-white/10 bg-white/5 py-3 text-xs font-bold text-white/70 transition hover:bg-white/10">TORNA A ESPLORARE</button>
-              <button disabled={party.length < 2 || cityTeam.length !== expectedCityTeamSize} onClick={startCityBattle} className="rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 py-3 text-xs font-black tracking-wide text-[#241b16] shadow-lg shadow-amber-950/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35">{party.length < 2 ? "SERVONO 2 COMPAGNI" : encounter.dungeonBossId ? "AFFRONTA IL BOSS" : "SFIDA IL CAPO FAZIONE"}</button>
+            <div className="grid grid-cols-2 gap-2 p-3 sm:px-7 sm:pb-6 sm:pt-4">
+              <button onClick={() => { onClose?.(); setPhase("idle"); }} className="min-w-0 rounded-xl border border-white/10 bg-white/5 px-2 py-3 text-[10px] font-bold text-white/70 transition hover:bg-white/10 sm:text-xs">TORNA A ESPLORARE</button>
+              <button disabled={party.length < 2 || cityTeam.length !== expectedCityTeamSize} onClick={startCityBattle} className="min-w-0 rounded-xl bg-gradient-to-r from-amber-200 to-amber-400 px-2 py-3 text-[10px] font-black tracking-wide text-[#241b16] shadow-lg shadow-amber-950/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35 sm:text-xs">{party.length < 2 ? "SERVONO 2 COMPAGNI" : encounter.dungeonBossId ? "AFFRONTA IL SOGNATORE CUSTODE" : "AFFRONTA I QUATTRO SOGNATORI"}</button>
             </div>
           </div>
         </div>
@@ -840,7 +870,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
         <div className="absolute inset-0 z-[90] flex items-center justify-center bg-black/80 p-4">
           <div className="w-full max-w-md rounded-3xl border border-red-300/20 bg-slate-950 p-6 text-center text-white">
             <div className="text-4xl">✦</div><h2 className="mt-2 text-2xl font-black">Il legame vacilla</h2>
-            <p className="mt-2 text-sm text-white/60">Il Capo fazione ti ha sconfitto. Riposa, prepara la squadra e torna quando sarai pronto.</p>
+            <p className="mt-2 text-sm text-white/60">I quattro Sognatori della fazione ti hanno fermato. Riposa, prepara la squadra e torna quando sarai pronto.</p>
             <button onClick={() => setPhase("traveler")} className="mt-5 w-full rounded-xl bg-white/10 py-3 font-bold">Riprova la sfida</button>
             <button onClick={() => { setPhase("idle"); onClose?.(); }} className="mt-2 w-full rounded-xl bg-white/5 py-3 text-sm font-bold text-white/70">Torna a esplorare</button>
           </div>
@@ -851,7 +881,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
         <div className="absolute inset-0 z-[70] flex items-center justify-center bg-black/75 p-4">
           <div className="w-full max-w-md rounded-3xl border border-emerald-300/20 bg-slate-950 p-6 text-center text-white">
             <div className="text-4xl">✦</div><h2 className="mt-2 text-2xl font-black">{encounter.city}</h2>
-            <p className="mt-2 text-sm text-white/60">Hai già sconfitto il Capo fazione di questa città. I suoi Sognatori ti riconoscono come alleato.</p>
+            <p className="mt-2 text-sm text-white/60">Hai già superato la prova dei quattro Sognatori di questo distretto. La fazione ti riconosce come alleato.</p>
             <button onClick={() => { setPhase("idle"); onClose?.(); }} className="mt-5 w-full rounded-xl bg-emerald-300 py-3 font-black text-black">CONTINUA IL VIAGGIO</button>
           </div>
         </div>
@@ -877,7 +907,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
             <div className="text-5xl">✦</div>
             <div className="mt-3 text-[10px] font-black uppercase tracking-[.35em] text-amber-200">Le undici alleanze sono compiute</div>
             <h2 className="mt-3 text-3xl font-black sm:text-4xl">Hai unito le fazioni!</h2>
-            <p className="mt-4 text-sm leading-7 text-white/75">Hai sconfitto tutti gli undici Capi fazione e conquistato il rispetto delle civiltà. Le antiche rivalità si placano: per la prima volta nella storia, Demoni, Robot, Natura, Nuvola, Umani, Luce, Dolce, Marino, Orso, Mago e Salato condividono lo stesso sogno.</p>
+            <p className="mt-4 text-sm leading-7 text-white/75">Hai superato le prove delle undici fazioni e conquistato la fiducia dei Sognatori. Le antiche rivalità si placano: Demoni, Robot, Natura, Nuvola, Sognatori della fazione Umano, Luce, Dolce, Marino, Orso, Mago e Salato condividono finalmente lo stesso sogno.</p>
             <div className="my-5 grid grid-cols-4 gap-2 text-[10px] font-black text-amber-100/75 sm:grid-cols-6">
               {["DEMONE","ROBOT","NATURA","NUVOLA","UMANO","LUCE","DOLCE","MARINO","ORSO","MAGO","SALATO"].map((f) => <div key={f} className="rounded-lg border border-white/10 bg-white/5 px-1 py-3">{f}</div>)}
             </div>
@@ -894,8 +924,8 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       {encounter && phase === "rewardDone" && (
         <div className="absolute inset-0 z-[90] flex items-center justify-center bg-black/80 p-4">
           <div className="w-full max-w-md rounded-3xl border border-emerald-200/20 bg-slate-950 p-6 text-center text-white">
-            <div className="text-4xl">✧</div><h2 className="mt-2 text-2xl font-black">{encounter.dungeonBossId ? "Capitolo conquistato" : "La città ti accoglie"}</h2>
-            <p className="mt-2 text-sm text-white/65">{encounter.dungeonBossId ? "Hai superato la prova di " + (encounter.traveler || encounter.name) + ". La ricompensa della squadra è stata registrata nella progressione condivisa." : "Hai sconfitto il Capo fazione di " + encounter.city + ". La città riconosce il tuo valore e la tua vittoria."}</p>
+            <div className="text-4xl">✧</div><h2 className="mt-2 text-2xl font-black">{encounter.dungeonBossId ? "Capitolo conquistato" : "La fazione ti accoglie"}</h2>
+            <p className="mt-2 text-sm text-white/65">{encounter.dungeonBossId ? "Hai superato la prova di " + (encounter.traveler || encounter.name) + ". La ricompensa della squadra è stata registrata nella progressione condivisa." : "Hai superato la prova dei quattro Sognatori di " + encounter.city + ". Il distretto riconosce il tuo valore e la tua vittoria."}</p>
             <button onClick={() => { setPhase("idle"); onClose?.(); }} className="mt-5 w-full rounded-xl bg-emerald-300 py-3 font-black text-black">TORNA ALL'AVVENTURA</button>
           </div>
         </div>
