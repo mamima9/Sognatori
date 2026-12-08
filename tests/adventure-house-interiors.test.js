@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { getCameraRelativeAdventureVector } from "../src/lib/adventureJoystick.js";
 import { ADVENTURE_WORLD_CITY_IDS, ADVENTURE_WORLD_CITY_OPTIONS } from "../src/lib/adventureWorldCities.js";
-import { ADVENTURE_CITY_HOUSE_LAYOUTS, getAdventureCityHouseLayout, getAdventureHouseDoorApproach } from "../src/lib/adventureHousePlacement.js";
+import { ADVENTURE_CITY_HOUSE_LAYOUTS, getAdventureCityHouseLayout, getAdventureHouseDoorApproach, getAdventureHouseCollisionFootprints } from "../src/lib/adventureHousePlacement.js";
 
 const interior=readFileSync(new URL("../src/components/game/AdventureHouseInterior.jsx",import.meta.url),"utf8");
 const route=readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx",import.meta.url),"utf8");
@@ -19,6 +19,13 @@ test("all 13 destinations use six faction-biome house entry spots",()=>{
  for(const city of ADVENTURE_WORLD_CITY_OPTIONS) assert.equal(getAdventureCityHouseLayout(city.biome).length,6,"missing six-house layout "+city.id);
  assert.equal(getAdventureCityHouseLayout("forest").length,6,"Lumequieto starter fallback must keep six houses");
  assert.deepEqual(getAdventureHouseDoorApproach(2,4),{x:2,z:6.85});
+});
+
+test("closed house doors have a solid collision footprint while the interaction approach stays outside",()=>{
+ const footprints=getAdventureHouseCollisionFootprints(2,4);
+ assert.ok(footprints.some(item=>item.type==="rect"&&item.x===2&&item.z===6.02&&item.hw===.74&&item.hd===.12),"doorway must be physically blocked");
+ const approach=getAdventureHouseDoorApproach(2,4);
+ assert.ok(approach.z>6.02,"interaction point must remain outside the closed door");
 });
 
 test("each of the 13 city factions has its own 3D interior palette",()=>{
