@@ -8,7 +8,8 @@ import InfameRolePanel from "@/components/game/InfameRolePanel";
 import AdventureHouseInterior from "@/components/game/AdventureHouseInterior";
 import ArabniteCollectionPanel from "@/components/game/ArabniteCollectionPanel";
 import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
-import { ROSTER } from "@/lib/sognatoriData";
+import { ROSTER, TORSO_65 } from "@/lib/sognatoriData";
+import { normalizeTorsoGraffitiProgress } from "@/lib/adventureTorsoGraffiti";
 import { getResidentQuestCopy, getResidentQuestView } from "@/lib/cityxiv/residentQuests";
 import { EXPEDITION_MATERIAL_BY_FACTION, getKitRecipe } from "@/lib/cityxiv/expeditionResources";
 import { ADVENTURE_WORLD_CITY_OPTIONS, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
@@ -98,6 +99,8 @@ export default function UnifiedAvventura3D() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [abilityToast, setAbilityToast] = useState("");
+  const [torsoGraffitiProgress, setTorsoGraffitiProgress] = useState(() => normalizeTorsoGraffitiProgress(null));
+  const [torsoGraffitiLoaded, setTorsoGraffitiLoaded] = useState(false);
   const [challengerEncounter, setChallengerEncounter] = useState(null);
   const [wildEncounter, setWildEncounter] = useState(null);
   const [campaignPaused, setCampaignPaused] = useState(false);
@@ -114,6 +117,22 @@ export default function UnifiedAvventura3D() {
     const timeout = window.setTimeout(() => setAbilityToast(""), 2600);
     return () => window.clearTimeout(timeout);
   }, [abilityToast]);
+
+  const refreshTorsoGraffiti = useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      const result = await worldSession.getTorsoGraffitiProgress();
+      setTorsoGraffitiProgress(normalizeTorsoGraffitiProgress(result));
+    } catch (progressError) {
+      setError(progressError?.message || "Progressi dei graffiti non disponibili.");
+    } finally {
+      setTorsoGraffitiLoaded(true);
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (user?.id) void refreshTorsoGraffiti();
+  }, [user?.id, refreshTorsoGraffiti]);
 
   const refreshSession = useCallback(async () => {
     if (!sessionId || !user?.id) return;
@@ -175,11 +194,13 @@ export default function UnifiedAvventura3D() {
     const cleanup = worldSession.subscribe(sessionId, {
       onSessionChange: handleSessionChange,
       onPlayersChange: handlePlayersChange,
+      onGraffitiChange: () => { void refreshTorsoGraffiti(); },
+      userId: user?.id,
       onStatus: setConnection,
     });
     void refreshSession();
     return cleanup;
-  }, [sessionId, refreshSession, handleSessionChange, handlePlayersChange]);
+  }, [sessionId, refreshSession, refreshTorsoGraffiti, handleSessionChange, handlePlayersChange, user?.id]);
 
   useEffect(() => {
     if (!sessionId) return undefined;
@@ -204,7 +225,13 @@ export default function UnifiedAvventura3D() {
     [players, user?.id, presenceNow],
   );
   const me = players.find((player) => player.user_id === user?.id);
-  const activeCharacter = ROSTER.find((character) => character.id === selectedCharacter) || ROSTER[0];
+  const adventureRoster = useMemo(() => torsoGraffitiProgress.torsoUnlocked ? [...ROSTER, TORSO_65] : ROSTER, [torsoGraffitiProgress.torsoUnlocked]);
+  useEffect(() => {
+    if (torsoGraffitiLoaded && !torsoGraffitiProgress.torsoUnlocked && selectedCharacter === "torso65") {
+      setSelectedCharacter(ROSTER[0]?.id || "");
+    }
+  }, [torsoGraffitiLoaded, torsoGraffitiProgress.torsoUnlocked, selectedCharacter]);
+  const activeCharacter = adventureRoster.find((character) => character.id === selectedCharacter) || ROSTER[0];
   const isHost = session?.host_id === user?.id;
   const allReady = onlinePlayers.length > 0 && onlinePlayers.every((player) => player.ready);
   const isPlaying = session?.status === "playing";
@@ -394,6 +421,20 @@ export default function UnifiedAvventura3D() {
 
   const handleAdventureEvent = useCallback((event) => {
     if (!event || typeof event !== "object") return;
+    if (event.type === "torso-graffiti" && event.cityId === activeCityId) {
+      if (!sessionId) { setError("La raccolta del graffiti richiede una sessione Avventura attiva."); return; }
+      worldSession.collectTorsoGraffiti(sessionId, event.cityId).then(async (result) => {
+        const next = normalizeTorsoGraffitiProgress(result);
+        setTorsoGraffitiProgress(next);
+        await refreshTorsoGraffiti();
+        setAbilityToast(result?.torso_unlocked
+          ? "Hai completato i 13 graffiti! Torso #65 è stato sbloccato."
+          : result?.already_collected
+            ? "Questo graffiti è già registrato nella tua collezione."
+            : "Graffiti di " + (event.city || event.cityId) + " raccolto · " + next.count + "/13");
+      }).catch((graffitiError) => setError(graffitiError?.message || "Non è stato possibile registrare il graffiti."));
+      return;
+    }
     if(event.type==="resident-quest"&&event.cityId===activeCityId&&event.faction){setResidentQuestDialog(event);return;}
     if(event.type==="resident-resource"&&event.cityId===activeCityId&&event.nodeId){
       if(!sessionId){setError("La raccolta richiede una sessione Avventura attiva.");return;}
@@ -475,7 +516,7 @@ export default function UnifiedAvventura3D() {
       }).catch((jarError) => setError(jarError?.message || "Ricompensa del barattolo non disponibile."));
       return;
     }
-  }, [sessionId, activeCityId, refreshSession, session, isHost, runSessionAction]);
+  }, [sessionId, activeCityId, refreshSession, refreshTorsoGraffiti, session, isHost, runSessionAction]);
 
   const handleResidentQuestAction=useCallback(async(action)=>{
     if(!residentQuestDialog||!sessionId||busy)return;
@@ -623,13 +664,21 @@ export default function UnifiedAvventura3D() {
              onAdventureEvent={handleAdventureEvent}
             remotePlayers={remotePlayers}
             collectedResourceNodeIds={collectedResourceNodeIds}
-            
+            torsoGraffitiDistrictsFound={torsoGraffitiProgress.districtsFound}
             realtimeSync
             onPositionChange={handlePositionChange}
             onLocationChange={setZone}
           />
         </div>
         {error && <div role="alert" style={{ position: "absolute", left: 12, right: 12, top: 74, background: "#632f2b", color: "#fff1e9", borderRadius: 10, padding: 9, fontSize: 12 }}>{error}</div>}
+        <div className="adventure-hud" style={{position:"absolute",top:"max(10px, env(safe-area-inset-top))",left:12,zIndex:20,pointerEvents:"none"}}>
+          <div className="adventure-status" style={{background:"#17241fe8",border:"1px solid #d6b77a88",borderRadius:13,color:TEXT,padding:"9px 12px",maxWidth:"min(55vw,330px)"}}>
+            <div className="adventure-status-title" style={{color:GOLD,fontWeight:900,letterSpacing:1}}>SOGNATORI · AVVENTURA</div>
+            <div className="adventure-status-zone" style={{fontWeight:850}}>{activeCity.city}</div>
+            <div className="adventure-status-meta" style={{color:MUTED}}>{onlinePlayers.length}/{session.max_players} GIOCATORI ONLINE</div>
+            <div className="adventure-status-detail" style={{color:torsoGraffitiProgress.torsoUnlocked?"#f6c477":"#c8d8c0",marginTop:3}}>GRAFFITI DI TORSO · {torsoGraffitiProgress.count}/13{torsoGraffitiProgress.torsoUnlocked?" · #65 SBLOCCATO":""}</div>
+          </div>
+        </div>
         {abilityToast && <div role="status" style={{ position: "absolute", left: "50%", bottom: 76, transform: "translateX(-50%)", background: "#17241fee", border: "1px solid #d6b77a", borderRadius: 12, padding: "10px 14px", color: TEXT, fontWeight: 850, fontSize: 13, boxShadow: "0 8px 24px #0008", whiteSpace: "nowrap", maxWidth: "calc(100vw - 24px)", overflow: "hidden", textOverflow: "ellipsis", pointerEvents: "none" }}>{abilityToast}</div>}
         <InfameRolePanel sessionId={sessionId} session={session} cityId={activeCityId} progression={progression} onChanged={refreshSession} />
         {infameOutcome && (
@@ -707,7 +756,7 @@ export default function UnifiedAvventura3D() {
             <h2 style={{ color: GOLD, fontSize: 13, fontWeight: 950, margin: "0 0 16px", letterSpacing: 2 }}>01 / IL TUO SOGNATORE</h2>
             <label htmlFor="adventure-character" style={{ display: "block", color: MUTED, fontSize: 12, marginBottom: 7 }}>Scegli tra tutto il roster</label>
             <select id="adventure-character" value={selectedCharacter} onChange={(event) => setSelectedCharacter(event.target.value)} style={inputStyle}>
-              {ROSTER.map((character) => <option key={character.id} value={character.id}>{character.nome} · {character.tipo}</option>)}
+              {adventureRoster.map((character) => <option key={character.id} value={character.id}>{character.nome}{character.numero ? ` #${character.numero}` : ""} · {character.tipo}</option>)}
             </select>
             <div style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 18, minHeight: 132 }}>
               <div style={{ width: 116, height: 132, flex: "0 0 116px", display: "grid", placeItems: "center", borderRadius: 20, background: "radial-gradient(ellipse at 50% 60%, #e8c77b30, #ffffff08 65%)", border: "1px solid #f2cb8333", boxShadow: "inset 0 0 28px #f2cb8310" }}><img src={activeCharacter?.img} alt="" style={{ width: 112, height: 126, objectFit: "contain", imageRendering: "auto", filter: "drop-shadow(0 12px 15px #000b)" }} /></div>
@@ -759,7 +808,7 @@ export default function UnifiedAvventura3D() {
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 8, marginTop: 12 }}>
               {players.map((player) => {
-                const character = ROSTER.find((item) => item.id === player.character_id);
+                const character = [...ROSTER, TORSO_65].find((item) => item.id === player.character_id);
                 const online = isOnline(player, presenceNow);
                 return (
                   <div key={player.user_id} style={{ display: "flex", alignItems: "center", gap: 9, background: "#14211c", borderRadius: 12, padding: 9, border: "1px solid #536859" }}>

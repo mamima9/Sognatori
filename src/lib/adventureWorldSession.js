@@ -1,8 +1,8 @@
-import { ROSTER } from "./sognatoriData.js";
+import { ROSTER, TORSO_65 } from "./sognatoriData.js";
 import { ADVENTURE_WORLD_CITY_IDS, normalizeAdventureWorldCityId } from "./adventureWorldCities.js";
 import { RESIDENT_QUEST_CITY_IDS } from "./cityxiv/residentQuests.js";
 
-const ROSTER_BY_ID = new Map(ROSTER.map((character) => [character.id, character]));
+const ROSTER_BY_ID = new Map([...ROSTER, TORSO_65].map((character) => [character.id, character]));
 const ADVENTURE_WORLD_FACTION_LEADER_IDS = new Set([
   "demone", "robot", "natura", "nuvola", "umano", "luce",
   "dolce", "marino", "orso", "mago", "salato", "amargenta",
@@ -197,6 +197,21 @@ export function createAdventureWorldSessionClient(supabase) {
       return rpc("adventure_world_leave_session", { p_session_id: sessionId });
     },
 
+    getTorsoGraffitiProgress() {
+      return rpc("adventure_world_get_torso_graffiti_progress");
+    },
+
+    collectTorsoGraffiti(sessionId, districtId) {
+      assertSessionId(sessionId);
+      if (typeof districtId !== "string" || !ADVENTURE_WORLD_CITY_IDS.includes(districtId)) {
+        throw new TypeError("Distretto del graffiti non valido.");
+      }
+      return rpc("adventure_world_collect_torso_graffiti", {
+        p_session_id: sessionId,
+        p_district_id: districtId,
+      });
+    },
+
     recordFactionLeaderDefeat(sessionId, leaderId) {
       assertSessionId(sessionId);
       if (typeof leaderId !== "string" || !ADVENTURE_WORLD_FACTION_LEADER_IDS.has(leaderId)) {
@@ -328,6 +343,8 @@ export function createAdventureWorldSessionClient(supabase) {
       onSessionChange = () => {},
       onPlayersChange = () => {},
       onStatus = () => {},
+      onGraffitiChange = () => {},
+      userId = null,
     } = {}) {
       assertSessionId(sessionId);
       const channel = supabase
@@ -343,8 +360,13 @@ export function createAdventureWorldSessionClient(supabase) {
           schema: "public",
           table: "adventure_world_players",
           filter: `session_id=eq.${sessionId}`,
-        }, onPlayersChange)
-        .subscribe(onStatus);
+        }, onPlayersChange);
+
+      if (typeof userId === "string" && UUID_PATTERN.test(userId)) {
+        channel.on("postgres_changes", { event: "*", schema: "public", table: "adventure_player_graffiti", filter: `user_id=eq.${userId}` }, onGraffitiChange);
+        channel.on("postgres_changes", { event: "*", schema: "public", table: "adventure_player_unlocks", filter: `user_id=eq.${userId}` }, onGraffitiChange);
+      }
+      channel.subscribe(onStatus);
 
       return () => {
         void supabase.removeChannel(channel);
