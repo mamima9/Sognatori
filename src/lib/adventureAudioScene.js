@@ -14,4 +14,4 @@ const AUDIO_SCENES=Object.freeze({
  coffee:{music:"amargenta-retrogusto",ambience:"greenhouse-and-roastery",musicGain:.72,ambienceGain:.24}
 });
 export const ADVENTURE_AUDIO_BIOMES = Object.freeze(Object.keys(AUDIO_SCENES));
-export function getAdventureAudioScene(biome){const scene=AUDIO_SCENES[typeof biome==="string"?biome:""]||AUDIO_SCENES.forest;return {...scene};}
+export function getAdventureAudioScene(biome){const key=typeof biome==="string"?biome.trim().toLowerCase():"";const scene=AUDIO_SCENES[key]||AUDIO_SCENES.forest;return Object.freeze({...scene});}
