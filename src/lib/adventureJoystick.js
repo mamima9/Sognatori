@@ -43,8 +43,9 @@ export function getCameraRelativeAdventureVector(inputX, inputZ, cameraAngle) {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   // Camera sits behind the avatar. Negative inputZ is forward (W / stick up).
-  return {
-    x: normalizedX * cos + normalizedZ * sin,
-    z: -normalizedX * sin + normalizedZ * cos,
-  };
+  const rotatedX = normalizedX * cos + normalizedZ * sin;
+  const rotatedZ = -normalizedX * sin + normalizedZ * cos;
+  const rotatedLength = Math.hypot(rotatedX, rotatedZ);
+  const outputScale = rotatedLength > 1 ? 1 / rotatedLength : 1;
+  return { x: rotatedX * outputScale, z: rotatedZ * outputScale };
 }
