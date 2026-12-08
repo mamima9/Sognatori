@@ -12,7 +12,6 @@ import {
   resetStatsOnBench
 } from "@/lib/battleEngine";
 import BattlePokemon from "./BattlePokemon";
-import AdventureTravelerSprite from "./AdventureTravelerSprite";
 import { setMusicMode } from "./GlobalMusicPlayer";
 import BenchCard from "./BenchCard";
 import { SognatoreImage } from "./HealthBar";
@@ -1005,13 +1004,10 @@ while (remainingActions.length > 0) {
         </div>
 
         {adventureMode && opponentTraveler && (
-          <section className="relative mb-3 min-h-[126px] overflow-hidden rounded-2xl border border-amber-200/20 bg-gradient-to-r from-[#171b32] via-[#352746] to-[#172b3b] shadow-[0_12px_36px_rgba(0,0,0,.32)]">
+          <section className="relative mb-3 min-h-[92px] overflow-hidden rounded-2xl border border-amber-200/20 bg-gradient-to-r from-[#171b32] via-[#352746] to-[#172b3b] shadow-[0_12px_36px_rgba(0,0,0,.32)]">
             <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(circle at 76% 35%, rgba(244,190,111,.45), transparent 28%), linear-gradient(135deg, transparent 45%, rgba(255,255,255,.06) 46%, transparent 47%)" }} />
             <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-200/50 to-transparent" />
-            <div className="relative flex min-h-[126px] items-center gap-3 px-3 sm:gap-5 sm:px-6">
-              <div className="flex h-[126px] w-[94px] shrink-0 items-end justify-center sm:w-[116px]">
-                <AdventureTravelerSprite traveler={opponentTraveler} faction={opponentFaction} size={88} walking={false} />
-              </div>
+            <div className="relative flex min-h-[92px] items-center gap-3 px-4 sm:px-6">
               <div className="min-w-0 flex-1 py-4">
                 <div className="mb-1 text-[9px] font-black uppercase tracking-[.28em] text-amber-200/65">
                   {lang === "en" ? "CHALLENGER" : "SFIDANTE"}
