@@ -44,7 +44,7 @@ test("the reconciliation migration is additive and does not directly delete pers
 
 test("the free district travel migration removes Trust Gem gates while preserving shared-session security", () => {
   const migration = readFileSync(
-    new URL("../supabase/migrations/202612080002_adventure_world_free_district_travel.sql", import.meta.url),
+    new URL("../supabase/migrations/202612080003_adventure_world_free_district_travel.sql", import.meta.url),
     "utf8",
   );
   for (const district of ["demone","natura","nuvola","robot","umano","luce","dolce","marino","orso","mago","salato","arabnite","amargenta"]) {
