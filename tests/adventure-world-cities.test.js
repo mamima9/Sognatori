@@ -44,8 +44,9 @@ test("every district has at least double the former walkable area and a connecte
     * (ADVENTURE_WORLD_CITY_BOUNDS.maxZ - ADVENTURE_WORLD_CITY_BOUNDS.minZ);
   assert.ok(expandedArea >= previousArea * 2);
   const renderer = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
-  assert.match(renderer, /new THREE\.PlaneGeometry\(8,80\)/);
-  assert.match(renderer, /addPath\(0,-15,0,-58,3\.1\)/);
+  assert.match(renderer, /new THREE\.CircleGeometry\(9\.2,40\)/);
+  assert.match(renderer, /frontierPlaza\.position\.set\(0,\.065,-58\)/);
+  assert.match(renderer, /frontierMarker\.position\.set\(0,0,-58\)/);
   assert.match(renderer, /Stele del Confine/);
   assert.match(renderer, /Radura del Confine/);
   assert.match(renderer, /ridgePoints\.push\(\[-36,z\],\[36,z\]\)/);
