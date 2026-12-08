@@ -19,6 +19,8 @@ test("all thirteen district faction catalogs define four-member team fallbacks",
 
 test("faction trials use four Sognatori instead of a traditional faction boss",()=>{
  assert.match(campaign,/const expectedCityTeamSize = 4/);
+ assert.match(campaign,/if \(party\.length !== 4 \|\| cityTeam\.length !== expectedCityTeamSize\) return/);
+ assert.match(campaign,/disabled=\{party\.length !== 4 \|\| cityTeam\.length !== expectedCityTeamSize\}/);
  assert.match(campaign,/PROVA DEI QUATTRO SOGNATORI/);
  assert.match(campaign,/AFFRONTA I QUATTRO SOGNATORI/);
  assert.doesNotMatch(campaign,/PROVA DEL CAPO FAZIONE/);
