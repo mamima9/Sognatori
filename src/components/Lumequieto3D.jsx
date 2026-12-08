@@ -66,7 +66,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   scene.add(new THREE.HemisphereLight("#e6f4ff","#38583b",1.85));
   const sun=new THREE.DirectionalLight(stage===3?"#e2d4ff":"#fff0d6",2.65);sun.position.set(-12,20,8);sun.castShadow=!renderProfile.constrained;sun.shadow.mapSize.set(renderProfile.shadowMapSize,renderProfile.shadowMapSize);sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;sun.shadow.bias=-.00035;scene.add(sun);
   const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),groundMat=mat(map.ground),pathMat=mat(map.path);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(cityMode?190:130,130),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(cityMode?190:130,cityMode?220:130),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
   const path=new THREE.Mesh(new THREE.PlaneGeometry(stage===3?28:cityMode?9:7,cityMode?112:58),pathMat);path.rotation.x=-Math.PI/2;path.position.set(0,.025,cityMode?-27:-15);scene.add(path);
   const groundRaycaster=new THREE.Raycaster();
   const walkableSurfaces=[ground,path];
@@ -546,7 +546,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    });
    getResidentQuestResourceNodes(activeCity.id,activeCity.faction).forEach(node=>addResidentResourceNode(activeCity,node));
    getAdventureWorldVeinNodes(activeCity.id,activeCity.faction).forEach(node=>addHiddenVeinNode(activeCity,node));
-   if(activeCity.leader&&activeCity.id!=="lumequieto"){addNpc("leader-"+activeCity.id,activeCity.leader,0,-27,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" Quattro Sognatori della fazione ti mettono alla prova. Superali per ottenere la fiducia completa e sbloccare il portale del distretto successivo.", "boss",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,title:activeCity.leaderTitle,lore:activeCity.lore,district:activeCity.district,color:activeCity.accent,team:activeCity.leaderTeam,isDistrictGuide:true,trialType:"four-sognatori-trial"});}
+   if(activeCity.leader&&activeCity.id!=="lumequieto"){addNpc("leader-"+activeCity.id,activeCity.leader,0,-40,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" Quattro Sognatori della fazione ti mettono alla prova. Superali per ottenere la fiducia completa e sbloccare il portale del distretto successivo.", "boss",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,title:activeCity.leaderTitle,lore:activeCity.lore,district:activeCity.district,color:activeCity.accent,team:activeCity.leaderTeam,isDistrictGuide:true,trialType:"four-sognatori-trial"});}
    const defeatedFactionLeaders=Array.isArray(defeatedFactionLeaderIds)?defeatedFactionLeaderIds:[];
    let unlockedDistrictCount=1;
    for(let index=0;index<ADVENTURE_WORLD_TRUST_GEM_ORDER.length-1;index++){
