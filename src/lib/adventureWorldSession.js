@@ -361,6 +361,8 @@ export function createAdventureWorldSessionClient(supabase) {
       onSessionChange = () => {},
       onPlayersChange = () => {},
       onStatus = () => {},
+      onGraffitiChange = () => {},
+      userId = null,
     } = {}) {
       assertSessionId(sessionId);
       const channel = supabase
@@ -378,6 +380,14 @@ export function createAdventureWorldSessionClient(supabase) {
           filter: `session_id=eq.${sessionId}`,
         }, onPlayersChange)
         .subscribe(onStatus);
+      if (typeof userId === "string" && UUID_PATTERN.test(userId)) {
+        channel.on("postgres_changes", {
+          event: "*", schema: "public", table: "adventure_player_graffiti", filter: `user_id=eq.${userId}`,
+        }, onGraffitiChange);
+        channel.on("postgres_changes", {
+          event: "*", schema: "public", table: "adventure_player_unlocks", filter: `user_id=eq.${userId}`,
+        }, onGraffitiChange);
+      }
 
       return () => {
         void supabase.removeChannel(channel);

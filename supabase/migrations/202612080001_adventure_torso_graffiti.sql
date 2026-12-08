@@ -1,10 +1,11 @@
 -- Permanent, per-player discovery of the thirteen hidden Torso graffiti.
+-- Do not reference the temporary session with a cascading FK: discoveries survive session deletion.
 create table if not exists public.adventure_player_graffiti (
   user_id uuid not null references auth.users(id) on delete cascade,
   district_id text not null check (district_id in (
     'demone','robot','natura','nuvola','umano','luce','dolce','marino','orso','mago','salato','arabnite','amargenta'
   )),
-  session_id uuid not null references public.adventure_world_sessions(id) on delete cascade,
+  source_session_id uuid not null,
   collected_at timestamptz not null default clock_timestamp(),
   primary key (user_id, district_id)
 );
@@ -19,6 +20,23 @@ alter table public.adventure_player_graffiti enable row level security;
 alter table public.adventure_player_unlocks enable row level security;
 revoke all on public.adventure_player_graffiti from public, anon, authenticated;
 revoke all on public.adventure_player_unlocks from public, anon, authenticated;
+drop policy if exists adventure_player_graffiti_read_own on public.adventure_player_graffiti;
+create policy adventure_player_graffiti_read_own on public.adventure_player_graffiti
+ for select to authenticated using (user_id = auth.uid());
+drop policy if exists adventure_player_unlocks_read_own on public.adventure_player_unlocks;
+create policy adventure_player_unlocks_read_own on public.adventure_player_unlocks
+ for select to authenticated using (user_id = auth.uid());
+grant select on public.adventure_player_graffiti, public.adventure_player_unlocks to authenticated;
+
+do $$
+begin
+ if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='adventure_player_graffiti') then
+  alter publication supabase_realtime add table public.adventure_player_graffiti;
+ end if;
+ if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='adventure_player_unlocks') then
+  alter publication supabase_realtime add table public.adventure_player_unlocks;
+ end if;
+end $$;
 
 create or replace function public.adventure_world_get_torso_graffiti_progress()
 returns jsonb language plpgsql security definer set search_path=public,pg_temp
@@ -49,7 +67,7 @@ begin
  if not exists(select 1 from public.adventure_world_players where session_id=p_session_id and user_id=v_user)
  then raise exception 'NOT_A_SESSION_MEMBER'; end if;
  if coalesce(v_world_state->>'city_id','') is distinct from p_district_id then raise exception 'AVVENTURA_DISTRICT_MISMATCH'; end if;
- insert into public.adventure_player_graffiti(user_id,district_id,session_id)
+ insert into public.adventure_player_graffiti(user_id,district_id,source_session_id)
  values(v_user,p_district_id,p_session_id) on conflict(user_id,district_id) do nothing;
  get diagnostics v_inserted=row_count;
  select coalesce(array_agg(district_id order by district_id),array[]::text[]) into v_found
