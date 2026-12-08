@@ -423,11 +423,9 @@ export default function UnifiedAvventura3D() {
       const alreadyDefeated=defeated[activeCityId]===event.dungeonBossId;
       if(alreadyDefeated){setAbilityToast("Questo guardiano è già stato sconfitto dalla squadra.");return;}
       const factionRoster=ROSTER.filter(character=>(character.tipo||character.fazione)===event.faction);
-      const teamSize=4;
-      const team=Array.from({length:teamSize},(_,index)=>{
-        const character=factionRoster[index%Math.max(1,factionRoster.length)]||ROSTER[index];
-        return {...character,id:character.id+"-dungeon-"+event.dungeonBossId+"-"+index,originalId:character.id};
-      });
+      const guardianName=event.traveler||event.name;
+      const guardian=factionRoster.find(character=>character.nome?.toLocaleLowerCase("it")===String(guardianName||"").toLocaleLowerCase("it"))||factionRoster[0]||ROSTER[0];
+      const team=guardian?[{...guardian,id:guardian.id+"-dungeon-"+event.dungeonBossId,originalId:guardian.id}]:[];
       setChallengerEncounter({...event,kind:"dungeon",dungeonBossId:event.dungeonBossId,id:event.cityId+"-"+event.dungeonBossId,name:event.traveler||event.name,traveler:event.traveler||event.name,city:event.city||activeCity.city,team});
       return;
     }
