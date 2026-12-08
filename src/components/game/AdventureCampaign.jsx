@@ -803,14 +803,14 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
                 )}
               </div>
               <div className="min-w-0 self-center py-2 sm:py-3">
-                <div className="break-words text-[8px] font-black uppercase tracking-[.12em] text-amber-200/65 sm:text-[9px] sm:tracking-[.28em]">{encounter.city} · {encounter.faction} · {encounter.dungeonBossId ? "PROVA DEL DUNGEON" : "PROVA DEI QUATTRO SOGNATORI"}</div>
+                <div className="break-words text-[8px] font-black uppercase tracking-[.12em] text-amber-200/65 sm:text-[9px] sm:tracking-[.28em]">{encounter.city} · {encounter.faction} · {encounter.dungeonBossId ? "PROVA DEL DUNGEON" : "INCONTRO SPECIALE"}</div>
                 {difficulty==="infame"&&<div className="mt-2 inline-flex max-w-full rounded-full border border-orange-300/40 bg-orange-400/10 px-2 py-1 text-[8px] font-black tracking-wide text-orange-200 sm:text-[9px] sm:tracking-widest">MODALITÀ INFAME · NEMICI POTENZIATI</div>}
                 <h2 className="mt-2 break-words text-lg font-black tracking-tight sm:text-4xl">{factionLeader?.nome || encounter.traveler || encounter.name}</h2>
                 <div className="break-words text-[9px] font-black uppercase tracking-wide text-amber-100/60 sm:text-[10px] sm:tracking-widest">{encounter.title || "Custode della fazione"}</div>
-                <p className="mt-2 break-words text-[11px] leading-5 text-white/75 sm:mt-3 sm:max-w-md sm:text-sm sm:leading-6">{encounter.lore || encounter.line || "I quattro Sognatori della fazione ti aspettano per la prova."}</p>
+                <p className="mt-2 break-words text-[11px] leading-5 text-white/75 sm:mt-3 sm:max-w-md sm:text-sm sm:leading-6">{encounter.lore || encounter.line || "Un incontro speciale ti attende."}</p>
                 {encounter.district && <p className="mt-1 break-words text-[9px] leading-4 text-white/45 sm:mt-2 sm:text-[10px] sm:leading-5">{encounter.district}</p>}
                 <div className="mt-2 flex min-w-0 items-center gap-2 text-[8px] font-black uppercase tracking-wide text-white/35 sm:mt-4 sm:text-[9px] sm:tracking-[.2em]">
-                  <span className="h-px w-5 shrink-0 bg-amber-200/50 sm:w-7" /> {encounter.dungeonBossId ? "SOGNATORE CUSTODE DEL DUNGEON" : "PROVA DEI QUATTRO SOGNATORI"}
+                  <span className="h-px w-5 shrink-0 bg-amber-200/50 sm:w-7" /> {encounter.dungeonBossId ? "SOGNATORE CUSTODE DEL DUNGEON" : "INCONTRO SPECIALE"}
                 </div>
               </div>
             </div>
@@ -861,7 +861,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
         <div className="absolute inset-0 z-[70] flex items-center justify-center bg-black/75 p-4">
           <div className="w-full max-w-md rounded-3xl border border-emerald-300/20 bg-slate-950 p-6 text-center text-white">
             <div className="text-4xl">✦</div><h2 className="mt-2 text-2xl font-black">{encounter.city}</h2>
-            <p className="mt-2 text-sm text-white/60">Hai già superato la prova dei quattro Sognatori di questo distretto. La fazione ti riconosce come alleato.</p>
+            <p className="mt-2 text-sm text-white/60">Hai già completato questo incontro. La vittoria è stata registrata per la squadra.</p>
             <button onClick={() => { setPhase("idle"); onClose?.(); }} className="mt-5 w-full rounded-xl bg-emerald-300 py-3 font-black text-black">CONTINUA IL VIAGGIO</button>
           </div>
         </div>
@@ -905,7 +905,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
         <div className="absolute inset-0 z-[90] flex items-center justify-center bg-black/80 p-4">
           <div className="w-full max-w-md rounded-3xl border border-emerald-200/20 bg-slate-950 p-6 text-center text-white">
             <div className="text-4xl">✧</div><h2 className="mt-2 text-2xl font-black">{encounter.dungeonBossId ? "Capitolo conquistato" : "La fazione ti accoglie"}</h2>
-            <p className="mt-2 text-sm text-white/65">{encounter.dungeonBossId ? "Hai superato la prova di " + (encounter.traveler || encounter.name) + ". La ricompensa della squadra è stata registrata nella progressione condivisa." : "Hai superato la prova dei quattro Sognatori di " + encounter.city + ". Il distretto riconosce il tuo valore e la tua vittoria."}</p>
+            <p className="mt-2 text-sm text-white/65">{encounter.dungeonBossId ? "Hai superato la prova di " + (encounter.traveler || encounter.name) + ". La ricompensa della squadra è stata registrata nella progressione condivisa." : "Hai completato l’incontro speciale di " + encounter.city + ". La vittoria è stata registrata per la squadra."}</p>
             <button onClick={() => { setPhase("idle"); onClose?.(); }} className="mt-5 w-full rounded-xl bg-emerald-300 py-3 font-black text-black">TORNA ALL'AVVENTURA</button>
           </div>
         </div>
