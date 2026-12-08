@@ -488,6 +488,29 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
 
   const handleBattleFinish = (outcome) => {
     if (outcome === "win" && encounter?.dungeonBossId) {
+      // La Gemma della Fiducia si ottiene completando il dungeon del distretto:
+      // la vecchia sfida separata del capofazione non assegna più la gemma.
+      const districtId = encounter.cityId;
+      const district = ADVENTURE_CITIES.find((city) => city.id === districtId);
+      if (district) {
+        const alreadyDefeated = (save.conqueredLeaders || []).includes(districtId);
+        setSave((old) => {
+          const factionGems = (old.factionGems || []).some((gem) => gem.leaderId === districtId)
+            ? (old.factionGems || [])
+            : [...(old.factionGems || []), {
+                leaderId: districtId,
+                faction: district.faction,
+                color: district.color || "#d8c7ff",
+              }];
+          return {
+            ...old,
+            completedCities: Array.from(new Set([...(old.completedCities || []), districtId])),
+            conqueredLeaders: Array.from(new Set([...(old.conqueredLeaders || []), districtId])),
+            factionGems,
+          };
+        });
+        if (!alreadyDefeated) onLeaderDefeated?.(districtId);
+      }
       onDungeonBossDefeated?.(encounter.dungeonBossId);
       setPhase("rewardDone");
       return;
