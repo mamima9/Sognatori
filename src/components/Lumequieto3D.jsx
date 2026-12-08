@@ -29,9 +29,9 @@ const MAPS=[
  {name:"Archivio Sommerso",areaA:"Archivio",areaB:"Sala delle Rune",sky:"#607d9f",fog:"#607d9f",ground:"#455c70",path:"#c0b9a5"},
  {name:"Sala del Sigillo",areaA:"Sala del Sigillo",areaB:"Cerchio Vivente",sky:"#514578",fog:"#514578",ground:"#302746",path:"#9382b6"}
 ];
-export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePosition={x:0,z:3},restoreKey=0,avatarCharacter=null,controlsHidden=false,realtimeSync=false,worldAbilityCharacterId=null,onWorldAbilityFeedback=()=>{},onPositionChange=()=>{},onLocationChange=()=>{},onAdventureEvent=()=>{},remotePlayers=[],collectedResourceNodeIds=[],hiddenVeinProgress={},defeatedFactionLeaderIds=[]}){
+export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePosition={x:0,z:3},restoreKey=0,avatarCharacter=null,controlsHidden=false,realtimeSync=false,worldAbilityCharacterId=null,onWorldAbilityFeedback=()=>{},onPositionChange=()=>{},onLocationChange=()=>{},onAdventureEvent=()=>{},remotePlayers=[],collectedResourceNodeIds=[],hiddenVeinProgress={},defeatedFactionLeaderIds=[],torsoGraffitiDistrictsFound=[]}){
  const mount=useRef(null),eventRef=useRef(onAdventureEvent),locationRef=useRef(onLocationChange),positionCallbackRef=useRef(onPositionChange),restorePositionRef=useRef(restorePosition),stageRef=useRef(stage),remotePlayersRef=useRef(remotePlayers),controlsHiddenRef=useRef(controlsHidden),abilityCharacterRef=useRef(worldAbilityCharacterId),abilityFeedbackRef=useRef(onWorldAbilityFeedback);
- const characterPlaneRef=useRef(null),characterRigRef=useRef(null),characterModelRef=useRef(null),characterTextureRef=useRef(null),resourceNodeGroupsRef=useRef(new Map()),hiddenVeinGroupsRef=useRef(new Map()),collectedResourceNodeIdsRef=useRef(new Set(collectedResourceNodeIds)),hiddenVeinProgressRef=useRef(hiddenVeinProgress||{});
+ const characterPlaneRef=useRef(null),characterRigRef=useRef(null),characterModelRef=useRef(null),characterTextureRef=useRef(null),resourceNodeGroupsRef=useRef(new Map()),hiddenVeinGroupsRef=useRef(new Map()),collectedResourceNodeIdsRef=useRef(new Set(collectedResourceNodeIds)),hiddenVeinProgressRef=useRef(hiddenVeinProgress||{}),torsoGraffitiDistrictsFoundRef=useRef(torsoGraffitiDistrictsFound);
  const [hint,setHint]=useState("Esplora la mappa"),[dialog,setDialog]=useState(""),[dialogTitle,setDialogTitle]=useState(""),[mobile,setMobile]=useState(false),[joystick,setJoystick]=useState({x:0,y:0}),[nearbyInteractable,setNearbyInteractable]=useState(null),[worldError,setWorldError]=useState("");
  const nearbyInteractableRef=useRef(null);
  useEffect(()=>{eventRef.current=onAdventureEvent;locationRef.current=onLocationChange;positionCallbackRef.current=onPositionChange;restorePositionRef.current=restorePosition;stageRef.current=stage;remotePlayersRef.current=remotePlayers;controlsHiddenRef.current=controlsHidden;abilityCharacterRef.current=worldAbilityCharacterId;abilityFeedbackRef.current=onWorldAbilityFeedback},[onAdventureEvent,onLocationChange,onPositionChange,restorePosition,stage,remotePlayers,controlsHidden,worldAbilityCharacterId,onWorldAbilityFeedback]);
@@ -48,6 +48,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const visible=count<3;entry.group.visible=visible;entry.marker.visible=visible;
   });
  },[hiddenVeinProgress]);
+ useEffect(()=>{torsoGraffitiDistrictsFoundRef.current=Array.isArray(torsoGraffitiDistrictsFound)?torsoGraffitiDistrictsFound:[];},[torsoGraffitiDistrictsFound]);
  useEffect(()=>{
   const host=mount.current;if(!host)return;
   setWorldError("");
@@ -269,6 +270,24 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    chest.position.set(x,0,z);scene.add(chest);
    const m=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:"#a8f0bd"}));m.position.set(x,1.55,z);m.userData.baseY=1.55;scene.add(m);markers.push(m);
    interactables.push({type:"treasure",id,name,dialogue,position:chest.position,...metadata});colliders.push({x,z,r:.78});
+  }
+  function addTorsoGraffiti(activeCity){
+   if(!activeCity?.id)return;
+   const districtIndex=ADVENTURE_WORLD_CITY_OPTIONS.findIndex((district)=>district.id===activeCity.id);
+   if(districtIndex<0)return;
+   const spots=[[-17,-42],[17,-43],[-19,-18],[19,-19],[-14,12],[14,12],[0,-50],[-22,-3],[22,-4],[-8,-34],[8,-35],[-20,-51],[20,-52]];
+   const [x,z]=spots[districtIndex];
+   const found=torsoGraffitiDistrictsFoundRef.current.includes(activeCity.id);
+   const wall=new THREE.Group();
+   const stoneWall=new THREE.Mesh(new THREE.BoxGeometry(2.35,2.1,.28),new THREE.MeshStandardMaterial({color:activeCity.id==="marino"?"#315a67":"#39343b",roughness:.92}));
+   stoneWall.position.y=1.15;stoneWall.castShadow=true;stoneWall.userData.skipAutoWorldCollision=true;wall.add(stoneWall);
+   const frame=new THREE.Mesh(new THREE.BoxGeometry(1.72,1.52,.08),new THREE.MeshStandardMaterial({color:"#17191d",roughness:.9}));
+   frame.position.set(0,1.16,.19);wall.add(frame);
+   const orange=new THREE.MeshStandardMaterial({color:found?"#8b9b84":"#ff8a36",emissive:found?"#344b38":"#a83f12",emissiveIntensity:found?.12:.55,roughness:.55});
+   const pixels=[[1,0],[2,0],[3,0],[4,0],[5,0],[2,1],[3,1],[4,1],[3,2],[3,3],[3,4],[3,5],[3,6],[4,5],[5,4]];
+   pixels.forEach(([px,py])=>{const pixel=new THREE.Mesh(new THREE.BoxGeometry(.17,.17,.055),orange);pixel.position.set((px-3)*.2,1.18+(3-py)*.2,.25);wall.add(pixel);});
+   wall.position.set(x,0,z);scene.add(wall);colliders.push({x,z,r:.9});
+   if(!found)interactables.push({type:"torso-graffiti",id:"torso-graffiti-"+activeCity.id,name:"Graffiti nascosto",dialogue:"Hai trovato un segno arancione nascosto. Premi E per registrarlo nella caccia a Torso.",cityId:activeCity.id,city:activeCity.city,position:new THREE.Vector3(x,0,z+.9)});
   }
   function addGate(x,z){
    for(const px of [x-3.2,x+3.2]){const base=new THREE.Mesh(new THREE.CylinderGeometry(.72,.82,.38,10),stone);base.position.set(px,.2,z);scene.add(base);const c=new THREE.Mesh(new THREE.CylinderGeometry(.42,.58,4.1,12),stone);c.position.set(px,2.35,z);c.castShadow=true;scene.add(c);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.22,12),roof);cap.position.set(px,4.42,z);scene.add(cap);colliders.push({x:px,z,r:1})}
@@ -532,6 +551,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    if(activeCity.id==="arabnite"){const ice=new THREE.Mesh(new THREE.PlaneGeometry(7,12),new THREE.MeshStandardMaterial({color:"#b8e9f2",roughness:.18,metalness:.12,transparent:true,opacity:.8}));ice.rotation.x=-Math.PI/2;ice.position.set(0,.07,-16);scene.add(ice);}
    const legacySpecials=activeCity.specials||ADVENTURE_CITY_SPECIALS[activeCity.id]||[];
    legacySpecials.forEach((item,index)=>addLegacyCitySpecial(activeCity,item,index));
+   addTorsoGraffiti(activeCity);
    residents.slice(0,6).forEach((resident,index)=>{
     const angle=index*Math.PI/3-Math.PI/2,radius=index%2?10:7.8;
     const questGiver=index===(activeCity.id==="lumequieto"?2:0)&&getResidentQuestResourceNodes(activeCity.id,activeCity.faction).length>0;
