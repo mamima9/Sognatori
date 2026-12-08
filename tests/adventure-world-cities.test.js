@@ -48,6 +48,18 @@ test("every city has its own 3D theme, landmark, palette and two exploration are
   assert.equal(new Set(ADVENTURE_WORLD_CITY_OPTIONS.map((city) => city.theme)).size, 13);
 });
 
+test("Salmastra uses a Himalayan pink-salt palette and mineral crystal formations", () => {
+  const salmastra = ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === "salato");
+  assert.equal(salmastra.theme, "himalayan-pink-salt");
+  assert.equal(salmastra.sky, "#f4d9d4");
+  assert.equal(salmastra.ground, "#c98e83");
+  assert.equal(salmastra.accent, "#f5b5a5");
+  assert.match(salmastra.district, /sale rosa dell’Himalaya/i);
+  const renderer = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  assert.match(renderer, /Salato:\{wall:"#e7b9b0",trim:"#fff0e8",wood:"#9c625d",roof:"#c98279"\}/);
+  assert.match(renderer, /saltShades=\["#fff1e9","#f3c6bb","#df9e91","#f8ded3"\]/);
+});
+
 test("legacy faction lore and residents are carried into the 3D city catalog", () => {
   const cities = ADVENTURE_WORLD_CITY_OPTIONS
     .filter((city) => !["arabnite", "amargenta"].includes(city.id))
