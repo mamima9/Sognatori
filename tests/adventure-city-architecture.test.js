@@ -29,7 +29,8 @@ test("architectural detail preserves the existing walkable house interaction and
 });
 
 test("city squares have connected house paths, street lighting, seating and planted public space", () => {
-  assert.match(world, /const addPath=\(x1,z1,x2,z2,width=2\.25\)=>/);
+  assert.match(world, /I percorsi piatti sono stati rimossi/);
+  assert.doesNotMatch(world, /const addPath=/);
   assert.match(world, /houseSpots\.forEach\(\(\[x,z\]\)=>\{const doorApproach=getAdventureHouseDoorApproach\(x,z\);addPath\(0,-15,doorApproach\.x,doorApproach\.z,2\.1\);\}\)/);
   assert.match(world, /const addStreetLamp=\(x,z\)=>/);
   assert.match(world, /for\(let i=0;i<8;i\+\+\)\{const angle=Math\.PI\*2\*i\/8;addStreetLamp/);
