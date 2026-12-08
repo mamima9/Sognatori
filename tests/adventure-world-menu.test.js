@@ -33,8 +33,12 @@ test("district changes are removed from the menu and remain portal-only", () => 
   assert.match(campaign, /!hideExitMenuAction && <button/);
 });
 
-test("leaving the shared session remains available inside the menu, not the overworld HUD", () => {
-  assert.match(route, /ABBANDONA SESSIONE/);
-  assert.match(route, /onClick=\{leaveSession\}/);
+test("leaving the shared session is the penultimate menu action before restarting the campaign", () => {
+  assert.match(route, /onAbandonSession=\{leaveSession\}/);
   assert.match(route, /hideExitMenuAction/);
+  assert.match(campaign, /onAbandonSession/);
+  const abandonIndex = campaign.indexOf("ABBANDONA SESSIONE");
+  const restartIndex = campaign.indexOf("RICOMINCIA DA ZERO");
+  assert.ok(abandonIndex >= 0, "the menu must expose the abandon-session action");
+  assert.ok(restartIndex > abandonIndex, "restart must be the final action after abandon-session");
 });
