@@ -441,6 +441,64 @@ const MAPS=[
    resourceNodeGroupsRef.current.set(node.id,{group,marker});colliders.push({x:node.position.x,z:node.position.z,r:.92});
    interactables.push({type:"resident-resource",id:node.id,nodeId:node.id,name:node.name,dialogue:"Raccogli "+node.material+" per l'missione del Sognatore.",material:node.material,cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,position:group.position,group,marker});
   }
+  // District signature props: four readable biome landmarks frame the civic plaza
+  // without occupying the central road, resident interaction rings, houses or dungeon lane.
+  function addCityDistrictSignature(activeCity){
+   const biome=activeCity.biome||"prairie";
+   const accent=mat(activeCity.accent),warm=mat("#e9c477"),dark=mat("#4a4038");
+   const stations=[[-11.2,-8],[11.2,-8],[-11.2,-22],[11.2,-22]];
+   stations.forEach(([x,z],index)=>{
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.48,.62,.22,10),stone);
+    base.position.set(x,.12,z);scene.add(base);
+    if(biome==="cloud"){
+     const mast=new THREE.Mesh(new THREE.CylinderGeometry(.07,.12,3.3,8),warm);mast.position.set(x,1.8,z);scene.add(mast);
+     const vane=new THREE.Mesh(new THREE.BoxGeometry(1.35,.1,.18),accent);vane.position.set(x,3.35,z);vane.rotation.y=index*Math.PI/2;scene.add(vane);
+     const fin=new THREE.Mesh(new THREE.ConeGeometry(.22,.62,5),warm);fin.position.set(x+.78,3.35,z);fin.rotation.z=-Math.PI/2;scene.add(fin);
+    }else if(biome==="lava"){
+     const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.62,.42,.42,8),dark);bowl.position.set(x,.42,z);scene.add(bowl);
+     const flame=new THREE.Mesh(new THREE.ConeGeometry(.36,1.25,7),new THREE.MeshStandardMaterial({color:"#f28b45",emissive:"#d34a20",emissiveIntensity:.8}));flame.position.set(x,1.18,z);scene.add(flame);
+     const glowLight=new THREE.PointLight("#ff9a50",.55,4);glowLight.position.set(x,1.25,z);scene.add(glowLight);
+    }else if(biome==="circuit"){
+     const coil=new THREE.Mesh(new THREE.TorusGeometry(.58,.1,8,24),accent);coil.position.set(x,1.15,z);scene.add(coil);
+     const core=new THREE.Mesh(new THREE.OctahedronGeometry(.42),warm);core.position.set(x,1.15,z);scene.add(core);
+     const prong=new THREE.Mesh(new THREE.BoxGeometry(.14,1.35,.14),dark);prong.position.set(x,1.65,z);scene.add(prong);
+    }else if(biome==="forest"){
+     const trunkMesh=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,2.1,7),dark);trunkMesh.position.set(x,1.15,z);scene.add(trunkMesh);
+     for(let side of [-1,1]){const branch=new THREE.Mesh(new THREE.TorusGeometry(.48,.09,6,16),accent);branch.position.set(x+side*.36,2.1,z);branch.rotation.y=side*.45;scene.add(branch);}
+    }else if(biome==="ocean"){
+     const buoy=new THREE.Mesh(new THREE.CylinderGeometry(.32,.52,1.15,10),accent);buoy.position.set(x,.8,z);scene.add(buoy);
+     const cap=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),warm);cap.position.set(x,1.48,z);scene.add(cap);
+     const ring=new THREE.Mesh(new THREE.TorusGeometry(.52,.06,6,20),warm);ring.rotation.x=Math.PI/2;ring.position.set(x,.48,z);scene.add(ring);
+    }else if(biome==="desert"){
+     const pole=new THREE.Mesh(new THREE.CylinderGeometry(.1,.18,2.6,8),dark);pole.position.set(x,1.45,z);scene.add(pole);
+     const canopy=new THREE.Mesh(new THREE.ConeGeometry(1.05,.72,4),accent);canopy.position.set(x,2.9,z);canopy.rotation.y=Math.PI/4;scene.add(canopy);
+     const tassel=new THREE.Mesh(new THREE.SphereGeometry(.16,8,8),warm);tassel.position.set(x,2.42,z);scene.add(tassel);
+    }else if(biome==="candy"){
+     const arch=new THREE.Mesh(new THREE.TorusGeometry(.7,.16,8,24,Math.PI),accent);arch.position.set(x,1.25,z);scene.add(arch);
+     const candy=new THREE.Mesh(new THREE.SphereGeometry(.25,10,10),warm);candy.position.set(x,2.05,z);scene.add(candy);
+     const stripe=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.8,8),dark);stripe.position.set(x,.65,z);scene.add(stripe);
+    }else if(biome==="mountain"){
+     for(let k=0;k<3;k++){const cairn=new THREE.Mesh(new THREE.DodecahedronGeometry(.42-k*.07,0),k===1?accent:stone);cairn.position.set(x,.45+k*.58,z);cairn.rotation.y=k*.7;scene.add(cairn);}
+    }else if(biome==="crystal"){
+     const spire=new THREE.Mesh(new THREE.OctahedronGeometry(.68),accent);spire.position.set(x,1.15,z);spire.scale.y=2.1;scene.add(spire);
+     const halo=new THREE.Mesh(new THREE.TorusGeometry(.72,.055,8,28),warm);halo.position.set(x,1.2,z);scene.add(halo);
+    }else if(biome==="arcane"){
+     const rune=new THREE.Mesh(new THREE.TorusGeometry(.62,.07,8,28),accent);rune.position.set(x,1.45,z);scene.add(rune);
+     const glyph=new THREE.Mesh(new THREE.OctahedronGeometry(.34),warm);glyph.position.set(x,1.45,z);scene.add(glyph);
+     const orbit=new THREE.Mesh(new THREE.TorusGeometry(.9,.035,6,28),warm);orbit.position.set(x,1.45,z);orbit.rotation.x=Math.PI/2;scene.add(orbit);
+    }else if(biome==="sun"){
+     const obelisk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.42,2.8,4),accent);obelisk.position.set(x,1.55,z);scene.add(obelisk);
+     const crown=new THREE.Mesh(new THREE.ConeGeometry(.34,.65,4),warm);crown.position.set(x,3.25,z);scene.add(crown);
+    }else if(biome==="coffee"){
+     const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.58,1.2,10),dark);barrel.position.set(x,.72,z);scene.add(barrel);
+     for(let y of [.35,1.08]){const hoop=new THREE.Mesh(new THREE.TorusGeometry(.5,.055,6,20),warm);hoop.position.set(x,y,z);scene.add(hoop);}
+     const sign=new THREE.Mesh(new THREE.BoxGeometry(.62,.36,.08),accent);sign.position.set(x,1.58,z+.48);scene.add(sign);
+    }else{
+     const post=new THREE.Mesh(new THREE.CylinderGeometry(.14,.28,2.4,8),accent);post.position.set(x,1.35,z);scene.add(post);
+     const lantern=new THREE.Mesh(new THREE.OctahedronGeometry(.32),warm);lantern.position.set(x,2.75,z);scene.add(lantern);
+    }
+   });
+  }
   function buildCityWorld(activeCity){
    const guideCharacter=ROSTER.find(character=>character.nome===activeCity.leader);
    districtGuideRosterId=guideCharacter?.id||null;
@@ -505,6 +563,7 @@ const MAPS=[
     interactables.push({type:"house",id:house.id,name:"Casa di "+(resident.sognatoreName||resident.name),dialogue:"Ingresso libero: premi E davanti alla porta per entrare e visitare la casa di "+(resident.sognatoreName||resident.name)+".",house,position:new THREE.Vector3(doorApproach.x,0,doorApproach.z)});
    });
    addCityLandmark(activeCity);
+   addCityDistrictSignature(activeCity);
    if(["amargenta","marino"].includes(activeCity.id)){const pond=new THREE.Mesh(new THREE.CircleGeometry(3.8,32),new THREE.MeshStandardMaterial({color:"#4bb6c5",transparent:true,opacity:.82,roughness:.2,metalness:.12}));pond.rotation.x=-Math.PI/2;pond.position.set(14,.08,-15);scene.add(pond);fishingSpots.push({x:14,z:-15,r:5.2});}
    if(activeCity.id==="arabnite"){const ice=new THREE.Mesh(new THREE.PlaneGeometry(7,12),new THREE.MeshStandardMaterial({color:"#b8e9f2",roughness:.18,metalness:.12,transparent:true,opacity:.8}));ice.rotation.x=-Math.PI/2;ice.position.set(0,.07,-16);scene.add(ice);}
    const legacySpecials=activeCity.specials||ADVENTURE_CITY_SPECIALS[activeCity.id]||[];
