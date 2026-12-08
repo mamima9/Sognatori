@@ -10,5 +10,5 @@ test("completed faction trust trials remain replayable without resetting trust r
   assert.match(campaign, /if \(encounter\.dungeonBossId && alreadyDefeated/);
   assert.match(campaign, /const alreadyDefeated = \(save\.conqueredLeaders \|\| \[\]\)\.includes\(encounter\.id\)/);
   assert.match(campaign, /if \(!alreadyDefeated\) onLeaderDefeated\?\.\(encounter\.id\)/);
-  assert.match(campaign, /setPhase\(!alreadyDefeated && completedCount >= 11 \? "campaignWon" : "rewardDone"\)/);
+  assert.match(campaign, /setPhase\(!alreadyDefeated && completedCount >= 12 \? "campaignWon" : "rewardDone"\)/);
 });
