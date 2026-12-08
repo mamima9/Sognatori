@@ -304,3 +304,29 @@ test("all thirteen 3D destinations retain dedicated landmarks and four authored 
     assert.ok(city.npcs.every(npc=>typeof npc.name==="string"&&npc.name.length>0&&typeof npc.dialogue==="string"&&npc.dialogue.length>0));
   }
 });
+
+test("resident quest givers are official district-guide Sognatori, not retired NPC names", () => {
+  const guideByFaction = {
+    Natura: "Cillymbu",
+    Demone: "Pepe",
+    Robot: "Deb",
+    Nuvola: "Eroe",
+    Umano: "Sparkly",
+    Luce: "Nina",
+    Dolce: "Cancucc",
+    Marino: "Aragostino",
+    Orso: "Ring-Ape",
+    Mago: "Adli",
+    Salato: "Toasty",
+    Arabnite: "Adli",
+    Amaro: "Bibito",
+  };
+  const allCopy = cities.map((city) => {
+    const copy = getResidentQuestCopy(city.faction);
+    assert.ok(copy.request.includes(guideByFaction[city.faction]), city.id + " must use its official Sognatore guide");
+    return [copy.title, copy.request, copy.completion].join(" ");
+  }).join(" ");
+  for (const retiredName of ["Ruga", "Elda", "Bit", "Cirra", "Mira", "Aurelia", "Miel", "Nerio", "Bruma", "Merl", "Saleh"]) {
+    assert.ok(!allCopy.includes(retiredName), retiredName + " must not appear in resident quests");
+  }
+});
