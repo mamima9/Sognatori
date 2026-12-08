@@ -31,7 +31,7 @@ const MAPS=[
 ];
 export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePosition={x:0,z:3},restoreKey=0,avatarCharacter=null,controlsHidden=false,realtimeSync=false,worldAbilityCharacterId=null,onWorldAbilityFeedback=()=>{},onPositionChange=()=>{},onLocationChange=()=>{},onAdventureEvent=()=>{},remotePlayers=[],collectedResourceNodeIds=[],hiddenVeinProgress={},defeatedFactionLeaderIds=[],torsoGraffitiDistrictsFound=[]}){
  const mount=useRef(null),eventRef=useRef(onAdventureEvent),locationRef=useRef(onLocationChange),positionCallbackRef=useRef(onPositionChange),restorePositionRef=useRef(restorePosition),stageRef=useRef(stage),remotePlayersRef=useRef(remotePlayers),controlsHiddenRef=useRef(controlsHidden),abilityCharacterRef=useRef(worldAbilityCharacterId),abilityFeedbackRef=useRef(onWorldAbilityFeedback);
- const characterPlaneRef=useRef(null),characterRigRef=useRef(null),characterModelRef=useRef(null),characterTextureRef=useRef(null),resourceNodeGroupsRef=useRef(new Map()),hiddenVeinGroupsRef=useRef(new Map()),collectedResourceNodeIdsRef=useRef(new Set(collectedResourceNodeIds)),hiddenVeinProgressRef=useRef(hiddenVeinProgress||{});
+ const characterPlaneRef=useRef(null),characterRigRef=useRef(null),characterModelRef=useRef(null),characterTextureRef=useRef(null),resourceNodeGroupsRef=useRef(new Map()),hiddenVeinGroupsRef=useRef(new Map()),collectedResourceNodeIdsRef=useRef(new Set(collectedResourceNodeIds)),hiddenVeinProgressRef=useRef(hiddenVeinProgress||{}),torsoGraffitiDistrictsFoundRef=useRef(torsoGraffitiDistrictsFound);
  const [hint,setHint]=useState("Esplora la mappa"),[dialog,setDialog]=useState(""),[dialogTitle,setDialogTitle]=useState(""),[mobile,setMobile]=useState(false),[joystick,setJoystick]=useState({x:0,y:0}),[nearbyInteractable,setNearbyInteractable]=useState(null),[worldError,setWorldError]=useState("");
  const nearbyInteractableRef=useRef(null);
  useEffect(()=>{eventRef.current=onAdventureEvent;locationRef.current=onLocationChange;positionCallbackRef.current=onPositionChange;restorePositionRef.current=restorePosition;stageRef.current=stage;remotePlayersRef.current=remotePlayers;controlsHiddenRef.current=controlsHidden;abilityCharacterRef.current=worldAbilityCharacterId;abilityFeedbackRef.current=onWorldAbilityFeedback},[onAdventureEvent,onLocationChange,onPositionChange,restorePosition,stage,remotePlayers,controlsHidden,worldAbilityCharacterId,onWorldAbilityFeedback]);
@@ -48,6 +48,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const visible=count<3;entry.group.visible=visible;entry.marker.visible=visible;
   });
  },[hiddenVeinProgress]);
+ useEffect(()=>{torsoGraffitiDistrictsFoundRef.current=Array.isArray(torsoGraffitiDistrictsFound)?torsoGraffitiDistrictsFound:[];},[torsoGraffitiDistrictsFound]);
  useEffect(()=>{
   const host=mount.current;if(!host)return;
   setWorldError("");
@@ -276,7 +277,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    if(districtIndex<0)return;
    const spots=[[-17,-42],[17,-43],[-19,-18],[19,-19],[-14,12],[14,12],[0,-50],[-22,-3],[22,-4],[-8,-34],[8,-35],[-20,-51],[20,-52]];
    const [x,z]=spots[districtIndex];
-   const found=Array.isArray(torsoGraffitiDistrictsFound)&&torsoGraffitiDistrictsFound.includes(activeCity.id);
+   const found=torsoGraffitiDistrictsFoundRef.current.includes(activeCity.id);
    const wall=new THREE.Group();
    const stoneWall=new THREE.Mesh(new THREE.BoxGeometry(2.35,2.1,.28),new THREE.MeshStandardMaterial({color:activeCity.id==="marino"?"#315a67":"#39343b",roughness:.92}));
    stoneWall.position.y=1.15;stoneWall.castShadow=true;stoneWall.userData.skipAutoWorldCollision=true;wall.add(stoneWall);

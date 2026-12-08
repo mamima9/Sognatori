@@ -378,8 +378,7 @@ export function createAdventureWorldSessionClient(supabase) {
           schema: "public",
           table: "adventure_world_players",
           filter: `session_id=eq.${sessionId}`,
-        }, onPlayersChange)
-        .subscribe(onStatus);
+        }, onPlayersChange);
       if (typeof userId === "string" && UUID_PATTERN.test(userId)) {
         channel.on("postgres_changes", {
           event: "*", schema: "public", table: "adventure_player_graffiti", filter: `user_id=eq.${userId}`,
@@ -388,6 +387,7 @@ export function createAdventureWorldSessionClient(supabase) {
           event: "*", schema: "public", table: "adventure_player_unlocks", filter: `user_id=eq.${userId}`,
         }, onGraffitiChange);
       }
+      channel.subscribe(onStatus);
 
       return () => {
         void supabase.removeChannel(channel);
