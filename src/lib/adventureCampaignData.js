@@ -97,7 +97,7 @@ export const ADVENTURE_FACTION_LORE = {
       ["Unit-12", "La prova del Custode cambia a ogni sfidante. Deb non cerca la risposta più veloce, ma quella più consapevole."]
     ]
   },
-  amaro: {
+  amargenta: {
     leader: "Bibito", title: "Custode di Amargenta",
     lore: "Amargenta è una città segreta nata per gli esperimenti più audaci dei Sognatori. Le sue serre custodiscono essenze amare, alberi d'agrumi e laboratori nascosti. La città non compare sulle mappe e la sua unica porta è sigillata da un patto personale.",
     district: "Viali di pietra verde, serre monumentali, canali scuri e architetture sperimentali si intrecciano in un giardino segreto.",
