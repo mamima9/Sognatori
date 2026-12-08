@@ -492,15 +492,16 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     const light=new THREE.PointLight(activeCity.accent,.38,5.5);light.position.set(x,2.65,z);scene.add(light);
    };
    for(let i=0;i<8;i++){const angle=Math.PI*2*i/8;addStreetLamp(Math.cos(angle)*10.7,-15+Math.sin(angle)*10.7);}
-   const addBench=(x,z,rotation=0)=>{
+   const addBench=(x,z,rotation=0,index=0)=>{
     const bench=new THREE.Group();
     const seat=new THREE.Mesh(new THREE.BoxGeometry(1.65,.14,.48),wood);seat.position.y=.62;bench.add(seat);
     const back=new THREE.Mesh(new THREE.BoxGeometry(1.65,.62,.12),streetStone);back.position.set(0,.94,-.19);bench.add(back);
     for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.13,.62,.4),streetStone);leg.position.set(side*.62,.31,0);bench.add(leg);}
     bench.position.set(x,0,z);bench.rotation.y=rotation;bench.traverse(part=>{if(part.isMesh){part.castShadow=true;part.receiveShadow=true;}});scene.add(bench);
     colliders.push({x,z,r:.95});
+    interactables.push({type:"bench",id:activeCity.id+"-bench-"+index,name:"Panchina",dialogue:"Ti siedi qualche istante. Il distretto si fa silenzioso e puoi riprendere il viaggio con calma.",position:bench.position,cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction});
    };
-   ADVENTURE_CITY_BENCH_SPOTS.forEach(([x,z],index)=>addBench(x,z,index%2?-.35:.35));
+   ADVENTURE_CITY_BENCH_SPOTS.forEach(([x,z],index)=>addBench(x,z,index%2?-.35:.35,index));
    const addPlanter=(x,z)=>{
     const base=new THREE.Mesh(new THREE.CylinderGeometry(.68,.78,.34,10),streetStone);base.position.set(x,.17,z);scene.add(base);
     const plantMaterial=activeCity.biome==="lava"?lampGlow:mat(activeCity.biome==="candy"?"#f1a4c7":activeCity.biome==="ocean"?"#65bcae":"#75a95d");
@@ -703,6 +704,21 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     scene.add(cloud);
     districtSkyClouds.push(cloud);
    }
+   // Catena montuosa colorata dalla fazione: delimita il perimetro senza invadere l'area esplorabile.
+   const borderMountainMaterial=new THREE.MeshStandardMaterial({color:city.accent||"#9aa8a0",emissive:city.accent||"#9aa8a0",emissiveIntensity:.08,roughness:.96});
+   const ridgePoints=[];
+   for(let i=0;i<8;i++){
+    const t=i/7;
+    ridgePoints.push([-22,-43+t*65],[22,-43+t*65]);
+    if(i>0&&i<7)ridgePoints.push([-22+t*44,-43],[-22+t*44,22]);
+   }
+   ridgePoints.forEach(([x,z],i)=>{
+    const height=7+(i%4)*1.6;
+    const base=new THREE.Mesh(new THREE.DodecahedronGeometry(2.1+(i%3)*.28),borderMountainMaterial);
+    base.position.set(x,.05,z);base.scale.set(1.45,.82,1.12);base.castShadow=true;scene.add(base);
+    const peak=new THREE.Mesh(new THREE.ConeGeometry(2.35+(i%3)*.32,height,5),borderMountainMaterial);
+    peak.position.set(x,height/2-.65,z);peak.rotation.y=i*.41;peak.castShadow=true;scene.add(peak);
+   });
   }
   else   if(stage===0){
    for(let i=0;i<10;i++){
