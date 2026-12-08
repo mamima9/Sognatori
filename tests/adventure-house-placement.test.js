@@ -107,7 +107,10 @@ test("the 3D renderer leaves doorways open and places wild Sognatori after stati
   const interior = readFileSync(new URL("../src/components/game/AdventureHouseInterior.jsx", import.meta.url), "utf8");
   assert.match(renderer, /getAdventureHouseCollisionFootprints\(x,z\)/);
   assert.match(renderer, /skipAutoWorldCollision/);
-  assert.match(renderer, /new THREE\.BoxGeometry\(1\.48,2\.1,\.14\)/);\n  assert.match(renderer, /door\.position\.set\(x,1\.15,z\+2\.02\)/);\n  assert.match(renderer, /door\.rotation\.y=0/);\n  assert.match(renderer, /type:"house"/);
+  assert.match(renderer, /new THREE\.BoxGeometry\(1\.48,2\.1,\.14\)/);
+  assert.match(renderer, /door\.position\.set\(x,1\.15,z\+2\.02\)/);
+  assert.match(renderer, /door\.rotation\.y=0/);
+  assert.match(renderer, /type:"house"/);
   assert.match(renderer, /getAdventureHouseDoorApproach\(x,z\)/);
   assert.match(renderer, /findSafeAdventureSognatoreSpawn\(preferred/);
   assert.ok(renderer.indexOf("pendingWildSognatori.forEach") > renderer.indexOf("scene.traverse((object)"));

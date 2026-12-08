@@ -22,7 +22,7 @@ test("architectural detail preserves the existing walkable house interaction and
   assert.match(world, /interactables\.push\(\{type:"house"/);
   assert.match(world, /getAdventureHouseCollisionFootprints\(x,z\)/);
   assert.match(world, /wallSection\(1\.2,3,\.2,x-1\.4/);
-  assert.match(world, /door\.rotation\.y=Math\.PI\/2/);
+  assert.match(world, /door\.rotation\.y=0/);
   assert.match(world, /skipAutoWorldCollision/);
   assert.doesNotMatch(world, /new THREE\.BoxGeometry\(4,3,4\),wall/);
   assert.match(world, /const front=z\+2\.18/);

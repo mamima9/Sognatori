@@ -23,7 +23,7 @@ test("difficulty selector exists only in the pre-adventure creation screen", () 
   assert.match(route, /La difficoltà viene fissata quando crei il mondo/);
   assert.doesNotMatch(route, /changeDifficulty/);
   assert.doesNotMatch(route, /aria-label="Difficoltà per tutto il gruppo"/);
-  assert.match(route, /DIFFICOLTÀ · \{adventureDifficulty\.toUpperCase\(\)\}/);
+  assert.match(route, /Modalità di gioco · scelta prima di iniziare/);
 });
 
 test("Infame mode increases enemy HP, attack, defense and speed for every encounter", () => {
