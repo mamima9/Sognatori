@@ -950,6 +950,25 @@ abilDesc: "Quando infligge danno ad un avversario, riceve +1 DIF",
   }
 ];
 
+// Sognatore speciale: disponibile esclusivamente in Avventura dopo il ritrovamento dei 13 graffiti.
+export const TORSO_65 = Object.freeze({
+  id: "torso65",
+  numero: 65,
+  nome: "Torso",
+  tipo: "Orso",
+  att: 10,
+  dif: 10,
+  vel: 10,
+  abilKey: null,
+  abil: "Da definire",
+  abilDesc: "Sognatore speciale sbloccato con i 13 graffiti nascosti.",
+  costo: 1,
+  theme: "Torso · Sognatore speciale",
+  img: "/images/torso-65.jpg",
+  dataPending: true,
+  adventureOnly: true,
+});
+
 // Numero ufficiale della carta: il nome del file immagine conserva la numerazione
 // anche quando l'ordine degli oggetti nel roster viene modificato.
 export function getSognatoreNumero(sognatore, index = -1) {
