@@ -545,9 +545,14 @@ const MAPS=[
      if(!targetDistrict)return;
      const portalX=startX+portalIndex*spacing;
      const portal=new THREE.Group();
-     // Il portale adotta sempre la palette della fazione di destinazione.
-     const portalStone=new THREE.MeshStandardMaterial({color:targetDistrict.accent,roughness:.48,metalness:.22});
-     const portalGlow=new THREE.MeshStandardMaterial({color:targetDistrict.accent,emissive:targetDistrict.accent,emissiveIntensity:1.35,roughness:.24,transparent:true,opacity:.9});
+     // Palette ufficiale Affinità; Arabnite e Amargenta hanno identità dedicate.
+     const portalColor = targetDistrict.id === "arabnite"
+      ? "#F28C28"
+      : targetDistrict.id === "amargenta"
+       ? "#6F4E37"
+       : (FACTION_COLORS[targetDistrict.faction] || targetDistrict.accent);
+     const portalStone=new THREE.MeshStandardMaterial({color:portalColor,roughness:.48,metalness:.22});
+     const portalGlow=new THREE.MeshStandardMaterial({color:portalColor,emissive:portalColor,emissiveIntensity:1.35,roughness:.24,transparent:true,opacity:.9});
      for(const side of [-1,1]){
       const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2.7,8),portalStone);
       pillar.position.set(portalX+side*.95,1.35,-70);pillar.castShadow=true;portal.add(pillar);
@@ -556,7 +561,34 @@ const MAPS=[
      arch.position.set(portalX,2.65,-70);portal.add(arch);
      const gateway=new THREE.Mesh(new THREE.CircleGeometry(.82,32),portalGlow);
      gateway.position.set(portalX,1.45,-70);portal.add(gateway);
-     const light=new THREE.PointLight(targetDistrict.accent,2.1,9);
+     // Arabnite: bustine da collezione incastonate nell'arco.
+     if(targetDistrict.id==="arabnite"){
+      const packMaterial=new THREE.MeshStandardMaterial({color:"#F5B942",roughness:.42,metalness:.12});
+      const packSeal=new THREE.MeshStandardMaterial({color:"#8E3F24",roughness:.5});
+      [[-.78,2.05],[.78,2.05],[0,2.92]].forEach(([dx,py],index)=>{
+       const pack=new THREE.Group();
+       const body=new THREE.Mesh(new THREE.BoxGeometry(.2,.3,.075),packMaterial);
+       const seal=new THREE.Mesh(new THREE.BoxGeometry(.21,.045,.082),packSeal);
+       seal.position.y=.105;pack.add(body,seal);
+       pack.position.set(portalX+dx,py,-69.88);
+       pack.rotation.z=(index-1)*-.18;portal.add(pack);
+      });
+     }
+     // Amargenta: chicchi di caffè incastonati lungo l'arco.
+     if(targetDistrict.id==="amargenta"){
+      const beanMaterial=new THREE.MeshStandardMaterial({color:"#3B2417",roughness:.78});
+      const seamMaterial=new THREE.MeshStandardMaterial({color:"#B88755",roughness:.65});
+      [[-.82,1.9],[-.76,2.35],[-.48,2.78],[.48,2.78],[.76,2.35],[.82,1.9]].forEach(([dx,py],index)=>{
+       const bean=new THREE.Group();
+       const body=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),beanMaterial);
+       body.scale.set(.72,1.35,.48);bean.add(body);
+       const seam=new THREE.Mesh(new THREE.TorusGeometry(.012,.012,5,12),seamMaterial);
+       seam.rotation.x=Math.PI/2;seam.scale.set(.45,1.1,1);bean.add(seam);
+       bean.position.set(portalX+dx,py,-69.86);
+       bean.rotation.z=(index%2?-.45:.45);portal.add(bean);
+      });
+     }
+     const light=new THREE.PointLight(portalColor,2.1,9);
      light.position.set(portalX,1.7,-70);portal.add(light);scene.add(portal);
      interactables.push({
       type:"district-portal",id:"district-portal-"+activeCity.id+"-"+targetCityId,
