@@ -14,6 +14,20 @@ function isBlocked(x, z, colliders, radius) {
   });
 }
 
+function getTotalPenetration(x,z,colliders,radius){
+  return colliders.reduce((total,collider)=>{
+    if(!collider||!Number.isFinite(collider.x)||!Number.isFinite(collider.z))return total;
+    if(collider.type==="rect"){
+      if(!Number.isFinite(collider.hw)||!Number.isFinite(collider.hd)||collider.hw<0||collider.hd<0)return total;
+      const overlapX=collider.hw+radius-Math.abs(x-collider.x);
+      const overlapZ=collider.hd+radius-Math.abs(z-collider.z);
+      return total+(overlapX>0&&overlapZ>0?Math.min(overlapX,overlapZ):0);
+    }
+    if(!Number.isFinite(collider.r)||collider.r<0)return total;
+    return total+Math.max(0,collider.r+radius-Math.hypot(x-collider.x,z-collider.z));
+  },0);
+}
+
 /** Swept axis-separated movement prevents tunnelling and supports wall sliding. */
 export function resolveAdventureWorldMovement(x, z, dx, dz, colliders = [], options = {}) {
   const radius = Number.isFinite(options.radius) ? options.radius : DEFAULT_RADIUS;
@@ -33,10 +47,16 @@ export function resolveAdventureWorldMovement(x, z, dx, dz, colliders = [], opti
 
   for (let index = 0; index < steps; index += 1) {
     const candidateX = Math.max(bounds.minX, Math.min(bounds.maxX, nextX + stepX));
-    if (!isBlocked(candidateX, nextZ, colliders, radius)) nextX = candidateX;
+    const currentPenetrationX = getTotalPenetration(nextX,nextZ,colliders,radius);
+    const candidatePenetrationX = getTotalPenetration(candidateX,nextZ,colliders,radius);
+    if (!isBlocked(candidateX, nextZ, colliders, radius)
+      || (currentPenetrationX>0&&candidatePenetrationX<currentPenetrationX-1e-4)) nextX = candidateX;
 
     const candidateZ = Math.max(bounds.minZ, Math.min(bounds.maxZ, nextZ + stepZ));
-    if (!isBlocked(nextX, candidateZ, colliders, radius)) nextZ = candidateZ;
+    const currentPenetrationZ = getTotalPenetration(nextX,nextZ,colliders,radius);
+    const candidatePenetrationZ = getTotalPenetration(nextX,candidateZ,colliders,radius);
+    if (!isBlocked(nextX, candidateZ, colliders, radius)
+      || (currentPenetrationZ>0&&candidatePenetrationZ<currentPenetrationZ-1e-4)) nextZ = candidateZ;
   }
 
   return { x: nextX, z: nextZ };

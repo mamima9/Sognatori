@@ -21,6 +21,15 @@ test("Avventura copy describes a world inhabited by Sognatori", () => {
   assert.match(page, /MISSIONE DEL SOGNATORE/);
 });
 
+test("district edges are marked by faction-colored mountains and benches can be interacted with", () => {
+  assert.match(world, /Catena montuosa colorata dalla fazione/);
+  assert.match(world, /borderMountainMaterial/);
+  assert.match(world, /ridgePoints/);
+  assert.match(world, /interactables\.push\(\{type:"bench"/);
+  assert.match(world, /name:"Panchina"/);
+  assert.match(world, /ADVENTURE_CITY_BENCH_SPOTS\.forEach/);
+});
+
 test("the four elemental districts have distinct immersive environments", () => {
   const cities = read("../src/lib/adventureWorldCities.js");
   assert.match(cities, /theme: "ember-forge", biome: "lava"/);

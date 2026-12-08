@@ -26,6 +26,15 @@ test("substeps prevent a fast dash from tunnelling through a collider", () => {
   assert.ok(result.x < 1.7);
 });
 
+test("lets the player escape an overlap instead of becoming trapped beside a Sognatore", () => {
+  const sognatore = [{ x: 0, z: 0, r: 1.05 }];
+  const escaped = resolveAdventureWorldMovement(0.9, 0, 0.8, 0, sognatore, { radius: 0.45 });
+  assert.ok(escaped.x > 0.9);
+  assert.ok(escaped.x > 0.9);
+  const pushedIn = resolveAdventureWorldMovement(0.9, 0, -0.5, 0, sognatore, { radius: 0.45 });
+  assert.equal(pushedIn.x, 0.9);
+});
+
 test("keeps the player inside world bounds", () => {
   assert.deepEqual(
     resolveAdventureWorldMovement(0, 0, 100, -100, [], { minX: -18, maxX: 18, minZ: -30, maxZ: 5 }),
