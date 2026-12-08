@@ -44,6 +44,12 @@ test("the four elemental districts have distinct immersive environments", () => 
   assert.match(world, /cloudShadow/);
   assert.match(world, /cloudFloor/);
   assert.match(world, /underside/);
+  assert.match(world, /Cielo stellato e nuvole cromatiche leggere in tutti i 13 distretti/);
+  assert.match(world, /districtStarPositions/);
+  assert.match(world, /districtStarField/);
+  assert.match(world, /const cloudPalettes=city\.id==="nuvola"/);
+  assert.match(world, /districtSkyClouds\.forEach/);
+  assert.match(world, /trialType:"four-sognatori-trial"/);
   assert.match(world, /if\(activeCity\.id==="natura"\)/);
   assert.match(world, /Dense forest wall around the walkable village/);
   assert.match(world, /ancientTrunkMat/);
