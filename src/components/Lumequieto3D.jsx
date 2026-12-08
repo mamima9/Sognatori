@@ -721,7 +721,7 @@ const MAPS=[
     scene.add(cloud);
     districtSkyClouds.push(cloud);
    }
-   // Confine fisico: una catena continua di montagne della fazione sostituisce le pareti invisibili.
+   // Catena montuosa colorata dalla fazione: confine fisico continuo, senza pareti invisibili.
    const borderMountainMaterial=new THREE.MeshStandardMaterial({color:city.accent||"#9aa8a0",emissive:city.accent||"#9aa8a0",emissiveIntensity:.08,roughness:.96});
    const ridgePoints=[];
    for(let z=-78;z<=25;z+=5.2){ridgePoints.push([-36,z],[36,z]);}
