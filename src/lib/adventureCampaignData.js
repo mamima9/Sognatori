@@ -110,6 +110,17 @@ export const ADVENTURE_FACTION_LORE = {
       ["Ricercatore", "Benvenuto nel laboratorio più riservato del mondo."],
     ]
   },
+  arabnite: {
+    leader: "Adli", title: "Custode del Bazar delle Rune",
+    lore: "Arabnite custodisce il grande bazar dei Sognatori, dove ogni scambio richiede fiducia e ogni promessa ha un peso.",
+    district: "Banchi di caramelle, gallerie di barattoli e giardini delle monete circondano il portale del bazar.",
+    npcs: [
+      ["Brama", "La fiducia non si compra: si dimostra mantenendo la parola."],
+      ["Trix", "Anche un doppione può diventare prezioso quando lo condividi."],
+      ["Gunvallo", "Le caramelle aprono passaggi, ma soltanto la fiducia apre le rune."],
+      ["Lumen", "Adli custodisce la prova che collega il bazar al resto del mondo."]
+    ]
+  },
   natura: {
     leader: "Cillymbu", title: "Radice Ancestrale",
     lore: "Verdelume germogliò dal Seme del Primo Mattino, piantato dove il mondo era rimasto sterile. Le radici sotto la città collegano ogni foresta e custodiscono i ricordi delle creature estinte. La fazione Natura crede che nessun essere sia davvero solo.",
