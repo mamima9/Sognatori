@@ -2,31 +2,36 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { getCameraRelativeAdventureVector } from "../src/lib/adventureJoystick.js";
-import { ADVENTURE_WORLD_CITY_IDS } from "../src/lib/adventureWorldCities.js";
+import { ADVENTURE_WORLD_CITY_IDS, ADVENTURE_WORLD_CITY_OPTIONS } from "../src/lib/adventureWorldCities.js";
+import { ADVENTURE_CITY_HOUSE_LAYOUTS, getAdventureCityHouseLayout, getAdventureHouseDoorApproach } from "../src/lib/adventureHousePlacement.js";
 
 const interior=readFileSync(new URL("../src/components/game/AdventureHouseInterior.jsx",import.meta.url),"utf8");
 const route=readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx",import.meta.url),"utf8");
 const renderer=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
 
-test("all 14 destinations use six faction-biome house entry spots",()=>{
- assert.equal(ADVENTURE_WORLD_CITY_IDS.length,14);
- assert.match(renderer,/const HOUSE_LAYOUTS=\{/);
- assert.match(renderer,/houseSpots=HOUSE_LAYOUTS\[activeCity\.biome\]/);
+test("all 13 destinations use six faction-biome house entry spots",()=>{
+ assert.equal(ADVENTURE_WORLD_CITY_IDS.length,13);
+ assert.equal(Object.keys(ADVENTURE_CITY_HOUSE_LAYOUTS).length,13);
+ assert.equal(ADVENTURE_WORLD_CITY_OPTIONS.length,13);
+ assert.match(renderer,/getAdventureCityHouseLayout\(activeCity\.biome\)/);
+ assert.match(renderer,/getAdventureHouseDoorApproach\(x,z\)/);
  assert.match(renderer,/type:\s*["']house["']/);
- for(const biome of ["cloud","lava","circuit","forest","ocean","desert","candy","mountain","crystal","arcane","prairie","sun","coffee"]) assert.ok(renderer.includes(biome+":[["),"missing village layout "+biome);
+ for(const city of ADVENTURE_WORLD_CITY_OPTIONS) assert.equal(getAdventureCityHouseLayout(city.biome).length,6,"missing six-house layout "+city.id);
+ assert.equal(getAdventureCityHouseLayout("forest").length,6,"Lumequieto starter fallback must keep six houses");
+ assert.deepEqual(getAdventureHouseDoorApproach(2,4),{x:2,z:6.85});
 });
 
-test("each of the 14 city factions has its own 3D interior palette",()=>{
- const themes=interior.match(/^\s{1,2}(Natura|Robot|Demone|Nuvola|Umano|Luce|Dolce|Marino|Orso|Mago|Salato|Lumequieto|Arabnite|Amargenta):\s*\{/gm)||[];
- assert.equal(themes.length,14);
+test("each of the 13 city factions has its own 3D interior palette",()=>{
+ const themes=interior.match(/^\s{1,2}(Natura|Robot|Demone|Nuvola|Umano|Luce|Dolce|Marino|Orso|Mago|Salato|Arabnite|Amargenta):\s*\{/gm)||[];
+ assert.equal(themes.length,13);
 });
 
-test("all 14 destinations retain a city-specific authored house-book story",()=>{
+test("all 13 destinations retain a city-specific authored house-book story",()=>{
  const lore=interior.match(/const LORE=\{([\s\S]*?)\n\};/);
  assert.ok(lore,"authored house lore registry must remain present");
  const keys=[...lore[1].matchAll(/^\s{1,2}([a-z]+):\s*\[/gm)].map(m=>m[1]);
- assert.equal(keys.length,14);
- for(const city of ["demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato","lumequieto","arabnite","amargenta"]) assert.ok(keys.includes(city),"missing story "+city);
+ assert.equal(keys.length,13);
+ for(const city of ["demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato","arabnite","amargenta"]) assert.ok(keys.includes(city),"missing story "+city);
 });
 
 test("house interiors use a real Three.js scene with walkable geometry and resident models",()=>{
@@ -34,7 +39,8 @@ test("house interiors use a real Three.js scene with walkable geometry and resid
  assert.match(interior,/new THREE\.PerspectiveCamera/);
  assert.match(interior,/new THREE\.WebGLRenderer/);
  assert.match(interior,/new THREE\.BoxGeometry/);
- assert.match(interior,/addResident\(scene,theme/);
+ assert.match(interior,/createSognatoreRiggedModel\(THREE,residentCharacter/);
+ assert.match(interior,/scene\.add\(resident\)/);
  assert.match(interior,/root\.appendChild\(renderer\.domElement\)/);
  assert.doesNotMatch(interior,/canvasRef|drawRoom\(/);
 });
@@ -61,7 +67,9 @@ test("the free-movement status banner is removed from the overworld HUD",()=>{
 
 test("the house has a single contextual interaction/exit button",()=>{
  assert.equal(interior.split("onClick={()=>host.current?.__interact?.()}").length-1,1);
- assert.ok(interior.includes('<footer className="border-t border-white/10 bg-black/50 px-3 py-2 text-center'));
+ assert.match(interior,/near&&<button/);
+ assert.match(interior,/near==="exit"\?"ESCI":near==="book"\?"LEGGI":near==="npc"\?"PARLA"/);
+ assert.doesNotMatch(interior,/DRAG TO ROTATE THE CAMERA|Joystick to move/);
 });
 
 
