@@ -215,7 +215,7 @@ function FactionMedal({ faction }) {
   return <svg viewBox="0 0 50 52" role="img" aria-label={"Medaglia " + faction} className="h-10 w-10 drop-shadow-[0_2px_5px_rgba(0,0,0,.55)]">{shape}</svg>;
 }
 
-export default function AdventureCampaign({ userKey, player, facing = { x: 0, y: -1 }, walking = false, encounter, wildEncounter, onClose, onWildClose, onPauseChange, onRestart, onLeaderDefeated, onDungeonBossDefeated, menuContent, hideExitMenuAction = false, grantAllFactionGems = false, difficulty = "normale", sharedDefeatedLeaderIds = [] }) {
+export default function AdventureCampaign({ userKey, player, facing = { x: 0, y: -1 }, walking = false, encounter, wildEncounter, onClose, onWildClose, onPauseChange, onRestart, onLeaderDefeated, onDungeonBossDefeated, menuContent, hideExitMenuAction = false, onAbandonSession, grantAllFactionGems = false, difficulty = "normale", sharedDefeatedLeaderIds = [] }) {
   const storageKey = "sognatori-adventure-v1-" + (userKey || "guest");
   const [save, setSave] = useState(() => loadSave(storageKey));
 
@@ -631,6 +631,12 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
             </div>
             {!hideExitMenuAction && <button
               onClick={() => { setMenuOpen(false); window.location.assign("/"); }}
+              className="mt-3 w-full rounded-xl border border-red-300/25 bg-red-950/45 px-3 py-3 text-left text-sm font-black text-red-200 transition hover:bg-red-900/50"
+            >
+              ← ABBANDONA SESSIONE
+            </button>}
+            {onAbandonSession && <button
+              onClick={() => { setMenuOpen(false); onAbandonSession(); }}
               className="mt-3 w-full rounded-xl border border-red-300/25 bg-red-950/45 px-3 py-3 text-left text-sm font-black text-red-200 transition hover:bg-red-900/50"
             >
               ← ABBANDONA SESSIONE
