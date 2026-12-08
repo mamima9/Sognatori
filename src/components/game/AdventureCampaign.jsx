@@ -656,7 +656,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
           <div className="w-full max-w-md rounded-3xl border border-red-300/25 bg-slate-950 p-6 text-center text-white shadow-2xl">
             <div className="text-3xl">↻</div>
             <h2 className="mt-2 text-2xl font-black">Ricominciare da zero?</h2>
-            <p className="mt-3 text-sm leading-6 text-white/65">Perderai squadra, Sognatori ottenuti e città completate. Il viaggio ripartirà dall'inizio e potrai scegliere di nuovo i tuoi primi compagni.</p>
+            <p className="mt-3 text-sm leading-6 text-white/65">Perderai squadra, Sognatori ottenuti, progressi dei distretti e tutti i 13 graffiti raccolti. Anche Torso #65 verrà nuovamente bloccato. Il viaggio ripartirà dall'inizio.</p>
             <div className="mt-5 grid grid-cols-2 gap-2">
               <button onClick={() => setConfirmRestart(false)} className="rounded-xl bg-white/10 py-3 text-sm font-bold">ANNULLA</button>
               <button onClick={() => {
