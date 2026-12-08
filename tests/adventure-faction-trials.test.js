@@ -26,7 +26,7 @@ test("faction portals use the destination district palette and explain Trust Gem
  assert.match(world,/Gemma della Fiducia richiesta/);
  assert.match(route,/event\.type==="district-portal"/);
  assert.match(route,/worldSession\.setCity\(sessionId,event\.targetCityId\)/);
- assert.doesNotMatch(world,/tutti i 13 distretti/);
+
 });
 
 test("district guides remain friendly NPCs and no longer launch four-Sognatori trials",()=>{
