@@ -33,4 +33,5 @@ test("the next district portal depends on shared faction victory and updates the
  assert.match(route,/event\.type==="district-portal"/);
  assert.match(route,/worldSession\.setCity\(sessionId,event\.targetCityId\)/);
  assert.match(route,/unlockedDistrictIds\.includes\(event\.targetCityId\)/);
+ assert.match(route,/runSessionAction, unlockedDistrictIds\]\)/);
 });
