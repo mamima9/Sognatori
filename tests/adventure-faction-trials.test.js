@@ -46,3 +46,12 @@ test("legacy faction leader battles are disabled while dungeon encounters remain
  assert.doesNotMatch(route,/if \(event\.type === "boss" && event\.cityId\) \{\s*setChallengerEncounter/);
  assert.match(route,/if\(event\.type==="dungeon-boss"/);
 });
+
+test("the four-member dungeon victory grants the district trust gem",()=>{
+ const campaign=readFileSync(new URL("../src/components/game/AdventureCampaign.jsx",import.meta.url),"utf8");
+ assert.match(campaign,/outcome === "win" && encounter\?\.dungeonBossId/);
+ assert.match(campaign,/const districtId = encounter\.cityId/);
+ assert.match(campaign,/factionGems = \(old\.factionGems \|\| \[\]\)\.some\(\(gem\) => gem\.leaderId === districtId\)/);
+ assert.match(campaign,/onLeaderDefeated\?\.\(districtId\)/);
+ assert.match(campaign,/onDungeonBossDefeated\?\.\(encounter\.dungeonBossId\)/);
+});
