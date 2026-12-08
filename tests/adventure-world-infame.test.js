@@ -51,7 +51,7 @@ test("the Infame can sabotage an accepted quest only once in each city and has a
 
 test("the session client exposes only validated role and sabotage RPC wrappers", () => {
   assert.match(client, /recordFactionLeaderDefeat\(sessionId, leaderId\)/);
-  assert.match(client, /adventure_world_record_leader_defeat/);
+  assert.match(client, /adventure_world_record_trust_gem/);
   assert.match(client, /getInfameRole\(sessionId\)/);
   assert.match(client, /adventure_world_get_infame_role/);
   assert.match(client, /sabotageInfameQuest\(sessionId, cityId\)/);
