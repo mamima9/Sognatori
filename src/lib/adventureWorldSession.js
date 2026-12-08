@@ -21,7 +21,7 @@ export const ADVENTURE_WORLD_SESSION_LIMITS = Object.freeze({
 });
 
 export function normalizeWorldPlayerName(value) {
-  const name = typeof value === "string" ? value.normalize("NFKC").replace(/[\p{Cc}\p{Cf}]/gu, (character) => character === "\u200D" ? character : "").replace(/\s+/g, " ").trim() : "";
+  const name = typeof value === "string" ? value.normalize("NFKC").replace(/\p{Cc}/gu, (character) => /\s/u.test(character) ? " " : "").replace(/\p{Cf}/gu, (character) => character === "\u200D" ? character : "").replace(/\s+/g, " ").trim() : "";
   const normalized = name || "Player";
   const graphemes = typeof Intl !== "undefined" && typeof Intl.Segmenter === "function"
     ? Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(normalized), (part) => part.segment)
