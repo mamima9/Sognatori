@@ -390,12 +390,15 @@ export function disposeSognatoreRiggedModel(model) {
  if (!model || typeof model.traverse !== "function") return false;
  const geometries = new Set();
  const materials = new Set();
+ const skeletons = new Set();
  model.traverse((node) => {
   if (node.geometry) geometries.add(node.geometry);
+  if (node.skeleton) skeletons.add(node.skeleton);
   if (node.material) for (const material of (Array.isArray(node.material) ? node.material : [node.material])) if (material) materials.add(material);
  });
  geometries.forEach((geometry) => geometry.dispose?.());
  materials.forEach((material) => material.dispose?.());
+ skeletons.forEach((skeleton) => skeleton.dispose?.());
  return true;
 }
 function disposeModelForInspection(model){disposeSognatoreRiggedModel(model)}

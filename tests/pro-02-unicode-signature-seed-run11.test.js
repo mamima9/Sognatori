@@ -1,0 +1,1 @@
+import test from "node:test"; import assert from "node:assert/strict"; import { getSognatoreRigProfile } from "../src/lib/adventureSognatoreRig.js"; test("rig seed hashes Unicode code points distinctly",()=>{const base={nome:"Sognatore",tipo:"Natura"};assert.notEqual(getSognatoreRigProfile({...base,id:"fox-🦊"}).seed,getSognatoreRigProfile({...base,id:"bear-🐻"}).seed);});
