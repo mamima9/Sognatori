@@ -283,9 +283,19 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    stoneWall.position.y=1.15;stoneWall.castShadow=true;stoneWall.userData.skipAutoWorldCollision=true;wall.add(stoneWall);
    const frame=new THREE.Mesh(new THREE.BoxGeometry(1.72,1.52,.08),new THREE.MeshStandardMaterial({color:"#17191d",roughness:.9}));
    frame.position.set(0,1.16,.19);wall.add(frame);
-   const orange=new THREE.MeshStandardMaterial({color:found?"#8b9b84":"#ff8a36",emissive:found?"#344b38":"#a83f12",emissiveIntensity:found?.12:.55,roughness:.55});
-   const pixels=[[1,0],[2,0],[3,0],[4,0],[5,0],[2,1],[3,1],[4,1],[3,2],[3,3],[3,4],[3,5],[3,6],[4,5],[5,4]];
-   pixels.forEach(([px,py])=>{const pixel=new THREE.Mesh(new THREE.BoxGeometry(.17,.17,.055),orange);pixel.position.set((px-3)*.2,1.18+(3-py)*.2,.25);wall.add(pixel);});
+   const graffitiTexture=new THREE.TextureLoader().load("/images/torso-graffiti.png");
+   graffitiTexture.colorSpace=THREE.SRGBColorSpace;
+   const graffitiMaterial=new THREE.MeshBasicMaterial({
+    map:graffitiTexture,
+    transparent:true,
+    alphaTest:.02,
+    opacity:found?.42:1,
+    side:THREE.DoubleSide,
+    depthWrite:false,
+   });
+   const graffiti=new THREE.Mesh(new THREE.PlaneGeometry(1.48,1.43),graffitiMaterial);
+   graffiti.position.set(0,1.18,.255);
+   wall.add(graffiti);
    wall.position.set(x,0,z);scene.add(wall);colliders.push({x,z,r:.9});
    if(!found)interactables.push({type:"torso-graffiti",id:"torso-graffiti-"+activeCity.id,name:"Graffiti nascosto",dialogue:"Hai trovato un segno arancione nascosto. Premi E per registrarlo nella caccia a Torso.",cityId:activeCity.id,city:activeCity.city,position:new THREE.Vector3(x,0,z+.9)});
   }
