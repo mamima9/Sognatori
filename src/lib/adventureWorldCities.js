@@ -1,6 +1,11 @@
 import { ADVENTURE_CITY_SPECIALS } from "./adventureCitySpecials.js";
 import { ROSTER_AVVENTURA, ROSTER_AMARGENTA, ROSTER_ARABNITE } from "./sognatoriData.js";
 
+export const ADVENTURE_WORLD_TRUST_GEM_ORDER = Object.freeze([
+  "demone","natura","nuvola","robot","umano","luce","dolce",
+  "marino","orso","mago","salato","arabnite","amargenta",
+]);
+
 export const ADVENTURE_WORLD_CITY_IDS = Object.freeze([
   "demone",
   "robot",
