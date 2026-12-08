@@ -423,9 +423,11 @@ export default function UnifiedAvventura3D() {
       const alreadyDefeated=defeated[activeCityId]===event.dungeonBossId;
       if(alreadyDefeated){setAbilityToast("Questo guardiano è già stato sconfitto dalla squadra.");return;}
       const factionRoster=ROSTER.filter(character=>(character.tipo||character.fazione)===event.faction);
-      const guardianName=event.traveler||event.name;
-      const guardian=factionRoster.find(character=>character.nome?.toLocaleLowerCase("it")===String(guardianName||"").toLocaleLowerCase("it"))||factionRoster[0]||ROSTER[0];
-      const team=guardian?[{...guardian,id:guardian.id+"-dungeon-"+event.dungeonBossId,originalId:guardian.id}]:[];
+      const teamSize=4;
+      const team=Array.from({length:teamSize},(_,index)=>{
+        const character=factionRoster[index%Math.max(1,factionRoster.length)]||ROSTER[index];
+        return {...character,id:character.id+"-dungeon-"+event.dungeonBossId+"-"+index,originalId:character.id};
+      });
       setChallengerEncounter({...event,kind:"dungeon",dungeonBossId:event.dungeonBossId,id:event.cityId+"-"+event.dungeonBossId,name:event.traveler||event.name,traveler:event.traveler||event.name,city:event.city||activeCity.city,team});
       return;
     }
@@ -436,16 +438,9 @@ export default function UnifiedAvventura3D() {
       void runSessionAction(()=>worldSession.setCity(sessionId,event.targetCityId));
       return;
     }
-    if (event.type === "boss" && event.cityId) {
-      setChallengerEncounter({
-        ...event,
-        id: event.cityId,
-        name: event.traveler || event.name,
-        traveler: event.traveler || event.name,
-        city: event.city || event.cityId,
-      });
-      return;
-    }
+    // Le vecchie sfide del capofazione (event.type === "boss") sono dismesse:
+    // nei distretti resta soltanto la prova del dungeon, gestita sopra.
+    if (event.type === "boss") return;
     if(event.type==="city-special"&&event.cityId===activeCityId){setAbilityToast(event.dialogue||event.name||"Un luogo speciale del distretto.");return;}
     if (event.type === "wild-sognatore" && event.rosterId) {
       setWildEncounter({ ...event, recruitable: event.recruitable !== false });
