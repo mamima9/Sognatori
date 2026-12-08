@@ -53,9 +53,10 @@ export function getAdventureHouseCollisionFootprints(x, z) {
     { type: "rect", x: x - 1.9, z, hw: 0.12, hd: 1.9 },
     { type: "rect", x: x + 1.9, z, hw: 0.12, hd: 1.9 },
     { type: "rect", x, z: z - 1.9, hw: 2, hd: 0.12 },
-    { type: "rect", x: x - 1.4, z: wallZ, hw: 0.6, hd: 0.12 },
-    { type: "rect", x: x + 1.4, z: wallZ, hw: 0.6, hd: 0.12 },
-    { type: "rect", x, z: z + 2.02, hw: 0.74, hd: 0.12 },
+    { type: "rect", x: x - 1.4, z: wallZ, hw: 0.6, hd: 0.18 },
+    { type: "rect", x: x + 1.4, z: wallZ, hw: 0.6, hd: 0.18 },
+    // A continuous, generously padded barrier keeps the closed doorway solid.
+    { type: "rect", x, z: z + 2.02, hw: 1.22, hd: 0.3 },
   ];
 }
 
