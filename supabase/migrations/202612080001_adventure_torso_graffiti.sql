@@ -167,3 +167,5 @@ $$;
 
 revoke all on function public.adventure_world_valid_character(text) from public, anon;
 grant execute on function public.adventure_world_valid_character(text) to authenticated;
+
+notify pgrst, 'reload schema';
