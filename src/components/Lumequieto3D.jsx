@@ -5,6 +5,7 @@ import { ADVENTURE_CITIES, ADVENTURE_FACTION_LORE, ADVENTURE_WILD_AREAS } from "
 import { ADVENTURE_CITY_SPECIALS } from "@/lib/adventureCitySpecials";
 import { getAdventureCityDungeonBoss } from "@/lib/adventureCityDungeonBosses";
 import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
+import { ADVENTURE_WORLD_CITY_BOUNDS, ADVENTURE_WORLD_CITY_OPTIONS, createAdventureWorldCityCatalog, getAdventureWorldCity } from "@/lib/adventureWorldCities";
 import { getResidentQuestResourceNodes } from "@/lib/cityxiv/residentQuests";
 import { getLegacySognatoreHabitat } from "@/lib/legacySognatoreHabitats";
 import { getAdventureJoystickInput, getCameraRelativeAdventureVector } from "@/lib/adventureJoystick";
