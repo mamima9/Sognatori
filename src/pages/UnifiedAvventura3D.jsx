@@ -13,6 +13,7 @@ import { ROSTER } from "@/lib/sognatoriData";
 import { getAdventureCityActivity } from "@/lib/adventureCityActivities";
 import { getResidentQuestCopy, getResidentQuestView } from "@/lib/cityxiv/residentQuests";
 import { getAdventureWorldVeinClue, getAdventureWorldVeinZoneName } from "@/lib/adventureWorldVeins";
+import { normalizeTorsoGraffitiProgress } from "@/lib/adventureTorsoGraffiti";
 import { EXPEDITION_MATERIAL_BY_FACTION, getHiddenVeinPresentation, getKitRecipe } from "@/lib/cityxiv/expeditionResources";
 import { ADVENTURE_WORLD_CITY_OPTIONS, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
 import {
@@ -101,6 +102,7 @@ export default function UnifiedAvventura3D() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [abilityToast, setAbilityToast] = useState("");
+  const [torsoGraffitiProgress, setTorsoGraffitiProgress] = useState(() => normalizeTorsoGraffitiProgress(null));
   const [challengerEncounter, setChallengerEncounter] = useState(null);
   const [wildEncounter, setWildEncounter] = useState(null);
   const [campaignPaused, setCampaignPaused] = useState(false);
@@ -120,6 +122,20 @@ export default function UnifiedAvventura3D() {
     const timeout = window.setTimeout(() => setAbilityToast(""), 2600);
     return () => window.clearTimeout(timeout);
   }, [abilityToast]);
+
+  const refreshTorsoGraffiti = useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      const result = await worldSession.getTorsoGraffitiProgress();
+      setTorsoGraffitiProgress(normalizeTorsoGraffitiProgress(result));
+    } catch (progressError) {
+      setError(progressError?.message || "Progressi dei graffiti non disponibili.");
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    void refreshTorsoGraffiti();
+  }, [refreshTorsoGraffiti]);
 
   const refreshSession = useCallback(async () => {
     if (!sessionId || !user?.id) return;
@@ -181,11 +197,13 @@ export default function UnifiedAvventura3D() {
     const cleanup = worldSession.subscribe(sessionId, {
       onSessionChange: handleSessionChange,
       onPlayersChange: handlePlayersChange,
+      onGraffitiChange: () => { void refreshTorsoGraffiti(); },
+      userId: user?.id,
       onStatus: setConnection,
     });
     void refreshSession();
     return cleanup;
-  }, [sessionId, refreshSession, handleSessionChange, handlePlayersChange]);
+  }, [sessionId, refreshSession, refreshTorsoGraffiti, handleSessionChange, handlePlayersChange, user?.id]);
 
   useEffect(() => {
     if (!sessionId) return undefined;
@@ -434,6 +452,20 @@ export default function UnifiedAvventura3D() {
 
   const handleAdventureEvent = useCallback((event) => {
     if (!event || typeof event !== "object") return;
+    if(event.type==="torso-graffiti"&&event.cityId===activeCityId){
+      if(!sessionId){setError("La raccolta del graffiti richiede una sessione Avventura attiva.");return;}
+      worldSession.collectTorsoGraffiti(sessionId,event.cityId).then(async result=>{
+        const next=normalizeTorsoGraffitiProgress(result);
+        setTorsoGraffitiProgress(next);
+        await refreshTorsoGraffiti();
+        setAbilityToast(result?.torso_unlocked
+          ? "Hai completato i 13 graffiti! Torso #65 è stato sbloccato."
+          : result?.already_collected
+            ? "Questo graffiti è già registrato nella tua collezione."
+            : "Graffiti di "+(event.city||event.cityId)+" raccolto · "+next.count+"/13");
+      }).catch(graffitiError=>setError(graffitiError?.message||"Non è stato possibile registrare il graffiti."));
+      return;
+    }
     if(event.type==="resident-quest"&&event.cityId===activeCityId&&event.faction){setResidentQuestDialog(event);return;}
     if(event.type==="hidden-vein"&&event.cityId===activeCityId&&event.zoneId){
       if(!sessionId){setError("La scoperta richiede una sessione Avventura attiva.");return;}
@@ -725,6 +757,7 @@ export default function UnifiedAvventura3D() {
             remotePlayers={remotePlayers}
             collectedResourceNodeIds={collectedResourceNodeIds}
             hiddenVeinProgress={hiddenVeinProgress} defeatedFactionLeaderIds={sharedDefeatedLeaderIds}
+            torsoGraffitiDistrictsFound={torsoGraffitiProgress.districtsFound}
             realtimeSync
             onPositionChange={handlePositionChange}
             onLocationChange={setZone}
@@ -736,6 +769,7 @@ export default function UnifiedAvventura3D() {
             <div className="adventure-status-zone" style={{ fontWeight: 850 }}>{zone}</div>
             <div className="adventure-status-meta" style={{ color: MUTED }}>{onlinePlayers.length}/{session.max_players} GIOCATORI · {connection}</div>
             <div className="adventure-status-detail" style={{color:adventureDifficulty==="infame"?"#ffb38b":MUTED,marginTop:3}}>DIFFICOLTÀ · {adventureDifficulty.toUpperCase()}</div>
+            <div className="adventure-status-detail" style={{color:torsoGraffitiProgress.torsoUnlocked?"#f6c477":MUTED,marginTop:3}}>GRAFFITI DI TORSO · {torsoGraffitiProgress.count}/13{torsoGraffitiProgress.torsoUnlocked?" · #65 SBLOCCATO":""}</div>
           </div>
         </header>
         {error && <div role="alert" style={{ position: "absolute", left: 12, right: 12, top: 74, background: "#632f2b", color: "#fff1e9", borderRadius: 10, padding: 9, fontSize: 12 }}>{error}</div>}
