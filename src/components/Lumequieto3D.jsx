@@ -228,15 +228,12 @@ const MAPS=[
    const npcX=npcSpawn?.x??x,npcZ=npcSpawn?.z??z;
    const npcCollider={x:npcX,z:npcZ,r:1.05};
    const npc=new THREE.Group();npc.position.set(npcX,0,npcZ);scene.add(npc);
-   const fallbackMaterial=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08});
-   const fallbackSprite=new THREE.Mesh(new THREE.PlaneGeometry(1.55,1.95),fallbackMaterial);
-   fallbackSprite.position.y=1.02;npc.add(fallbackSprite);
    const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:type==="resident-quest"?"#a8e7a7":"#ffe19a"}));
    marker.position.set(npcX,3.15,npcZ);marker.userData.baseY=3.15;scene.add(marker);markers.push(marker);
    const glow=new THREE.PointLight("#e9c477",.65,5);glow.position.set(npcX,1.25,npcZ);scene.add(glow);
    const registerSognatore=(model)=>{
     if(!model||!running){if(model)disposeAdventureModel(model);return;}
-    npc.add(model);fallbackSprite.visible=false;
+    npc.add(model);
     modelBillboards.push({group:npc,phase:(hash%100)*.071,model,homeX:npcX,homeZ:npcZ,behavior:"wander",collider:npcCollider});
    };
    const loadArtwork=()=>{
@@ -246,7 +243,7 @@ const MAPS=[
      texture.colorSpace=THREE.SRGBColorSpace;
      const model=createSognatoreRiggedModel(THREE,sognatore,{targetHeight:1.9,artworkTexture:texture});
      if(model)registerSognatore(model);
-     else{fallbackMaterial.map=texture;fallbackMaterial.needsUpdate=true;}
+     else texture.dispose();
     },undefined,()=>{});
    };
    if(sognatore&&isAdventureGLBCharacter(sognatore.id)){
@@ -323,13 +320,11 @@ const MAPS=[
     }
    }
    const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
-   const material=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08});
-   const sprite=new THREE.Mesh(new THREE.PlaneGeometry(1.55,1.95),material);sprite.position.y=1.02;group.add(sprite);
    const label=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:"#c8f2b5"}));label.position.set(0,2.25,0);scene.add(label);markers.push(label);
    const wildBehavior=()=>{const id=String(sognatore.id||"").toLowerCase();if(["piocino","nina","dragociocco","fierononno","pepe"].includes(id))return "fly";if(["talpitrippa","fourmori"].includes(id))return "dig";if(["moci-moci","pequeno","cenere"].includes(id))return "hop";if(["lumen","ring-ape","aragostino"].includes(id))return "stalk";if(["trix","sparkly","adlimago"].includes(id))return "spin";if(["gunvallo","sanlegno"].includes(id))return "sway";if(["deb","long"].includes(id))return "patrol";return ({Nuvola:"fly",Dolce:"hop",Robot:"patrol",Marino:"stalk",Natura:"sway",Luce:"fly",Orso:"stalk",Demone:"patrol"})[sognatore.tipo]||"wander";};
-   const registerWildModel=(sognatoreModel)=>{group.add(sognatoreModel);modelBillboards.push({group,phase:index*.73,model:sognatoreModel,homeX:x,homeZ:z,behavior:wildBehavior(),collider:wildCollider});sprite.visible=false;};
+   const registerWildModel=(sognatoreModel)=>{group.add(sognatoreModel);modelBillboards.push({group,phase:index*.73,model:sognatoreModel,homeX:x,homeZ:z,behavior:wildBehavior(),collider:wildCollider});};
    if(isAdventureGLBCharacter(sognatore.id)){
-    loadAdventureGLBModel(sognatore.id,{targetHeight:1.9}).then((sognatoreModel)=>{if(!running){disposeAdventureModel(sognatoreModel);return;}registerWildModel(sognatoreModel);}).catch(()=>{if(!running||!sognatore.img)return;new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;const fallback=createSognatoreRiggedModel(THREE,sognatore,{targetHeight:1.9,artworkTexture:texture});if(fallback)registerWildModel(fallback);else{material.map=texture;material.needsUpdate=true;}},undefined,()=>{});});
+    loadAdventureGLBModel(sognatore.id,{targetHeight:1.9}).then((sognatoreModel)=>{if(!running){disposeAdventureModel(sognatoreModel);return;}registerWildModel(sognatoreModel);}).catch(()=>{if(!running||!sognatore.img)return;new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;const fallback=createSognatoreRiggedModel(THREE,sognatore,{targetHeight:1.9,artworkTexture:texture});if(fallback)registerWildModel(fallback);else texture.dispose();},undefined,()=>{});});
    }else if(sognatore.img){new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;const sognatoreModel=createSognatoreRiggedModel(THREE,sognatore,{targetHeight:1.9,artworkTexture:texture});if(sognatoreModel)registerWildModel(sognatoreModel);else{material.map=texture;material.needsUpdate=true;}},undefined,()=>{});}
    const characterDialogue=getAdventureSognatoreDialogue(sognatore)||sognatore.nome+" ti osserva in silenzio: avvicinati per conoscerlo.";
    interactables.push({type:"wild-sognatore",id:"wild-"+sognatore.id,name:sognatore.nome,dialogue:characterDialogue+" Il suo habitat è "+(habitat?.loreSite||habitat?.habitatId||"un sentiero selvaggio")+".",rosterId:sognatore.id,recruitable:true,faction:sognatore.tipo||sognatore.fazione,cityId:city?.id,habitatId:habitat?.habitatId||null,habitatLoreSite:habitat?.loreSite||null,position:group.position});
@@ -882,7 +877,7 @@ let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.
     }
     if(shot.life<=0){shot.mesh.parent?.remove(shot.mesh);shot.mesh.geometry.dispose();shot.mesh.material.dispose();candyShots.splice(i,1);}
    }
-   const nearby=interactables.filter(o=>!o.group||o.group.visible).map(o=>({...o,distance:Math.hypot(avatar.position.x-o.position.x,avatar.position.z-o.position.z)})).sort((a,b)=>a.distance-b.distance).find(o=>o.distance<4.2)||null;const nextNearby=controlsHiddenRef.current?null:nearby;if(nearbyInteractableRef.current?.id!==nextNearby?.id){nearbyInteractableRef.current=nextNearby;setNearbyInteractable(nextNearby?{id:nextNearby.id,name:nextNearby.name}:null)}
+   const nearby=interactables.filter(o=>!o.group||o.group.visible).map(o=>({...o,distance:Math.hypot(avatar.position.x-o.position.x,avatar.position.z-o.position.z)})).filter(o=>o.type!=="house"||(o.distance<1.8&&avatar.position.z>o.house.y+2.35&&Math.abs(avatar.position.x-o.house.x)<1.2)).sort((a,b)=>a.distance-b.distance).find(o=>o.distance<(o.type==="house"?1.8:4.2))||null;const nextNearby=controlsHiddenRef.current?null:nearby;if(nearbyInteractableRef.current?.id!==nextNearby?.id){nearbyInteractableRef.current=nextNearby;setNearbyInteractable(nextNearby?{id:nextNearby.id,name:nextNearby.name}:null)}
    if(controlsHiddenRef.current){interact=false}else if(interact){interact=false;if(nearby){if(!["arabnite-pack","arabnite-album","resident-quest","resident-resource","torso-graffiti"].includes(nearby.type)){setDialogTitle(nearby.name);setDialog(nearby.dialogue);}if(nearby.type==="arabnite-pack"&&nearby.group)nearby.group.visible=false;eventRef.current({type:nearby.type,id:nearby.id,name:nearby.name,stage:stage,targetStage:nearby.targetStage,targetCityId:nearby.targetCityId,zone:currentZone,cityId:nearby.cityId,city:nearby.city,faction:nearby.faction,traveler:nearby.traveler,title:nearby.title,lore:nearby.lore,district:nearby.district,color:nearby.color,team:nearby.team,dungeonBossId:nearby.dungeonBossId,rosterId:nearby.rosterId,recruitable:nearby.recruitable,house:nearby.house,pickupId:nearby.pickupId,nodeId:nearby.nodeId,material:nearby.material,zoneId:nearby.zoneId,zoneName:nearby.zoneName})}else{setHint("Avvicinati a un Sognatore o a un oggetto per interagire.")}}
    characterPlane.position.y=1.15+rig.position.y;characterPlane.rotation.y=cameraAngle-avatar.rotation.y;const cameraDistance=7.5,cameraOffset=getAdventureCameraOffset(cameraAngle,cameraPitch,cameraDistance);camera.position.lerp(new THREE.Vector3(avatar.position.x+cameraOffset.x,avatar.position.y+1+cameraOffset.y,avatar.position.z+cameraOffset.z),.16);camera.lookAt(avatar.position.x,avatar.position.y+1,avatar.position.z-1);renderer.render(scene,camera)}catch(error){running=false;console.error("[Sognatori Avventura 3D] Frame interrotto:",error);setWorldError(error?.message||"Errore durante il rendering del mondo 3D.");}};
   setHint(map.areaA);setDialog("");locationRef.current(map.areaA);eventRef.current({type:"zone",id:"stage-"+stage+"-"+map.areaA,name:map.areaA,stage:stage});requestAnimationFrame(animate);const setMove=(x,z)=>move={x,z};host.__setMove=setMove;host.__setCamera=(deltaYaw,deltaPitch=0)=>{cameraAngle=(cameraAngle+deltaYaw)%(Math.PI*2);cameraPitch=clampAdventureCameraPitch(cameraPitch+deltaPitch)};host.__interact=()=>{if(!controlsHiddenRef.current)interact=true};host.__useAbility=()=>{if(!controlsHiddenRef.current)abilityRequested=true};host.__pressFlight=()=>{if(abilityCharacterRef.current==="piocino"&&!controlsHiddenRef.current){jumpRequested=true;keys[" "]=true;abilityFeedbackRef.current?.("Piocino prende il volo!");}};host.__releaseFlight=()=>{keys[" "]=false};
