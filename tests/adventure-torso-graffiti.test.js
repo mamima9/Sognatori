@@ -36,6 +36,14 @@ test("the 3D world places an interactable graffiti in every active district", ()
   assert.match(page, /collectTorsoGraffiti\(sessionId, event\.cityId\)/);
 });
 
+test("Torso graffiti progress is shown in the adventure menu, not in the top-left overworld HUD", () => {
+  assert.match(page, /🎨 GRAFFITI DI TORSO · \{torsoGraffitiProgress\.count\}\/13/);
+  assert.match(page, /torsoGraffitiProgress\.districtsFound\.includes\(district\.id\)/);
+  assert.match(page, /menuContent=\{adventureMenuContent\}/);
+  assert.doesNotMatch(page, /adventure-status-meta[\s\S]{0,160}GIOCATORI ONLINE/);
+  assert.doesNotMatch(page, /adventure-status-detail[\s\S]{0,160}GRAFFITI DI TORSO/);
+});
+
 test("server collection is account-bound, session-bound, district-bound and idempotent", () => {
   for (const token of ["auth.uid()", "SESSION_NOT_ACTIVE", "NOT_A_SESSION_MEMBER", "AVVENTURA_DISTRICT_MISMATCH", "on conflict(user_id,district_id) do nothing", "adventure_player_unlocks", "p_character_id = 'torso65'"]) {
     assert.ok(migration.includes(token), token);
