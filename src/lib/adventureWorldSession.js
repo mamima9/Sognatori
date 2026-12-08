@@ -1,7 +1,6 @@
 import { ROSTER } from "./sognatoriData.js";
 import { ADVENTURE_WORLD_CITY_IDS, normalizeAdventureWorldCityId } from "./adventureWorldCities.js";
-import { RESIDENT_QUEST_CITY_IDS, STANDARD_RESIDENT_QUEST_CITY_IDS } from "./cityxiv/residentQuests.js";
-import { ADVENTURE_WORLD_VEIN_ZONE_IDS } from "./adventureWorldVeins.js";
+import { RESIDENT_QUEST_CITY_IDS } from "./cityxiv/residentQuests.js";
 
 const ROSTER_BY_ID = new Map(ROSTER.map((character) => [character.id, character]));
 const ADVENTURE_WORLD_FACTION_LEADER_IDS = new Set([
@@ -327,19 +326,6 @@ export function createAdventureWorldSessionClient(supabase) {
       if(!RESIDENT_QUEST_CITY_IDS.includes(cityId))throw new TypeError("Città senza scrigni di città.");
       if(treasureId!==cityId+"-city-chest")throw new TypeError("Scrigno di città non valido.");
       return rpc("adventure_world_claim_city_treasure",{p_session_id:sessionId,p_city_id:cityId,p_treasure_id:treasureId});
-    },
-
-    discoverHiddenVein(sessionId,{cityId,zoneId}={}) {
-      assertSessionId(sessionId);
-      if(!STANDARD_RESIDENT_QUEST_CITY_IDS.includes(cityId))throw new TypeError("Città senza vene nascoste.");
-      if(!ADVENTURE_WORLD_VEIN_ZONE_IDS.includes(zoneId))throw new TypeError("Zona di vena nascosta non valida.");
-      return rpc("adventure_world_discover_hidden_vein",{p_session_id:sessionId,p_city_id:cityId,p_zone_id:zoneId});
-    },
-
-    chooseHiddenVein(sessionId,choice) {
-      assertSessionId(sessionId);
-      if(!["safe","deep","skip"].includes(choice))throw new TypeError("Scelta della vena non valida.");
-      return rpc("adventure_world_choose_hidden_vein",{p_session_id:sessionId,p_choice:choice});
     },
 
     subscribe(sessionId,{
