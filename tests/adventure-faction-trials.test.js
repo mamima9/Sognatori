@@ -23,8 +23,13 @@ test("all thirteen districts remain available while the twelve Trust Gems gate f
 });
 
 test("faction portals use the destination district palette and explain Trust Gem access",()=>{
- assert.match(world,/color:targetDistrict\.accent/);
- assert.match(world,/emissive:targetDistrict\.accent/);
+ assert.match(world,/FACTION_COLORS\[targetDistrict\.faction\]/);
+ assert.match(world,/targetDistrict\.id === "arabnite"[\s\S]*?#F28C28/);
+ assert.match(world,/targetDistrict\.id === "amargenta"[\s\S]*?#6F4E37/);
+ assert.match(world,/color:portalColor/);
+ assert.match(world,/emissive:portalColor/);
+ assert.match(world,/targetDistrict\.id==="arabnite"[\s\S]*?Bustine da collezione incastonate/);
+ assert.match(world,/targetDistrict\.id==="amargenta"[\s\S]*?chicchi di caffè incastonati/);
  assert.match(world,/name:"Portale · "\+targetDistrict\.city\+" · Fazione "\+targetDistrict\.faction/);
  assert.match(world,/Gemma della Fiducia richiesta/);
  assert.match(route,/event\.type==="district-portal"/);
