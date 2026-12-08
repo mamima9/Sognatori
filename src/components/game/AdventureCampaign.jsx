@@ -590,26 +590,6 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
               ↻ RICOMINCIA DA ZERO
             </button>
             {menuContent}
-            <div className="px-3 py-2 text-[10px] font-black uppercase tracking-[.2em] text-amber-200/70">
-              PROVE DI FAZIONE SUPERATE · {new Set((save.conqueredLeaders || [])).size}/13
-            </div>
-            <div className="mx-3 mb-2 rounded-xl border border-white/10 bg-white/[0.04] p-3">
-              <div className="mb-3 text-[10px] font-black uppercase tracking-[.18em] text-white/55">
-                GEMME INTRISE DI POTERE
-              </div>
-              {(save.factionGems || []).length ? (
-                <div className="flex flex-wrap gap-3">
-                  {(save.factionGems || []).map((gem) => (
-                    <div key={gem.leaderId} className="flex min-w-[3.5rem] flex-col items-center gap-1" title={gem.faction + " · Gemma di potere"}>
-                      <FactionMedal faction={gem.faction} color={gem.color} />
-                      <span className="text-[8px] font-black uppercase text-white/70">{gem.faction}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-[10px] text-white/35">Supera la prova dei quattro Sognatori per ottenere la gemma della fazione.</p>
-              )}
-            </div>
             <button onClick={() => { setPanel("party"); setMenuOpen(false); }} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-black text-emerald-100 hover:bg-white/10">
               <span>SQUADRA</span><span className="text-emerald-200">{party.length}/4</span>
             </button>
@@ -721,7 +701,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
                 <button key={faction} onClick={() => answerStarterQuestion(faction)} className="rounded-xl border border-white/10 bg-white/5 p-3 text-left text-sm font-semibold transition hover:border-emerald-200/50 hover:bg-emerald-300/10">{label}</button>
               ))}
             </div>
-            <p className="mt-4 text-center text-[11px] text-white/40">Il tuo primo legame darà inizio al viaggio tra le undici fazioni Sognatori. Dovrai conquistare la fiducia dei Sognatori e superare la prova dei quattro Sognatori in ogni fazione.</p>
+            <p className="mt-4 text-center text-[11px] text-white/40">Il tuo primo legame darà inizio al viaggio tra i 13 distretti Sognatori. Esplora liberamente ogni territorio, incontra i suoi abitanti e scopri le attrazioni e i segreti che custodisce.</p>
           </div>
         </div>
       )}
