@@ -125,3 +125,8 @@ test("the 3D renderer leaves doorways open and places wild Sognatori after stati
   assert.match(interior, /exitNear=p\.z>4\.05&&Math\.abs\(p\.x\)<1\.2/);
   assert.match(interior, /onExitRef\.current\?\.\(\)/);
 });
+
+test("closed house entry can only be triggered from directly outside the front door", () => {
+  const renderer = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
+  assert.match(renderer, /o\.type!==\"house\"\|\|\(o\.distance<1\.8&&avatar\.position\.z>o\.house\.y\+2\.35&&Math\.abs\(avatar\.position\.x-o\.house\.x\)<1\.2\)/);
+});
