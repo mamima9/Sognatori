@@ -23,6 +23,11 @@ test("dungeon, mission, treasure and hidden-vein interactions are routed to serv
   assert.match(route, /discoverHiddenVein\(sessionId/);
 });
 
+test("the HUD exposes shared faction trust progress", () => {
+  assert.match(route, /FIDUCIA FAZIONI/);
+  assert.match(route, /sharedDefeatedLeaderIds\.length}\/11/);
+});
+
 test("the HUD exposes found and missing graffiti by district", () => {
   assert.match(route, /VEDI I 13 DISTRETTI/);
   assert.match(route, /torsoGraffitiProgress\.districtsFound\.includes\(district\.id\)/);
