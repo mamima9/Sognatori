@@ -133,3 +133,15 @@ test("all 64 Sognatori have a distinct three-step recruitment conversation", () 
   assert.match(campaign, /return WILD_RECRUIT_QUESTS\[sognatore\?\.id\] \|\| null/);
   assert.doesNotMatch(campaign, /WILD_RECRUIT_QUESTS\.adlimago/);
 });
+
+test("recruitment answers are distributed across all three positions", () => {
+  const campaign = readFileSync(new URL("../src/components/game/AdventureCampaign.jsx", import.meta.url), "utf8");
+  const start = campaign.indexOf("const WILD_RECRUIT_QUESTS = {");
+  const end = campaign.indexOf("\n};", start);
+  const block = campaign.slice(start, end);
+  const entries = [...block.matchAll(/^\s*"([^"]+)": \{ clue: "[^"]+", task: "[^"]+", choices: \[([^\]]+)\], correct: (\d), bond:/gm)];
+  assert.equal(entries.length, 64);
+  const positions = entries.map((entry) => Number(entry[3]));
+  assert.deepEqual(new Set(positions), new Set([0, 1, 2]));
+  assert.ok(positions.filter((position) => position !== 0).length >= 40);
+});
