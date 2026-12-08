@@ -6,15 +6,12 @@ import Lumequieto3D from "@/components/Lumequieto3D";
 import AdventureCampaign from "@/components/game/AdventureCampaign";
 import InfameRolePanel from "@/components/game/InfameRolePanel";
 import AdventureHouseInterior from "@/components/game/AdventureHouseInterior";
-import AdventureWorldSystems from "@/components/game/AdventureWorldSystems";
 import ArabniteCollectionPanel from "@/components/game/ArabniteCollectionPanel";
 import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
 import { ROSTER } from "@/lib/sognatoriData";
-import { getAdventureCityActivity } from "@/lib/adventureCityActivities";
 import { getResidentQuestCopy, getResidentQuestView } from "@/lib/cityxiv/residentQuests";
-import { getAdventureWorldVeinClue, getAdventureWorldVeinZoneName } from "@/lib/adventureWorldVeins";
-import { EXPEDITION_MATERIAL_BY_FACTION, getHiddenVeinPresentation, getKitRecipe } from "@/lib/cityxiv/expeditionResources";
-import { ADVENTURE_WORLD_CITY_OPTIONS, ADVENTURE_WORLD_TRUST_GEM_ORDER, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
+import { EXPEDITION_MATERIAL_BY_FACTION, getKitRecipe } from "@/lib/cityxiv/expeditionResources";
+import { ADVENTURE_WORLD_CITY_OPTIONS, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
 import {
   applyWorldPlayerChange,
   createAdventureWorldSessionClient,
@@ -107,9 +104,6 @@ export default function UnifiedAvventura3D() {
   const [houseInterior, setHouseInterior] = useState(null);
   const [arabniteAlbumOpen, setArabniteAlbumOpen] = useState(false);
   const [residentQuestDialog, setResidentQuestDialog] = useState(null);
-  const [hiddenVeinDialog, setHiddenVeinDialog] = useState(null);
-  const [cityActivityDialog, setCityActivityDialog] = useState(null);
-  const [cityActivityResult, setCityActivityResult] = useState(null);
   const hydratedSessionRef = useRef(null);
   const announcedInfameDrawRef = useRef(null);
   const citySessionRef = useRef(null);
@@ -254,28 +248,15 @@ export default function UnifiedAvventura3D() {
       : "Il sorteggio è fallito: nessun traditore in questa campagna.");
   }, [sessionId, session?.status, adventureDifficulty, infameTraitStatus]);
   const sharedDefeatedLeaderIds=Array.isArray(progression.defeated_faction_leaders)?progression.defeated_faction_leaders:EMPTY_SHARED_LEADER_IDS;
-  const trustGemOrder=ADVENTURE_WORLD_TRUST_GEM_ORDER;
-  const defeatedTrustGems=new Set(sharedDefeatedLeaderIds);
-  let unlockedTrustDistrictCount=1;
-  for(let index=0;index<trustGemOrder.length-1;index++){
-    if(defeatedTrustGems.has(trustGemOrder[index])) unlockedTrustDistrictCount=index+2;
-    else break;
-  }
-  const unlockedDistrictIds=trustGemOrder.slice(0,unlockedTrustDistrictCount);
   const residentQuestRecords=progression.resident_quests||{};
   const residentQuestView=getResidentQuestView(residentQuestRecords,activeCityId,activeCity.faction);
   const residentQuestCopy=getResidentQuestCopy(activeCity.faction);
-  const hiddenVeinProgress=progression.hidden_veins&&typeof progression.hidden_veins==="object"&&!Array.isArray(progression.hidden_veins)?progression.hidden_veins:{};
-  const hiddenVeinDialogPresentation=hiddenVeinDialog?getHiddenVeinPresentation(hiddenVeinDialog.faction,hiddenVeinDialog.material):null;
-  const hiddenVeinDialogClue=hiddenVeinDialog?getAdventureWorldVeinClue(hiddenVeinDialog.faction,Number(hiddenVeinDialog.clue_index)||2):null;
   const collectedResourceNodeIds=useMemo(()=>{
     const collected=progression.collected_nodes;
     if(!collected||typeof collected!=="object"||Array.isArray(collected))return [];
     return Object.keys(collected).filter(nodeId=>nodeId.startsWith(activeCityId+"-resource-"));
   },[progression.collected_nodes,activeCityId]);
   const fieldKits=Number.isInteger(progression.field_kits)?Math.max(0,Math.min(3,progression.field_kits)):0;
-  const cityActivityClaims=progression.city_activity_claims&&typeof progression.city_activity_claims==="object"&&!Array.isArray(progression.city_activity_claims)?progression.city_activity_claims:{};
-  const cityActivityMarks=ADVENTURE_WORLD_CITY_OPTIONS.filter(city=>Boolean(cityActivityClaims[city.id])).length;
   const expeditionMaterials=progression.materials&&typeof progression.materials==="object"&&!Array.isArray(progression.materials)?progression.materials:{};
   const kitRecipe=useMemo(()=>getKitRecipe(expeditionMaterials),[progression.materials]);
   const materialCount=Object.entries(expeditionMaterials).reduce((total,[name,count])=>{
@@ -298,25 +279,10 @@ export default function UnifiedAvventura3D() {
             </div>
             {residentQuestView.status==="accepted"&&<p style={{fontSize:11,color:"#b7c5b5",margin:"5px 0 0"}}>I materiali raccolti dalla squadra restano validi anche se vengono spesi.</p>}
           </div>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
-            <div style={{background:"#ffffff08",borderRadius:10,padding:10}}>
-              <div style={{fontSize:10,color:"#b7c5b5",fontWeight:900}}>SIGILLI DEI DISTRETTI</div>
-              <div style={{fontSize:23,fontWeight:950,color:"#e5bd7c"}}>{cityActivityMarks}/13</div>
-            </div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr",gap:8}}>
             <div style={{background:"#ffffff08",borderRadius:10,padding:10}}>
               <div style={{fontSize:10,color:"#b7c5b5",fontWeight:900}}>KIT DA CAMPO</div>
               <div style={{fontSize:23,fontWeight:950,color:"#cfe5c5"}}>{fieldKits}/3</div>
-            </div>
-          </div>
-          <div style={{borderRadius:10,background:"#ffffff08",padding:11}}>
-            <div style={{fontSize:10,fontWeight:900,letterSpacing:1,color:"#b7c5b5",marginBottom:8}}>REGISTRO DEI 13 SIGILLI</div>
-            <div style={{display:"grid",gap:6}}>
-              {ADVENTURE_WORLD_CITY_OPTIONS.map(city=>{
-                const claimed=Boolean(cityActivityClaims[city.id]);
-                return <div key={city.id} style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:11,color:claimed?"#cfe5c5":"#aab5a8"}}>
-                  <span>{city.city}</span><strong>{claimed?"✓ OTTENUTO":"○ DA OTTENERE"}</strong>
-                </div>;
-              })}
             </div>
           </div>
           <div style={{borderRadius:10,background:"#ffffff08",padding:11}}>
@@ -334,7 +300,7 @@ export default function UnifiedAvventura3D() {
           <div style={{fontSize:11,color:"#b7c5b5",marginBottom:8}}>DISTRETTO ATTUALE · <strong style={{color:"#fff4df"}}>{activeCity.city}</strong></div>
           {isHost
             ? <select aria-label="Cambia distretto dal menu Avventura" value={activeCityId} onChange={event=>changeCity(event.target.value)} disabled={busy} style={{width:"100%",border:"1px solid #d6b77a88",borderRadius:10,padding:11,background:"#17241f",color:"#fff4df",fontWeight:850}}>
-                {ADVENTURE_WORLD_CITY_OPTIONS.map(city=><option key={city.id} value={city.id} disabled={!unlockedDistrictIds.includes(city.id)}>{city.city}{!unlockedDistrictIds.includes(city.id)?" · SIGILLATO":""}</option>)}
+                {ADVENTURE_WORLD_CITY_OPTIONS.map(city=><option key={city.id} value={city.id} >{city.city}</option>)}
               </select>
             : <p style={{fontSize:11,lineHeight:1.5,color:"#b7c5b5",margin:0}}>Solo l'host può cambiare distretto. La scelta verrà applicata a tutta la squadra.</p>}
         </div>
@@ -347,22 +313,8 @@ export default function UnifiedAvventura3D() {
   const residentQuestDialogView=residentQuestDialog?getResidentQuestView(residentQuestRecords,residentQuestDialog.cityId,residentQuestDialog.faction):null;
   const residentQuestDialogCopy=residentQuestDialog?getResidentQuestCopy(residentQuestDialog.faction):null;
 
-  useEffect(()=>{setResidentQuestDialog(null);setCityActivityDialog(null);setCityActivityResult(null);},[activeCityId]);
+  useEffect(()=>{setResidentQuestDialog(null);},[activeCityId]);
 
-  useEffect(()=>{
-    const pending=progression.pending_hidden_vein;
-    if(!pending||typeof pending!=="object"||Array.isArray(pending)){
-      setHiddenVeinDialog(null);
-      return;
-    }
-    const pendingCity=ADVENTURE_WORLD_CITY_OPTIONS.find(city=>city.id===pending.city_id);
-    if(!pendingCity||typeof pending.zone_id!=="string"||typeof pending.key!=="string")return;
-    setHiddenVeinDialog(current=>current?.key===pending.key?current:{
-      ...pending,
-      faction:pendingCity.faction,
-      zoneName:getAdventureWorldVeinZoneName(pending.zone_id)||pending.zone_id,
-    });
-  },[progression.pending_hidden_vein]);
 
   useEffect(() => {
     if (!sessionId) {
@@ -436,30 +388,13 @@ export default function UnifiedAvventura3D() {
 
   const changeCity = useCallback((nextCityId) => {
     if (!isHost || !sessionId || busy || nextCityId === session?.world_state?.city_id) return;
-    if (!unlockedDistrictIds.includes(nextCityId)) {
-      setAbilityToast("Portale sigillato: completa la Sfida della Fiducia del distretto precedente per ottenere la sua Gemma.");
-      return;
-    }
     return runSessionAction(() => worldSession.setCity(sessionId, nextCityId));
-  }, [isHost, sessionId, busy, session?.world_state?.city_id, runSessionAction, unlockedDistrictIds]);
+  }, [isHost, sessionId, busy, session?.world_state?.city_id, runSessionAction]);
 
 
   const handleAdventureEvent = useCallback((event) => {
     if (!event || typeof event !== "object") return;
     if(event.type==="resident-quest"&&event.cityId===activeCityId&&event.faction){setResidentQuestDialog(event);return;}
-    if(event.type==="hidden-vein"&&event.cityId===activeCityId&&event.zoneId){
-      if(!sessionId){setError("La scoperta richiede una sessione Avventura attiva.");return;}
-      worldSession.discoverHiddenVein(sessionId,{cityId:event.cityId,zoneId:event.zoneId})
-        .then(async result=>{
-          await refreshSession();
-          if(result?.already_completed){setAbilityToast("Questa vena è già stata esplorata dalla squadra.");return;}
-          const clue=getAdventureWorldVeinClue(event.faction,result?.clue_index);
-          setAbilityToast("Indizio "+(result?.clue_index||"")+" · "+(clue||event.zoneName)+" · +"+(result?.amount||0)+" "+(result?.material||event.material)+(result?.kit_used?" · Kit +3":""));
-          if(result?.choice_pending)setHiddenVeinDialog({...result,key:event.cityId+":"+event.zoneId,city_id:event.cityId,zone_id:event.zoneId,zoneName:event.zoneName,faction:event.faction});
-        })
-        .catch(veinError=>setError(veinError?.message||"Scoperta della vena non riuscita."));
-      return;
-    }
     if(event.type==="resident-resource"&&event.cityId===activeCityId&&event.nodeId){
       if(!sessionId){setError("La raccolta richiede una sessione Avventura attiva.");return;}
       worldSession.updateProgression(sessionId,{action:"collect_resource",cityId:event.cityId,nodeId:event.nodeId})
@@ -498,7 +433,6 @@ export default function UnifiedAvventura3D() {
     }
     if(event.type==="district-portal"&&event.cityId===activeCityId){
       if(!event.targetCityId){setAbilityToast("Non ci sono altri distretti da sbloccare in questo portale.");return;}
-      if(!unlockedDistrictIds.includes(event.targetCityId)){setAbilityToast("Il sigillo è ancora chiuso. Vinci la Sfida della Fiducia del distretto precedente per ottenere la Gemma.");return;}
       if(!isHost){setAbilityToast("Chiedi all'host di attivare il portale.");return;}
       if(!sessionId){setError("Il portale richiede una sessione attiva.");return;}
       void runSessionAction(()=>worldSession.setCity(sessionId,event.targetCityId));
@@ -514,14 +448,7 @@ export default function UnifiedAvventura3D() {
       });
       return;
     }
-    if(event.type==="city-special"&&event.cityId===activeCityId){
-      const activity=getAdventureCityActivity(event.cityId);
-      if(!activity)return;
-      const claims=progression.city_activity_claims&&typeof progression.city_activity_claims==="object"?progression.city_activity_claims:{};
-      setCityActivityDialog({...activity,cityId:event.cityId,landmark:event.name||activeCity.city});
-      setCityActivityResult(claims[event.cityId]?{already_claimed:true}:null);
-      return;
-    }
+    if(event.type==="city-special"&&event.cityId===activeCityId){setAbilityToast(event.dialogue||event.name||"Un luogo speciale del distretto.");return;}
     if (event.type === "wild-sognatore" && event.rosterId) {
       setWildEncounter({ ...event, recruitable: event.recruitable !== false });
     }
@@ -555,7 +482,7 @@ export default function UnifiedAvventura3D() {
       }).catch((jarError) => setError(jarError?.message || "Ricompensa del barattolo non disponibile."));
       return;
     }
-  }, [sessionId, activeCityId, refreshSession, session, isHost, runSessionAction, unlockedDistrictIds]);
+  }, [sessionId, activeCityId, refreshSession, session, isHost, runSessionAction]);
 
   const handleResidentQuestAction=useCallback(async(action)=>{
     if(!residentQuestDialog||!sessionId||busy)return;
@@ -583,24 +510,6 @@ export default function UnifiedAvventura3D() {
     finally{setBusy(false);}
   },[sessionId,busy,canCraftFieldKit,activeCityId,refreshSession]);
 
-  const handleHiddenVeinChoice=useCallback(async(choice)=>{
-    if(!hiddenVeinDialog||!sessionId||busy)return;
-    setBusy(true);setError("");
-    try{
-      if(choice==="deep"){
-        setAbilityToast("Estrazione profonda · attendi due secondi…");
-        await new Promise(resolve=>window.setTimeout(resolve,2200));
-      }
-      const result=await worldSession.chooseHiddenVein(sessionId,choice);
-      await refreshSession();
-      setHiddenVeinDialog(null);
-      if(choice==="skip")setAbilityToast("La vena è stata lasciata intatta.");
-      else setAbilityToast((result?.material||hiddenVeinDialog.material)+" +"+(result?.amount||0)+" · inventario condiviso aggiornato.");
-    }catch(choiceError){
-      setError(choiceError?.message||"Scelta della vena non riuscita.");
-    }finally{setBusy(false);}
-  },[hiddenVeinDialog,sessionId,busy,refreshSession]);
-
   const handleDungeonBossDefeated = useCallback(async (bossId) => {
     if(!sessionId){setError("La vittoria del dungeon richiede una sessione attiva.");return;}
     try{
@@ -614,22 +523,6 @@ export default function UnifiedAvventura3D() {
       setAbilityToast((result?.already_defeated?"La squadra aveva già sconfitto il guardiano. ":"Guardiano sconfitto! ")+(parts.join(" · ")||"Progressione condivisa aggiornata."));
     }catch(bossError){setError(bossError?.message||"Non è stato possibile registrare la vittoria del dungeon.");}
   },[sessionId,refreshSession,activeCityId]);
-
-  const handleCityActivityAnswer = useCallback(async (answerIndex) => {
-    if(!cityActivityDialog||!sessionId||busy)return;
-    setBusy(true);setError("");
-    try{
-      const result=await worldSession.claimCityActivity(sessionId,cityActivityDialog.cityId,answerIndex);
-      if(result?.correct){
-        await refreshSession();
-        setCityActivityResult(result.already_claimed?{already_claimed:true}:{correct:true});
-        if(!result.already_claimed)setAbilityToast("Prova completata! +1 Sigillo del Distretto.");
-      }else{
-        setCityActivityResult({correct:false});
-      }
-    }catch(activityError){setError(activityError?.message||"La prova del distretto non è disponibile.");}
-    finally{setBusy(false);}
-  },[cityActivityDialog,sessionId,busy,refreshSession]);
 
   const handleLeaderDefeated = useCallback(async (leaderId) => {
     setAbilityToast("Prova di fazione superata! Sincronizzo la fiducia per tutta la squadra…");
@@ -733,11 +626,11 @@ export default function UnifiedAvventura3D() {
             avatarCharacter={activeCharacter}
             worldAbilityCharacterId={activeCharacter?.id}
             onWorldAbilityFeedback={setAbilityToast}
-             controlsHidden={campaignPaused || !!challengerEncounter || !!wildEncounter || !!houseInterior || arabniteAlbumOpen || !!residentQuestDialog || !!hiddenVeinDialog || !!cityActivityDialog}
+             controlsHidden={campaignPaused || !!challengerEncounter || !!wildEncounter || !!houseInterior || arabniteAlbumOpen || !!residentQuestDialog}
              onAdventureEvent={handleAdventureEvent}
             remotePlayers={remotePlayers}
             collectedResourceNodeIds={collectedResourceNodeIds}
-            hiddenVeinProgress={hiddenVeinProgress} defeatedFactionLeaderIds={sharedDefeatedLeaderIds}
+            
             realtimeSync
             onPositionChange={handlePositionChange}
             onLocationChange={setZone}
@@ -787,7 +680,6 @@ export default function UnifiedAvventura3D() {
         />
         {houseInterior && <AdventureHouseInterior house={houseInterior} avatarCharacter={activeCharacter} onExit={() => setHouseInterior(null)} />}
         {arabniteAlbumOpen && <ArabniteCollectionPanel onClose={() => setArabniteAlbumOpen(false)} />}
-        <AdventureWorldSystems activity={cityActivityDialog} landmark={cityActivityDialog?.landmark} busy={busy} result={cityActivityResult} onAnswer={handleCityActivityAnswer} onClose={() => { setCityActivityDialog(null); setCityActivityResult(null); }} />
         {residentQuestDialog&&residentQuestDialogCopy&&(
           <div role="dialog" aria-modal="true" aria-labelledby="resident-quest-title" style={{position:"absolute",inset:0,zIndex:30,display:"grid",placeItems:"center",padding:18,background:"rgba(4,9,7,.68)"}}>
             <section style={{...panelStyle,width:"min(100%,520px)",color:TEXT}}>
@@ -802,22 +694,6 @@ export default function UnifiedAvventura3D() {
                 {residentQuestDialogView?.status==="available"&&<button style={buttonStyle} onClick={()=>handleResidentQuestAction("accept_quest")} disabled={busy}>{busy?"SALVO…":"ACCETTA INCARICO"}</button>}
                 {residentQuestDialogView?.status==="ready"&&<button style={buttonStyle} onClick={()=>handleResidentQuestAction("complete_quest")} disabled={busy}>{busy?"CONSEGNO…":"CONSEGNA E RITIRA"}</button>}
                 <button style={{...buttonStyle,background:"#45594c",color:TEXT}} onClick={()=>setResidentQuestDialog(null)}>CHIUDI</button>
-              </div>
-            </section>
-          </div>
-        )}
-        {hiddenVeinDialog&&(
-          <div role="dialog" aria-modal="true" aria-labelledby="hidden-vein-title" style={{position:"absolute",inset:0,zIndex:35,display:"grid",placeItems:"center",padding:18,background:"rgba(4,9,7,.76)"}}>
-            <section style={{...panelStyle,width:"min(100%,540px)",color:TEXT,borderColor:hiddenVeinDialogPresentation?.accent||"#d6b77a"}}>
-              <div style={{color:hiddenVeinDialogPresentation?.accent||GOLD,fontSize:10,fontWeight:950,letterSpacing:2}}>VENA NASCOSTA · {hiddenVeinDialog.zoneName||"ZONA SCONOSCIUTA"}</div>
-              <h2 id="hidden-vein-title" style={{color:GOLD,fontSize:24,margin:"10px 0"}}>{hiddenVeinDialogPresentation?.title||"Vena nascosta"}</h2>
-              <p style={{color:TEXT,lineHeight:1.6}}>{hiddenVeinDialogPresentation?.description||"Una vena di "+hiddenVeinDialog.material+" è emersa dopo il secondo indizio."}</p>
-              {hiddenVeinDialogClue&&<p style={{color:"#d9e8d2",lineHeight:1.6,borderLeft:"3px solid "+(hiddenVeinDialogPresentation?.accent||GOLD),paddingLeft:12}}>«{hiddenVeinDialogClue}»</p>}
-              <p style={{color:MUTED,fontSize:12}}>Il bottino del secondo indizio è già stato aggiunto. Scegli un campione rapido, un'estrazione profonda in tempo reale oppure lascia la vena intatta.</p>
-              <div style={{display:"grid",gap:9,marginTop:18}}>
-                <button style={buttonStyle} onClick={()=>handleHiddenVeinChoice("safe")} disabled={busy}>RACCOGLI CAMPIONE · +1</button>
-                <button style={{...buttonStyle,background:"linear-gradient(135deg,#f3c77d,#d18d4e)"}} onClick={()=>handleHiddenVeinChoice("deep")} disabled={busy}>ESTRAZIONE PROFONDA · +3 · 2 SEC</button>
-                <button style={{...buttonStyle,background:"#45594c",color:TEXT}} onClick={()=>handleHiddenVeinChoice("skip")} disabled={busy}>LASCIA LA VENA</button>
               </div>
             </section>
           </div>
