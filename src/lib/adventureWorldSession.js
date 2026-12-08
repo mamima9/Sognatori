@@ -5,7 +5,7 @@ import { RESIDENT_QUEST_CITY_IDS } from "./cityxiv/residentQuests.js";
 const ROSTER_BY_ID = new Map(ROSTER.map((character) => [character.id, character]));
 const ADVENTURE_WORLD_FACTION_LEADER_IDS = new Set([
   "demone", "robot", "natura", "nuvola", "umano", "luce",
-  "dolce", "marino", "orso", "mago", "salato", "arabnite", "amargenta",
+  "dolce", "marino", "orso", "mago", "salato", "amargenta",
 ]);
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ROOM_CODE_PATTERN = /^[A-Z0-9]{6}$/;
