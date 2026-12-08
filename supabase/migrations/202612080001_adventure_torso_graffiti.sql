@@ -76,3 +76,94 @@ grant execute on function public.adventure_world_collect_torso_graffiti(uuid,tex
 
 
 notify pgrst, 'reload schema';
+
+
+-- Keep the existing 64 characters available, but require the permanent unlock
+-- before either session creation or joining can use Torso #65.
+create or replace function public.adventure_world_valid_character(p_character_id text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if p_character_id = 'torso65' then
+    return exists (
+      select 1
+      from public.adventure_player_unlocks
+      where user_id = auth.uid()
+        and sognatore_number = 65
+    );
+  end if;
+
+  return p_character_id = any(array[
+    'adlimago',
+    'cancucc',
+    'eroe',
+    'nuvobetta',
+    'scroccospell',
+    'deb',
+    'aragostino',
+    'sparkly',
+    'nina',
+    'taomarco',
+    'riwupido',
+    'fourmori',
+    'ginza',
+    'dragociocco',
+    'tinia',
+    'uesditti',
+    'fierononno',
+    'long',
+    'pepe',
+    'cillymbu',
+    'pequeno',
+    'cenere',
+    'icepadel',
+    'pirimar',
+    'spinoff',
+    'toasty',
+    'shoboshi',
+    'eriiro',
+    'elmas',
+    'ring-ape',
+    'chino',
+    'ponte',
+    'roccota',
+    'slurpo',
+    'riwi',
+    'torosucco',
+    'crunchypat',
+    'talamos',
+    'zibelle',
+    'pingcake',
+    'lattelo',
+    'muccanza',
+    'cardinero',
+    'belligonghi-umami',
+    'flame',
+    'cocconn',
+    'dodo',
+    'flypork',
+    'patatos',
+    'tartadino',
+    'moci-moci',
+    'piocino',
+    'talpitrippa',
+    'ripple',
+    'cervio',
+    'gunvallo',
+    'rullino',
+    'biglia',
+    'brama',
+    'lumen',
+    'ponce',
+    'sanlegno',
+    'trix',
+    'vudele'
+  ]::text[]);
+end
+$$;
+
+revoke all on function public.adventure_world_valid_character(text) from public, anon;
+grant execute on function public.adventure_world_valid_character(text) to authenticated;
