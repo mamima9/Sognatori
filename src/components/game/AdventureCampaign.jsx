@@ -591,7 +591,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
             </button>
             {menuContent}
             <div className="px-3 py-2 text-[10px] font-black uppercase tracking-[.2em] text-amber-200/70">
-              PROVE DI FAZIONE SUPERATE · {new Set((save.conqueredLeaders || []).filter((id) => id !== "amaro")).size}/11
+              PROVE DI FAZIONE SUPERATE · {new Set((save.conqueredLeaders || [])).size}/13
             </div>
             <div className="mx-3 mb-2 rounded-xl border border-white/10 bg-white/[0.04] p-3">
               <div className="mb-3 text-[10px] font-black uppercase tracking-[.18em] text-white/55">
