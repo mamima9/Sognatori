@@ -4,34 +4,37 @@ import test from "node:test";
 import { ADVENTURE_WORLD_CITY_OPTIONS } from "../src/lib/adventureWorldCities.js";
 
 const campaign=readFileSync(new URL("../src/components/game/AdventureCampaign.jsx",import.meta.url),"utf8");
-const campaignData=readFileSync(new URL("../src/lib/adventureCampaignData.js",import.meta.url),"utf8");
-const cityCatalog=readFileSync(new URL("../src/lib/adventureWorldCities.js",import.meta.url),"utf8");
 const world=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
 const route=readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx",import.meta.url),"utf8");
 
-test("all thirteen district faction catalogs define four-member team fallbacks",()=>{
+test("all thirteen districts are available without faction gem trials",()=>{
  assert.equal(ADVENTURE_WORLD_CITY_OPTIONS.length,13);
- assert.match(campaignData,/const teamSize = 4/);
- assert.match(campaignData,/ROSTER_AMARGENTA/);
- assert.match(campaignData,/ROSTER_ARABNITE/);
- assert.match(cityCatalog,/const teamSize = 4/);
+ assert.match(world,/portalTargets=ADVENTURE_WORLD_CITY_OPTIONS\.map\(district=>district\.id\)\.filter\(id=>id!==activeCity\.id\)/);
+ assert.match(route,/ADVENTURE_WORLD_CITY_OPTIONS\.map\(city=><option key=\{city\.id\} value=\{city\.id\}>\{city\.city\}<\/option>\)/);
+ assert.match(route,/worldSession\.setCity\(sessionId, nextCityId\)/);
+ assert.doesNotMatch(route,/unlockedDistrictIds|ADVENTURE_WORLD_TRUST_GEM_ORDER|Sfida della Fiducia/);
 });
 
-test("faction trials use four Sognatori instead of a traditional faction boss",()=>{
- assert.match(campaign,/const expectedCityTeamSize = 4/);
- assert.match(campaign,/PROVA DEI QUATTRO SOGNATORI/);
- assert.match(campaign,/AFFRONTA I QUATTRO SOGNATORI/);
- assert.doesNotMatch(campaign,/PROVA DEL CAPO FAZIONE/);
-});
-
-test("the next district portal depends on shared faction victory and updates the shared session",()=>{
- assert.match(world,/defeatedFactionLeaders\.includes\(ADVENTURE_WORLD_TRUST_GEM_ORDER\[index\]\)/);
- assert.match(world,/type:"district-portal"/);
- assert.match(world,/portalTargets=unlockedDistrictIds\.filter/);
- assert.match(world,/targetCityId/);
- assert.match(world,/ADVENTURE_WORLD_TRUST_GEM_ORDER/);
+test("rune portals clearly explain free teleport travel between districts",()=>{
+ assert.match(world,/name:"Porta delle Rune · "\+targetDistrict\.city/);
+ assert.match(world,/teletrasportarti nel distretto "\+targetDistrict\.city/);
+ assert.match(world,/tutti i 13 distretti/);
  assert.match(route,/event\.type==="district-portal"/);
  assert.match(route,/worldSession\.setCity\(sessionId,event\.targetCityId\)/);
- assert.match(route,/unlockedDistrictIds\.includes\(event\.targetCityId\)/);
- assert.match(route,/runSessionAction, unlockedDistrictIds\]\)/);
+ assert.doesNotMatch(world,/Per aprire il Bosco|Gemma della Fiducia|sbloccare il portale del distretto successivo/);
+});
+
+test("district guides remain friendly NPCs and no longer launch four-Sognatori trials",()=>{
+ assert.match(world,/Benvenuto a "\+activeCity\.city/);
+ assert.match(world,/isDistrictGuide:true/);
+ assert.doesNotMatch(world,/four-sognatori-trial|Quattro Sognatori della fazione ti mettono alla prova/);
+ assert.doesNotMatch(campaign,/PROVE DI FAZIONE SUPERATE|PROVA DEI QUATTRO SOGNATORI/);
+ assert.match(campaign,/Esplora liberamente ogni territorio/);
+});
+
+test("district attractions and dungeon landmarks remain available",()=>{
+ assert.match(world,/legacySpecials\.forEach\(\(item,index\)=>addLegacyCitySpecial\(activeCity,item,index\)\)/);
+ assert.match(world,/type:"city-special",id:item\.id,name:item\.name,dialogue:item\.dialogue/);
+ assert.match(world,/getAdventureCityDungeonBoss\(activeCity\.id\)/);
+ assert.match(route,/setAbilityToast\(event\.dialogue\|\|event\.name/);
 });
