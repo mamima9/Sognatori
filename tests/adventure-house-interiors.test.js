@@ -23,7 +23,7 @@ test("all 13 destinations use six faction-biome house entry spots",()=>{
 
 test("closed house doors have a solid collision footprint while the interaction approach stays outside",()=>{
  const footprints=getAdventureHouseCollisionFootprints(2,4);
- assert.ok(footprints.some(item=>item.type==="rect"&&item.x===2&&item.z===6.02&&item.hw===.74&&item.hd===.12),"doorway must be physically blocked");
+ assert.ok(footprints.some(item=>item.type==="rect"&&item.x===2&&item.z===6.02&&item.hw===1.22&&item.hd===.3),"doorway must be physically blocked");
  const approach=getAdventureHouseDoorApproach(2,4);
  assert.ok(approach.z>6.02,"interaction point must remain outside the closed door");
 });
