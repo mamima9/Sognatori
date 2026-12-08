@@ -201,6 +201,10 @@ export function createAdventureWorldSessionClient(supabase) {
       return rpc("adventure_world_get_torso_graffiti_progress");
     },
 
+    resetTorsoGraffitiProgress() {
+      return rpc("adventure_world_reset_torso_graffiti_progress");
+    },
+
     collectTorsoGraffiti(sessionId, districtId) {
       assertSessionId(sessionId);
       if (typeof districtId !== "string" || !ADVENTURE_WORLD_CITY_IDS.includes(districtId)) {
