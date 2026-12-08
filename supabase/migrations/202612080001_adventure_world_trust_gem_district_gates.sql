@@ -16,6 +16,11 @@ begin
   from public.adventure_world_sessions where id=p_session_id for update;
   if not found then raise exception 'SESSION_NOT_FOUND'; end if;
   if v_status is distinct from 'playing' then raise exception 'SESSION_NOT_ACTIVE'; end if;
+  -- A Trust Gem can only be earned by defeating the leader of the district
+  -- currently active in the shared session; clients cannot claim future gems.
+  if coalesce(v_world_state->>'city_id','') is distinct from p_leader_id then
+    raise exception 'TRUST_GEM_DISTRICT_MISMATCH';
+  end if;
   if not exists(select 1 from public.adventure_world_players where session_id=p_session_id and user_id=v_user) then
     raise exception 'NOT_A_SESSION_MEMBER';
   end if;
