@@ -560,12 +560,12 @@ const MAPS=[
      arch.position.set(portalX,2.65,-70);portal.add(arch);
      const gateway=new THREE.Mesh(new THREE.CircleGeometry(.82,32),portalGlow);
      gateway.position.set(portalX,1.45,-70);portal.add(gateway);
-     const light=new THREE.PointLight(activeCity.accent,1.7,8);
+     const light=new THREE.PointLight(targetDistrict.accent,2.1,9);
      light.position.set(portalX,1.7,-70);portal.add(light);scene.add(portal);
      interactables.push({
       type:"district-portal",id:"district-portal-"+activeCity.id+"-"+targetCityId,
-      name:"Porta delle Rune · "+targetDistrict.city,
-      dialogue:"Attraversa questa Porta delle Rune per teletrasportarti nel distretto "+targetDistrict.city+". Puoi viaggiare liberamente tra tutti i 13 distretti e tornare qui quando vuoi.",
+      name:"Portale · "+targetDistrict.city+" · Fazione "+targetDistrict.faction,
+      dialogue:"Questo portale, illuminato dai colori della fazione "+targetDistrict.faction+", conduce al distretto "+targetDistrict.city+". Per attraversarlo devi aver ottenuto la Gemma della Fiducia richiesta.",
       cityId:activeCity.id,targetCityId,position:new THREE.Vector3(portalX,0,-70)
      });
     });
