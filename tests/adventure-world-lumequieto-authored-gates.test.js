@@ -27,21 +27,15 @@ test("the chapter gate preserves session authorization and additive scope", () =
   assert.doesNotMatch(migration, /delete from|truncate|drop table|update public\.(profiles|sognatori_cards)/i);
 });
 
-test("the 3D Lumequieto plaza exposes the exact two clue IDs required by its server gate", () => {
+test("Lumequieto is retired from the playable 3D city catalog while legacy records remain archived", () => {
   const cities = readFileSync(new URL("../src/lib/adventureWorldCities.js", import.meta.url), "utf8");
-  const scene = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
   const route = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
-  assert.match(cities, /index === 0 \? "lanternKeeper"/);
-  assert.match(cities, /index === 1 \? "townGuide"/);
-  assert.match(scene, /activeCity\.id==="lumequieto"\?2:0/);
-  assert.match(route, /clue:\["lanternKeeper","townGuide"\]/);
-  assert.match(route, /explore:\["Piazza","Sentiero delle Lanterne"\]/);
-});
-
-test("Lumequieto does not submit unrelated resident NPCs as server-authorized clues", () => {
-  const route = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
-  assert.match(route, /if\(!allowed\.includes\(eventId\)\)return/);
-  assert.match(route, /clue:\["cartographer"\]/);
-  assert.match(route, /clue:\["archivist"\]/);
-  assert.match(route, /clue:\["sealWatcher"\]/);
+  const removal = readFileSync(new URL("../supabase/migrations/202612070001_remove_lumequieto_city.sql", import.meta.url), "utf8");
+  assert.doesNotMatch(cities, /id: "lumequieto"/);
+  assert.doesNotMatch(cities, /"lumequieto",/);
+  assert.doesNotMatch(route, /advanceLumequietoStage|recordLumequietoEvent|lumequieto_dungeon/);
+  assert.match(route, /stage=\{0\}/);
+  assert.match(removal, /'demone','robot','natura','nuvola'/);
+  assert.match(removal, /world_state->>'city_id' = 'lumequieto'/);
+  assert.doesNotMatch(removal, /'lumequieto','demone'/);
 });

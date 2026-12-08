@@ -4,7 +4,7 @@ import { getAdventureWorldCity, ADVENTURE_WORLD_CITY_OPTIONS } from "../src/lib/
 
 test("canonical city lookup resolves every destination exactly once", () => {
   for (const city of ADVENTURE_WORLD_CITY_OPTIONS) assert.equal(getAdventureWorldCity(city.id)?.id, city.id);
-  assert.equal(new Set(ADVENTURE_WORLD_CITY_OPTIONS.map(city => city.id)).size, 14);
+  assert.equal(new Set(ADVENTURE_WORLD_CITY_OPTIONS.map(city => city.id)).size, 13);
 });
 test("unknown string IDs use the documented safe spawn city", () => {
   assert.equal(getAdventureWorldCity("not-a-city"), null);

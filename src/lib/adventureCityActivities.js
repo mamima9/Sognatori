@@ -1,14 +1,13 @@
 /**
- * Una prova breve, distinta per ciascuna delle quattordici città.
+ * Una prova breve, distinta per ciascuna delle tredici città.
  * La risposta corretta è verificata nuovamente dalla RPC, non dal client.
  */
 export const ADVENTURE_CITY_ACTIVITIES = Object.freeze({
-  lumequieto: Object.freeze({ id:"lantern-keeper", title:"La luce del sentiero", prompt:"Una lanterna si è spenta al bivio del Bosco dei Sussurri. Come la riaccendi senza disperdere la luce?", choices:["Soffi sulla fiamma finché si spegne","Allinei lo stoppino e proteggi la fiamma dal vento","Versi acqua nella lanterna"], answer:1 }),
   demone: Object.freeze({ id:"first-spark", title:"La Prima Scintilla", prompt:"La forgia di Braciombra perde calore. Quale gesto mantiene viva la brace senza consumarla?", choices:["Regoli il mantice e aggiungi carbone poco alla volta","Copri la fornace con pietre fredde","Spegni tutte le braci"], answer:0 }),
   robot: Object.freeze({ id:"prime-core", title:"Il Nucleo di Memoria", prompt:"Il Nucleo riceve impulsi fuori ordine. Quale sequenza ristabilisce il circuito?", choices:["Rosso, rosso, blu","Blu, verde, blu","Verde, blu, rosso"], answer:2 }),
   natura: Object.freeze({ id:"great-seed", title:"Il Grande Seme", prompt:"Le radici del Grande Seme hanno sete. Come riporti l'acqua senza danneggiarle?", choices:["Scavi un canale superficiale lungo le radici","Strappi le radici più grandi","Allaghi il tronco"], answer:0 }),
   nuvola: Object.freeze({ id:"great-wind-bell", title:"La Campana delle Correnti", prompt:"La campana celeste non suona perché il vento cambia direzione. Cosa fai?", choices:["Blocchi tutte le pale","Segui la corrente laterale e orienti la vela","Appesantisci la campana"], answer:1 }),
-  umano: Object.freeze({ id:"possibility-theatre", title:"Il Teatro delle Possibilità", prompt:"Le maschere del teatro mostrano tre finali. Quale scelta lascia aperta una nuova possibilità?", choices:["Scegliere prima di ascoltare gli attori","Nascondere tutte le maschere","Ascoltare ogni voce e poi decidere insieme"], answer:2 }),
+  umano: Object.freeze({ id:"possibility-theatre", title:"Il Teatro delle Possibilità", prompt:"Le maschere del teatro mostrano tre finali possibili per la storia dei Sognatori. Quale scelta lascia aperta una nuova possibilità?", choices:["Scegliere prima di ascoltare i Sognatori-attori","Nascondere tutte le maschere","Ascoltare ogni voce e poi decidere insieme"], answer:2 }),
   luce: Object.freeze({ id:"dawn-obelisk", title:"L'Obelisco dell'Alba", prompt:"I sette raggi non si incontrano più al centro dell'obelisco. Come li riallinei?", choices:["Orienti gli specchi verso la stessa sorgente","Giri gli specchi lontano dal sole","Copri il prisma"], answer:0 }),
   dolce: Object.freeze({ id:"sugar-heart", title:"Il Cuore di Zucchero", prompt:"Il giardino delle caramelle sta perdendo colore. Quale cura lo aiuta a rifiorire?", choices:["Raccogli tutti i germogli","Mescoli acqua e sciroppo nelle dosi giuste","Ricopri i fiori di sale"], answer:1 }),
   marino: Object.freeze({ id:"tide-fountain", title:"La Fontana delle Maree", prompt:"La fontana sale e scende fuori ritmo. Quando apri la valvola?", choices:["Durante il picco della marea","Quando il bacino è completamente asciutto","All'inizio della corrente di ritorno"], answer:2 }),

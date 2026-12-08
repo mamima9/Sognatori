@@ -17,28 +17,26 @@ const THEMES={
  Orso:{wall:"#514032",floor:"#aa8b64",trim:"#ecd6a6",accent:"#b88b55",light:"#f0dfbb"},
  Mago:{wall:"#423858",floor:"#9588b1",trim:"#e8ddf7",accent:"#a48bd8",light:"#f2eaff"},
  Salato:{wall:"#666d69",floor:"#c3c2b5",trim:"#f4ecd5",accent:"#aab6ae",light:"#f7f3e7"},
- Lumequieto:{wall:"#263d32",floor:"#b6a77b",trim:"#f2d89d",accent:"#e6b95d",light:"#f6e8bd"},
  Arabnite:{wall:"#5a3d55",floor:"#b78d61",trim:"#f4d18c",accent:"#e68e5c",light:"#fff0c8"},
  Amargenta:{wall:"#3b4d3e",floor:"#ad8968",trim:"#f1d4a0",accent:"#77b78b",light:"#f5e5c3"}
 };
 const LORE={
- demone:["Il Processo delle Sette Ombre","Sette testimonianze custodiscono le molte versioni di una persona."],
- robot:["Il Gioco che Nessuno Riuscì a Vincere","Un automa scopre che una regola può lasciare spazio alla sorpresa."],
+ demone:["Il Processo delle Sette Ombre","Sette testimonianze custodiscono le molte forme e i sogni di un Sognatore."],
+ robot:["Il Gioco che Nessuno Riuscì a Vincere","Un Sognatore-robot scopre che una regola può lasciare spazio alla sorpresa."],
  natura:["Il Bestiario delle Creature Invisibili","Tracce e suoni rivelano creature che nessuno riesce a vedere."],
- nuvola:["Il Cartografo che Mappava i Sogni","Mappe sospese collegano sogni di persone lontane."],
- umano:["La Locanda delle Cose Perdute","Una locanda custodisce ciò che le persone smarriscono dentro di sé."],
+ nuvola:["Il Cartografo che Mappava i Sogni","Mappe sospese collegano i sogni di Sognatori lontani."],
+ umano:["Il Rifugio dei Ricordi Smarriti","Un rifugio custodisce i ricordi che i Sognatori credevano perduti."],
  luce:["Il Processo al Sole","La luce diventa una responsabilità condivisa."],
  dolce:["La Pasticceria dei Ricordi","Dolci speciali risvegliano ricordi lontani."],
  marino:["Il Faro delle Maree","Un faro custodisce le rotte di chi torna a casa."],
  orso:["La Gara della Gentilezza","La vittoria appartiene a chi protegge i più fragili."],
  mago:["Le Lettere Mai Consegnate","Lettere senza destinatario alimentano uno scambio misterioso."],
  salato:["Il Manuale delle Pietre che Cantano","Pietre diverse si uniscono per creare una melodia."],
- lumequieto:["Le Lanterne che Ricordano","Ogni lanterna custodisce la voce di chi ha attraversato la piazza."],
- arabnite:["Il Registro dei Cinque Barattoli","I mercanti trasformarono la mira gentile in una ricompensa condivisa."],
+ arabnite:["Il Registro dei Cinque Barattoli","I Sognatori del bazar trasformarono la mira precisa in una ricompensa condivisa."],
  amargenta:["Il Giardino del Retrogusto","Il primo giardino insegna che il raccolto migliore nasce dalla cura condivisa."]
 };
 const HOUSE_BOOKS=[
- ["Il quaderno delle piccole promesse","Tra queste pagine sono annotate le promesse mantenute dagli abitanti."],
+ ["Il quaderno delle piccole promesse","Tra queste pagine sono annotate le promesse mantenute dai Sognatori."],
  ["La mappa dei sentieri dimenticati","Questa mappa racconta una scorciatoia che appare soltanto a chi osserva con pazienza."],
  ["Ricette per giornate impossibili","Ogni ricetta nasce da un ricordo e cambia leggermente con chi la prepara."],
  ["Il diario delle cose invisibili","L'autore descrive dettagli che quasi tutti attraversano senza notarli."],
@@ -46,35 +44,30 @@ const HOUSE_BOOKS=[
  ["Atlante dei sogni condivisi","Le annotazioni mostrano come un sogno possa diventare un luogo per tutti."]
 ];
 const HOUSE_RESIDENT_ASIDES=[
- "Da allora custodisco questa storia come un piccolo segreto di famiglia.",
+ "Da allora custodisco questa storia come un piccolo segreto del mio branco di Sognatori.",
  "Se tornerai, forse potrò raccontarti ciò che manca tra queste righe.",
- "Ho imparato che anche un gesto minuscolo può cambiare il destino di una città.",
- "Questa casa è il posto in cui raccolgo le tracce dei viaggiatori.",
+ "Ho imparato che anche un gesto minuscolo può cambiare il destino di un distretto.",
+ "Questa casa è il posto in cui raccolgo le tracce dei Sognatori che attraversano il distretto.",
  "Non tutto ciò che conta si trova sulle mappe: alcune cose si scoprono parlando.",
- "Ogni oggetto qui dentro mi ricorda una persona che ha attraversato la città."
+ "Ogni oggetto qui dentro mi ricorda un Sognatore che ha attraversato il distretto."
 ];
 function mat(color,roughness=.82,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
 function box(scene,x,y,z,w,h,d,material,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m;}
-function addResident(scene,theme,x,z){
- const g=new THREE.Group(),body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.7,5,10),mat(theme.accent));body.position.y=.9;g.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.27,18,14),mat("#e6bd98"));head.position.y=1.65;g.add(head);
- const hat=new THREE.Mesh(new THREE.ConeGeometry(.35,.48,8),mat(theme.trim));hat.position.y=2.02;g.add(hat);
- const eyes=mat("#29242a");for(const ex of [-.09,.09]){const e=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),eyes);e.position.set(ex,1.68,.245);g.add(e);}
- g.position.set(x,0,z);scene.add(g);return g;
-}
 export default function AdventureHouseInterior({house,avatarCharacter=null,onExit}){
  const host=useRef(null),[near,setNear]=useState(""),[dialogue,setDialogue]=useState(null),[tick,setTick]=useState(0);
  const pos=useRef(new THREE.Vector3(0,0,3)),keys=useRef({}),onExitRef=useRef(onExit),touchMove=useRef({x:0,y:0}),lookPointer=useRef(null),cameraOrbit=useRef({yaw:0,pitch:.42,distance:10});
  const faction=house?.city?.faction||"Umano",theme=THEMES[faction]||THEMES.Umano;
- const cityId=house?.city?.id||"umano",lore=LORE[cityId]||["Cronache della città","Un volume raccoglie storie e testimonianze di questo luogo."];
+ const cityId=house?.city?.id||"umano",lore=LORE[cityId]||["Cronache del distretto","Un volume raccoglie storie e testimonianze di questo luogo."];
  const houseNumber=Math.max(1,Number(house?.number)||1);
  const variant=(houseNumber-1)%6;
  const roomName=["Salotto","Studio","Camera","Bottega","Sala comune","Officina"][variant];
- const residentName=house?.resident||"Abitante";
+ const residentSource=house?.residentCharacter||house?.residentSognatore||house?.sognatore||(house?.resident&&typeof house.resident==="object"?house.resident:null);
+ const residentName=typeof house?.resident==="string"?house.resident:(residentSource?.nome||residentSource?.name||"Sognatore");
+ const residentCharacter=residentSource?.tipo?residentSource:{id:residentSource?.id||("house-resident-"+cityId+"-"+houseNumber),nome:residentName,tipo:faction};
  const book=HOUSE_BOOKS[(houseNumber-1)%HOUSE_BOOKS.length];
- const bookTitle=book[0]+" · "+(house?.city?.city||"Città")+" · "+residentName+" · Casa "+houseNumber;
- const bookDialogue=book[1]+" "+lore[1]+" In questo volume, "+residentName+" ha lasciato una nota legata alla casa numero "+houseNumber+" di "+(house?.city?.city||"questa città")+".";
- const residentDialogue=(house?.dialogue||residentName+" ti dà il benvenuto nella sua casa di "+(house?.city?.city||"questa città")+".")+" "+HOUSE_RESIDENT_ASIDES[(houseNumber-1)%HOUSE_RESIDENT_ASIDES.length];
+ const bookTitle=book[0]+" · "+(house?.city?.city||"Distretto")+" · "+residentName+" · Casa "+houseNumber;
+ const bookDialogue=book[1]+" "+lore[1]+" In questo volume, "+residentName+" ha lasciato una nota legata alla casa numero "+houseNumber+" del distretto "+(house?.city?.city||"sconosciuto")+".";
+ const residentDialogue=(house?.dialogue||residentName+" ti dà il benvenuto nella sua casa del distretto "+(house?.city?.city||"sconosciuto")+".")+" "+HOUSE_RESIDENT_ASIDES[(houseNumber-1)%HOUSE_RESIDENT_ASIDES.length];
  useEffect(()=>{onExitRef.current=onExit},[onExit]);
  useEffect(()=>{
   const root=host.current;if(!root)return;
@@ -114,8 +107,9 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
   else if(cityId==="demone"){const flame=new THREE.Mesh(new THREE.ConeGeometry(.45,1.4,7),new THREE.MeshStandardMaterial({color:"#f07843",emissive:"#b53c20",emissiveIntensity:.65}));flame.position.set(-3.8,1,2.5);scene.add(flame);}
   else if(cityId==="marino"){const pool=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,.2,32),new THREE.MeshStandardMaterial({color:"#49a6b5",transparent:true,opacity:.75,roughness:.2}));pool.position.set(-3.5,.12,2.8);scene.add(pool);}
   // Resident and player are genuine 3D meshes, not a canvas overlay.
-  const resident=addResident(scene,theme,0,-1.2);
-  const player=new THREE.Group();const playerModel=avatarCharacter?createSognatoreRiggedModel(THREE,avatarCharacter,{targetHeight:2.05}):null;if(playerModel){playerModel.name="house-protagonist-"+avatarCharacter.id;player.add(playerModel);}else{const body=new THREE.Mesh(new THREE.CapsuleGeometry(.3,.72,5,10),mat("#d36b3f"));body.position.y=.86;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),mat("#efc49a"));head.position.y=1.58;player.add(head);const hat=new THREE.Mesh(new THREE.ConeGeometry(.31,.48,9),mat("#33272a"));hat.position.y=1.98;player.add(hat);}player.position.copy(pos.current);scene.add(player);
+  const resident=createSognatoreRiggedModel(THREE,residentCharacter,{targetHeight:1.82});
+  if(resident){resident.name="house-resident-"+residentCharacter.id;resident.position.set(0,0,-1.2);scene.add(resident);}
+  const player=new THREE.Group();const playerModel=createSognatoreRiggedModel(THREE,avatarCharacter||residentCharacter,{targetHeight:2.05});if(playerModel){playerModel.name="house-protagonist-"+(avatarCharacter?.id||residentCharacter.id);player.add(playerModel);}player.position.copy(pos.current);scene.add(player);
   // Exit arch remains unobstructed.
   box(scene,-.9,1.2,5.35,.18,2.4,.22,trim);box(scene,.9,1.2,5.35,.18,2.4,.22,trim);box(scene,0,2.35,5.35,2,.2,.22,trim);
   const resize=()=>{if(!alive)return;const width=Math.max(1,root.clientWidth),height=Math.max(1,root.clientHeight);camera.aspect=width/height;camera.updateProjectionMatrix();const nextProfile=getAdventureRenderProfile({width:window.innerWidth,devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});renderer.setPixelRatio(nextProfile.pixelRatio);renderer.setSize(width,height,false);};
@@ -135,7 +129,7 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
    if(inputLength>.04){const cameraRelative=getCameraRelativeAdventureVector(side,-forward,orbit.yaw),dx=cameraRelative.x,dz=cameraRelative.z;const nextPosition=resolveAdventureInteriorMovement(player.position.x,player.position.z,dx*3.4*dt,dz*3.4*dt);player.position.x=nextPosition.x;player.position.z=nextPosition.z;player.rotation.y=Math.atan2(dx,dz);}
    const npcNear=Math.hypot(player.position.x,player.position.z+1.2)<1.65,bookNear=Math.hypot(player.position.x+4.1,player.position.z+1.4)<1.65,exitNear=player.position.z>4.05&&Math.abs(player.position.x)<1.2;
    const next=exitNear?"exit":bookNear?"book":npcNear?"npc":"";if(next!==nearRef.current){nearRef.current=next;setNear(next);}
-   playerModel?.userData?.updateAnimation?.(now/1000,inputLength>.04);resident.rotation.y=Math.sin(now*.001)*.12;
+   playerModel?.userData?.updateAnimation?.(now/1000,inputLength>.04);resident?.userData?.updateAnimation?.(now/1000,false);if(resident)resident.rotation.y=Math.sin(now*.001)*.12;
    const horizontal=orbit.distance*Math.cos(orbit.pitch),vertical=orbit.distance*Math.sin(orbit.pitch);
    camera.position.lerp(new THREE.Vector3(player.position.x+Math.sin(orbit.yaw)*horizontal,player.position.y+1+vertical,player.position.z+Math.cos(orbit.yaw)*horizontal),.16);
    camera.lookAt(player.position.x,1,player.position.z);renderer.render(scene,camera);
@@ -147,7 +141,6 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
  useEffect(()=>{const down=e=>{const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k)){e.preventDefault();keys.current[k]=true;}if(k==="e")host.current?.__interact?.();};const up=e=>{keys.current[e.key.toLowerCase()]=false;};window.addEventListener("keydown",down);window.addEventListener("keyup",up);return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);};},[]);
  return <div className="adventure-house-screen fixed inset-0 z-[90] flex flex-col text-white" style={{background:theme.wall}}>
   <header className="flex items-center justify-between border-b border-white/15 bg-black/45 px-4 py-3"><div><div className="text-[10px] font-black uppercase tracking-[.3em]" style={{color:theme.trim}}>{house?.city?.city} · {faction}</div><div className="text-lg font-black">{roomName} · {faction}</div></div><div className="rounded-lg border px-3 py-2 text-[10px] font-black uppercase tracking-widest" style={{borderColor:theme.trim,color:theme.trim}}>Casa {house?.number||1}/6</div></header>
-  <main className="relative min-h-0 flex-1"><div ref={host} className="h-full w-full touch-none"/><div className="pointer-events-none absolute right-5 top-5 rounded-full border border-white/25 bg-black/30 px-3 py-2 text-[10px] font-bold tracking-wide text-white/70">TRASCINA PER RUOTARE LA TELECAMERA</div><div className="absolute bottom-5 left-5 z-10 grid h-[126px] w-[126px] touch-none place-items-center rounded-full border-2 border-white/35 bg-black/35 shadow-xl" style={{touchAction:"none"}} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);const r=e.currentTarget.getBoundingClientRect();const x=(e.clientX-r.left-r.width/2)/(r.width*.34),y=(e.clientY-r.top-r.height/2)/(r.height*.34);const len=Math.hypot(x,y),scale=len>1?1/len:1;touchMove.current={x:x*scale,y:y*scale};}} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;const r=e.currentTarget.getBoundingClientRect();const x=(e.clientX-r.left-r.width/2)/(r.width*.34),y=(e.clientY-r.top-r.height/2)/(r.height*.34);const len=Math.hypot(x,y),scale=len>1?1/len:1;touchMove.current={x:x*scale,y:y*scale};}} onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);touchMove.current={x:0,y:0};}} onPointerCancel={()=>{touchMove.current={x:0,y:0};}} onLostPointerCapture={()=>{touchMove.current={x:0,y:0};}}><div className="pointer-events-none h-10 w-10 rounded-full border border-white/60 bg-white/25 shadow-lg"/></div>{near&&<button onClick={()=>host.current?.__interact?.()} className="absolute bottom-8 right-5 z-10 rounded-xl px-5 py-4 text-xs font-black text-black shadow-xl" style={{background:theme.trim}}>{near==="exit"?"ESCI":near==="book"?"LEGGI":near==="npc"?"PARLA":"INTERAGISCI"}</button>}{dialogue&&<div className="absolute bottom-4 left-1/2 z-20 max-h-[42%] w-[min(90%,620px)] -translate-x-1/2 overflow-y-auto rounded-xl border bg-black/90 p-4 text-sm shadow-xl" style={{borderColor:theme.trim}}><b style={{color:theme.trim}}>{dialogue.title}</b><p className="mt-2 leading-6 text-white/85">{dialogue.text}</p><button onClick={()=>setDialogue(null)} className="mt-3 rounded-lg bg-white px-3 py-2 text-xs font-black text-black">Chiudi</button></div>}</main>
-  <footer className="border-t border-white/10 bg-black/50 px-3 py-2 text-center text-xs text-white/70">Joystick per muoverti · trascina a destra per ruotare la visuale · E per interagire</footer>
+  <main className="relative min-h-0 flex-1"><div ref={host} className="h-full w-full touch-none"/><div className="absolute bottom-5 left-5 z-10 grid h-[126px] w-[126px] touch-none place-items-center rounded-full border-2 border-white/35 bg-black/35 shadow-xl" style={{touchAction:"none"}} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);const r=e.currentTarget.getBoundingClientRect();const x=(e.clientX-r.left-r.width/2)/(r.width*.34),y=(e.clientY-r.top-r.height/2)/(r.height*.34);const len=Math.hypot(x,y),scale=len>1?1/len:1;touchMove.current={x:x*scale,y:y*scale};}} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;const r=e.currentTarget.getBoundingClientRect();const x=(e.clientX-r.left-r.width/2)/(r.width*.34),y=(e.clientY-r.top-r.height/2)/(r.height*.34);const len=Math.hypot(x,y),scale=len>1?1/len:1;touchMove.current={x:x*scale,y:y*scale};}} onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);touchMove.current={x:0,y:0};}} onPointerCancel={()=>{touchMove.current={x:0,y:0};}} onLostPointerCapture={()=>{touchMove.current={x:0,y:0};}}><div className="pointer-events-none h-10 w-10 rounded-full border border-white/60 bg-white/25 shadow-lg"/></div>{near&&<button onClick={()=>host.current?.__interact?.()} className="absolute bottom-8 right-5 z-10 rounded-xl px-5 py-4 text-xs font-black text-black shadow-xl" style={{background:theme.trim}}>{near==="exit"?"ESCI":near==="book"?"LEGGI":near==="npc"?"PARLA":"INTERAGISCI"}</button>}{dialogue&&<div className="absolute bottom-4 left-1/2 z-20 max-h-[42%] w-[min(90%,620px)] -translate-x-1/2 overflow-y-auto rounded-xl border bg-black/90 p-4 text-sm shadow-xl" style={{borderColor:theme.trim}}><b style={{color:theme.trim}}>{dialogue.title}</b><p className="mt-2 leading-6 text-white/85">{dialogue.text}</p><button onClick={()=>setDialogue(null)} className="mt-3 rounded-lg bg-white px-3 py-2 text-xs font-black text-black">Chiudi</button></div>}</main>
  </div>;
 }
