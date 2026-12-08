@@ -549,8 +549,9 @@ const MAPS=[
      if(!targetDistrict)return;
      const portalX=startX+portalIndex*spacing;
      const portal=new THREE.Group();
-     const portalStone=new THREE.MeshStandardMaterial({color:activeCity.accent,roughness:.48,metalness:.22});
-     const portalGlow=new THREE.MeshStandardMaterial({color:"#e7fff5",emissive:activeCity.accent,emissiveIntensity:1.15,roughness:.24,transparent:true,opacity:.88});
+     // Il portale adotta sempre la palette della fazione di destinazione.
+     const portalStone=new THREE.MeshStandardMaterial({color:targetDistrict.accent,roughness:.48,metalness:.22});
+     const portalGlow=new THREE.MeshStandardMaterial({color:targetDistrict.accent,emissive:targetDistrict.accent,emissiveIntensity:1.35,roughness:.24,transparent:true,opacity:.9});
      for(const side of [-1,1]){
       const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2.7,8),portalStone);
       pillar.position.set(portalX+side*.95,1.35,-70);pillar.castShadow=true;portal.add(pillar);
