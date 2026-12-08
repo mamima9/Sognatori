@@ -39,3 +39,10 @@ test("district attractions and dungeon landmarks remain available",()=>{
  assert.match(world,/getAdventureCityDungeonBoss\(activeCity\.id\)/);
  assert.match(route,/setAbilityToast\(event\.dialogue\|\|event\.name/);
 });
+
+test("legacy faction leader battles are disabled while dungeon encounters remain",()=>{
+ const route=readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx",import.meta.url),"utf8");
+ assert.match(route,/if \(event\.type === "boss"\) return/);
+ assert.doesNotMatch(route,/if \(event\.type === "boss" && event\.cityId\) \{\s*setChallengerEncounter/);
+ assert.match(route,/if\(event\.type==="dungeon-boss"/);
+});
