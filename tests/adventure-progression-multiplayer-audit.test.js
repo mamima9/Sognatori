@@ -23,6 +23,11 @@ test("dungeon, mission, treasure and hidden-vein interactions are routed to serv
   assert.match(route, /discoverHiddenVein\(sessionId/);
 });
 
+test("the HUD exposes found and missing graffiti by district", () => {
+  assert.match(route, /VEDI I 13 DISTRETTI/);
+  assert.match(route, /torsoGraffitiProgress\.districtsFound\.includes\(district\.id\)/);
+});
+
 test("faction trial and portal progression are shared through the realtime session", () => {
   assert.match(session, /adventure_world_record_leader_defeat/);
   assert.match(progressionMigration, /create or replace function public\.adventure_world_record_leader_defeat/);

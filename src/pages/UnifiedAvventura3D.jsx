@@ -770,6 +770,15 @@ export default function UnifiedAvventura3D() {
             <div className="adventure-status-meta" style={{ color: MUTED }}>{onlinePlayers.length}/{session.max_players} GIOCATORI · {connection}</div>
             <div className="adventure-status-detail" style={{color:adventureDifficulty==="infame"?"#ffb38b":MUTED,marginTop:3}}>DIFFICOLTÀ · {adventureDifficulty.toUpperCase()}</div>
             <div className="adventure-status-detail" style={{color:torsoGraffitiProgress.torsoUnlocked?"#f6c477":MUTED,marginTop:3}}>GRAFFITI DI TORSO · {torsoGraffitiProgress.count}/13{torsoGraffitiProgress.torsoUnlocked?" · #65 SBLOCCATO":""}</div>
+            <details style={{marginTop:4,fontSize:9,color:MUTED}}>
+              <summary style={{cursor:"pointer",fontWeight:850,letterSpacing:".06em"}}>VEDI I 13 DISTRETTI</summary>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"3px 8px",marginTop:6,maxHeight:190,overflowY:"auto"}}>
+                {ADVENTURE_WORLD_CITY_OPTIONS.map((district)=> {
+                  const found=torsoGraffitiProgress.districtsFound.includes(district.id);
+                  return <div key={district.id} style={{color:found?"#a8e3b2":MUTED,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{found?"✓":"○"} {district.city}</div>;
+                })}
+              </div>
+            </details>
           </div>
         </header>
         {error && <div role="alert" style={{ position: "absolute", left: 12, right: 12, top: 74, background: "#632f2b", color: "#fff1e9", borderRadius: 10, padding: 9, fontSize: 12 }}>{error}</div>}
