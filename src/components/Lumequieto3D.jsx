@@ -536,7 +536,8 @@ const MAPS=[
      light.position.set(portalX,1.7,-70);portal.add(light);scene.add(portal);
      interactables.push({
       type:"district-portal",id:"district-portal-"+activeCity.id+"-"+targetCityId,
-
+      name:"Porta delle Rune · "+targetDistrict.city,
+      dialogue:"Attraversa questa Porta delle Rune per teletrasportarti nel distretto "+targetDistrict.city+". Puoi viaggiare liberamente tra tutti i 13 distretti e tornare qui quando vuoi.",
       cityId:activeCity.id,targetCityId,position:new THREE.Vector3(portalX,0,-70)
      });
     });
