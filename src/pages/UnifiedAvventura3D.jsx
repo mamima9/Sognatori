@@ -387,9 +387,6 @@ export default function UnifiedAvventura3D() {
         </div>
       </details>
 
-      <button type="button" onClick={() => leaveSession()} disabled={busy} style={{width:"100%",padding:"12px 14px",border:"1px solid #e3a18a55",borderRadius:11,background:"#632f2b66",color:"#ffd9ce",fontWeight:950,fontSize:11}}>
-        {busy?"ATTENDI…":"ABBANDONA SESSIONE"}
-      </button>
     </div>
   );
   const residentQuestDialogView=residentQuestDialog?getResidentQuestView(residentQuestRecords,residentQuestDialog.cityId,residentQuestDialog.faction):null;
@@ -762,6 +759,7 @@ export default function UnifiedAvventura3D() {
           grantAllFactionGems={isPersonalTester}
           sharedDefeatedLeaderIds={sharedDefeatedLeaderIds}
           menuContent={adventureMenuContent}
+          onAbandonSession={leaveSession}
           hideExitMenuAction
         />
         {houseInterior && <AdventureHouseInterior house={houseInterior} avatarCharacter={activeCharacter} onExit={() => setHouseInterior(null)} />}
