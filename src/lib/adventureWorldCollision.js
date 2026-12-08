@@ -1,6 +1,6 @@
 const DEFAULT_RADIUS = 0.45;
 const DEFAULT_STEP = 0.12;
-const MAX_SWEEP_STEPS = 512;
+const MAX_SWEEP_STEPS = 2048;
 
 function normalizeColliderList(colliders) {
   return Array.isArray(colliders) ? colliders : [];
@@ -45,10 +45,11 @@ export function resolveAdventureWorldMovement(x, z, dx, dz, colliders = [], opti
   if (minX > maxX) [minX, maxX] = [maxX, minX];
   if (minZ > maxZ) [minZ, maxZ] = [maxZ, minZ];
 
+  const validStart = Number.isFinite(x) && Number.isFinite(z);
   const startX = Math.max(minX, Math.min(maxX, Number.isFinite(x) ? x : 0));
   const startZ = Math.max(minZ, Math.min(maxZ, Number.isFinite(z) ? z : 0));
   const stableStart = { x: startX, z: startZ };
-  if (!Number.isFinite(dx) || !Number.isFinite(dz)) return stableStart;
+  if (!validStart || !Number.isFinite(dx) || !Number.isFinite(dz)) return stableStart;
 
   const distance = Math.hypot(dx, dz);
   if (!Number.isFinite(distance)) return stableStart;

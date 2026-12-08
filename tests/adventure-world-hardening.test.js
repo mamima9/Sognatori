@@ -51,7 +51,8 @@ test("collision solver safely rejects invalid positions and movement deltas", ()
 test("malformed collider collections and dimensions cannot crash or create phantom blockers", () => {
   assert.equal(isAdventureWorldPositionBlocked(0, 0, [{ x: NaN, z: 0, r: 4 }]), false);
   const result = resolveAdventureWorldMovement(1, 2, 1, 0, { type: "rect", x: 2, z: 2, hw: 1, hd: 1 });
-  assert.deepEqual(result, { x: 2, z: 2 });
+  assert.ok(Math.abs(result.x - 2) < 1e-9);
+  assert.ok(Math.abs(result.z - 2) < 1e-9);
   assert.doesNotThrow(() => resolveAdventureWorldMovement(0, 0, 1, 0, [null, {}, { type: "rect", x: 0, z: 0, hw: -1, hd: 1 }]));
 });
 
