@@ -1,9 +1,9 @@
-import { ROSTER } from "./sognatoriData.js";
+import { ROSTER, TORSO_65 } from "./sognatoriData.js";
 import { ADVENTURE_WORLD_CITY_IDS, normalizeAdventureWorldCityId } from "./adventureWorldCities.js";
 import { RESIDENT_QUEST_CITY_IDS, STANDARD_RESIDENT_QUEST_CITY_IDS } from "./cityxiv/residentQuests.js";
 import { ADVENTURE_WORLD_VEIN_ZONE_IDS } from "./adventureWorldVeins.js";
 
-const ROSTER_BY_ID = new Map(ROSTER.map((character) => [character.id, character]));
+const ROSTER_BY_ID = new Map([...ROSTER, TORSO_65].map((character) => [character.id, character]));
 const ADVENTURE_WORLD_FACTION_LEADER_IDS = new Set([
   "demone", "robot", "natura", "nuvola", "umano", "luce",
   "dolce", "marino", "orso", "mago", "salato",
