@@ -5,6 +5,7 @@ const ADVENTURE_GLB_MODELS = Object.freeze({
   biglia: "/models/biglia.glb",
   brama: "/models/brama.glb",
   cancucc: "/models/Cancuccio_ottimizzato%20(1).glb",
+  gunvallo: "/models/gunvallo.glb",
   rullino: "/models/model%20(5).glb",
 });
 
@@ -22,7 +23,6 @@ export async function loadAdventureGLBModel(characterId, { targetHeight = 2.15 }
   model.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(model);
   const size = bounds.getSize(new THREE.Vector3());
-  const center = bounds.getCenter(new THREE.Vector3());
   if (!Number.isFinite(size.y) || size.y <= 0) throw new Error("Il modello GLB " + id + " non ha dimensioni valide.");
 
   const scale = targetHeight / size.y;
@@ -46,6 +46,37 @@ export async function loadAdventureGLBModel(characterId, { targetHeight = 2.15 }
       material.needsUpdate = true;
     });
   });
+
+  // Preserve embedded GLB animations (when present) for the local player,
+  // wild encounters and remote multiplayer avatars.
+  if (Array.isArray(gltf.animations) && gltf.animations.length) {
+    const mixer = new THREE.AnimationMixer(model);
+    const clips = gltf.animations;
+    const findClip = (patterns) => clips.find((clip) => patterns.some((pattern) => pattern.test(clip.name)));
+    const idleClip = findClip([/idle/i, /stand/i, /breath/i]) || clips[0];
+    const walkClip = findClip([/walk/i, /run/i, /move/i, /locomotion/i]) || idleClip;
+    const actions = new Map();
+    const getAction = (clip) => {
+      if (!actions.has(clip)) actions.set(clip, mixer.clipAction(clip));
+      return actions.get(clip);
+    };
+    let activeAction = getAction(idleClip);
+    let lastAnimationTime = null;
+    activeAction.play();
+    model.userData.updateAnimation = (seconds, moving = false) => {
+      const nextAction = getAction(moving ? walkClip : idleClip);
+      if (nextAction !== activeAction) {
+        nextAction.reset().play();
+        activeAction.crossFadeTo(nextAction, 0.22, false);
+        activeAction = nextAction;
+      }
+      const delta = lastAnimationTime === null ? 0 : Math.max(0, Math.min(0.08, seconds - lastAnimationTime));
+      mixer.update(delta);
+      lastAnimationTime = seconds;
+    };
+    model.userData.animationClips = clips.map((clip) => clip.name);
+  }
+
   model.userData.adventureGLBCharacter = id;
   model.userData.groundLift = 0;
   model.updateMatrixWorld(true);
