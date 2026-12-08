@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from "react";
 import * as THREE from "three";
 import { loadAdventureGLBModel, isAdventureGLBCharacter } from "@/lib/adventureGLBModels";
 import { ADVENTURE_CITIES, ADVENTURE_FACTION_LORE, ADVENTURE_WILD_AREAS } from "@/lib/adventureCampaignData";
-import { ADVENTURE_WORLD_CITY_BOUNDS, ADVENTURE_WORLD_CITY_OPTIONS, createAdventureWorldCityCatalog, getAdventureWorldCity } from "@/lib/adventureWorldCities";
+import { ADVENTURE_WORLD_CITY_BOUNDS, ADVENTURE_WORLD_CITY_OPTIONS, ADVENTURE_WORLD_TRUST_GEM_ORDER, createAdventureWorldCityCatalog, getAdventureWorldCity } from "@/lib/adventureWorldCities";
 import { ADVENTURE_CITY_SPECIALS } from "@/lib/adventureCitySpecials";
 import { getAdventureCityDungeonBoss } from "@/lib/adventureCityDungeonBosses";
 import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
@@ -19,7 +19,7 @@ import { getAdventureSognatoreDialogue } from "@/lib/adventureSognatoreDialogues
 import { resolveAdventureWorldMovement } from "@/lib/adventureWorldCollision";
 import { ADVENTURE_CITY_BENCH_SPOTS, ADVENTURE_CITY_PLANTER_SPOTS, findSafeAdventureSognatoreSpawn, getAdventureCityHouseLayout, getAdventureHouseCollisionFootprints, getAdventureHouseDoorApproach } from "@/lib/adventureHousePlacement";
 
-const WORLD_CITIES = createAdventureWorldCityCatalog(ADVENTURE_CITIES.filter((city) => city.id !== "amaro"), ADVENTURE_FACTION_LORE);
+const WORLD_CITIES = createAdventureWorldCityCatalog(ADVENTURE_CITIES, ADVENTURE_FACTION_LORE);
 
 function disposeAdventureModel(root){root?.traverse(node=>{node.geometry?.dispose();const materials=Array.isArray(node.material)?node.material:[node.material];materials.filter(Boolean).forEach(material=>{material.map?.dispose();material.dispose?.()})})}
 
@@ -546,19 +546,42 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    });
    getResidentQuestResourceNodes(activeCity.id,activeCity.faction).forEach(node=>addResidentResourceNode(activeCity,node));
    getAdventureWorldVeinNodes(activeCity.id,activeCity.faction).forEach(node=>addHiddenVeinNode(activeCity,node));
-   if(activeCity.leader&&!["lumequieto","arabnite","amargenta"].includes(activeCity.id)){addNpc("leader-"+activeCity.id,activeCity.leader,0,-27,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" Quattro Sognatori della fazione ti mettono alla prova. Superali per ottenere la fiducia completa e sbloccare il portale del distretto successivo.", "boss",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,title:activeCity.leaderTitle,lore:activeCity.lore,district:activeCity.district,color:activeCity.accent,team:activeCity.leaderTeam,isDistrictGuide:true,trialType:"four-sognatori-trial"});}
+   if(activeCity.leader&&activeCity.id!=="lumequieto"){addNpc("leader-"+activeCity.id,activeCity.leader,0,-27,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" Quattro Sognatori della fazione ti mettono alla prova. Superali per ottenere la fiducia completa e sbloccare il portale del distretto successivo.", "boss",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,title:activeCity.leaderTitle,lore:activeCity.lore,district:activeCity.district,color:activeCity.accent,team:activeCity.leaderTeam,isDistrictGuide:true,trialType:"four-sognatori-trial"});}
    const defeatedFactionLeaders=Array.isArray(defeatedFactionLeaderIds)?defeatedFactionLeaderIds:[];
-   const districtIndex=ADVENTURE_WORLD_CITY_OPTIONS.findIndex((district)=>district.id===activeCity.id);
-   const nextDistrict=districtIndex>=0&&districtIndex<10?ADVENTURE_WORLD_CITY_OPTIONS[districtIndex+1]:null;
-   if(cityMode&&nextDistrict&&defeatedFactionLeaders.includes(activeCity.id)){
-    const portal=new THREE.Group();
-    const portalStone=new THREE.MeshStandardMaterial({color:activeCity.accent,roughness:.48,metalness:.22});
-    const portalGlow=new THREE.MeshStandardMaterial({color:"#e7fff5",emissive:activeCity.accent,emissiveIntensity:1.15,roughness:.24,transparent:true,opacity:.88});
-    for(const side of [-1,1]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,3.2,8),portalStone);pillar.position.set(side*1.35,1.6,-56);pillar.castShadow=true;portal.add(pillar);}
-    const arch=new THREE.Mesh(new THREE.TorusGeometry(1.35,.17,10,40,Math.PI),portalStone);arch.position.set(0,3.15,-56);portal.add(arch);
-    const gateway=new THREE.Mesh(new THREE.CircleGeometry(1.2,40),portalGlow);gateway.position.set(0,1.75,-56);portal.add(gateway);
-    const light=new THREE.PointLight(activeCity.accent,2.4,11);light.position.set(0,2,-56);portal.add(light);scene.add(portal);
-    interactables.push({type:"district-portal",id:"district-portal-"+activeCity.id,name:"Portale per "+nextDistrict.city,dialogue:"La fazione ti ha riconosciuto. Il portale conduce al distretto di "+nextDistrict.city+".",cityId:activeCity.id,targetCityId:nextDistrict.id,position:new THREE.Vector3(0,0,-56)});
+   let unlockedDistrictCount=1;
+   for(let index=0;index<ADVENTURE_WORLD_TRUST_GEM_ORDER.length-1;index++){
+    if(defeatedFactionLeaders.includes(ADVENTURE_WORLD_TRUST_GEM_ORDER[index])) unlockedDistrictCount=index+2;
+    else break;
+   }
+   const unlockedDistrictIds=ADVENTURE_WORLD_TRUST_GEM_ORDER.slice(0,unlockedDistrictCount);
+   const portalTargets=unlockedDistrictIds.filter(id=>id!==activeCity.id);
+   if(cityMode&&portalTargets.length){
+    const spacing=3.9;
+    const startX=-((portalTargets.length-1)*spacing)/2;
+    portalTargets.forEach((targetCityId,portalIndex)=>{
+     const targetDistrict=ADVENTURE_WORLD_CITY_OPTIONS.find(district=>district.id===targetCityId);
+     if(!targetDistrict)return;
+     const portalX=startX+portalIndex*spacing;
+     const portal=new THREE.Group();
+     const portalStone=new THREE.MeshStandardMaterial({color:activeCity.accent,roughness:.48,metalness:.22});
+     const portalGlow=new THREE.MeshStandardMaterial({color:"#e7fff5",emissive:activeCity.accent,emissiveIntensity:1.15,roughness:.24,transparent:true,opacity:.88});
+     for(const side of [-1,1]){
+      const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2.7,8),portalStone);
+      pillar.position.set(portalX+side*.95,1.35,-56);pillar.castShadow=true;portal.add(pillar);
+     }
+     const arch=new THREE.Mesh(new THREE.TorusGeometry(.95,.13,10,32,Math.PI),portalStone);
+     arch.position.set(portalX,2.65,-56);portal.add(arch);
+     const gateway=new THREE.Mesh(new THREE.CircleGeometry(.82,32),portalGlow);
+     gateway.position.set(portalX,1.45,-56);portal.add(gateway);
+     const light=new THREE.PointLight(activeCity.accent,1.7,8);
+     light.position.set(portalX,1.7,-56);portal.add(light);scene.add(portal);
+     interactables.push({
+      type:"district-portal",id:"district-portal-"+activeCity.id+"-"+targetCityId,
+      name:"Portale per "+targetDistrict.city,
+      dialogue:"La Gemma della Fiducia ti permette di raggiungere "+targetDistrict.city+". Puoi anche tornare in ogni distretto già sbloccato.",
+      cityId:activeCity.id,targetCityId,position:new THREE.Vector3(portalX,0,-56)
+     });
+    });
    }
    const cityDungeonBoss=getAdventureCityDungeonBoss(activeCity.id);
    if(cityDungeonBoss){
