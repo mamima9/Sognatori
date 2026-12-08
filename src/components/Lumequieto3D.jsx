@@ -62,7 +62,7 @@ const MAPS=[
   const underwaterWaterClouds=[];
   const districtSkyClouds=[];
   const camera=new THREE.PerspectiveCamera(58,host.clientWidth/host.clientHeight,.1,120);
-  const renderProfile=getAdventureRenderProfile({width:window.innerWidth,devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});const renderer=new THREE.WebGLRenderer({antialias:renderProfile.antialias,powerPreference:"high-performance"});renderer.setPixelRatio(renderProfile.pixelRatio);renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=!renderProfile.constrained;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
+  const renderProfile=getAdventureRenderProfile({width:window.innerWidth,devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});const renderer=new THREE.WebGLRenderer({antialias:renderProfile.antialias,powerPreference:"high-performance"});renderer.setPixelRatio(renderProfile.pixelRatio);renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
   scene.add(new THREE.HemisphereLight("#e6f4ff","#38583b",1.85));
   const sun=new THREE.DirectionalLight(stage===3?"#e2d4ff":"#fff0d6",2.65);sun.position.set(-12,20,8);sun.castShadow=!renderProfile.constrained;sun.shadow.mapSize.set(renderProfile.shadowMapSize,renderProfile.shadowMapSize);sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;sun.shadow.bias=-.00035;scene.add(sun);
   const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),groundMat=mat(map.ground),pathMat=mat(map.path);
@@ -750,8 +750,16 @@ const MAPS=[
     const height=9+(i%5)*1.65;
     const base=new THREE.Mesh(new THREE.DodecahedronGeometry(3.1+(i%3)*.3),borderMountainMaterial);
     base.position.set(x,.08,z);base.scale.set(1.55,.92,1.3);base.castShadow=true;base.receiveShadow=true;scene.add(base);
-    const peak=new THREE.Mesh(new THREE.ConeGeometry(3.1+(i%3)*.38,height,5),borderMountainMaterial);
-    peak.position.set(x,height/2-.45,z);peak.rotation.y=i*.41;peak.castShadow=true;peak.receiveShadow=true;scene.add(peak);
+    // Rounded, varied ridgelines replace the repeated sharp cone silhouettes.
+    const peak=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),borderMountainMaterial);
+    peak.position.set(x,height*.43-.35,z);
+    peak.scale.set(4.15+(i%3)*.42,height*.76,3.65+(i%4)*.24);
+    peak.rotation.y=i*.41;
+    peak.castShadow=true;peak.receiveShadow=true;scene.add(peak);
+    const shoulder=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),borderMountainMaterial);
+    shoulder.position.set(x+(i%2?1.7:-1.7),height*.2-.2,z+(i%3-1)*1.1);
+    shoulder.scale.set(2.35,height*.43,2.2);
+    shoulder.rotation.y=i*.63;shoulder.castShadow=true;shoulder.receiveShadow=true;scene.add(shoulder);
    });
    // Collider rettangolari sovrapposti: nessun varco tra i massi e nessuna barriera invisibile lontana dal paesaggio.
    for(let z=-78;z<=25;z+=5.2){
