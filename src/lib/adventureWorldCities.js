@@ -22,7 +22,7 @@ export const ADVENTURE_WORLD_CITY_IDS = Object.freeze([
   "amargenta",
 ]);
 
-export const ADVENTURE_WORLD_CITY_BOUNDS=Object.freeze({minX:-26,maxX:26,minZ:-61,maxZ:18,legacyMaxZ:2});
+export const ADVENTURE_WORLD_CITY_BOUNDS=Object.freeze({minX:-38,maxX:38,minZ:-82,maxZ:28,legacyMaxZ:2});
 export const ADVENTURE_WORLD_CITY_HOUSE_SPOTS=Object.freeze([
   Object.freeze([-10,-8]),Object.freeze([0,-11]),Object.freeze([10,-8]),
   Object.freeze([-10,1]),Object.freeze([10,1]),Object.freeze([0,9]),
