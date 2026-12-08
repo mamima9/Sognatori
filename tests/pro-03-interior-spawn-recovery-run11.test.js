@@ -1,0 +1,1 @@
+import test from "node:test"; import assert from "node:assert/strict"; import { resolveAdventureInteriorMovement } from "../src/lib/adventureInteriorNavigation.js"; test("zero-motion interior update clamps an out-of-bounds spawn",()=>{assert.deepEqual(resolveAdventureInteriorMovement(99,-99,0,0),{x:4.8,z:-4.5});});
