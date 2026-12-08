@@ -13,7 +13,7 @@ test("overworld HUD no longer shows the room code, exit action or city selector"
   assert.doesNotMatch(playScreen, />ESCI</);
 });
 
-test("adventure menu contains consultable quest, materials, field kits and all thirteen city seals", () => {
+test("adventure menu contains consultable quests, materials and field kits without district seals", () => {
   assert.match(route, /menuContent=\{adventureMenuContent\}/);
   assert.match(route, /INCARICHI E PROGRESSI/);
   assert.match(route, /MATERIALI DI FAZIONE/);
