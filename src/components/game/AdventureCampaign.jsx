@@ -708,7 +708,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
                 <button key={faction} onClick={() => answerStarterQuestion(faction)} className="rounded-xl border border-white/10 bg-white/5 p-3 text-left text-sm font-semibold transition hover:border-emerald-200/50 hover:bg-emerald-300/10">{label}</button>
               ))}
             </div>
-            <p className="mt-4 text-center text-[11px] text-white/40">Il tuo primo legame darà inizio al viaggio tra i 13 distretti Sognatori. Esplora liberamente ogni territorio, incontra i suoi abitanti e scopri le attrazioni e i segreti che custodisce.</p>
+            <p className="mt-4 text-center text-[11px] text-white/40">Il tuo primo legame darà inizio al viaggio tra i 13 distretti Sognatori. Esplora liberamente ogni territorio, incontra i Sognatori del posto e scopri le attrazioni e i segreti che custodisce.</p>
           </div>
         </div>
       )}
