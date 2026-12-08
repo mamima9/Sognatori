@@ -321,6 +321,24 @@ export default function UnifiedAvventura3D() {
 
   const adventureMenuContent=(
     <div style={{display:"grid",gap:12,color:"#fff4df"}}>
+      <details style={{border:"1px solid #d6b77a55",borderRadius:13,background:"#ffffff08",overflow:"hidden"}}>
+        <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>🎨 GRAFFITI DI TORSO · {torsoGraffitiProgress.count}/13{torsoGraffitiProgress.torsoUnlocked?" · #65 SBLOCCATO":""}</summary>
+        <div style={{padding:"0 14px 14px",display:"grid",gap:9}}>
+          <div style={{fontSize:11,color:"#b7c5b5",lineHeight:1.5}}>Trova il simbolo nascosto in ciascuno dei 13 distretti. Quando li avrai raccolti tutti, sbloccherai permanentemente Torso #65.</div>
+          <div style={{height:7,borderRadius:99,background:"#ffffff18",overflow:"hidden"}}>
+            <div style={{height:"100%",width:(torsoGraffitiProgress.count/13*100)+"%",borderRadius:99,background:"linear-gradient(90deg,#f6a45f,#f2cb83)",transition:"width .25s ease"}} />
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>
+            {ADVENTURE_WORLD_CITY_OPTIONS.map((district)=> {
+              const found=torsoGraffitiProgress.districtsFound.includes(district.id);
+              return <div key={district.id} style={{display:"flex",alignItems:"center",gap:8,minWidth:0,padding:"8px 9px",borderRadius:10,border:"1px solid "+(found?"#d6b77a99":"#ffffff18"),background:found?"#d6b77a18":"#00000020",opacity:found?1:.62}}>
+                <span aria-hidden="true" style={{width:22,height:22,flex:"0 0 22px",display:"grid",placeItems:"center",borderRadius:"50%",background:found?"#d6b77a":"#58615c",color:"#152019",fontSize:12}}>{found?"✓":"·"}</span>
+                <strong style={{fontSize:10,color:found?"#fff4df":"#b7c5b5",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{district.city}</strong>
+              </div>;
+            })}
+          </div>
+        </div>
+      </details>
       <details open style={{border:"1px solid #d6b77a55",borderRadius:13,background:"#ffffff08",overflow:"hidden"}}>
         <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>💎 GEMME DELLA FIDUCIA · {obtainedTrustGemCount}/12</summary>
         <div style={{padding:"0 14px 14px",display:"grid",gap:9}}>
@@ -712,14 +730,6 @@ export default function UnifiedAvventura3D() {
           />
         </div>
         {error && <div role="alert" style={{ position: "absolute", left: 12, right: 12, top: 74, background: "#632f2b", color: "#fff1e9", borderRadius: 10, padding: 9, fontSize: 12 }}>{error}</div>}
-        <div className="adventure-hud" style={{position:"absolute",top:"max(10px, env(safe-area-inset-top))",left:12,zIndex:20,pointerEvents:"none"}}>
-          <div className="adventure-status" style={{background:"#17241fe8",border:"1px solid #d6b77a88",borderRadius:13,color:TEXT,padding:"9px 12px",maxWidth:"min(55vw,330px)"}}>
-            <div className="adventure-status-title" style={{color:GOLD,fontWeight:900,letterSpacing:1}}>SOGNATORI · AVVENTURA</div>
-            <div className="adventure-status-zone" style={{fontWeight:850}}>{activeCity.city}</div>
-            <div className="adventure-status-meta" style={{color:MUTED}}>{onlinePlayers.length}/{session.max_players} GIOCATORI ONLINE</div>
-            <div className="adventure-status-detail" style={{color:torsoGraffitiProgress.torsoUnlocked?"#f6c477":"#c8d8c0",marginTop:3}}>GRAFFITI DI TORSO · {torsoGraffitiProgress.count}/13{torsoGraffitiProgress.torsoUnlocked?" · #65 SBLOCCATO":""}</div>
-          </div>
-        </div>
         {abilityToast && <div role="status" style={{ position: "absolute", left: "50%", bottom: 76, transform: "translateX(-50%)", background: "#17241fee", border: "1px solid #d6b77a", borderRadius: 12, padding: "10px 14px", color: TEXT, fontWeight: 850, fontSize: 13, boxShadow: "0 8px 24px #0008", whiteSpace: "nowrap", maxWidth: "calc(100vw - 24px)", overflow: "hidden", textOverflow: "ellipsis", pointerEvents: "none" }}>{abilityToast}</div>}
         <InfameRolePanel sessionId={sessionId} session={session} cityId={activeCityId} progression={progression} onChanged={refreshSession} />
         {infameOutcome && (
