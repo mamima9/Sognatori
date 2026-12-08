@@ -7,22 +7,26 @@ const campaign=readFileSync(new URL("../src/components/game/AdventureCampaign.js
 const world=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
 const route=readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx",import.meta.url),"utf8");
 
-test("all thirteen districts are available without faction gem trials",()=>{
+test("all thirteen districts remain available while the twelve Trust Gems gate faction districts",()=>{
  assert.equal(ADVENTURE_WORLD_CITY_OPTIONS.length,13);
  assert.match(world,/portalTargets=ADVENTURE_WORLD_CITY_OPTIONS\.map\(district=>district\.id\)\.filter\(id=>id!==activeCity\.id\)/);
- assert.match(route,/ADVENTURE_WORLD_CITY_OPTIONS\.map\(city=>/);
+ assert.match(route,/ADVENTURE_WORLD_TRUST_GEM_ORDER\.map/);
+ assert.match(route,/GEMME DELLA FIDUCIA/);
+ assert.doesNotMatch(route,/CAMBIA DISTRETTO|Cambia distretto dal menu Avventura/);
  assert.doesNotMatch(route,/option key=\{city\.id\} value=\{city\.id\} disabled=/);
- assert.match(route,/worldSession\.setCity\(sessionId, nextCityId\)/);
- assert.doesNotMatch(route,/unlockedDistrictIds|ADVENTURE_WORLD_TRUST_GEM_ORDER|Sfida della Fiducia/);
+ assert.match(route,/isDistrictUnlockedByTrustGems/);
+ assert.match(route,/DISTRICT_LOCKED_BY_TRUST_GEM/);
+ assert.match(route,/worldSession\.setCity\(sessionId,event\.targetCityId\)/);
 });
 
-test("rune portals clearly explain free teleport travel between districts",()=>{
- assert.match(world,/name:"Porta delle Rune · "\+targetDistrict\.city/);
- assert.match(world,/teletrasportarti nel distretto "\+targetDistrict\.city/);
- assert.match(world,/tutti i 13 distretti/);
+test("faction portals use the destination district palette and explain Trust Gem access",()=>{
+ assert.match(world,/color:targetDistrict\.accent/);
+ assert.match(world,/emissive:targetDistrict\.accent/);
+ assert.match(world,/name:"Portale · "\+targetDistrict\.city\+" · Fazione "\+targetDistrict\.faction/);
+ assert.match(world,/Gemma della Fiducia richiesta/);
  assert.match(route,/event\.type==="district-portal"/);
  assert.match(route,/worldSession\.setCity\(sessionId,event\.targetCityId\)/);
- assert.doesNotMatch(world,/Per aprire il Bosco|Gemma della Fiducia|sbloccare il portale del distretto successivo/);
+ assert.doesNotMatch(world,/tutti i 13 distretti/);
 });
 
 test("district guides remain friendly NPCs and no longer launch four-Sognatori trials",()=>{
