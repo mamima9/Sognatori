@@ -4,7 +4,7 @@ export const ADVENTURE_CITIES = [
   { id:"demone", city:"Braciombra", faction:"Demone", traveler:"Pepe", x:520, y:400, color:"#bd5360", line:"Qui nessuno sogna senza pagare un prezzo. Dimostra di sapere cosa desideri." },
   { id:"robot", city:"Ferrovia", faction:"Robot", traveler:"Deb", x:2920, y:360, color:"#c4cbd2", line:"Ogni scelta ha una logica. Il tuo viaggio supera il mio modello predittivo." },
   { id:"natura", city:"Verdelume", faction:"Natura", traveler:"Cillymbu", x:850, y:1320, color:"#70b96b", line:"Non si conquista la natura. Si impara ad ascoltarla." },
-  { id:"amaro", city:"Amargenta", faction:"Amaro", traveler:"Bibito", x:1800, y:1200, color:"#a7c7b5", line:"Una città segreta, custodita oltre la porta occidentale di Verdelume." },
+  { id:"amargenta", city:"Amargenta", faction:"Amaro", traveler:"Bibito", x:1800, y:1200, color:"#a7c7b5", line:"Una città segreta, custodita oltre la porta occidentale di Verdelume." },
   { id:"nuvola", city:"Altacielo", faction:"Nuvola", traveler:"Eroe", x:2440, y:260, color:"#e3edf4", line:"Da quassù ogni ambizione sembra piccola. Cosa ti spinge a salire?" },
   { id:"umano", city:"Crocevia", faction:"Umano", traveler:"Sparkly", x:1660, y:1740, color:"#55585d", line:"I sogni dei Sognatori diventano più forti quando vengono condivisi. Raccontami il tuo." },
   { id:"luce", city:"Auroria", faction:"Luce", traveler:"Nina", x:3220, y:1080, color:"#f0d36d", line:"La luce non si impone: si riconosce. Sei pronto a guardarti dentro?" },
@@ -13,6 +13,7 @@ export const ADVENTURE_CITIES = [
   { id:"orso", city:"Zannaforte", faction:"Orso", traveler:"Ring-Ape", x:430, y:2050, color:"#b88b55", line:"La forza viene dall'istinto. Non confondere la calma con la debolezza." },
   { id:"mago", city:"Arcania", faction:"Mago", traveler:"Adli", x:2020, y:560, color:"#a58be1", line:"Le parole aprono porte che la forza non può nemmeno vedere." },
   { id:"salato", city:"Salmastra", faction:"Salato", traveler:"Toasty", x:2110, y:2130, color:"#e5b9ae", line:"L'equilibrio nasce dagli opposti. Sai convivere con ciò che non ti somiglia?" },
+  { id:"arabnite", city:"Arabnite", faction:"Arabnite", traveler:"Adli", x:2700, y:2240, color:"#e6a45f", line:"Il bazar custodisce una prova di fiducia: dimostra di saper condividere ciò che trovi." },
 ];
 
 export function buildCityTeam(faction, cityId) {
