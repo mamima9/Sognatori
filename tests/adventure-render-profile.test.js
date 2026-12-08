@@ -12,13 +12,13 @@ test("mobile rendering caps pixel ratio and shadow resolution", () => {
   });
   assert.equal(profile.mobile, true);
   assert.equal(profile.constrained, false);
-  assert.equal(profile.pixelRatio, 1.25);
-  assert.equal(profile.shadowMapSize, 768);
+  assert.equal(profile.pixelRatio, 1.5);
+  assert.equal(profile.shadowMapSize, 1024);
   assert.equal(profile.antialias, true);
   assert.equal(profile.maxFps, 45);
 });
 
-test("low-resource devices disable antialiasing while receiving a lighter renderer profile", () => {
+test("low-resource devices keep antialiasing with a lighter renderer profile", () => {
   const profile = getAdventureRenderProfile({
     width: 390,
     devicePixelRatio: 3,
@@ -26,9 +26,9 @@ test("low-resource devices disable antialiasing while receiving a lighter render
     deviceMemory: 4,
   });
   assert.equal(profile.constrained, true);
-  assert.equal(profile.pixelRatio, 1);
+  assert.equal(profile.pixelRatio, 1.15);
   assert.equal(profile.shadowMapSize, 512);
-  assert.equal(profile.antialias, false);
+  assert.equal(profile.antialias, true);
   assert.equal(profile.maxFps, 30);
 });
 
@@ -40,7 +40,7 @@ test("desktop keeps higher quality while bounding high-DPI rendering", () => {
     deviceMemory: 16,
   });
   assert.equal(profile.mobile, false);
-  assert.equal(profile.pixelRatio, 1.6);
+  assert.equal(profile.pixelRatio, 1.85);
   assert.equal(profile.shadowMapSize, 1536);
   assert.equal(profile.antialias, true);
   assert.equal(profile.maxFps, 60);
@@ -73,12 +73,12 @@ test("overworld and house scenes use adaptive rendering, resize observation and 
   }
 });
 
-test("constrained devices disable realtime shadows in both 3D scenes", async () => {
+test("overworld keeps the shadow pipeline enabled while low-end lights remain adaptive", async () => {
   const [overworld, house] = await Promise.all([
     readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8"),
     readFile(new URL("../src/components/game/AdventureHouseInterior.jsx", import.meta.url), "utf8"),
   ]);
-  assert.match(overworld, /renderer\.shadowMap\.enabled=!renderProfile\.constrained/);
+  assert.match(overworld, /renderer\.shadowMap\.enabled=true/);
   assert.match(overworld, /sun\.castShadow=!renderProfile\.constrained/);
   assert.match(house, /renderer\.shadowMap\.enabled=!renderProfile\.constrained/);
   assert.match(house, /lamp\.castShadow=!renderProfile\.constrained/);
