@@ -11,6 +11,7 @@ import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
 import { ROSTER, TORSO_65 } from "@/lib/sognatoriData";
 import { normalizeTorsoGraffitiProgress } from "@/lib/adventureTorsoGraffiti";
 import { getResidentQuestCopy, getResidentQuestView } from "@/lib/cityxiv/residentQuests";
+import { getAdventureCityDungeonBoss } from "@/lib/adventureCityDungeonBosses";
 import { EXPEDITION_MATERIAL_BY_FACTION, getKitRecipe } from "@/lib/cityxiv/expeditionResources";
 import { ADVENTURE_WORLD_CITY_OPTIONS, ADVENTURE_WORLD_TRUST_GEM_ORDER, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
 import {
@@ -31,11 +32,14 @@ function isDistrictUnlockedByTrustGems(worldState, districtId) {
   if (districtId === "arabnite") return true;
   const targetIndex = TRUST_GEM_DISTRICT_ORDER.indexOf(districtId);
   if (targetIndex < 0) return false;
-  const defeated = worldState?.progression?.defeated_faction_leaders;
-  const defeatedIds = Array.isArray(defeated) ? defeated : [];
+  const dungeonCompletions = worldState?.progression?.city_dungeon_bosses;
+  const completedDistricts = TRUST_GEM_DISTRICT_ORDER.filter((id) => {
+    const boss = getAdventureCityDungeonBoss(id);
+    return !!boss && dungeonCompletions?.[id] === boss.id;
+  });
   let highestUnlockedIndex = 0;
   while (highestUnlockedIndex < TRUST_GEM_DISTRICT_ORDER.length - 1
-    && defeatedIds.includes(TRUST_GEM_DISTRICT_ORDER[highestUnlockedIndex])) {
+    && completedDistricts.includes(TRUST_GEM_DISTRICT_ORDER[highestUnlockedIndex])) {
     highestUnlockedIndex += 1;
   }
   return targetIndex <= highestUnlockedIndex;
@@ -306,14 +310,37 @@ export default function UnifiedAvventura3D() {
     return total+(Object.values(EXPEDITION_MATERIAL_BY_FACTION).includes(name)&&Number.isFinite(amount)?Math.max(0,Math.floor(amount)):0);
   },0);
   const canCraftFieldKit=fieldKits<3&&kitRecipe.remaining===0;
+  const completedDungeonRecords = progression.city_dungeon_bosses && typeof progression.city_dungeon_bosses === "object" && !Array.isArray(progression.city_dungeon_bosses) ? progression.city_dungeon_bosses : {};
   const trustGemRecords = ADVENTURE_WORLD_TRUST_GEM_ORDER.map((districtId) => {
     const district = ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === districtId);
-    return district ? { ...district, obtained: sharedDefeatedLeaderIds.includes(districtId) } : null;
+    const dungeonBoss = getAdventureCityDungeonBoss(districtId);
+    const obtained = !!dungeonBoss && completedDungeonRecords[districtId] === dungeonBoss.id;
+    return district ? { ...district, obtained } : null;
   }).filter(Boolean);
   const obtainedTrustGemCount = trustGemRecords.filter((gem) => gem.obtained).length;
 
   const adventureMenuContent=(
     <div style={{display:"grid",gap:12,color:"#fff4df"}}>
+      <details open style={{border:"1px solid #d6b77a55",borderRadius:13,background:"#ffffff08",overflow:"hidden"}}>
+        <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>💎 GEMME DELLA FIDUCIA · {obtainedTrustGemCount}/12</summary>
+        <div style={{padding:"0 14px 14px",display:"grid",gap:9}}>
+          <div style={{fontSize:11,color:"#b7c5b5",lineHeight:1.5}}>Ogni gemma viene assegnata quando la squadra completa il Dungeon della fazione. I progressi sono condivisi e sincronizzati online.</div>
+          <div style={{height:7,borderRadius:99,background:"#ffffff18",overflow:"hidden"}}>
+            <div style={{height:"100%",width:(obtainedTrustGemCount/12*100)+"%",borderRadius:99,background:"linear-gradient(90deg,#7ccf9a,#f2cb83)",transition:"width .25s ease"}} />
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>
+            {trustGemRecords.map((gem)=>(
+              <div key={gem.id} style={{display:"flex",alignItems:"center",gap:8,minWidth:0,padding:"8px 9px",borderRadius:10,border:"1px solid "+(gem.obtained?gem.accent+"99":"#ffffff18"),background:gem.obtained?gem.accent+"18":"#00000020",opacity:gem.obtained?1:.58}}>
+                <span aria-hidden="true" style={{width:25,height:25,flex:"0 0 25px",display:"grid",placeItems:"center",borderRadius:"50%",background:gem.obtained?gem.accent:"#58615c",boxShadow:gem.obtained?"0 0 12px "+gem.accent+"88":"none",color:"#152019",fontSize:13}}>◆</span>
+                <span style={{minWidth:0,display:"grid",gap:2}}>
+                  <strong style={{fontSize:10,color:gem.obtained?"#fff4df":"#b7c5b5",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{gem.faction}</strong>
+                  <span style={{fontSize:9,color:gem.obtained?gem.accent:"#9aa59b"}}>{gem.obtained?"✓ OTTENUTA":"NON OTTENUTA"}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </details>
       <details open style={{border:"1px solid #d6b77a55",borderRadius:13,background:"#ffffff08",overflow:"hidden"}}>
         <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>📜 INCARICHI E PROGRESSI</summary>
         <div style={{padding:"0 14px 14px",display:"grid",gap:10}}>
@@ -341,26 +368,7 @@ export default function UnifiedAvventura3D() {
           </div>
         </div>
       </details>
-      <details open style={{border:"1px solid #d6b77a55",borderRadius:13,background:"#ffffff08",overflow:"hidden"}}>
-        <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>💎 GEMME DELLA FIDUCIA · {obtainedTrustGemCount}/12</summary>
-        <div style={{padding:"0 14px 14px",display:"grid",gap:9}}>
-          <div style={{fontSize:11,color:"#b7c5b5",lineHeight:1.5}}>Le gemme conquistate restano registrate per tutta la squadra. Ogni gemma rappresenta una fazione e apre il passaggio verso il distretto successivo.</div>
-          <div style={{height:7,borderRadius:99,background:"#ffffff18",overflow:"hidden"}}>
-            <div style={{height:"100%",width:(obtainedTrustGemCount/12*100)+"%",borderRadius:99,background:"linear-gradient(90deg,#7ccf9a,#f2cb83)",transition:"width .25s ease"}} />
-          </div>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>
-            {trustGemRecords.map((gem)=>(
-              <div key={gem.id} style={{display:"flex",alignItems:"center",gap:8,minWidth:0,padding:"8px 9px",borderRadius:10,border:"1px solid "+(gem.obtained?gem.accent+"99":"#ffffff18"),background:gem.obtained?gem.accent+"18":"#00000020",opacity:gem.obtained?1:.58}}>
-                <span aria-hidden="true" style={{width:25,height:25,flex:"0 0 25px",display:"grid",placeItems:"center",borderRadius:"50%",background:gem.obtained?gem.accent:"#58615c",boxShadow:gem.obtained?"0 0 12px "+gem.accent+"88":"none",color:"#152019",fontSize:13}}>◆</span>
-                <span style={{minWidth:0,display:"grid",gap:2}}>
-                  <strong style={{fontSize:10,color:gem.obtained?"#fff4df":"#b7c5b5",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{gem.faction}</strong>
-                  <span style={{fontSize:9,color:gem.obtained?gem.accent:"#9aa59b"}}>{gem.obtained?"✓ OTTENUTA":"NON OTTENUTA"}</span>
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </details>
+
       <button type="button" onClick={() => leaveSession()} disabled={busy} style={{width:"100%",padding:"12px 14px",border:"1px solid #e3a18a55",borderRadius:11,background:"#632f2b66",color:"#ffd9ce",fontWeight:950,fontSize:11}}>
         {busy?"ATTENDI…":"ABBANDONA SESSIONE"}
       </button>
