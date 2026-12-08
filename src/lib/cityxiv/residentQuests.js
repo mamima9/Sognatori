@@ -11,57 +11,57 @@ export const RESIDENT_QUEST_TARGET = 3;
 const RESIDENT_QUEST_COPY = Object.freeze({
   Natura: Object.freeze({
     title: "Una cura per le radici",
-    request: "Elda sta preparando un rimedio per le radici più giovani del Grande Seme. Le servono 3 Germogli freschi, raccolti senza strappare le piante.",
+    request: "Cillymbu sta preparando un rimedio per le radici più giovani del Grande Seme. Le servono 3 Germogli freschi, raccolti senza strappare le piante.",
     completion: "Le radici hanno ripreso colore. «La foresta ricorda chi si prende cura di lei».",
   }),
   Demone: Object.freeze({
     title: "La forgia non deve spegnersi",
-    request: "Ruga vuole riaccendere la piccola forgia del quartiere. Porta 3 Braci: non servono fiamme più alte, ma un calore costante.",
+    request: "Pepe vuole riaccendere la piccola forgia del quartiere. Porta 3 Braci: non servono fiamme più alte, ma un calore costante.",
     completion: "La forgia torna a pulsare, temprata tra le ceneri. «Il coraggio è anche saper custodire una scintilla».",
   }),
   Robot: Object.freeze({
     title: "Memoria da riparare",
-    request: "Bit sta ricostruendo un terminale che conserva i ricordi donati dagli altri Sognatori. Recupera 3 Circuiti per rimetterlo in funzione.",
+    request: "Deb sta ricostruendo un terminale che conserva i ricordi donati dagli altri Sognatori. Recupera 3 Circuiti per rimetterlo in funzione.",
     completion: "Il terminale si illumina e restituisce alla piazza una voce dimenticata. «Errore corretto. Fiducia aggiornata».",
   }),
   Nuvola: Object.freeze({
     title: "Una vela per il ritorno",
-    request: "Cirra deve riparare la vela di un piccolo osservatorio. Raccogli 3 Filamenti: ogni filo deve reggere anche quando cambia il vento.",
+    request: "Eroe deve riparare la vela di un piccolo osservatorio. Raccogli 3 Filamenti: ogni filo deve reggere anche quando cambia il vento.",
     completion: "La vela riprende a gonfiarsi e indica una corrente sicura.",
   }),
   Umano: Object.freeze({
     title: "La bacheca delle missioni dei Sognatori",
-    request: "Mira sta preparando un punto di ristoro per chi arriva a Crocevia. Servono 3 Relitti riutilizzabili per costruire un riparo.",
+    request: "Sparkly sta preparando un punto di ristoro per chi arriva a Crocevia. Servono 3 Relitti riutilizzabili per costruire un riparo.",
     completion: "Il riparo è pronto e la bacheca torna a riempirsi di messaggi. «Un favore ben fatto apre altre strade».",
   }),
   Luce: Object.freeze({
     title: "Lanterne per il sentiero",
-    request: "Aurelia vuole riaccendere una lanterna che guida chi attraversa Auroria al tramonto. Porta 3 Cristalli per alimentarla.",
+    request: "Nina vuole riaccendere una lanterna che guida chi attraversa Auroria al tramonto. Porta 3 Cristalli per alimentarla.",
     completion: "La lanterna proietta una luce quieta sul sentiero, perché nessuno debba viaggiare al buio.",
   }),
   Dolce: Object.freeze({
     title: "La serra condivisa",
-    request: "Miel sta preparando una nuova serra per il quartiere. Raccogli 3 Zuccheri cristallini: serviranno a rinforzare i vetri senza chiudere il giardino.",
+    request: "Cancucc sta preparando una nuova serra per il quartiere. Raccogli 3 Zuccheri cristallini: serviranno a rinforzare i vetri senza chiudere il giardino.",
     completion: "La serra si apre alla luce e i primi fiori canditi sbocciano.",
   }),
   Marino: Object.freeze({
     title: "Il richiamo del faro",
-    request: "Nerio deve accordare il faro prima che torni l'alta marea. Porta 3 Conchiglie: il loro suono guiderà le barche tra gli scogli.",
+    request: "Aragostino deve accordare il faro prima che torni l'alta marea. Porta 3 Conchiglie: il loro suono guiderà le barche tra gli scogli.",
     completion: "Il faro risponde alla marea con un suono limpido. «Ogni corrente lascia una traccia».",
   }),
   Orso: Object.freeze({
     title: "Un rifugio per tutti",
-    request: "Bruma sta rinforzando un rifugio aperto a ogni Sognatore. Servono 3 Pelli per isolare l'ingresso dal vento della montagna.",
+    request: "Ring-Ape sta rinforzando un rifugio aperto a ogni Sognatore. Servono 3 Pelli per isolare l'ingresso dal vento della montagna.",
     completion: "Il rifugio è caldo e pronto ad accogliere chi arriverà. «La forza serve a non lasciare indietro nessuno».",
   }),
   Mago: Object.freeze({
     title: "Il sigillo incompleto",
-    request: "Merl ha trovato una formula che protegge l'Archivio Impossibile, ma il sigillo è incompleto. Porta 3 Rune per terminarlo.",
+    request: "Adli ha trovato una formula che protegge l'Archivio Impossibile, ma il sigillo è incompleto. Porta 3 Rune per terminarlo.",
     completion: "Il sigillo si chiude senza imprigionare la conoscenza. «Una risposta vale solo se lascia spazio a nuove domande».",
   }),
   Salato: Object.freeze({
     title: "Il ponte di cristallo",
-    request: "Saleh sta consolidando un passaggio tra le distese saline. Raccogli 3 Sale compatto per rendere stabile il tratto più fragile.",
+    request: "Toasty sta consolidando un passaggio tra le distese saline. Raccogli 3 Sale compatto per rendere stabile il tratto più fragile.",
     completion: "Il ponte riflette il cielo e il passaggio è di nuovo sicuro.",
   }),
   Arabnite: Object.freeze({
