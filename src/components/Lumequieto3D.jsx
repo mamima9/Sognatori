@@ -741,20 +741,14 @@ const MAPS=[
    const ridgePoints=[];
    for(let z=-78;z<=25;z+=5.2){ridgePoints.push([-36,z],[36,z]);}
    for(let x=-36;x<=36;x+=5.2){ridgePoints.push([x,-78],[x,25]);}
-   ridgePoints.forEach(([x,z],i)=>{
-    const height=9+(i%5)*1.65;
-    const base=new THREE.Mesh(new THREE.DodecahedronGeometry(3.1+(i%3)*.3),borderMountainMaterial);
-    base.position.set(x,.08,z);base.scale.set(1.55,.92,1.3);base.castShadow=true;base.receiveShadow=true;scene.add(base);
-    // Rounded, varied ridgelines replace the repeated sharp cone silhouettes.
-    const peak=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),borderMountainMaterial);
-    peak.position.set(x,height*.43-.35,z);
-    peak.scale.set(4.15+(i%3)*.42,height*.76,3.65+(i%4)*.24);
-    peak.rotation.y=i*.41;
+   // Broad overlapping hill forms create a continuous rounded skyline instead
+   // of the old alternating, jagged/zig-zag mountain silhouette.
+   ridgePoints.forEach(([x,z])=>{
+    const alongX=Math.abs(z+78)<.1||Math.abs(z-25)<.1;
+    const peak=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),borderMountainMaterial);
+    peak.position.set(x,3.35,z);
+    peak.scale.set(alongX?6.1:4.9,6.6,alongX?4.9:6.1);
     peak.castShadow=true;peak.receiveShadow=true;scene.add(peak);
-    const shoulder=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),borderMountainMaterial);
-    shoulder.position.set(x+(i%2?1.7:-1.7),height*.2-.2,z+(i%3-1)*1.1);
-    shoulder.scale.set(2.35,height*.43,2.2);
-    shoulder.rotation.y=i*.63;shoulder.castShadow=true;shoulder.receiveShadow=true;scene.add(shoulder);
    });
    // Collider rettangolari sovrapposti: nessun varco tra i massi e nessuna barriera invisibile lontana dal paesaggio.
    for(let z=-78;z<=25;z+=5.2){
