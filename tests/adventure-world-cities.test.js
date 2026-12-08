@@ -21,7 +21,7 @@ test("the 3D catalog contains the eleven legacy cities plus Arabnite and Amargen
   assert.ok(block, "legacy city catalog must remain readable");
   const legacyIds = [...block[1].matchAll(/id:"([^"]+)"/g)]
     .map((match) => match[1])
-    .filter((id) => id !== "amaro")
+    .filter((id) => !["arabnite", "amargenta"].includes(id))
     .sort();
   const catalogLegacyIds = ADVENTURE_WORLD_CITY_OPTIONS
     .map((city) => city.id)
