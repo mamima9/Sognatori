@@ -15,7 +15,7 @@ export function getAdventureJoystickInput(dx, dy, maxRadius, deadZone = 0.04) {
   if (normalizedLength <= safeDeadZone) return { x: 0, z: 0 };
   const scale = length > radius ? radius / length : 1;
   const response = (normalizedLength - safeDeadZone) / (1 - safeDeadZone);
-  const magnitude = Math.max(0, Math.min(1, response));
+  const magnitude = normalizedLength > 1 ? 1 : response;
   const directionScale = magnitude / length;
   return {
     x: x * directionScale,
@@ -43,9 +43,8 @@ export function getCameraRelativeAdventureVector(inputX, inputZ, cameraAngle) {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   // Camera sits behind the avatar. Negative inputZ is forward (W / stick up).
-  const rotatedX = normalizedX * cos + normalizedZ * sin;
-  const rotatedZ = -normalizedX * sin + normalizedZ * cos;
-  const rotatedLength = Math.hypot(rotatedX, rotatedZ);
-  const outputScale = rotatedLength > 1 ? 1 / rotatedLength : 1;
-  return { x: rotatedX * outputScale, z: rotatedZ * outputScale };
+  return {
+    x: normalizedX * cos + normalizedZ * sin,
+    z: -normalizedX * sin + normalizedZ * cos,
+  };
 }

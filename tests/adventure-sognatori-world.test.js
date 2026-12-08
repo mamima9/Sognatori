@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const campaign = read("../src/components/game/AdventureCampaign.jsx");
+const lore = read("../src/lib/adventureCampaignData.js");
+const books = read("../src/components/game/AdventureHouseInterior.jsx");
+const activities = read("../src/lib/adventureCityActivities.js");
+const quests = read("../src/lib/cityxiv/residentQuests.js");
+const page = read("../src/pages/UnifiedAvventura3D.jsx");
+const world = read("../src/components/Lumequieto3D.jsx");
+
+test("Avventura copy describes a world inhabited by Sognatori", () => {
+  for (const source of [campaign, lore, books, activities, quests, page]) {
+    assert.doesNotMatch(source, /\b(persona|persone|viandante|viandanti|viaggiatore|viaggiatori|abitante|abitanti|mercanti|Umani)\b/i);
+  }
+  assert.match(lore, /Sognatori della fazione Umano/);
+  assert.match(books, /i sogni di Sognatori lontani/);
+  assert.match(quests, /missioni dei Sognatori/);
+  assert.match(page, /MISSIONE DEL SOGNATORE/);
+});
+
+test("the four elemental districts have distinct immersive environments", () => {
+  const cities = read("../src/lib/adventureWorldCities.js");
+  assert.match(cities, /theme: "ember-forge", biome: "lava"/);
+  assert.match(cities, /theme: "ancient-grove", biome: "forest"/);
+  assert.match(cities, /theme: "sky-terraces", biome: "cloud"/);
+  assert.match(cities, /theme: "abyssal-reef", biome: "ocean"/);
+  assert.match(world, /if\(activeCity\.id==="demone"\)/);
+  assert.match(world, /flameOuter/);
+  assert.match(world, /for\(let tongue=0;tongue<3;tongue\+\+\)/);
+  assert.match(world, /if\(activeCity\.id==="marino"\)/);
+  assert.match(world, /kelpMat/);
+  assert.match(world, /coralGroup/);
+  assert.match(world, /abyssGlow/);
+  assert.match(world, /Fantastical underwater sky: bioluminescent stars and drifting water-clouds/);
+  assert.match(world, /underwaterSkyStars/);
+  assert.match(world, /underwaterWaterClouds/);
+  assert.match(world, /starGlowMat/);
+  assert.match(world, /waterCloudHighlight/);
+  assert.match(world, /underwaterWaterClouds\.forEach/);
+  assert.match(world, /if\(activeCity\.id==="nuvola"\)/);
+  assert.match(world, /cloudShadow/);
+  assert.match(world, /cloudFloor/);
+  assert.match(world, /underside/);
+  assert.match(world, /if\(activeCity\.id==="natura"\)/);
+  assert.match(world, /Dense forest wall around the walkable village/);
+  assert.match(world, /ancientTrunkMat/);
+});
+
+test("visible world inhabitants use real roster Sognatori from their district faction", () => {
+  assert.match(world, /ROSTER\.filter\(character=>character\.tipo===metadata\.faction\)/);
+  assert.match(world, /name:sognatore\?\.nome\|\|name/);
+  assert.match(world, /rosterId:sognatore\?\.id/);
+  assert.match(world, /speciesCode:speciesIndex>=0/);
+  assert.match(world, /districtGuideRosterId=guideCharacter\?\.id/);
+  assert.match(world, /isDistrictGuide:true/);
+  assert.match(world, /districtGuidesRegistered\.has\(districtId\)/);
+  assert.match(world, /character\.id!==districtGuideRosterId/);
+  assert.match(world, /pendingWildSognatori=\(activeCity\.wildRoster\|\|\[\]\)\.filter/);
+  assert.match(world, /colliders\.push\(npcCollider\)/);
+  assert.match(world, /houseEntry\.house\.resident=sognatoreName/);
+  assert.doesNotMatch(world, /\\n\s+const sognatore/);
+});

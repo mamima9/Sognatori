@@ -10,16 +10,17 @@ const scene = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.
 const panel = readFileSync(new URL("../src/components/game/AdventureWorldSystems.jsx", import.meta.url), "utf8");
 const session = readFileSync(new URL("../src/lib/adventureWorldSession.js", import.meta.url), "utf8");
 
-test("all fourteen cities have one authored activity with three choices and a valid answer", () => {
+test("all thirteen cities have one authored activity with three choices and a valid answer", () => {
   assert.deepEqual(Object.keys(ADVENTURE_CITY_ACTIVITIES).sort(), [...ADVENTURE_WORLD_CITY_IDS].sort());
-  assert.equal(Object.keys(ADVENTURE_CITY_ACTIVITIES).length, 14);
+  assert.equal(Object.keys(ADVENTURE_CITY_ACTIVITIES).length, 13);
+  assert.ok(!("lumequieto" in ADVENTURE_CITY_ACTIVITIES));
   for (const cityId of ADVENTURE_WORLD_CITY_IDS) {
     const activity = getAdventureCityActivity(cityId);
     assert.ok(activity?.id && activity.title && activity.prompt, cityId);
     assert.equal(activity.choices.length, 3, cityId);
     assert.ok(Number.isInteger(activity.answer) && activity.answer >= 0 && activity.answer <= 2, cityId);
   }
-  assert.equal(new Set(Object.values(ADVENTURE_CITY_ACTIVITIES).map((activity) => activity.prompt)).size, 14);
+  assert.equal(new Set(Object.values(ADVENTURE_CITY_ACTIVITIES).map((activity) => activity.prompt)).size, 13);
 });
 
 test("special landmarks open the activity UI and the answer is sent through the session client", () => {
