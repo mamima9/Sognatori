@@ -52,7 +52,7 @@ const getTypeStyle = (tipo) => {
       return "bg-amber-700/20 text-amber-300 border-amber-600/30";
 
     case "Salato":
-      return "bg-orange-500/20 text-orange-300 border-orange-400/30";
+      return "bg-rose-500/20 text-rose-300 border-rose-400/30";
 
     default:
       return "bg-white/10 text-slate-300 border-white/10";
