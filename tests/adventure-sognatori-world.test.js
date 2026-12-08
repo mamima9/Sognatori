@@ -6,19 +6,19 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const campaign = read("../src/components/game/AdventureCampaign.jsx");
 const lore = read("../src/lib/adventureCampaignData.js");
 const books = read("../src/components/game/AdventureHouseInterior.jsx");
-const activities = read("../src/lib/adventureCityActivities.js");
 const quests = read("../src/lib/cityxiv/residentQuests.js");
 const page = read("../src/pages/UnifiedAvventura3D.jsx");
 const world = read("../src/components/Lumequieto3D.jsx");
 
 test("Avventura copy describes a world inhabited by Sognatori", () => {
-  for (const source of [campaign, lore, books, activities, quests, page]) {
+  for (const source of [campaign, lore, books, quests, page]) {
     assert.doesNotMatch(source, /\b(persona|persone|viandante|viandanti|viaggiatore|viaggiatori|abitante|abitanti|mercanti|Umani)\b/i);
   }
   assert.match(lore, /Sognatori della fazione Umano/);
   assert.match(books, /i sogni di Sognatori lontani/);
   assert.match(quests, /missioni dei Sognatori/);
   assert.match(page, /MISSIONE DEL SOGNATORE/);
+  assert.doesNotMatch(page, /getAdventureCityActivity|AdventureWorldSystems|claimCityActivity/);
 });
 
 test("district edges are marked by faction-colored mountains and benches can be interacted with", () => {
@@ -58,7 +58,7 @@ test("the four elemental districts have distinct immersive environments", () => 
   assert.match(world, /districtStarField/);
   assert.match(world, /const cloudPalettes=city\.id==="nuvola"/);
   assert.match(world, /districtSkyClouds\.forEach/);
-  assert.match(world, /trialType:"four-sognatori-trial"/);
+  assert.doesNotMatch(world, /trialType:"four-sognatori-trial"/);
   assert.match(world, /if\(activeCity\.id==="natura"\)/);
   assert.match(world, /Dense forest wall around the walkable village/);
   assert.match(world, /ancientTrunkMat/);
