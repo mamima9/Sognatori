@@ -392,7 +392,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       || ROSTER.find((s) => s.nome === leaderName)
       || null;
   }, [encounter?.id, encounter?.traveler, encounter?.name]);
-  const expectedCityTeamSize = 4;
+  const expectedCityTeamSize = encounter?.dungeonBossId ? 1 : 4;
   const cityTeam = useMemo(
     () => encounter
       ? (encounter.team?.length === expectedCityTeamSize
@@ -823,7 +823,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
             </div>
             <div className="mx-3 mt-2 rounded-xl border border-white/10 bg-black/20 p-2 sm:mx-7 sm:mt-3 sm:rounded-2xl sm:p-4">
               <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
-                <span className="min-w-0 text-[8px] font-black uppercase tracking-wide text-amber-100/60 sm:text-[9px] sm:tracking-[.22em]">I QUATTRO SOGNATORI DELLA FAZIONE</span>
+                <span className="min-w-0 text-[8px] font-black uppercase tracking-wide text-amber-100/60 sm:text-[9px] sm:tracking-[.22em]">{encounter.dungeonBossId ? "IL SOGNATORE CUSTODE" : "I QUATTRO SOGNATORI DELLA FAZIONE"}</span>
                 <span className="shrink-0 text-[8px] font-bold text-white/35 sm:text-[9px]">{cityTeam.length} SOGNATORI</span>
               </div>
               <div className="grid grid-cols-4 gap-1 sm:gap-2">
@@ -857,7 +857,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
         <div className="absolute inset-0 z-[90] flex items-center justify-center bg-black/80 p-4">
           <div className="w-full max-w-md rounded-3xl border border-red-300/20 bg-slate-950 p-6 text-center text-white">
             <div className="text-4xl">✦</div><h2 className="mt-2 text-2xl font-black">Il legame vacilla</h2>
-            <p className="mt-2 text-sm text-white/60">I quattro Sognatori della fazione ti hanno fermato. Riposa, prepara la squadra e torna quando sarai pronto.</p>
+            <p className="mt-2 text-sm text-white/60">Il Sognatore custode ti ha fermato. Riposa, prepara la squadra e torna quando sarai pronto.</p>
             <button onClick={() => setPhase("traveler")} className="mt-5 w-full rounded-xl bg-white/10 py-3 font-bold">Riprova la sfida</button>
             <button onClick={() => { setPhase("idle"); onClose?.(); }} className="mt-2 w-full rounded-xl bg-white/5 py-3 text-sm font-bold text-white/70">Torna a esplorare</button>
           </div>
