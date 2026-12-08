@@ -20,17 +20,9 @@ export const ADVENTURE_WORLD_SESSION_LIMITS = Object.freeze({
   serverPositionIntervalMs: 200,
 });
 
-function splitPlayerNameGraphemes(value) {
-  if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
-    const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-    return Array.from(segmenter.segment(value), ({ segment }) => segment);
-  }
-  return Array.from(value);
-}
-
 export function normalizeWorldPlayerName(value) {
-  const name = typeof value === "string" ? value.normalize("NFKC").replace(/[\p{Cc}\p{Cf}]/gu, (character) => character === "\u200D" ? character : "").replace(/\s+/g, " ").trim() : "";
-  return splitPlayerNameGraphemes(name || "Player").slice(0, 32).join("");
+  const name = typeof value === "string" ? value.trim() : "";
+  return (name || "Player").slice(0, 32);
 }
 
 export function normalizeWorldSessionRequest({ playerName, characterId, maxPlayers = 5, difficulty = "normale" } = {}) {
@@ -67,8 +59,8 @@ export function applyWorldPlayerChange(players, payload, { sessionId = null } = 
   const current = Array.isArray(players) ? players : [];
   const eventType = payload?.eventType;
   const row = eventType === "DELETE" ? payload?.old : payload?.new;
-  if (!row || typeof row.user_id !== "string" || !row.user_id.trim()) return current;
-  if (sessionId !== null && row.session_id !== sessionId) return current;
+  if (!row || typeof row.user_id !== "string") return current;
+  if (sessionId && row.session_id !== sessionId) return current;
 
   if (eventType === "DELETE") {
     return current.filter((player) => player?.user_id !== row.user_id);
@@ -77,13 +69,7 @@ export function applyWorldPlayerChange(players, payload, { sessionId = null } = 
 
   const next = current.filter((player) => player?.user_id !== row.user_id);
   next.push(row);
-  return next.sort((a, b) => {
-    const joinedOrder = String(a?.joined_at || "").localeCompare(String(b?.joined_at || ""));
-    if (joinedOrder) return joinedOrder;
-    // Stable tie-break keeps the same visual roster order across clients
-    // when realtime rows share the same joined_at timestamp.
-    return String(a?.user_id || "").localeCompare(String(b?.user_id || ""));
-  });
+  return next.sort((a, b) => String(a?.joined_at || "").localeCompare(String(b?.joined_at || "")));
 }
 
 export function normalizeWorldPosition(position) {
@@ -110,16 +96,12 @@ export function toRemoteWorldPlayers(rows, {
   staleAfterMs = ADVENTURE_WORLD_SESSION_LIMITS.staleAfterMs,
 } = {}) {
   if (!Array.isArray(rows)) return [];
-  const safeNow = Number.isFinite(now) ? now : Date.now();
-  const safeStaleAfterMs = Number.isFinite(staleAfterMs) && staleAfterMs >= 0
-    ? Math.min(staleAfterMs, 10 * 60_000)
-    : ADVENTURE_WORLD_SESSION_LIMITS.staleAfterMs;
 
   return rows
     .filter((row) => row && typeof row.user_id === "string" && row.user_id !== selfId)
     .filter((row) => {
       const seenAt = Date.parse(row.last_seen || "");
-      return Number.isFinite(seenAt) && seenAt <= safeNow + 5_000 && safeNow - seenAt <= safeStaleAfterMs;
+      return Number.isFinite(seenAt) && seenAt <= now + 5_000 && now - seenAt <= staleAfterMs;
     })
     .flatMap((row) => {
       const character = ROSTER_BY_ID.get(row.character_id);

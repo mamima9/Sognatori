@@ -4,6 +4,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 const ADVENTURE_GLB_MODELS = Object.freeze({
   biglia: "/models/biglia.glb",
   brama: "/models/brama.glb",
+  cancucc: "/models/Cancuccio_ottimizzato%20(1).glb",
 });
 
 export function isAdventureGLBCharacter(characterId) {
@@ -25,12 +26,14 @@ export async function loadAdventureGLBModel(characterId, { targetHeight = 2.15 }
 
   const scale = targetHeight / size.y;
   model.scale.setScalar(scale);
-  // Recompute world-space bounds after scaling so translated GLB roots remain grounded.
+  // Ricalcola i bounds dopo la scala: gestisce correttamente GLB con root/nodi
+  // traslati e garantisce che il punto più basso del modello tocchi il terreno.
   model.position.set(0, 0, 0);
   model.updateMatrixWorld(true);
   const scaledBounds = new THREE.Box3().setFromObject(model);
   const scaledCenter = scaledBounds.getCenter(new THREE.Vector3());
   model.position.set(-scaledCenter.x, -scaledBounds.min.y + 0.015, -scaledCenter.z);
+  model.updateMatrixWorld(true);
   model.traverse((node) => {
     if (!node.isMesh) return;
     node.castShadow = true;

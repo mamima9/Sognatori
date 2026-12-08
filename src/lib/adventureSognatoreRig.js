@@ -10,7 +10,7 @@ const TYPE_PROFILES = {
   Robot:{color:"#91aab4",body:"box",torso:[.64,.72,.52],head:.48,limb:.9,appendage:"antenna"},
   Marino:{color:"#5b9eb5",body:"taper",torso:[.7,.64,.5],head:.48,limb:.9,appendage:"fin"},
   Mago:{color:"#8a78b8",body:"robe",torso:[.68,.84,.54],head:.48,limb:.86,appendage:"horn"},
-  Umano:{color:"#c89b75",body:"human",torso:[.56,.76,.42],head:.45,limb:1,appendage:"ear"},
+  Umano:{color:"#c89b75",body:"round",torso:[.72,.68,.62],head:.52,limb:.84,appendage:"ear"},
   Luce:{color:"#f0d98a",body:"glow",torso:[.62,.68,.5],head:.52,limb:.9,appendage:"halo"},
   Demone:{color:"#a45d62",body:"taper",torso:[.64,.76,.5],head:.5,limb:.92,appendage:"horn"},
   Natura:{color:"#83a66d",body:"organic",torso:[.68,.7,.55],head:.5,limb:.9,appendage:"leaf"},
@@ -33,7 +33,7 @@ export function getSognatoreRigProfile(character={}){
    : null;
  const shape=signatureShape||base;
  const variation=(seed%17)/100;
- return {id:String(character.id||"unknown"),name:String(character.nome||"Sognatore"),type:String(character.tipo||"Umano"),color:shape.color,body:shape.body,appendage:shape.appendage,torso:shape.torso.map((v,i)=>v*(1+(((seed>>(i*3))&7)-3)*.025)),head:shape.head*(1+variation),limb:shape.limb*(1+variation*.35),variation,seed,special,hasSignatureGeometry:Boolean(special)};
+ return {id:String(character.id||"unknown"),name:String(character.nome||"Sognatore"),type:String(character.tipo||"Umano"),color:shape.color,body:shape.body,appendage:shape.appendage,torso:shape.torso.map((v,i)=>v*(1+(((seed>>(i*3))&7)-3)*.025)),head:shape.head*(1+variation),limb:shape.limb*(1+variation*.35),variation,seed,special,hasSignatureGeometry:Boolean(special),assetStatus:"procedural-rig"};
 }
 function add(parent,geometry,material,name,pos=[0,0,0],scale=[1,1,1]){
  const mesh=new THREE_DEFAULT.Mesh(geometry,material);mesh.name=name;mesh.position.set(...pos);mesh.scale.set(...scale);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;

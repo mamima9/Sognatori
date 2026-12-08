@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from "react";
 import * as THREE from "three";
 import { loadAdventureGLBModel, isAdventureGLBCharacter } from "@/lib/adventureGLBModels";
 import { ADVENTURE_CITIES, ADVENTURE_FACTION_LORE, ADVENTURE_WILD_AREAS } from "@/lib/adventureCampaignData";
-import { ADVENTURE_WORLD_CITY_BOUNDS, createAdventureWorldCityCatalog, getAdventureWorldCity } from "@/lib/adventureWorldCities";
+import { ADVENTURE_WORLD_CITY_BOUNDS, ADVENTURE_WORLD_CITY_OPTIONS, createAdventureWorldCityCatalog, getAdventureWorldCity } from "@/lib/adventureWorldCities";
 import { ADVENTURE_CITY_SPECIALS } from "@/lib/adventureCitySpecials";
 import { getAdventureCityDungeonBoss } from "@/lib/adventureCityDungeonBosses";
 import { getAdventureWorldAbility } from "@/lib/adventureWorldAbilities";
@@ -17,6 +17,7 @@ import { getAdventureCameraDragDelta, isAdventureCameraDrag } from "@/lib/advent
 import { getAdventureRenderProfile } from "@/lib/adventureRenderProfile";
 import { getAdventureSognatoreDialogue } from "@/lib/adventureSognatoreDialogues";
 import { resolveAdventureWorldMovement } from "@/lib/adventureWorldCollision";
+import { ADVENTURE_CITY_BENCH_SPOTS, ADVENTURE_CITY_PLANTER_SPOTS, findSafeAdventureSognatoreSpawn, getAdventureCityHouseLayout, getAdventureHouseCollisionFootprints, getAdventureHouseDoorApproach } from "@/lib/adventureHousePlacement";
 
 const WORLD_CITIES = createAdventureWorldCityCatalog(ADVENTURE_CITIES.filter((city) => city.id !== "amaro"), ADVENTURE_FACTION_LORE);
 
@@ -28,7 +29,7 @@ const MAPS=[
  {name:"Archivio Sommerso",areaA:"Archivio",areaB:"Sala delle Rune",sky:"#607d9f",fog:"#607d9f",ground:"#455c70",path:"#c0b9a5"},
  {name:"Sala del Sigillo",areaA:"Sala del Sigillo",areaB:"Cerchio Vivente",sky:"#514578",fog:"#514578",ground:"#302746",path:"#9382b6"}
 ];
-export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePosition={x:0,z:3},restoreKey=0,avatarCharacter=null,controlsHidden=false,realtimeSync=false,worldAbilityCharacterId=null,onWorldAbilityFeedback=()=>{},onPositionChange=()=>{},onLocationChange=()=>{},onAdventureEvent=()=>{},remotePlayers=[],collectedResourceNodeIds=[],hiddenVeinProgress={}}){
+export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePosition={x:0,z:3},restoreKey=0,avatarCharacter=null,controlsHidden=false,realtimeSync=false,worldAbilityCharacterId=null,onWorldAbilityFeedback=()=>{},onPositionChange=()=>{},onLocationChange=()=>{},onAdventureEvent=()=>{},remotePlayers=[],collectedResourceNodeIds=[],hiddenVeinProgress={},defeatedFactionLeaderIds=[]}){
  const mount=useRef(null),eventRef=useRef(onAdventureEvent),locationRef=useRef(onLocationChange),positionCallbackRef=useRef(onPositionChange),restorePositionRef=useRef(restorePosition),stageRef=useRef(stage),remotePlayersRef=useRef(remotePlayers),controlsHiddenRef=useRef(controlsHidden),abilityCharacterRef=useRef(worldAbilityCharacterId),abilityFeedbackRef=useRef(onWorldAbilityFeedback);
  const characterPlaneRef=useRef(null),characterRigRef=useRef(null),characterModelRef=useRef(null),characterTextureRef=useRef(null),resourceNodeGroupsRef=useRef(new Map()),hiddenVeinGroupsRef=useRef(new Map()),collectedResourceNodeIdsRef=useRef(new Set(collectedResourceNodeIds)),hiddenVeinProgressRef=useRef(hiddenVeinProgress||{});
  const [hint,setHint]=useState("Esplora la mappa"),[dialog,setDialog]=useState(""),[dialogTitle,setDialogTitle]=useState(""),[mobile,setMobile]=useState(false),[joystick,setJoystick]=useState({x:0,y:0}),[nearbyInteractable,setNearbyInteractable]=useState(null),[worldError,setWorldError]=useState("");
@@ -57,6 +58,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   const cityMode=Boolean(city);
   const maxCityZ=cityMode?ADVENTURE_WORLD_CITY_BOUNDS.maxZ:ADVENTURE_WORLD_CITY_BOUNDS.legacyMaxZ;
   const scene=new THREE.Scene();scene.background=new THREE.Color(map.sky);scene.fog=new THREE.Fog(map.fog,42,128);
+  const underwaterSkyStars=[];
+  const underwaterWaterClouds=[];
   const camera=new THREE.PerspectiveCamera(58,host.clientWidth/host.clientHeight,.1,120);
   const renderProfile=getAdventureRenderProfile({width:window.innerWidth,devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});const renderer=new THREE.WebGLRenderer({antialias:renderProfile.antialias,powerPreference:"high-performance"});renderer.setPixelRatio(renderProfile.pixelRatio);renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=!renderProfile.constrained;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
   scene.add(new THREE.HemisphereLight("#e6f4ff","#38583b",1.85));
@@ -73,6 +76,10 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   };
   const trunk=mat("#765036"),leaf=mat(cityMode && city.biome==="cloud"?"#dcebf5":cityMode && city.biome==="candy"?"#d88fbd":stage===3?"#4b456c":"#42834b"),leaf2=mat(cityMode?city.accent:stage===3?"#6d5b91":"#6ca45c"),stone=mat(stage===3?"#776a9e":"#9a9885"),roof=mat(cityMode?city.accent:"#8b5540");
   const colliders=[],climbableSurfaces=[],fishingSpots=[],lanterns=[],interactables=[],markers=[],modelBillboards=[],remoteAvatars=new Map(),arabniteJarTargets=[],candyShots=[];
+  const houseReservations=[],sognatoreReservations=[];
+  const districtGuidesRegistered=new Set();
+  let districtGuideRosterId=null;
+  let pendingWildSognatori=[];
   function tree(x,z,s=1){
    const t=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.3*s,1.65*s,9),trunk);t.position.set(x,.82*s,z);t.castShadow=true;scene.add(t);
    const branch=new THREE.Mesh(new THREE.CylinderGeometry(.07*s,.1*s,.8*s,7),trunk);branch.position.set(x+.28*s,1.35*s,z);branch.rotation.z=-.55;scene.add(branch);
@@ -81,6 +88,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    colliders.push({x,z,r:1.05*s});
   }
   function building(x,z){
+   const firstHouseObjectIndex=scene.children.length;
    const faction=city?.faction||"Umano";
    const palette={
     Nuvola:{wall:"#dcebf5",trim:"#8ca1a5",wood:"#607d91",roof:"#f7fbff"},
@@ -101,12 +109,19 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    // Materials used by the biome-specific facade details below.
    const accent=mat(city?.accent||palette.trim),dark=mat("#3a302b"),glow=new THREE.MeshStandardMaterial({color:city?.accent||palette.trim,emissive:city?.accent||palette.trim,emissiveIntensity:.72,roughness:.3});
    const foundation=new THREE.Mesh(new THREE.BoxGeometry(4.35,.42,4.35),stone);foundation.position.set(x,.22,z);scene.add(foundation);
-   const b=new THREE.Mesh(new THREE.BoxGeometry(4,3,4),wall);b.position.set(x,1.72,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);
+   const wallSection=(width,height,depth,px,py,pz)=>{const part=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),wall);part.position.set(px,py,pz);part.castShadow=true;part.receiveShadow=true;scene.add(part);};
+   wallSection(4,3,.2,x,1.72,z-1.9);
+   wallSection(.2,3,3.8,x-1.9,1.72,z);
+   wallSection(.2,3,3.8,x+1.9,1.72,z);
+   wallSection(1.2,3,.2,x-1.4,1.72,z+1.9);
+   wallSection(1.2,3,.2,x+1.4,1.72,z+1.9);
    const roofGeometry=faction==="Nuvola"?new THREE.ConeGeometry(3.05,2.1,6):faction==="Robot"?new THREE.CylinderGeometry(2.85,3.1,1.1,8):faction==="Demone"?new THREE.ConeGeometry(3.15,2.5,4):new THREE.ConeGeometry(3.15,1.95,4);
    const r=new THREE.Mesh(roofGeometry,roofMat);r.rotation.y=Math.PI/4;r.position.set(x,faction==="Robot"?3.8:4.15,z);r.castShadow=true;scene.add(r);
    const eave=new THREE.Mesh(new THREE.BoxGeometry(4.65,.18,4.65),trim);eave.position.set(x,3.18,z);scene.add(eave);
-   const door=new THREE.Mesh(new THREE.BoxGeometry(.88,1.72,.14),wood);door.position.set(x,.98,z+2.06);scene.add(door);
-   const doorFrame=new THREE.Mesh(new THREE.BoxGeometry(1.12,1.94,.1),trim);doorFrame.position.set(x,.98,z+2.02);scene.add(doorFrame);
+   const door=new THREE.Mesh(new THREE.BoxGeometry(.88,1.9,.12),wood);door.position.set(x-.78,.95,z+2.02);door.rotation.y=Math.PI/2;scene.add(door);
+   const doorPostLeft=new THREE.Mesh(new THREE.BoxGeometry(.14,2.45,.18),trim);doorPostLeft.position.set(x-.84,1.225,z+2.02);scene.add(doorPostLeft);
+   const doorPostRight=new THREE.Mesh(new THREE.BoxGeometry(.14,2.45,.18),trim);doorPostRight.position.set(x+.84,1.225,z+2.02);scene.add(doorPostRight);
+   const doorHeader=new THREE.Mesh(new THREE.BoxGeometry(1.8,.18,.18),trim);doorHeader.position.set(x,2.55,z+2.02);scene.add(doorHeader);
    for(const wx of [x-1.22,x+1.22]){const frame=new THREE.Mesh(new THREE.BoxGeometry(.82,1.05,.14),trim);frame.position.set(wx,1.95,z+2.08);scene.add(frame);const pane=new THREE.Mesh(new THREE.BoxGeometry(.62,.82,.08),glass);pane.position.set(wx,1.95,z+2.17);scene.add(pane);for(const side of [-1,1]){const shutter=new THREE.Mesh(new THREE.BoxGeometry(.18,.95,.12),wood);shutter.position.set(wx+side*.52,1.95,z+2.12);scene.add(shutter)}}
    if(faction==="Nuvola"){for(let side of [-1,1]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,3.8,8),trim);pillar.position.set(x+side*2.15,1.9,z);scene.add(pillar);}}
    else if(faction==="Robot"){const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.06,.12,1.5,8),trim);antenna.position.set(x,5,z);scene.add(antenna);const orb=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),glass);orb.position.set(x,5.8,z);scene.add(orb);}
@@ -130,8 +145,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    }else if(city?.biome==="lava"){
     // Braciombra: heavy basalt buttresses and a visible furnace glow.
     for(const side of [-1,1]){facade(new THREE.BoxGeometry(.42,2.65,.42),wood,x+side*2.05,1.55,front-.05);facade(new THREE.ConeGeometry(.34,.72,5),roofMat,x+side*2.05,3.15,front-.05);}
-    facade(new THREE.BoxGeometry(1.35,.72,.12),dark,x,1.55,front+.12);
-    facade(new THREE.BoxGeometry(.9,.38,.08),glow,x,1.55,front+.22);
+    facade(new THREE.BoxGeometry(.12,.72,1.35),dark,x+2.08,1.55,z);
+    facade(new THREE.BoxGeometry(.08,.38,.9),glow,x+2.16,1.55,z);
     facade(new THREE.ConeGeometry(.38,.85,6),glow,x,5.15,z-.25);
    }else if(city?.biome==="forest"||city?.biome==="coffee"){
     // Verdelume and Amargenta: timber framing, living vines and planted window boxes.
@@ -168,13 +183,13 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    }else if(city?.biome==="prairie"){
     // Crocevia: welcoming guild-house frontage with timber braces, notice board and travel pennants.
     for(const side of [-1,1]){facade(new THREE.BoxGeometry(.2,2.8,.2),wood,x+side*1.82,1.7,front+.16);facade(new THREE.BoxGeometry(.95,.14,.16),trim,x+side*1.35,2.95,front+.16);}
-    facade(new THREE.BoxGeometry(1.75,1.05,.16),wood,x,2.05,front+.2);
-    facade(new THREE.BoxGeometry(1.42,.72,.08),glass,x,2.05,front+.3);
+    facade(new THREE.BoxGeometry(1.75,.72,.16),wood,x,2.88,front+.2);
+    facade(new THREE.BoxGeometry(1.42,.48,.08),glass,x,2.88,front+.3);
     facade(new THREE.BoxGeometry(3.55,.18,.9),trim,x,3.35,front+.48);
     for(let pennant=0;pennant<3;pennant++){const flag=facade(new THREE.ConeGeometry(.28,.62,3),pennant%2?accent:roofMat,x+(pennant-1)*.72,4.35,z-.2);flag.rotation.z=Math.PI;}
    }else if(city?.biome==="arcane"){
     // Arcania: rune arch and levitating-looking crystal crown.
-    facade(new THREE.TorusGeometry(.78,.11,10,28),glow,x,2.25,front+.18,Math.PI/2);
+    facade(new THREE.TorusGeometry(.78,.11,10,28),glow,x,3.05,front+.18,Math.PI/2);
     facade(new THREE.OctahedronGeometry(.48),glass,x,5.05,z-.2);
     for(const side of [-1,1])facade(new THREE.SphereGeometry(.16,10,8),accent,x+side*1.85,3.75,front+.1);
    }else{
@@ -184,20 +199,66 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     facade(new THREE.BoxGeometry(3.5,.16,1.05),trim,x,3.25,front+.5);
     for(const side of [-1,1])facade(new THREE.CylinderGeometry(.09,.12,1.35,8),wood,x+side*1.55,2.55,front+.82);
    }
-   colliders.push({x,z,r:2.8});climbableSurfaces.push({x,z,r:3.2,height:4.8});
+   scene.children.slice(firstHouseObjectIndex).forEach((object)=>{if(object.isMesh)object.userData.skipAutoWorldCollision=true;});
+   colliders.push(...getAdventureHouseCollisionFootprints(x,z));
+   houseReservations.push({x,z,r:3.8});
   }
   function addNpc(id,name,x,z,bodyColor,hatColor,dialogue,type="npc",metadata={}){
-   const npc=new THREE.Group(),skin=mat("#f0cda6"),outfit=mat(bodyColor),hatMat=mat(hatColor),dark=mat("#49382f"),gold=mat("#e9c477");
-   const robe=new THREE.Mesh(new THREE.CapsuleGeometry(.39,.76,5,10),outfit);robe.position.y=1;robe.castShadow=true;
-   const head=new THREE.Mesh(new THREE.SphereGeometry(.31,16,14),skin);head.position.y=1.82;head.castShadow=true;
-   const brim=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.1,12),hatMat);brim.position.y=2.08;
-   const hat=new THREE.Mesh(new THREE.ConeGeometry(.34,.62,10),hatMat);hat.position.y=2.42;
-   const belt=new THREE.Mesh(new THREE.TorusGeometry(.34,.045,6,24),gold);belt.rotation.x=Math.PI/2;belt.position.y=.78;
-   const eyeL=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),dark),eyeR=eyeL.clone();eyeL.position.set(-.105,1.86,.27);eyeR.position.set(.105,1.86,.27);
-   npc.add(robe,head,brim,hat,belt,eyeL,eyeR);npc.position.set(x,0,z);scene.add(npc);
-   const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:type==="resident-quest"?"#a8e7a7":"#ffe19a"}));marker.position.set(x,3.15,z);marker.userData.baseY=3.15;scene.add(marker);markers.push(marker);
-   const glow=new THREE.PointLight("#e9c477",.85,6);glow.position.set(x,1.8,z);scene.add(glow);
-   interactables.push({type,id,name,dialogue,position:npc.position,...metadata});colliders.push({x,z,r:.72});
+   // Gli NPC sono Sognatori reali: scegli una piazzola libera prima di creare mesh e interazioni.
+   const normalizedId=String(id||"").toLowerCase();
+   const namedMatch=ROSTER.find(character=>{
+    const characterId=String(character.id||"").toLowerCase();
+    return characterId && (normalizedId===characterId || normalizedId.includes(characterId));
+   });
+   let hash=0;for(let i=0;i<normalizedId.length;i++)hash=(hash*31+normalizedId.charCodeAt(i))>>>0;
+   const isDistrictGuide=metadata.isDistrictGuide===true;
+   const districtId=metadata.cityId||city?.id||null;
+   if(isDistrictGuide&&districtId&&districtGuidesRegistered.has(districtId))return null;
+   const guideMatch=isDistrictGuide
+    ?ROSTER.find(character=>character.id===districtGuideRosterId||character.nome===metadata.traveler||character.nome===name)
+    :null;
+   const factionRoster=metadata.faction?ROSTER.filter(character=>character.tipo===metadata.faction):ROSTER;
+   const eligibleRoster=isDistrictGuide
+    ?(guideMatch?[guideMatch]:factionRoster)
+    :factionRoster.filter(character=>character.id!==districtGuideRosterId);
+   const availableRoster=eligibleRoster.length?eligibleRoster:ROSTER.filter(character=>character.id!==districtGuideRosterId);
+   const sognatore=guideMatch||(!isDistrictGuide&&namedMatch?.id!==districtGuideRosterId?namedMatch:null)||availableRoster[hash%Math.max(1,availableRoster.length)]||ROSTER.find(character=>character.id!==districtGuideRosterId)||ROSTER[0];
+   const npcSpawn=cityMode?findSafeAdventureSognatoreSpawn({x,z},colliders.concat(houseReservations,sognatoreReservations),{radius:1.35,minX:-16,maxX:16,minZ:-37,maxZ:15,maxSearchRadius:4.5}):{x,z};
+   const npcX=npcSpawn?.x??x,npcZ=npcSpawn?.z??z;
+   const npcCollider={x:npcX,z:npcZ,r:1.05};
+   const npc=new THREE.Group();npc.position.set(npcX,0,npcZ);scene.add(npc);
+   const fallbackMaterial=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08});
+   const fallbackSprite=new THREE.Mesh(new THREE.PlaneGeometry(1.55,1.95),fallbackMaterial);
+   fallbackSprite.position.y=1.02;npc.add(fallbackSprite);
+   const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:type==="resident-quest"?"#a8e7a7":"#ffe19a"}));
+   marker.position.set(npcX,3.15,npcZ);marker.userData.baseY=3.15;scene.add(marker);markers.push(marker);
+   const glow=new THREE.PointLight("#e9c477",.65,5);glow.position.set(npcX,1.25,npcZ);scene.add(glow);
+   const registerSognatore=(model)=>{
+    if(!model||!running){if(model)disposeAdventureModel(model);return;}
+    npc.add(model);fallbackSprite.visible=false;
+    modelBillboards.push({group:npc,phase:(hash%100)*.071,model,homeX:npcX,homeZ:npcZ,behavior:"wander",collider:npcCollider});
+   };
+   const loadArtwork=()=>{
+    if(!sognatore?.img)return;
+    new THREE.TextureLoader().load(sognatore.img,texture=>{
+     if(!running){texture.dispose();return;}
+     texture.colorSpace=THREE.SRGBColorSpace;
+     const model=createSognatoreRiggedModel(THREE,sognatore,{targetHeight:1.9,artworkTexture:texture});
+     if(model)registerSognatore(model);
+     else{fallbackMaterial.map=texture;fallbackMaterial.needsUpdate=true;}
+    },undefined,()=>{});
+   };
+   if(sognatore&&isAdventureGLBCharacter(sognatore.id)){
+    loadAdventureGLBModel(sognatore.id,{targetHeight:1.9})
+     .then(registerSognatore)
+     .catch(loadArtwork);
+   }else loadArtwork();
+   const speciesIndex=ROSTER.findIndex(character=>character.id===sognatore?.id);
+   interactables.push({type,id,name:sognatore?.nome||name,dialogue,position:npc.position,rosterId:sognatore?.id,speciesNumber:speciesIndex>=0?speciesIndex+1:null,speciesCode:speciesIndex>=0?"#"+String(speciesIndex+1).padStart(3,"0"):null,...metadata,traveler:sognatore?.nome||metadata.traveler});
+   colliders.push(npcCollider);
+   if(cityMode)sognatoreReservations.push({x:npcX,z:npcZ,r:1.4});
+   if(isDistrictGuide&&districtId)districtGuidesRegistered.add(districtId);
+   return sognatore?.nome||name;
   }
   function addChest(id,name,x,z,dialogue,metadata={}){
    const chest=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(1.2,.68,.86),mat("#80502f")),lid=new THREE.Mesh(new THREE.BoxGeometry(1.2,.34,.9),mat("#b77c43")),bands=mat("#e7c77f");
@@ -217,7 +278,12 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    if(stage<3)interactables.push({type:"portal",id:"runeGate-"+stage,name:"Porta delle Rune",dialogue:stage===0?"Per aprire il Bosco, esplorate almeno una zona della piazza e raccogliete gli indizi del Custode delle Lanterne e della Guida. Il passaggio viene salvato per tutta la squadra.":"Il passaggio viene verificato e salvato nella sessione condivisa.",targetStage:stage+1,position:new THREE.Vector3(x,0,z)});
   }
   function addWildSognatore(sognatore,index,total){
-   const angle=index*2.399,ring=18.2+(index%3)*1.35,x=Math.cos(angle)*ring,z=-15+Math.sin(angle)*ring;
+   const angle=index*2.399,ring=18.2+(index%3)*1.35;
+   const preferred={x:Math.cos(angle)*ring,z:-15+Math.sin(angle)*ring};
+   const spawn=findSafeAdventureSognatoreSpawn(preferred,colliders.concat(houseReservations,sognatoreReservations),{radius:3.1,minX:-16,maxX:16,minZ:-37,maxZ:15,maxSearchRadius:26});
+   if(!spawn){console.warn("[Sognatori Avventura 3D] Nessuna piazzola libera per",sognatore.id);return;}
+   const {x,z}=spawn;
+   const wildCollider={x,z,r:1.25};
    const habitat=getLegacySognatoreHabitat(sognatore.id,city?.faction,index);
    if(habitat){
     // Habitat 3D con forme fisiche: nessuna grafica piatta o testo stampato sul terreno.
@@ -238,13 +304,38 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const sprite=new THREE.Mesh(new THREE.PlaneGeometry(1.55,1.95),material);sprite.position.y=1.02;group.add(sprite);
    const label=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:"#c8f2b5"}));label.position.set(0,2.25,0);scene.add(label);markers.push(label);
    const wildBehavior=()=>{const id=String(sognatore.id||"").toLowerCase();if(["piocino","nina","dragociocco","fierononno","pepe"].includes(id))return "fly";if(["talpitrippa","fourmori"].includes(id))return "dig";if(["moci-moci","pequeno","cenere"].includes(id))return "hop";if(["lumen","ring-ape","aragostino"].includes(id))return "stalk";if(["trix","sparkly","adlimago"].includes(id))return "spin";if(["gunvallo","sanlegno"].includes(id))return "sway";if(["deb","long"].includes(id))return "patrol";return ({Nuvola:"fly",Dolce:"hop",Robot:"patrol",Marino:"stalk",Natura:"sway",Luce:"fly",Orso:"stalk",Demone:"patrol"})[sognatore.tipo]||"wander";};
-   const registerWildModel=(sognatoreModel)=>{group.add(sognatoreModel);modelBillboards.push({group,phase:index*.73,model:sognatoreModel,homeX:x,homeZ:z,behavior:wildBehavior()});sprite.visible=false;};
+   const registerWildModel=(sognatoreModel)=>{group.add(sognatoreModel);modelBillboards.push({group,phase:index*.73,model:sognatoreModel,homeX:x,homeZ:z,behavior:wildBehavior(),collider:wildCollider});sprite.visible=false;};
    if(isAdventureGLBCharacter(sognatore.id)){
     loadAdventureGLBModel(sognatore.id,{targetHeight:1.9}).then((sognatoreModel)=>{if(!running){disposeAdventureModel(sognatoreModel);return;}registerWildModel(sognatoreModel);}).catch(()=>{if(!running||!sognatore.img)return;new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;const fallback=createSognatoreRiggedModel(THREE,sognatore,{targetHeight:1.9,artworkTexture:texture});if(fallback)registerWildModel(fallback);else{material.map=texture;material.needsUpdate=true;}},undefined,()=>{});});
    }else if(sognatore.img){new THREE.TextureLoader().load(sognatore.img,(texture)=>{if(!running){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;const sognatoreModel=createSognatoreRiggedModel(THREE,sognatore,{targetHeight:1.9,artworkTexture:texture});if(sognatoreModel)registerWildModel(sognatoreModel);else{material.map=texture;material.needsUpdate=true;}},undefined,()=>{});}
    const characterDialogue=getAdventureSognatoreDialogue(sognatore)||sognatore.nome+" ti osserva in silenzio: avvicinati per conoscerlo.";
    interactables.push({type:"wild-sognatore",id:"wild-"+sognatore.id,name:sognatore.nome,dialogue:characterDialogue+" Il suo habitat è "+(habitat?.loreSite||habitat?.habitatId||"un sentiero selvaggio")+".",rosterId:sognatore.id,recruitable:true,faction:sognatore.tipo||sognatore.fazione,cityId:city?.id,habitatId:habitat?.habitatId||null,habitatLoreSite:habitat?.loreSite||null,position:group.position});
-   colliders.push({x,z,r:.58});
+   sognatoreReservations.push({x,z,r:3.1});
+   colliders.push(wildCollider);
+  }
+  function addSkySognatore(sognatore,index,total){
+   if(!sognatore)return;
+   const angle=index*Math.PI*2/Math.max(1,total)+(city?.id==="natura"?.7:0);
+   const radius=11+(index%3)*5;
+   const homeX=Math.cos(angle)*radius,homeZ=-13+Math.sin(angle)*radius;
+   const group=new THREE.Group();group.position.set(homeX,7+(index%3)*1.15,homeZ);scene.add(group);
+   const registerSkyModel=(model)=>{
+    if(!model||!running){if(model)disposeAdventureModel(model);return;}
+    group.add(model);
+    modelBillboards.push({group,phase:index*.91,model,homeX,homeY:6.4+(index%3)*1.2,homeZ,behavior:"sky-fly",collider:null});
+   };
+   const loadArtwork=()=>{
+    if(!sognatore.img)return;
+    new THREE.TextureLoader().load(sognatore.img,(texture)=>{
+     if(!running){texture.dispose();return;}
+     texture.colorSpace=THREE.SRGBColorSpace;
+     const model=createSognatoreRiggedModel(THREE,sognatore,{targetHeight:1.55,artworkTexture:texture});
+     if(model)registerSkyModel(model);
+    },undefined,()=>{});
+   };
+   if(isAdventureGLBCharacter(sognatore.id)){
+    loadAdventureGLBModel(sognatore.id,{targetHeight:1.55}).then(registerSkyModel).catch(loadArtwork);
+   }else loadArtwork();
   }
   function addArabnitePackPickup(id,x,z){
    const group=new THREE.Group();group.position.set(x,.62,z);scene.add(group);colliders.push({x,z,r:.52});
@@ -355,7 +446,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    marker.position.set(node.position.x,1.9,node.position.z);marker.userData.baseY=1.9;
    const visible=!collectedResourceNodeIdsRef.current.has(node.id);group.visible=visible;marker.visible=visible;scene.add(marker);markers.push(marker);
    resourceNodeGroupsRef.current.set(node.id,{group,marker});colliders.push({x:node.position.x,z:node.position.z,r:.92});
-   interactables.push({type:"resident-resource",id:node.id,nodeId:node.id,name:node.name,dialogue:"Raccogli "+node.material+" per l'incarico del residente.",material:node.material,cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,position:group.position,group,marker});
+   interactables.push({type:"resident-resource",id:node.id,nodeId:node.id,name:node.name,dialogue:"Raccogli "+node.material+" per l'missione del Sognatore.",material:node.material,cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,position:group.position,group,marker});
   }
   function addHiddenVeinNode(activeCity,node){
    const group=new THREE.Group();group.position.set(node.position.x,0,node.position.z);
@@ -373,6 +464,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    colliders.push({x:node.position.x,z:node.position.z,r:1.05});
   }
   function buildCityWorld(activeCity){
+   const guideCharacter=ROSTER.find(character=>character.nome===activeCity.leader);
+   districtGuideRosterId=guideCharacter?.id||null;
    const dark=mat("#3a302b"),glow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:1.1,roughness:.25});
    const plaza=new THREE.Mesh(new THREE.CylinderGeometry(13,14,.32,48),stone);plaza.position.set(0,.12,-15);plaza.receiveShadow=true;scene.add(plaza);
    const paving= new THREE.Mesh(new THREE.CircleGeometry(10.8,48),pathMat);paving.rotation.x=-Math.PI/2;paving.position.set(0,.3,-15);scene.add(paving);
@@ -386,23 +479,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     pathMesh.position.set((x1+x2)/2,.052,(z1+z2)/2);
     pathMesh.receiveShadow=true;scene.add(pathMesh);
    };
-   const HOUSE_LAYOUTS={
-     cloud:[[-14,-10],[14,-10],[-15,1],[15,1],[-10,11],[10,11]],
-     lava:[[-13,-11],[13,-11],[-15,0],[15,0],[-9,12],[9,12]],
-     circuit:[[-14,-9],[14,-9],[-14,2],[14,2],[-8,12],[8,12]],
-     forest:[[-13,-10],[13,-10],[-15,1],[15,1],[-9,11],[9,11]],
-     ocean:[[-14,-9],[14,-9],[-15,2],[15,2],[-9,12],[9,12]],
-     desert:[[-14,-11],[14,-11],[-15,0],[15,0],[-9,12],[9,12]],
-     candy:[[-13,-9],[13,-9],[-15,2],[15,2],[-9,12],[9,12]],
-     mountain:[[-14,-10],[14,-10],[-15,1],[15,1],[-9,11],[9,11]],
-     crystal:[[-14,-9],[14,-9],[-15,2],[15,2],[-9,12],[9,12]],
-     arcane:[[-13,-11],[13,-11],[-15,0],[15,0],[-9,12],[9,12]],
-     prairie:[[-13,-9],[13,-9],[-15,2],[15,2],[-9,12],[9,12]],
-     sun:[[-14,-10],[14,-10],[-15,1],[15,1],[-9,12],[9,12]],
-     coffee:[[-13,-10],[13,-10],[-15,1],[15,1],[-9,11],[9,11]]
-    };
-   const houseSpots=HOUSE_LAYOUTS[activeCity.biome]||[[-13,-9],[13,-9],[-13,1],[13,1],[-8,11],[8,11]];
-   houseSpots.forEach(([x,z])=>addPath(0,-15,x,z,2.1));
+   const houseSpots=getAdventureCityHouseLayout(activeCity.biome);
+   houseSpots.forEach(([x,z])=>{const doorApproach=getAdventureHouseDoorApproach(x,z);addPath(0,-15,doorApproach.x,doorApproach.z,2.1);});
    const streetStone=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const wood=mat("#765238"),lampGlow=new THREE.MeshStandardMaterial({color:activeCity.accent,emissive:activeCity.accent,emissiveIntensity:.9,roughness:.24});
    const addStreetLamp=(x,z)=>{
@@ -421,21 +499,22 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     bench.position.set(x,0,z);bench.rotation.y=rotation;bench.traverse(part=>{if(part.isMesh){part.castShadow=true;part.receiveShadow=true;}});scene.add(bench);
     colliders.push({x,z,r:.95});
    };
-   addBench(-7.2,-15,Math.PI/2);addBench(7.2,-15,-Math.PI/2);addBench(-5.1,-22,.35);addBench(5.1,-8,-.35);
+   ADVENTURE_CITY_BENCH_SPOTS.forEach(([x,z],index)=>addBench(x,z,index%2?-.35:.35));
    const addPlanter=(x,z)=>{
     const base=new THREE.Mesh(new THREE.CylinderGeometry(.68,.78,.34,10),streetStone);base.position.set(x,.17,z);scene.add(base);
     const plantMaterial=activeCity.biome==="lava"?lampGlow:mat(activeCity.biome==="candy"?"#f1a4c7":activeCity.biome==="ocean"?"#65bcae":"#75a95d");
     for(let j=0;j<3;j++){const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.55+j*.12,6),wood);stem.position.set(x+(j-1)*.27,.55,z);scene.add(stem);const bloom=new THREE.Mesh(new THREE.SphereGeometry(.2,8,7),j%2?lampGlow:plantMaterial);bloom.position.set(x+(j-1)*.27,.88+j*.1,z);scene.add(bloom);}
    };
-   [[-9.2,-9.2],[9.2,-9.2],[-9.2,-20.8],[9.2,-20.8]].forEach(([x,z])=>addPlanter(x,z));
+   ADVENTURE_CITY_PLANTER_SPOTS.forEach(([x,z])=>addPlanter(x,z));
    const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const residents=activeCity.npcs||[];
    houseSpots.forEach(([x,z],i)=>{
     building(x,z);
     const trim=new THREE.Mesh(new THREE.BoxGeometry(4.5,.16,4.5),wallMat);trim.position.set(x,3.15,z);scene.add(trim);
     const resident=residents[i]||{id:activeCity.id+"-house-"+i,name:["Elda","Timo","Nora","Berto","Lumi","Riko"][i],dialogue:"Questa casa custodisce una storia di "+activeCity.city+"."};
-    const house={id:activeCity.id+"-house-"+i,city:{id:activeCity.id,city:activeCity.city,faction:activeCity.faction},number:i+1,resident:resident.name,dialogue:resident.dialogue,x,y:z};
-    interactables.push({type:"house",id:house.id,name:"Casa di "+resident.name,dialogue:"Una casa visitabile. Entra per parlare con "+resident.name+" e leggere il volume custodito qui.",house,position:new THREE.Vector3(x,0,z)});
+    const doorApproach=getAdventureHouseDoorApproach(x,z);
+    const house={id:activeCity.id+"-house-"+i,city:{id:activeCity.id,city:activeCity.city,faction:activeCity.faction},number:i+1,resident:resident.sognatoreName||resident.name,dialogue:resident.dialogue,x,y:z};
+    interactables.push({type:"house",id:house.id,name:"Casa di "+(resident.sognatoreName||resident.name),dialogue:"Ingresso libero: premi E davanti alla porta per entrare e visitare la casa di "+(resident.sognatoreName||resident.name)+".",house,position:new THREE.Vector3(doorApproach.x,0,doorApproach.z)});
    });
    addCityLandmark(activeCity);
    if(["amargenta","marino"].includes(activeCity.id)){const pond=new THREE.Mesh(new THREE.CircleGeometry(3.8,32),new THREE.MeshStandardMaterial({color:"#4bb6c5",transparent:true,opacity:.82,roughness:.2,metalness:.12}));pond.rotation.x=-Math.PI/2;pond.position.set(14,.08,-15);scene.add(pond);fishingSpots.push({x:14,z:-15,r:5.2});}
@@ -446,11 +525,30 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     const angle=index*Math.PI/3-Math.PI/2,radius=index%2?10:7.8;
     const questGiver=index===(activeCity.id==="lumequieto"?2:0)&&getResidentQuestResourceNodes(activeCity.id,activeCity.faction).length>0;
     const npcX=questGiver?-9:Math.cos(angle)*radius,npcZ=questGiver?-22:-15+Math.sin(angle)*radius;
-    addNpc(resident.id,resident.name,npcX,npcZ,activeCity.accent,index%2?"#654b78":"#80583d",resident.dialogue,questGiver?"resident-quest":"npc",questGiver?{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction}:{});
+    const sognatoreName=addNpc(resident.id,resident.name,npcX,npcZ,activeCity.accent,index%2?"#654b78":"#80583d",resident.dialogue,questGiver?"resident-quest":"npc",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction});
+    const houseEntry=interactables.find(item=>item.type==="house"&&item.house?.id===activeCity.id+"-house-"+index);
+    if(houseEntry){
+     houseEntry.name="Casa di "+sognatoreName;
+     houseEntry.house.resident=sognatoreName;
+     houseEntry.dialogue="Ingresso libero: premi E davanti alla porta per entrare e visitare la casa di "+sognatoreName+".";
+    }
    });
    getResidentQuestResourceNodes(activeCity.id,activeCity.faction).forEach(node=>addResidentResourceNode(activeCity,node));
    getAdventureWorldVeinNodes(activeCity.id,activeCity.faction).forEach(node=>addHiddenVeinNode(activeCity,node));
-   if(activeCity.leader&&!["lumequieto","arabnite","amargenta"].includes(activeCity.id)){addNpc("leader-"+activeCity.id,activeCity.leader,0,-27,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" La squadra del capo attende una sfida.", "boss",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,title:activeCity.leaderTitle,lore:activeCity.lore,district:activeCity.district,color:activeCity.accent,team:activeCity.leaderTeam});}
+   if(activeCity.leader&&!["lumequieto","arabnite","amargenta"].includes(activeCity.id)){addNpc("leader-"+activeCity.id,activeCity.leader,0,-27,"#8b3440",activeCity.accent,(activeCity.leaderTitle?activeCity.leaderTitle+". ":"")+activeCity.lore+" Quattro Sognatori della fazione ti mettono alla prova. Superali per ottenere la fiducia completa e sbloccare il portale del distretto successivo.", "boss",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,title:activeCity.leaderTitle,lore:activeCity.lore,district:activeCity.district,color:activeCity.accent,team:activeCity.leaderTeam,isDistrictGuide:true});}
+   const defeatedFactionLeaders=Array.isArray(defeatedFactionLeaderIds)?defeatedFactionLeaderIds:[];
+   const districtIndex=ADVENTURE_WORLD_CITY_OPTIONS.findIndex((district)=>district.id===activeCity.id);
+   const nextDistrict=districtIndex>=0&&districtIndex<10?ADVENTURE_WORLD_CITY_OPTIONS[districtIndex+1]:null;
+   if(cityMode&&nextDistrict&&defeatedFactionLeaders.includes(activeCity.id)){
+    const portal=new THREE.Group();
+    const portalStone=new THREE.MeshStandardMaterial({color:activeCity.accent,roughness:.48,metalness:.22});
+    const portalGlow=new THREE.MeshStandardMaterial({color:"#e7fff5",emissive:activeCity.accent,emissiveIntensity:1.15,roughness:.24,transparent:true,opacity:.88});
+    for(const side of [-1,1]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,3.2,8),portalStone);pillar.position.set(side*1.35,1.6,-35);pillar.castShadow=true;portal.add(pillar);}
+    const arch=new THREE.Mesh(new THREE.TorusGeometry(1.35,.17,10,40,Math.PI),portalStone);arch.position.set(0,3.15,-35);portal.add(arch);
+    const gateway=new THREE.Mesh(new THREE.CircleGeometry(1.2,40),portalGlow);gateway.position.set(0,1.75,-35);portal.add(gateway);
+    const light=new THREE.PointLight(activeCity.accent,2.4,11);light.position.set(0,2,-35);portal.add(light);scene.add(portal);
+    interactables.push({type:"district-portal",id:"district-portal-"+activeCity.id,name:"Portale per "+nextDistrict.city,dialogue:"La fazione ti ha riconosciuto. Il portale conduce al distretto di "+nextDistrict.city+".",cityId:activeCity.id,targetCityId:nextDistrict.id,position:new THREE.Vector3(0,0,-35)});
+   }
    const cityDungeonBoss=getAdventureCityDungeonBoss(activeCity.id);
    if(cityDungeonBoss){
     const arenaFloor=new THREE.Mesh(new THREE.CircleGeometry(6.4,48),new THREE.MeshStandardMaterial({color:cityDungeonBoss.color,roughness:.72,transparent:true,opacity:.22,emissive:cityDungeonBoss.color,emissiveIntensity:.08}));arenaFloor.rotation.x=-Math.PI/2;arenaFloor.position.set(13,.055,-28);scene.add(arenaFloor);
@@ -458,8 +556,8 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     for(let pillarIndex=0;pillarIndex<4;pillarIndex++){const angle=pillarIndex*Math.PI/2+Math.PI/4,px=13+Math.cos(angle)*5.35,pz=-28+Math.sin(angle)*5.35;const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.42,.62,2.8,8),new THREE.MeshStandardMaterial({color:activeCity.accent,roughness:.58,metalness:.16}));pillar.position.set(px,1.4,pz);pillar.castShadow=true;scene.add(pillar);const crown=new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshStandardMaterial({color:cityDungeonBoss.color,emissive:cityDungeonBoss.color,emissiveIntensity:.5}));crown.position.set(px,3.05,pz);scene.add(crown);colliders.push({x:px,z:pz,r:.7});}
     addNpc("dungeon-"+cityDungeonBoss.id,cityDungeonBoss.name,13,-28,cityDungeonBoss.color,activeCity.accent,cityDungeonBoss.lore,"dungeon-boss",{dungeonBossId:cityDungeonBoss.id,cityId:activeCity.id,city:activeCity.city,faction:cityDungeonBoss.faction,traveler:cityDungeonBoss.name,title:cityDungeonBoss.title,lore:cityDungeonBoss.lore,district:cityDungeonBoss.district,color:cityDungeonBoss.color});
    }
-   (activeCity.wildRoster||[]).forEach((sognatore,index,total)=>addWildSognatore(sognatore,index,total));
-   addChest(activeCity.id+"-city-chest","Scrigno di "+activeCity.city,0,-3,"Un dono custodito dagli abitanti di "+activeCity.city+".",{cityId:activeCity.id});
+   pendingWildSognatori=(activeCity.wildRoster||[]).filter(character=>character.id!==districtGuideRosterId);
+   addChest(activeCity.id+"-city-chest","Scrigno di "+activeCity.city,0,-3,"Un dono custodito dai Sognatori di "+activeCity.city+".",{cityId:activeCity.id});
    addGate(0,-34);
    const scatterMat=mat(activeCity.accent);
    for(let i=0;i<16;i++){
@@ -473,6 +571,87 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     else if(activeCity.biome==="ocean"){const coral=new THREE.Mesh(new THREE.ConeGeometry(.45,2.3,6),scatterMat);coral.position.set(x,1.15,z);scene.add(coral);}
     else if(activeCity.biome==="mountain"||activeCity.biome==="crystal"){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.8+(i%3)*.25),scatterMat);crystal.position.set(x,1,z);crystal.scale.y=1.8;scene.add(crystal);}
     else {const rune=new THREE.Mesh(new THREE.TorusGeometry(.45,.08,6,16),scatterMat);rune.position.set(x,1.2,z);scene.add(rune);}
+   }
+   // Distinctive, unmistakable environmental silhouettes for the four elemental districts.
+   if(activeCity.id==="demone"){
+    const flameCore=new THREE.MeshStandardMaterial({color:"#fff2a1",emissive:"#ff9a32",emissiveIntensity:2.4,roughness:.25});
+    const flameOuter=new THREE.MeshStandardMaterial({color:"#ff542b",emissive:"#d92713",emissiveIntensity:1.6,transparent:true,opacity:.9,roughness:.3});
+    const emberMat=new THREE.MeshBasicMaterial({color:"#ffb347"});
+    [[-17,-7],[17,-7],[-18,-23],[18,-23],[-9,-34],[9,-34],[0,2]].forEach(([x,z],i)=>{
+     const brazier=new THREE.Group();brazier.position.set(x,0,z);
+     const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.72,.9,.42,10),dark);bowl.position.y=.35;brazier.add(bowl);
+     const outer=new THREE.Mesh(new THREE.ConeGeometry(.52,1.65,7),flameOuter);outer.position.y=1.35;outer.rotation.z=(i%2?.1:-.1);brazier.add(outer);
+     const inner=new THREE.Mesh(new THREE.ConeGeometry(.27,1.12,7),flameCore);inner.position.set(0,1.25,.02);brazier.add(inner);
+     for(let tongue=0;tongue<3;tongue++){const lick=new THREE.Mesh(new THREE.ConeGeometry(.16,.78,6),tongue===1?flameCore:flameOuter);const a=tongue*Math.PI*2/3;lick.position.set(Math.cos(a)*.23,1.22,Math.sin(a)*.23);lick.rotation.z=Math.cos(a)*.24;lick.rotation.x=Math.sin(a)*.2;brazier.add(lick);}
+     const light=new THREE.PointLight("#ff642e",2.5,12);light.position.y=1.5;brazier.add(light);scene.add(brazier);
+     for(let e=0;e<4;e++){const ember=new THREE.Mesh(new THREE.SphereGeometry(.055,6,5),emberMat);ember.position.set(x+(e-1.5)*.22,1.8+(e%2)*.3,z+(i%2)*.2);scene.add(ember);}
+    });
+    for(let i=0;i<8;i++){const x=(i%2?1:-1)*(7+(i%4)*3),z=-5-Math.floor(i/2)*8;const crack=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,3.8),new THREE.MeshBasicMaterial({color:"#ff5b2e"}));crack.position.set(x,.22,z);crack.rotation.y=(i%3)*.35;scene.add(crack);}
+   }
+   if(activeCity.id==="marino"){
+    // Fantastical underwater sky: bioluminescent stars and drifting water-clouds.
+    // These stay above the playable reef so they read as an overhead atmosphere,
+    // while the deep-ocean fog and seabed remain visible below.
+    const starCoreMat=new THREE.MeshBasicMaterial({color:"#c8ffff"});
+    const starGlowMat=new THREE.MeshBasicMaterial({color:"#65e8f2",transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false});
+    for(let i=0;i<58;i++){
+     const angle=i*2.399,ring=24+(i%5)*3.2,x=Math.cos(angle)*ring,y=15+(i%7)*2.1,z=-15+Math.sin(angle)*ring;
+     const star=new THREE.Group();star.position.set(x,y,z);
+     const core=new THREE.Mesh(new THREE.SphereGeometry(.055+(i%4)*.018,8,7),starCoreMat);star.add(core);
+     const halo=new THREE.Mesh(new THREE.SphereGeometry(.16+(i%3)*.035,8,7),starGlowMat);star.add(halo);
+     star.userData.phase=i*.73;star.userData.baseScale=1;
+     scene.add(star);underwaterSkyStars.push(star);
+    }
+    const waterCloudMat=new THREE.MeshStandardMaterial({color:"#80e9ef",emissive:"#167f9a",emissiveIntensity:.42,transparent:true,opacity:.2,roughness:.22,metalness:.08,depthWrite:false});
+    const waterCloudHighlight=new THREE.MeshStandardMaterial({color:"#c8ffff",emissive:"#4bd9e8",emissiveIntensity:.3,transparent:true,opacity:.13,roughness:.18,depthWrite:false});
+    for(let i=0;i<9;i++){
+     const angle=i*2.399,radius=18+(i%4)*4.5,x=Math.cos(angle)*radius,z=-15+Math.sin(angle)*radius;
+     const cloud=new THREE.Group();cloud.position.set(x,11+(i%3)*2.2,z);cloud.rotation.y=angle*.3;
+     for(let puff=0;puff<6;puff++){
+      const size=.95+(puff%3)*.34;
+      const body=new THREE.Mesh(new THREE.SphereGeometry(size,12,10),puff%2?waterCloudMat:waterCloudHighlight);
+      body.position.set((puff-2.5)*.72,Math.sin(puff*1.7)*.32,Math.cos(puff*1.2)*.34);
+      body.scale.set(1.25,.62,.82);cloud.add(body);
+     }
+     cloud.userData.phase=i*.91;cloud.userData.baseY=cloud.position.y;
+     scene.add(cloud);underwaterWaterClouds.push(cloud);
+    }
+    const skyGlow=new THREE.PointLight("#48dce9",.72,58);skyGlow.position.set(0,15,-18);scene.add(skyGlow);
+    const kelpMat=new THREE.MeshStandardMaterial({color:"#287f72",roughness:.72,side:THREE.DoubleSide});
+    const bubbleMat=new THREE.MeshBasicMaterial({color:"#b9f4f4",transparent:true,opacity:.48});
+    for(let i=0;i<22;i++){
+     const angle=i*2.399,radius=17+(i%4)*2,x=Math.cos(angle)*radius,z=-15+Math.sin(angle)*radius;
+     const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.11,2.4+(i%3)*.65,6),kelpMat);stem.position.set(x,1.25+(i%2)*.25,z);stem.rotation.z=Math.sin(i)*.22;scene.add(stem);
+     for(let leafIndex=0;leafIndex<3;leafIndex++){const frond=new THREE.Mesh(new THREE.ConeGeometry(.22,.95,6),kelpMat);frond.position.set(x+(leafIndex-1)*.28,1.2+leafIndex*.55,z);frond.rotation.z=(leafIndex-1)*.55;scene.add(frond);}
+     if(i%2===0){const bubble=new THREE.Mesh(new THREE.SphereGeometry(.12+(i%3)*.04,8,7),bubbleMat);bubble.position.set(x+.45,2.4+(i%4)*.35,z+.2);scene.add(bubble);}
+    }
+    const seabedMat=new THREE.MeshStandardMaterial({color:"#1c5367",roughness:.94});
+    const coralMat=new THREE.MeshStandardMaterial({color:"#e58d9b",roughness:.62});
+    const deepCoralMat=new THREE.MeshStandardMaterial({color:"#4c9eaa",roughness:.7});
+    for(let i=0;i<10;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.8+(i%3)*.3),seabedMat);const angle=i*2.4;rock.position.set(Math.cos(angle)*20,.35,-15+Math.sin(angle)*20);rock.scale.y=.55;scene.add(rock);}
+    for(let i=0;i<12;i++){const angle=i*2.399,radius=13+(i%4)*2,x=Math.cos(angle)*radius,z=-15+Math.sin(angle)*radius;const coralGroup=new THREE.Group();coralGroup.position.set(x,0,z);for(let branch=0;branch<4;branch++){const height=1.1+(branch%3)*.55;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.07,.14,height,6),i%2?coralMat:deepCoralMat);stem.position.set((branch-1.5)*.22,height/2,0);stem.rotation.z=(branch-1.5)*.16;coralGroup.add(stem);const tip=new THREE.Mesh(new THREE.SphereGeometry(.16,8,7),i%2?coralMat:deepCoralMat);tip.position.set((branch-1.5)*.22,height,0);coralGroup.add(tip);}scene.add(coralGroup);}
+    const abyssGlow=new THREE.PointLight("#2b9db9",1.6,42);abyssGlow.position.set(0,7,-18);scene.add(abyssGlow);
+   }
+   if(activeCity.id==="nuvola"){
+    const cloudMat=new THREE.MeshStandardMaterial({color:"#f2f8ff",roughness:1,transparent:true,opacity:.88});
+    const cloudShadow=new THREE.MeshStandardMaterial({color:"#b9d1e4",roughness:1,transparent:true,opacity:.5});
+    for(let i=0;i<18;i++){
+     const angle=i*2.399,radius=20+(i%3)*2.5,x=Math.cos(angle)*radius,z=-15+Math.sin(angle)*radius;
+     const cloud=new THREE.Group();cloud.position.set(x,.3+(i%4)*.65,z);
+     for(let puff=0;puff<4;puff++){const sphere=new THREE.Mesh(new THREE.SphereGeometry(.95+(puff%2)*.25,10,8),puff===0?cloudShadow:cloudMat);sphere.position.set((puff-1.5)*.68,(puff%2)*.32,Math.sin(puff)*.25);cloud.add(sphere);}
+     scene.add(cloud);
+    }
+    const islandMat=new THREE.MeshStandardMaterial({color:"#7d9eae",roughness:.9});
+    const cloudFloor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:"#d7eafa",transparent:true,opacity:.2,roughness:1}));cloudFloor.rotation.x=-Math.PI/2;cloudFloor.position.y=-1.05;scene.add(cloudFloor);
+    for(let i=0;i<5;i++){const angle=i*Math.PI*2/5,radius=16+(i%2)*5,x=Math.cos(angle)*radius,z=-15+Math.sin(angle)*radius;const island=new THREE.Mesh(new THREE.CylinderGeometry(2.2,1.1,1.5,7),islandMat);island.position.set(x,-.45,z);island.rotation.z=.12;scene.add(island);const grass=new THREE.Mesh(new THREE.CylinderGeometry(2.18,2.18,.16,7),mat("#b7d4d0"));grass.position.set(x,.36,z);scene.add(grass);const underside=new THREE.Mesh(new THREE.ConeGeometry(1.15,2.5,7),islandMat);underside.position.set(x,-2.25,z);scene.add(underside);}
+   }
+   if(activeCity.id==="natura"){
+    // Dense forest wall around the walkable village, with tall canopy layers.
+    for(let i=0;i<26;i++){const angle=i*Math.PI*2/26,radius=25+(i%3)*2,x=Math.cos(angle)*radius,z=-15+Math.sin(angle)*radius;tree(x,z,1.45+(i%4)*.22);}
+    const canopyMat=new THREE.MeshStandardMaterial({color:"#315f3b",roughness:1,transparent:true,opacity:.16,side:THREE.DoubleSide});
+    const canopy=new THREE.Mesh(new THREE.CircleGeometry(27,48),canopyMat);canopy.rotation.x=-Math.PI/2;canopy.position.y=8.5;scene.add(canopy);
+    const ancientTrunkMat=new THREE.MeshStandardMaterial({color:"#4d3929",roughness:1});
+    for(const [x,z,height] of [[-21,-18,8],[21,-18,9],[-18,-34,7],[18,-34,8]]){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.55,.95,height,8),ancientTrunkMat);trunk.position.set(x,height/2,z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(3.2,1),new THREE.MeshStandardMaterial({color:"#315f3b",roughness:1}));crown.position.set(x,height+1,z);crown.scale.set(1.35,.72,1.15);crown.castShadow=true;scene.add(crown);colliders.push({x,z,r:1.15});}
    }
    if(activeCity.id==="arabnite"){[[-10,-5],[10,-5],[-10,-22],[10,-22],[0,-31]].forEach(([x,z],index)=>addArabniteJar(x,z,index+1));}
    if(activeCity.id==="arabnite"){
@@ -512,7 +691,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   // Ground planes, thin decals and open portal rings stay traversable.
   scene.updateMatrixWorld(true);
   scene.traverse((object)=>{
-    if(!object.isMesh||!object.geometry||object.geometry.type==="TorusGeometry"||object.geometry.type==="PlaneGeometry"||object.geometry.type==="CircleGeometry")return;
+    if(!object.isMesh||!object.geometry||object.userData.skipAutoWorldCollision||object.geometry.type==="TorusGeometry"||object.geometry.type==="PlaneGeometry"||object.geometry.type==="CircleGeometry")return;
     object.geometry.computeBoundingBox();
     if(!object.geometry.boundingBox)return;
     const bounds=object.geometry.boundingBox.clone().applyMatrix4(object.matrixWorld);
@@ -522,6 +701,16 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     if(bounds.max.y<.18||bounds.min.y>1.85||height<.12||width<.12||depth<.12||(height<.55&&bounds.max.y<.7))return;
     colliders.push({type:"rect",x:(bounds.min.x+bounds.max.x)/2,z:(bounds.min.z+bounds.max.z)/2,hw:width/2,hd:depth/2});
   });
+  pendingWildSognatori.forEach((sognatore,index,total)=>addWildSognatore(sognatore,index,total));
+  // Creature volanti ambientali specifiche dei due distretti: non sono NPC
+  // interagibili e restano in quota, sopra gli alberi e le terrazze.
+  if(city?.id==="nuvola"){
+   const flyPork=ROSTER.find((character)=>character.id==="flypork");
+   if(flyPork)Array.from({length:4},(_,index)=>addSkySognatore(flyPork,index,4));
+  }else if(city?.id==="natura"){
+   const dodo=ROSTER.find((character)=>character.id==="dodo");
+   if(dodo)Array.from({length:4},(_,index)=>addSkySognatore(dodo,index,4));
+  }
   const avatar=new THREE.Group(),rig=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,4,8),mat("#3477a5"));body.position.y=1.1;body.castShadow=true;rig.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat("#e9c29b"));head.position.y=1.95;head.castShadow=true;rig.add(head);const cap=new THREE.Mesh(new THREE.ConeGeometry(.42,.55,8),mat("#6dbd72"));cap.position.y=2.28;cap.rotation.z=.2;rig.add(cap);const backpack=new THREE.Mesh(new THREE.BoxGeometry(.42,.55,.25),mat("#b88743"));backpack.position.set(0,1.15,-.36);rig.add(backpack);const armL=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.42,3,6),mat("#e9c29b")),armR=armL.clone();armL.position.set(-.52,1.12,0);armR.position.set(.52,1.12,0);rig.add(armL,armR);avatar.add(rig);const characterPlane=new THREE.Mesh(new THREE.PlaneGeometry(1.35,2.25),new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08}));characterPlane.position.set(0,1.15,.18);characterPlane.visible=false;avatar.add(characterPlane);characterPlaneRef.current=characterPlane;characterRigRef.current=rig;const initial=restorePositionRef.current||{x:0,y:0,z:3};avatar.position.set(THREE.MathUtils.clamp(Number(initial.x)||0,-18,18),THREE.MathUtils.clamp(Number(initial.y)||0,0,5.5),THREE.MathUtils.clamp(Number(initial.z??3),ADVENTURE_WORLD_CITY_BOUNDS.minZ,maxCityZ));scene.add(avatar);
   camera.position.set(0,5,9);camera.lookAt(avatar.position);let cameraAngle=0,cameraPitch=.52;
   let keys={},move={x:0,z:0},running=true,last=0,lastFrame=0,walk=0,interact=false,currentZone=map.areaA,lastPositionSync=0,lastPositionSyncY=avatar.position.y,wasMoving=false,lastRemoteSync=0,jumpHeight=Math.max(0,avatar.position.y-getGroundHeight(avatar.position.x,avatar.position.z)),jumpVelocity=0,jumpRequested=false,abilityRequested=false,climbHeight=0,climbingWall=null,dashTimer=0,skateTimer=0,dashDirection=new THREE.Vector3();
@@ -529,10 +718,10 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
   window.addEventListener("keydown",keydown);window.addEventListener("keyup",keyup);
   const resize=()=>{const nextProfile=getAdventureRenderProfile({width:window.innerWidth,devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});setMobile(nextProfile.mobile);const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setPixelRatio(nextProfile.pixelRatio);sun.shadow.mapSize.set(nextProfile.shadowMapSize,nextProfile.shadowMapSize);renderer.shadowMap.enabled=!nextProfile.constrained;sun.castShadow=!nextProfile.constrained;sun.shadow.needsUpdate=true;renderer.setSize(width,height,false)};
   const resizeObserver=typeof ResizeObserver!=="undefined"?new ResizeObserver(resize):null;resizeObserver?.observe(host);window.addEventListener("resize",resize);resize();
-  const onContextLost=event=>{event.preventDefault();running=false;setWorldError("La scheda grafica ha interrotto il contesto 3D. Ricarica la città per riprendere la partita.")};
+  const onContextLost=event=>{event.preventDefault();running=false;setWorldError("La scheda grafica ha interrotto il contesto 3D. Ricarica il distretto per riprendere la partita.")};
   const onContextRestored=()=>window.location.reload();
   renderer.domElement.addEventListener("webglcontextlost",onContextLost,false);renderer.domElement.addEventListener("webglcontextrestored",onContextRestored,false);
-  const animate=t=>{if(!running)return;try{requestAnimationFrame(animate);if(t-lastFrame<1000/renderProfile.maxFps)return;lastFrame=t;const dt=Math.min((t-last)/1000,.04)||0;last=t;markers.forEach((m,i)=>{m.position.y=(m.userData.baseY??2.85)+Math.sin(t*.0025+i)*.18;m.rotation.y+=dt*1.5});modelBillboards.forEach(({group,phase,model,homeX,homeZ,behavior})=>{const seconds=t/1000,cycle=seconds*.8+phase,nearPlayer=Math.hypot(avatar.position.x-homeX,avatar.position.z-homeZ)<5;let ox=0,oz=0,bob=Math.sin(seconds*2.1+phase)*.035,yaw=0,moving=false;switch(behavior){case "fly":bob=.42+Math.sin(seconds*2.7+phase)*.22;ox=Math.sin(cycle*.65)*.85;oz=Math.cos(cycle*.65)*.55;yaw=Math.sin(cycle*.65)*.5;moving=true;break;case "dig":bob=.035+Math.abs(Math.sin(seconds*5+phase))*.12;yaw=Math.sin(seconds*5+phase)*.16;break;case "hop":bob=Math.pow(Math.max(0,Math.sin(seconds*2.8+phase)),1.7)*.48;yaw=Math.sin(cycle)*.16;break;case "stalk":ox=Math.sin(cycle*.8)*.62;oz=Math.cos(cycle*.8)*.42;yaw=Math.sin(cycle*.8)*.65;moving=true;break;case "spin":yaw=seconds*1.35+phase;bob=.08+Math.sin(seconds*3+phase)*.12;break;case "sway":yaw=Math.sin(seconds*1.35+phase)*.34;bob=.06+Math.sin(seconds*1.8+phase)*.07;break;case "patrol":ox=Math.sin(cycle*.55)*1.05;oz=Math.cos(cycle*.55)*.45;yaw=Math.sin(cycle*.55)*.8;moving=true;break;default:ox=Math.sin(cycle*.45)*.38;oz=Math.cos(cycle*.45)*.28;yaw=Math.sin(cycle*.45)*.3;moving=true;}if(nearPlayer){yaw+=Math.sin(seconds*2+phase)*.08;bob+=Math.sin(seconds*5+phase)*.035;}group.position.set(homeX+ox,bob,homeZ+oz);group.rotation.y=behavior==="fly"?yaw:cameraAngle+yaw;model?.userData?.updateAnimation?.(seconds,moving,behavior)});remoteAvatars.forEach(entry=>{if(entry.targetPosition)entry.group.position.lerp(entry.targetPosition,1-Math.exp(-dt*14));if(entry.model){entry.model.position.y=Math.max(Math.sin(t*(entry.moving?.004:.0018)+entry.phase)*(entry.moving?.055:.025),entry.model.userData?.groundLift||0);entry.model.userData?.updateAnimation?.(t/1000,entry.moving)}});if(characterModelRef.current){characterModelRef.current.position.y=Math.max(rig.position.y,characterModelRef.current.userData?.groundLift||0);}lanterns.forEach((l,i)=>l.material.color.setHex(Math.sin(t*.003+i)*.05>0?0xffe2a2:0xf7d78a));
+  const animate=t=>{if(!running)return;try{requestAnimationFrame(animate);if(t-lastFrame<1000/renderProfile.maxFps)return;lastFrame=t;const dt=Math.min((t-last)/1000,.04)||0;last=t;markers.forEach((m,i)=>{m.position.y=(m.userData.baseY??2.85)+Math.sin(t*.0025+i)*.18;m.rotation.y+=dt*1.5});underwaterSkyStars.forEach((star)=>{const pulse=.78+.32*(.5+.5*Math.sin(t*.0018+star.userData.phase));star.scale.setScalar(pulse);});underwaterWaterClouds.forEach((cloud)=>{const phase=cloud.userData.phase;cloud.position.y=cloud.userData.baseY+Math.sin(t*.00032+phase)*.48;cloud.rotation.y+=dt*.018;});modelBillboards.forEach(({group,phase,model,homeX,homeY,homeZ,behavior,collider})=>{const seconds=t/1000,cycle=seconds*.8+phase,nearPlayer=Math.hypot(avatar.position.x-homeX,avatar.position.z-homeZ)<5;let ox=0,oz=0,bob=Math.sin(seconds*2.1+phase)*.035,yaw=0,moving=false;switch(behavior){case "fly":bob=.42+Math.sin(seconds*2.7+phase)*.22;ox=Math.sin(cycle*.65)*.85;oz=Math.cos(cycle*.65)*.55;yaw=Math.sin(cycle*.65)*.5;moving=true;break;case "sky-fly":bob=Math.sin(seconds*1.9+phase)*.55;ox=Math.sin(cycle*.32)*3.2;oz=Math.cos(cycle*.32)*2.5;yaw=Math.sin(cycle*.32)*.65;moving=true;break;case "dig":bob=.035+Math.abs(Math.sin(seconds*5+phase))*.12;yaw=Math.sin(seconds*5+phase)*.16;break;case "hop":bob=Math.pow(Math.max(0,Math.sin(seconds*2.8+phase)),1.7)*.48;yaw=Math.sin(cycle)*.16;break;case "stalk":ox=Math.sin(cycle*.8)*.62;oz=Math.cos(cycle*.8)*.42;yaw=Math.sin(cycle*.8)*.65;moving=true;break;case "spin":yaw=seconds*1.35+phase;bob=.08+Math.sin(seconds*3+phase)*.12;break;case "sway":yaw=Math.sin(seconds*1.35+phase)*.34;bob=.06+Math.sin(seconds*1.8+phase)*.07;break;case "patrol":ox=Math.sin(cycle*.55)*1.05;oz=Math.cos(cycle*.55)*.45;yaw=Math.sin(cycle*.55)*.8;moving=true;break;default:ox=Math.sin(cycle*.45)*.38;oz=Math.cos(cycle*.45)*.28;yaw=Math.sin(cycle*.45)*.3;moving=true;}if(nearPlayer){yaw+=Math.sin(seconds*2+phase)*.08;bob+=Math.sin(seconds*5+phase)*.035;}const currentX=homeX+ox,currentZ=homeZ+oz;group.position.set(currentX,behavior==="sky-fly"?(homeY??7)+bob:getGroundHeight(currentX,currentZ)+bob,currentZ);if(collider){collider.x=currentX;collider.z=currentZ;}group.rotation.y=behavior==="fly"||behavior==="sky-fly"?yaw:cameraAngle+yaw;model?.userData?.updateAnimation?.(seconds,moving,behavior)});remoteAvatars.forEach(entry=>{if(entry.targetPosition)entry.group.position.lerp(entry.targetPosition,1-Math.exp(-dt*14));if(entry.model){entry.model.position.y=Math.max(Math.sin(t*(entry.moving?.004:.0018)+entry.phase)*(entry.moving?.055:.025),entry.model.userData?.groundLift||0);entry.model.userData?.updateAnimation?.(t/1000,entry.moving)}});if(characterModelRef.current){characterModelRef.current.position.y=Math.max(rig.position.y,characterModelRef.current.userData?.groundLift||0);}lanterns.forEach((l,i)=>l.material.color.setHex(Math.sin(t*.003+i)*.05>0?0xffe2a2:0xf7d78a));
    if(t-lastRemoteSync>=(realtimeSync?250:300)){const live=new Set();(remotePlayersRef.current||[]).forEach(p=>{const id=p.id||p.user_id;if(!id)return;live.add(id);let entry=remoteAvatars.get(id);if(!entry){const group=new THREE.Group(),plane=new THREE.Mesh(new THREE.PlaneGeometry(1.35,2.25),new THREE.MeshBasicMaterial({color:"#ffffff",transparent:true,side:THREE.DoubleSide,depthWrite:false,alphaTest:.08}));plane.position.y=1.15;group.add(plane);scene.add(group);entry={group,plane,img:null,model:null,phase:[...String(id)].reduce((sum,ch)=>sum+ch.charCodeAt(0),0)%628/100,lastX:null,lastZ:null,moving:false};remoteAvatars.set(id,entry)}const nextX=THREE.MathUtils.clamp(Number(p.position?.x)||0,-18,18),nextZ=THREE.MathUtils.clamp(Number(p.position?.z??3),ADVENTURE_WORLD_CITY_BOUNDS.minZ,maxCityZ);entry.moving=entry.lastX!==null&&Math.hypot(nextX-entry.lastX,nextZ-entry.lastZ)>.035;entry.lastX=nextX;entry.lastZ=nextZ;const nextY=THREE.MathUtils.clamp(Number(p.position?.y)||0,0,1000);if(!entry.targetPosition)entry.group.position.set(nextX,nextY,nextZ);entry.targetPosition=new THREE.Vector3(nextX,nextY,nextZ);entry.group.rotation.y=cameraAngle-(Number(p.position?.yaw)||0);if(p.img&&p.img!==entry.img){entry.img=p.img;const loadRemoteArtwork=()=>new THREE.TextureLoader().load(p.img,texture=>{if(remoteAvatars.get(id)!==entry||entry.img!==p.img){texture.dispose();return}texture.colorSpace=THREE.SRGBColorSpace;const model=createSognatoreRiggedModel(THREE,ROSTER.find((character)=>character.id===p.character_id)||{id:p.character_id,nome:p.character_id,img:p.img},{targetHeight:2.05,artworkTexture:texture});if(model){if(entry.model){entry.group.remove(entry.model);disposeAdventureModel(entry.model)}entry.model=model;entry.group.add(model);entry.plane.visible=false}else{entry.plane.material.map?.dispose();entry.plane.material.map=texture;entry.plane.material.needsUpdate=true;entry.plane.visible=true}},undefined,()=>{if(remoteAvatars.get(id)===entry){entry.plane.material.map=null;entry.plane.material.needsUpdate=true;entry.plane.visible=true}});if(isAdventureGLBCharacter(p.character_id)){loadAdventureGLBModel(p.character_id,{targetHeight:2.05}).then(model=>{if(remoteAvatars.get(id)!==entry||entry.img!==p.img){disposeAdventureModel(model);return}if(entry.model){entry.group.remove(entry.model);disposeAdventureModel(entry.model)}entry.model=model;entry.group.add(model);entry.plane.visible=false}).catch(loadRemoteArtwork)}else loadRemoteArtwork()}});for(const [id,entry] of remoteAvatars){if(!live.has(id)){scene.remove(entry.group);entry.plane.material.map?.dispose();entry.plane.geometry.dispose();entry.plane.material.dispose();disposeAdventureModel(entry.model);remoteAvatars.delete(id)}}lastRemoteSync=t}
 if(abilityRequested&&!controlsHiddenRef.current){
     abilityRequested=false;
@@ -567,7 +756,7 @@ if(abilityRequested&&!controlsHiddenRef.current){
     }else if(active==="gunvallo"){
       abilityFeedbackRef.current?.("Gunvallo può colpire i barattoli nel bazar di Arabnite.");
     }else{
-      abilityFeedbackRef.current?.("Questa abilità non è disponibile in questa città.");
+      abilityFeedbackRef.current?.("Questa abilità non è disponibile in questo distretto.");
     }
   }
   if(climbingWall&&abilityCharacterRef.current==="moci-moci"){
@@ -590,7 +779,7 @@ let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.
     if(shot.life<=0){shot.mesh.parent?.remove(shot.mesh);shot.mesh.geometry.dispose();shot.mesh.material.dispose();candyShots.splice(i,1);}
    }
    const nearby=interactables.filter(o=>!o.group||o.group.visible).map(o=>({...o,distance:Math.hypot(avatar.position.x-o.position.x,avatar.position.z-o.position.z)})).sort((a,b)=>a.distance-b.distance).find(o=>o.distance<4.2)||null;const nextNearby=controlsHiddenRef.current?null:nearby;if(nearbyInteractableRef.current?.id!==nextNearby?.id){nearbyInteractableRef.current=nextNearby;setNearbyInteractable(nextNearby?{id:nextNearby.id,name:nextNearby.name}:null)}
-   if(controlsHiddenRef.current){interact=false}else if(interact){interact=false;if(nearby){if(!["arabnite-pack","arabnite-album","resident-quest","resident-resource"].includes(nearby.type)){setDialogTitle(nearby.name);setDialog(nearby.dialogue);}if(nearby.type==="arabnite-pack"&&nearby.group)nearby.group.visible=false;eventRef.current({type:nearby.type,id:nearby.id,name:nearby.name,stage:stage,targetStage:nearby.targetStage,zone:currentZone,cityId:nearby.cityId,city:nearby.city,faction:nearby.faction,traveler:nearby.traveler,title:nearby.title,lore:nearby.lore,district:nearby.district,color:nearby.color,team:nearby.team,dungeonBossId:nearby.dungeonBossId,rosterId:nearby.rosterId,recruitable:nearby.recruitable,house:nearby.house,pickupId:nearby.pickupId,nodeId:nearby.nodeId,material:nearby.material,zoneId:nearby.zoneId,zoneName:nearby.zoneName})}else{setHint("Avvicinati a un abitante o a un oggetto per interagire.")}}
+   if(controlsHiddenRef.current){interact=false}else if(interact){interact=false;if(nearby){if(!["arabnite-pack","arabnite-album","resident-quest","resident-resource"].includes(nearby.type)){setDialogTitle(nearby.name);setDialog(nearby.dialogue);}if(nearby.type==="arabnite-pack"&&nearby.group)nearby.group.visible=false;eventRef.current({type:nearby.type,id:nearby.id,name:nearby.name,stage:stage,targetStage:nearby.targetStage,targetCityId:nearby.targetCityId,zone:currentZone,cityId:nearby.cityId,city:nearby.city,faction:nearby.faction,traveler:nearby.traveler,title:nearby.title,lore:nearby.lore,district:nearby.district,color:nearby.color,team:nearby.team,dungeonBossId:nearby.dungeonBossId,rosterId:nearby.rosterId,recruitable:nearby.recruitable,house:nearby.house,pickupId:nearby.pickupId,nodeId:nearby.nodeId,material:nearby.material,zoneId:nearby.zoneId,zoneName:nearby.zoneName})}else{setHint("Avvicinati a un Sognatore o a un oggetto per interagire.")}}
    characterPlane.position.y=1.15+rig.position.y;characterPlane.rotation.y=cameraAngle-avatar.rotation.y;const cameraDistance=7.5,cameraOffset=getAdventureCameraOffset(cameraAngle,cameraPitch,cameraDistance);camera.position.lerp(new THREE.Vector3(avatar.position.x+cameraOffset.x,avatar.position.y+1+cameraOffset.y,avatar.position.z+cameraOffset.z),.16);camera.lookAt(avatar.position.x,avatar.position.y+1,avatar.position.z-1);renderer.render(scene,camera)}catch(error){running=false;console.error("[Sognatori Avventura 3D] Frame interrotto:",error);setWorldError(error?.message||"Errore durante il rendering del mondo 3D.");}};
   setHint(map.areaA);setDialog("");locationRef.current(map.areaA);eventRef.current({type:"zone",id:"stage-"+stage+"-"+map.areaA,name:map.areaA,stage:stage});requestAnimationFrame(animate);const setMove=(x,z)=>move={x,z};host.__setMove=setMove;host.__setCamera=(deltaYaw,deltaPitch=0)=>{cameraAngle=(cameraAngle+deltaYaw)%(Math.PI*2);cameraPitch=clampAdventureCameraPitch(cameraPitch+deltaPitch)};host.__interact=()=>{if(!controlsHiddenRef.current)interact=true};host.__useAbility=()=>{if(!controlsHiddenRef.current)abilityRequested=true};host.__pressFlight=()=>{if(abilityCharacterRef.current==="piocino"&&!controlsHiddenRef.current){jumpRequested=true;keys[" "]=true;abilityFeedbackRef.current?.("Piocino prende il volo!");}};host.__releaseFlight=()=>{keys[" "]=false};
   return()=>{running=false;resizeObserver?.disconnect();window.removeEventListener("keydown",keydown);window.removeEventListener("keyup",keyup);window.removeEventListener("resize",resize);renderer.domElement.removeEventListener("webglcontextlost",onContextLost,false);renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored,false);if(host.__setMove)delete host.__setMove;if(host.__setCamera)delete host.__setCamera;if(host.__interact)delete host.__interact;if(host.__pressFlight)delete host.__pressFlight;if(host.__releaseFlight)delete host.__releaseFlight;if(host.__useAbility)delete host.__useAbility;remoteAvatars.forEach(entry=>{scene.remove(entry.group);entry.plane.material.map?.dispose();entry.plane.geometry.dispose();entry.plane.material.dispose();disposeAdventureModel(entry.model)});remoteAvatars.clear();resourceNodeGroupsRef.current.clear();hiddenVeinGroupsRef.current.clear();scene.traverse(o=>{o.geometry?.dispose();if(o.material?.map)o.material.map.dispose();if(o.material?.dispose)o.material.dispose()});renderer.dispose();characterPlane.geometry.dispose();characterPlane.material.dispose();if(characterPlaneRef.current===characterPlane)characterPlaneRef.current=null;if(characterRigRef.current===rig)characterRigRef.current=null;if(characterModelRef.current){characterModelRef.current=null;}if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement)};
@@ -599,7 +788,7 @@ let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.
   setWorldError(error?.message||"Il dispositivo non è riuscito ad avviare il mondo 3D.");
   return undefined;
  }
- },[cityId,stage,restoreKey,realtimeSync,worldAbilityCharacterId]);
+ },[cityId,stage,restoreKey,realtimeSync,worldAbilityCharacterId,defeatedFactionLeaderIds]);
  useEffect(()=>{
   const plane=characterPlaneRef.current,rig=characterRigRef.current;
   if(!plane||!rig)return;
@@ -641,8 +830,8 @@ let rawX=controlsHiddenRef.current?0:move.x+(keys.a||keys.arrowleft?-1:0)+(keys.
  const camEnd=()=>{camDrag.current.active=false};
  const camCancel=()=>{camDrag.current.active=false};
  const activeWorldAbility=getAdventureWorldAbility(worldAbilityCharacterId);
- if(worldError)return <div role="alert" style={{position:"absolute",inset:0,display:"grid",placeItems:"center",padding:24,background:"#101713",color:"#fff4df",zIndex:100}}><section style={{width:"min(100%,460px)",padding:24,borderRadius:18,border:"1px solid #d6b77a88",background:"#192720",textAlign:"center"}}><div style={{fontSize:34}}>✦</div><h2 style={{color:"#f2cb83",fontSize:22,fontWeight:900}}>Avventura 3D non avviata</h2><p style={{lineHeight:1.6,color:"#d8dfce"}}>Il mondo non è riuscito a inizializzarsi su questo dispositivo. Riprova a caricare la città.</p><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:11,color:"#ffcfb8",textAlign:"left"}}>{worldError}</pre><button type="button" onClick={()=>{setWorldError("");window.location.reload()}} style={{marginTop:10,padding:"12px 18px",border:0,borderRadius:10,background:"#e0c17a",fontWeight:900}}>RIPROVA</button></section></div>;
+ if(worldError)return <div role="alert" style={{position:"absolute",inset:0,display:"grid",placeItems:"center",padding:24,background:"#101713",color:"#fff4df",zIndex:100}}><section style={{width:"min(100%,460px)",padding:24,borderRadius:18,border:"1px solid #d6b77a88",background:"#192720",textAlign:"center"}}><div style={{fontSize:34}}>✦</div><h2 style={{color:"#f2cb83",fontSize:22,fontWeight:900}}>Avventura 3D non avviata</h2><p style={{lineHeight:1.6,color:"#d8dfce"}}>Il mondo non è riuscito a inizializzarsi su questo dispositivo. Riprova a caricare il distretto.</p><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:11,color:"#ffcfb8",textAlign:"left"}}>{worldError}</pre><button type="button" onClick={()=>{setWorldError("");window.location.reload()}} style={{marginTop:10,padding:"12px 18px",border:0,borderRadius:10,background:"#e0c17a",fontWeight:900}}>RIPROVA</button></section></div>;
  const size=mobile?72:116;
  const padStyle={background:"#14251dcc",color:"#fff",border:"1px solid #ffffff55",borderRadius:"50%",backdropFilter:"blur(6px)",touchAction:"none",pointerEvents:"auto",width:size,height:size,position:"relative",userSelect:"none",display:"grid",placeItems:"center"};
- return <div className="adventure-world-touch" onPointerDown={camStart} onPointerMove={camMove} onPointerUp={camEnd} onPointerCancel={camCancel} style={{position:"relative",width:"100%",height:"100%",minHeight:0,borderRadius:0,overflow:"hidden",border:0,boxShadow:"none",touchAction:"none"}}><style>{`\n .adventure-world-touch .world-dialog { position:absolute; top:28%; left:10%; right:10%; max-height:44dvh; overflow-y:auto; overscroll-behavior:contain; }\n .adventure-world-touch .world-touch-controls { position:absolute; bottom:105px; left:12px; right:12px; display:flex; justify-content:space-between; align-items:end; z-index:45; pointer-events:none; gap:4px; }\n @media(max-width:640px){ .adventure-world-touch .world-dialog { top:auto !important; bottom:calc(27% + env(safe-area-inset-bottom)); left:5%; right:5%; max-height:34dvh; padding:12px !important; border-radius:14px; font-size:14px; } .adventure-world-touch .world-dialog p { line-height:1.45; margin:7px 0 !important; } .adventure-world-touch .world-dialog button { min-height:40px; padding:8px 14px !important; } .adventure-world-touch .world-touch-controls { bottom:calc(112px + env(safe-area-inset-bottom)); left:10px; right:10px; gap:8px; } .adventure-world-touch .world-touch-controls > div:first-child { flex:0 0 72px; } .adventure-world-touch .world-touch-controls > div:last-child { gap:5px !important; flex-wrap:wrap; justify-content:flex-end; max-width:calc(100vw - 110px); } .adventure-world-touch .world-touch-controls button { min-height:44px; padding:10px 9px !important; border-radius:12px !important; font-size:10px !important; max-width:42vw; white-space:nowrap; } }\n `}</style><div ref={mount} style={{width:"100%",height:"100%"}}/>{dialog&&<div data-camera-ignore className="world-dialog" style={{position:"absolute",top:"28%",left:"10%",right:"10%",background:"#17241fee",color:"#f5e6c5",padding:18,border:"1px solid #d6b77a",borderRadius:16,boxShadow:"0 10px 30px #0008"}}><b>{dialogTitle||"Abitante"}</b><p style={{margin:"10px 0"}}>{dialog}</p><button data-camera-ignore onPointerDown={ev=>ev.stopPropagation()} onClick={()=>setDialog("")} style={{border:0,borderRadius:10,padding:"8px 14px",background:"#e0c17a",fontWeight:900}}>Continua</button></div>}<div className="world-touch-controls" style={{position:"absolute",bottom:mobile?112:90,left:12,right:12,display:controlsHidden?"none":"flex",justifyContent:"space-between",alignItems:"end",zIndex:45,pointerEvents:"none",gap:6}}><div data-camera-ignore onPointerDown={ev=>{ev.stopPropagation();ev.currentTarget.setPointerCapture?.(ev.pointerId);joystickMove(ev)}} onPointerMove={ev=>{ev.stopPropagation();joystickMove(ev)}} onPointerUp={ev=>{ev.stopPropagation();joystickEnd()}} onPointerCancel={ev=>{ev.stopPropagation();joystickEnd()}} style={{pointerEvents:"auto",...padStyle}}><div style={{position:"absolute",width:36,height:36,borderRadius:"50%",background:"#d6b77a",border:"2px solid #ffffff99",boxShadow:"0 3px 10px #0008",left:"50%",top:"50%",marginLeft:joystick.x,marginTop:joystick.y}}/><small style={{position:"absolute",bottom:8,fontSize:10,letterSpacing:1}}>MOVE</small></div><div style={{display:"flex",gap:8,pointerEvents:"auto"}}>{nearbyInteractable&&<button data-camera-ignore onPointerDown={ev=>ev.stopPropagation()} onClick={()=>mount.current?.__interact?.()} style={{border:0,borderRadius:14,padding:mobile?"12px 14px":"16px 20px",background:"#e0c17a",color:"#14211c",fontWeight:950,pointerEvents:"auto",fontSize:mobile?12:15,boxShadow:"0 3px 12px #0006"}}>INTERAGISCI</button>}{activeWorldAbility&&<button data-camera-ignore onPointerDown={ev=>ev.stopPropagation()} onClick={()=>mount.current?.__useAbility?.()} style={{border:0,borderRadius:14,padding:mobile?"12px 10px":"16px 20px",background:"#b6d8b4",color:"#14211c",fontWeight:950,pointerEvents:"auto",fontSize:mobile?12:16}}>{activeWorldAbility.icon} · {activeWorldAbility.label}</button>}{worldAbilityCharacterId==="piocino"&&<button data-camera-ignore onPointerDown={ev=>{ev.stopPropagation();ev.currentTarget.setPointerCapture?.(ev.pointerId);mount.current?.__pressFlight?.()}} onPointerUp={ev=>{ev.stopPropagation();mount.current?.__releaseFlight?.()}} onPointerCancel={ev=>{ev.stopPropagation();mount.current?.__releaseFlight?.()}} onContextMenu={ev=>ev.preventDefault()} style={{border:0,borderRadius:14,padding:mobile?"12px 10px":"16px 20px",background:"#9bd8e5",color:"#14211c",fontWeight:950,pointerEvents:"auto",fontSize:mobile?12:16,touchAction:"none"}}>TIENI · VOLA</button>}</div></div></div>
+ return <div className="adventure-world-touch" onPointerDown={camStart} onPointerMove={camMove} onPointerUp={camEnd} onPointerCancel={camCancel} style={{position:"relative",width:"100%",height:"100%",minHeight:0,borderRadius:0,overflow:"hidden",border:0,boxShadow:"none",touchAction:"none"}}><style>{`\n .adventure-world-touch .world-dialog { position:absolute; top:28%; left:10%; right:10%; max-height:44dvh; overflow-y:auto; overscroll-behavior:contain; }\n .adventure-world-touch .world-touch-controls { position:absolute; bottom:105px; left:12px; right:12px; display:flex; justify-content:space-between; align-items:end; z-index:45; pointer-events:none; gap:4px; }\n @media(max-width:640px){ .adventure-world-touch .world-dialog { top:auto !important; bottom:calc(27% + env(safe-area-inset-bottom)); left:5%; right:5%; max-height:34dvh; padding:12px !important; border-radius:14px; font-size:14px; } .adventure-world-touch .world-dialog p { line-height:1.45; margin:7px 0 !important; } .adventure-world-touch .world-dialog button { min-height:40px; padding:8px 14px !important; } .adventure-world-touch .world-touch-controls { bottom:calc(112px + env(safe-area-inset-bottom)); left:10px; right:10px; gap:8px; } .adventure-world-touch .world-touch-controls > div:first-child { flex:0 0 72px; } .adventure-world-touch .world-touch-controls > div:last-child { gap:5px !important; flex-wrap:wrap; justify-content:flex-end; max-width:calc(100vw - 110px); } .adventure-world-touch .world-touch-controls button { min-height:44px; padding:10px 9px !important; border-radius:12px !important; font-size:10px !important; max-width:42vw; white-space:nowrap; } }\n `}</style><div ref={mount} style={{width:"100%",height:"100%"}}/>{dialog&&<div data-camera-ignore className="world-dialog" style={{position:"absolute",top:"28%",left:"10%",right:"10%",background:"#17241fee",color:"#f5e6c5",padding:18,border:"1px solid #d6b77a",borderRadius:16,boxShadow:"0 10px 30px #0008"}}><b>{dialogTitle||"Sognatore"}</b><p style={{margin:"10px 0"}}>{dialog}</p><button data-camera-ignore onPointerDown={ev=>ev.stopPropagation()} onClick={()=>setDialog("")} style={{border:0,borderRadius:10,padding:"8px 14px",background:"#e0c17a",fontWeight:900}}>Continua</button></div>}<div className="world-touch-controls" style={{position:"absolute",bottom:mobile?112:90,left:12,right:12,display:controlsHidden?"none":"flex",justifyContent:"space-between",alignItems:"end",zIndex:45,pointerEvents:"none",gap:6}}><div data-camera-ignore onPointerDown={ev=>{ev.stopPropagation();ev.currentTarget.setPointerCapture?.(ev.pointerId);joystickMove(ev)}} onPointerMove={ev=>{ev.stopPropagation();joystickMove(ev)}} onPointerUp={ev=>{ev.stopPropagation();joystickEnd()}} onPointerCancel={ev=>{ev.stopPropagation();joystickEnd()}} style={{pointerEvents:"auto",...padStyle}}><div style={{position:"absolute",width:36,height:36,borderRadius:"50%",background:"#d6b77a",border:"2px solid #ffffff99",boxShadow:"0 3px 10px #0008",left:"50%",top:"50%",marginLeft:joystick.x,marginTop:joystick.y}}/><small style={{position:"absolute",bottom:8,fontSize:10,letterSpacing:1}}>MOVE</small></div><div style={{display:"flex",gap:8,pointerEvents:"auto"}}>{nearbyInteractable&&<button data-camera-ignore onPointerDown={ev=>ev.stopPropagation()} onClick={()=>mount.current?.__interact?.()} style={{border:0,borderRadius:14,padding:mobile?"12px 14px":"16px 20px",background:"#e0c17a",color:"#14211c",fontWeight:950,pointerEvents:"auto",fontSize:mobile?12:15,boxShadow:"0 3px 12px #0006"}}>INTERAGISCI</button>}{activeWorldAbility&&<button data-camera-ignore onPointerDown={ev=>ev.stopPropagation()} onClick={()=>mount.current?.__useAbility?.()} style={{border:0,borderRadius:14,padding:mobile?"12px 10px":"16px 20px",background:"#b6d8b4",color:"#14211c",fontWeight:950,pointerEvents:"auto",fontSize:mobile?12:16}}>{activeWorldAbility.icon} · {activeWorldAbility.label}</button>}{worldAbilityCharacterId==="piocino"&&<button data-camera-ignore onPointerDown={ev=>{ev.stopPropagation();ev.currentTarget.setPointerCapture?.(ev.pointerId);mount.current?.__pressFlight?.()}} onPointerUp={ev=>{ev.stopPropagation();mount.current?.__releaseFlight?.()}} onPointerCancel={ev=>{ev.stopPropagation();mount.current?.__releaseFlight?.()}} onContextMenu={ev=>ev.preventDefault()} style={{border:0,borderRadius:14,padding:mobile?"12px 10px":"16px 20px",background:"#9bd8e5",color:"#14211c",fontWeight:950,pointerEvents:"auto",fontSize:mobile?12:16,touchAction:"none"}}>TIENI · VOLA</button>}</div></div></div>
 }
