@@ -44,11 +44,11 @@ test("all listed city destinations and the Lumequieto starter have six separated
   assert.equal(getAdventureCityHouseLayout("forest").length, 6, "Lumequieto starter must keep six houses");
 });
 
-test("house entrances have a real 1.6m collision-free opening and solid side walls", () => {
+test("house entrances remain closed with solid door and side-wall collision", () => {
   const walls = getAdventureHouseCollisionFootprints(0, 0);
-  assert.equal(walls.length, 5);
-  assert.equal(isAdventureWorldPositionBlocked(0, 1.9, walls, 0.45), false,
-    "the center of the front doorway must remain open");
+  assert.equal(walls.length, 6);
+  assert.equal(isAdventureWorldPositionBlocked(0, 1.9, walls, 0.45), true,
+    "the closed front door must block entry into the house");
   assert.equal(isAdventureWorldPositionBlocked(0, 2.85, walls, 0.45), false,
     "the outside door approach must remain walkable");
   assert.equal(isAdventureWorldPositionBlocked(1.4, 1.9, walls, 0.45), true,
