@@ -636,14 +636,6 @@ export default function UnifiedAvventura3D() {
             onLocationChange={setZone}
           />
         </div>
-        <header className="adventure-hud">
-          <div className="adventure-status" style={{ background: "#17241fe8", border: "1px solid #d6b77a88", borderRadius: 13, pointerEvents: "auto" }}>
-            <div className="adventure-status-title" style={{ color: GOLD, fontWeight: 900, letterSpacing: 1 }}>SOGNATORI · AVVENTURA</div>
-            <div className="adventure-status-zone" style={{ fontWeight: 850 }}>{zone}</div>
-            <div className="adventure-status-meta" style={{ color: MUTED }}>{onlinePlayers.length}/{session.max_players} GIOCATORI · {connection}</div>
-            <div className="adventure-status-detail" style={{color:adventureDifficulty==="infame"?"#ffb38b":MUTED,marginTop:3}}>DIFFICOLTÀ · {adventureDifficulty.toUpperCase()}</div>
-          </div>
-        </header>
         {error && <div role="alert" style={{ position: "absolute", left: 12, right: 12, top: 74, background: "#632f2b", color: "#fff1e9", borderRadius: 10, padding: 9, fontSize: 12 }}>{error}</div>}
         {abilityToast && <div role="status" style={{ position: "absolute", left: "50%", bottom: 76, transform: "translateX(-50%)", background: "#17241fee", border: "1px solid #d6b77a", borderRadius: 12, padding: "10px 14px", color: TEXT, fontWeight: 850, fontSize: 13, boxShadow: "0 8px 24px #0008", whiteSpace: "nowrap", maxWidth: "calc(100vw - 24px)", overflow: "hidden", textOverflow: "ellipsis", pointerEvents: "none" }}>{abilityToast}</div>}
         <InfameRolePanel sessionId={sessionId} session={session} cityId={activeCityId} progression={progression} onChanged={refreshSession} />
