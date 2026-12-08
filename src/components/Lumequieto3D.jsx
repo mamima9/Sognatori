@@ -20,6 +20,7 @@ import { ADVENTURE_CITY_BENCH_SPOTS, ADVENTURE_CITY_PLANTER_SPOTS, findSafeAdven
 
 const WORLD_CITIES = createAdventureWorldCityCatalog(ADVENTURE_CITIES, ADVENTURE_FACTION_LORE);
 
+export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePosition={x:0,z:3},restoreKey=0,avatarCharacter=null,controlsHidden=false,realtimeSync=false,worldAbilityCharacterId=null,onWorldAbilityFeedback=()=>{},onPositionChange=()=>{},onLocationChange=()=>{},onAdventureEvent=()=>{},remotePlayers=[],collectedResourceNodeIds=[]}){
 function disposeAdventureModel(root){root?.traverse(node=>{node.geometry?.dispose();const materials=Array.isArray(node.material)?node.material:[node.material];materials.filter(Boolean).forEach(material=>{material.map?.dispose();material.dispose?.()})})}
 
 const MAPS=[
