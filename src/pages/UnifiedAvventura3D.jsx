@@ -254,6 +254,14 @@ export default function UnifiedAvventura3D() {
       : "Il sorteggio è fallito: nessun traditore in questa campagna.");
   }, [sessionId, session?.status, adventureDifficulty, infameTraitStatus]);
   const sharedDefeatedLeaderIds=Array.isArray(progression.defeated_faction_leaders)?progression.defeated_faction_leaders:EMPTY_SHARED_LEADER_IDS;
+  const trustGemOrder=["demone","natura","nuvola","robot","umano","luce","dolce","marino","orso","mago","salato","arabnite","amargenta"];
+  const defeatedTrustGems=new Set(sharedDefeatedLeaderIds);
+  let unlockedTrustDistrictCount=1;
+  for(let index=0;index<trustGemOrder.length-1;index++){
+    if(defeatedTrustGems.has(trustGemOrder[index])) unlockedTrustDistrictCount=index+2;
+    else break;
+  }
+  const unlockedDistrictIds=trustGemOrder.slice(0,unlockedTrustDistrictCount);
   const residentQuestRecords=progression.resident_quests||{};
   const residentQuestView=getResidentQuestView(residentQuestRecords,activeCityId,activeCity.faction);
   const residentQuestCopy=getResidentQuestCopy(activeCity.faction);
@@ -326,7 +334,7 @@ export default function UnifiedAvventura3D() {
           <div style={{fontSize:11,color:"#b7c5b5",marginBottom:8}}>DISTRETTO ATTUALE · <strong style={{color:"#fff4df"}}>{activeCity.city}</strong></div>
           {isHost
             ? <select aria-label="Cambia distretto dal menu Avventura" value={activeCityId} onChange={event=>changeCity(event.target.value)} disabled={busy} style={{width:"100%",border:"1px solid #d6b77a88",borderRadius:10,padding:11,background:"#17241f",color:"#fff4df",fontWeight:850}}>
-                {ADVENTURE_WORLD_CITY_OPTIONS.map(city=><option key={city.id} value={city.id} disabled={["arabnite","amargenta"].includes(city.id)&&!isPersonalTester}>{city.city}{["arabnite","amargenta"].includes(city.id)&&!isPersonalTester?" · SIGILLATA":""}</option>)}
+                {ADVENTURE_WORLD_CITY_OPTIONS.map(city=><option key={city.id} value={city.id} disabled={!unlockedDistrictIds.includes(city.id)}>{city.city}{!unlockedDistrictIds.includes(city.id)?" · SIGILLATO":""}</option>)}
               </select>
             : <p style={{fontSize:11,lineHeight:1.5,color:"#b7c5b5",margin:0}}>Solo l'host può cambiare distretto. La scelta verrà applicata a tutta la squadra.</p>}
         </div>
@@ -428,8 +436,12 @@ export default function UnifiedAvventura3D() {
 
   const changeCity = useCallback((nextCityId) => {
     if (!isHost || !sessionId || busy || nextCityId === session?.world_state?.city_id) return;
+    if (!unlockedDistrictIds.includes(nextCityId)) {
+      setAbilityToast("Portale sigillato: completa la Sfida della Fiducia del distretto precedente per ottenere la sua Gemma.");
+      return;
+    }
     return runSessionAction(() => worldSession.setCity(sessionId, nextCityId));
-  }, [isHost, sessionId, busy, session?.world_state?.city_id, runSessionAction]);
+  }, [isHost, sessionId, busy, session?.world_state?.city_id, runSessionAction, unlockedDistrictIds]);
 
 
   const handleAdventureEvent = useCallback((event) => {
@@ -485,7 +497,8 @@ export default function UnifiedAvventura3D() {
       return;
     }
     if(event.type==="district-portal"&&event.cityId===activeCityId){
-      if(!event.targetCityId){setAbilityToast("Hai completato la progressione dei distretti disponibili.");return;}
+      if(!event.targetCityId){setAbilityToast("Non ci sono altri distretti da sbloccare in questo portale.");return;}
+      if(!unlockedDistrictIds.includes(event.targetCityId)){setAbilityToast("Il sigillo è ancora chiuso. Vinci la Sfida della Fiducia del distretto precedente per ottenere la Gemma.");return;}
       if(!isHost){setAbilityToast("Chiedi all'host di attivare il portale.");return;}
       if(!sessionId){setError("Il portale richiede una sessione attiva.");return;}
       void runSessionAction(()=>worldSession.setCity(sessionId,event.targetCityId));
@@ -769,7 +782,6 @@ export default function UnifiedAvventura3D() {
           onDungeonBossDefeated={handleDungeonBossDefeated}
           difficulty={adventureDifficulty}
           sharedDefeatedLeaderIds={sharedDefeatedLeaderIds}
-          grantAllFactionGems={isPersonalTester}
           menuContent={adventureMenuContent}
           hideExitMenuAction
         />
