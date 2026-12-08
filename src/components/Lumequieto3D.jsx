@@ -480,7 +480,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     pathMesh.position.set((x1+x2)/2,.052,(z1+z2)/2);
     pathMesh.receiveShadow=true;scene.add(pathMesh);
    };
-   const houseSpots=getAdventureCityHouseLayout(activeCity.biome);
+   const houseSpots=getAdventureCityHouseLayout(activeCity.biome).map(([x,z])=>[x*1.35,z*1.35]);
    houseSpots.forEach(([x,z])=>{const doorApproach=getAdventureHouseDoorApproach(x,z);addPath(0,-15,doorApproach.x,doorApproach.z,2.1);});
    // Nuova area meridionale esplorabile, collegata alla piazza e ai sentieri residenziali.
    addPath(0,-15,0,-58,3.1);
@@ -510,13 +510,13 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     const benchIndex=interactables.filter(item=>item.type==="bench").length;
     interactables.push({type:"bench",id:activeCity.id+"-bench-"+benchIndex,name:"Panchina",dialogue:"Ti siedi qualche istante. Il distretto si fa silenzioso e puoi riprendere il viaggio con calma.",position:bench.position,cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction});
    };
-   ADVENTURE_CITY_BENCH_SPOTS.forEach(([x,z],index)=>addBench(x,z,index%2?-.35:.35));
+   ADVENTURE_CITY_BENCH_SPOTS.forEach(([x,z],index)=>addBench(x*1.35,z*1.35,index%2?-.35:.35));
    const addPlanter=(x,z)=>{
     const base=new THREE.Mesh(new THREE.CylinderGeometry(.68,.78,.34,10),streetStone);base.position.set(x,.17,z);scene.add(base);
     const plantMaterial=activeCity.biome==="lava"?lampGlow:mat(activeCity.biome==="candy"?"#f1a4c7":activeCity.biome==="ocean"?"#65bcae":"#75a95d");
     for(let j=0;j<3;j++){const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.55+j*.12,6),wood);stem.position.set(x+(j-1)*.27,.55,z);scene.add(stem);const bloom=new THREE.Mesh(new THREE.SphereGeometry(.2,8,7),j%2?lampGlow:plantMaterial);bloom.position.set(x+(j-1)*.27,.88+j*.1,z);scene.add(bloom);}
    };
-   ADVENTURE_CITY_PLANTER_SPOTS.forEach(([x,z])=>addPlanter(x,z));
+   ADVENTURE_CITY_PLANTER_SPOTS.forEach(([x,z])=>addPlanter(x*1.35,z*1.35));
    const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const residents=activeCity.npcs||[];
    houseSpots.forEach(([x,z],i)=>{
@@ -533,7 +533,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const legacySpecials=activeCity.specials||ADVENTURE_CITY_SPECIALS[activeCity.id]||[];
    legacySpecials.forEach((item,index)=>addLegacyCitySpecial(activeCity,item,index));
    residents.slice(0,6).forEach((resident,index)=>{
-    const angle=index*Math.PI/3-Math.PI/2,radius=index%2?10:7.8;
+    const angle=index*Math.PI/3-Math.PI/2,radius=index%2?15.5:12.5;
     const questGiver=index===(activeCity.id==="lumequieto"?2:0)&&getResidentQuestResourceNodes(activeCity.id,activeCity.faction).length>0;
     const npcX=questGiver?-15:Math.cos(angle)*radius*1.55,npcZ=questGiver?-30:-15+Math.sin(angle)*radius*1.55;
     const sognatoreName=addNpc(resident.id,resident.name,npcX,npcZ,activeCity.accent,index%2?"#654b78":"#80583d",resident.dialogue,questGiver?"resident-quest":"npc",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction});
@@ -648,7 +648,7 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
     const starCoreMat=new THREE.MeshBasicMaterial({color:"#c8ffff"});
     const starGlowMat=new THREE.MeshBasicMaterial({color:"#65e8f2",transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false});
     for(let i=0;i<58;i++){
-     const angle=i*2.399,ring=24+(i%5)*3.2,x=Math.cos(angle)*ring,y=15+(i%7)*2.1,z=-15+Math.sin(angle)*ring;
+     const angle=i*2.399,ring=31+(i%5)*4.1,x=Math.cos(angle)*ring,y=15+(i%7)*2.1,z=-27+Math.sin(angle)*ring;
      const star=new THREE.Group();star.position.set(x,y,z);
      const core=new THREE.Mesh(new THREE.SphereGeometry(.055+(i%4)*.018,8,7),starCoreMat);star.add(core);
      const halo=new THREE.Mesh(new THREE.SphereGeometry(.16+(i%3)*.035,8,7),starGlowMat);star.add(halo);
@@ -738,9 +738,9 @@ export default function Lumequieto3D({cityId="lumequieto",stage=0,restorePositio
    const cloudShadowTint=cloudTint.clone().multiplyScalar(.58);
    for(let i=0;i<11;i++){
     const angle=i*2.399963229728653;
-    const radius=27+(i%4)*3.8;
+    const radius=32+(i%4)*4.2;
     const cloud=new THREE.Group();
-    cloud.position.set(Math.cos(angle)*radius,8+(i%4)*2.15,-15+Math.sin(angle)*radius);
+    cloud.position.set(Math.cos(angle)*radius,8+(i%4)*2.15,-27+Math.sin(angle)*radius);
     cloud.userData.phase=i*.83;
     cloud.userData.baseY=cloud.position.y;
     for(let puff=0;puff<5;puff++){
