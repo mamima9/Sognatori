@@ -1,5 +1,5 @@
-import { typeBonus } from "./typeChart";
-import { bm } from "./battleMessages";
+import { typeBonus } from "./typeChart.js";
+import { bm } from "./battleMessages.js";
 
 export function initBattleSognatore(t) {
   return {
