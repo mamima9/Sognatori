@@ -2,11 +2,12 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const ADVENTURE_GLB_MODELS = Object.freeze({
-  biglia: "/models/biglia.glb",
-  brama: "/models/brama.glb",
   cancucc: "/models/Cancuccio_ottimizzato%20(1).glb",
+  cervio: "/models/cervio.glb",
   gunvallo: "/models/gunvallo.glb",
+  ripple: "/models/ripple.glb",
   rullino: "/models/model%20(5).glb",
+  talpitrippa: "/models/talpitrippa.glb",
 });
 
 export function isAdventureGLBCharacter(characterId) {
