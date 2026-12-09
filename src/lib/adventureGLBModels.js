@@ -37,7 +37,7 @@ export async function loadAdventureGLBModel(characterId, { targetHeight = 2.15 }
   asset.updateMatrixWorld(true);
   const scaledBounds = new THREE.Box3().setFromObject(asset);
   const scaledCenter = scaledBounds.getCenter(new THREE.Vector3());
-  asset.position.set(-scaledCenter.x, -scaledBounds.min.y + 0.012, -scaledCenter.z);
+  asset.position.set(-scaledCenter.x, -scaledBounds.min.y + 0.015, -scaledCenter.z);
   asset.updateMatrixWorld(true);
   const floorOffset = asset.position.y;
 
