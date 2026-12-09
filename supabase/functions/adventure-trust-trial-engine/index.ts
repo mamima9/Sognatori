@@ -30,6 +30,8 @@ function resolveBattleTurn(state: any) {
   const pBench = player.bench;
   const eActive = enemy.active;
   const eBench = enemy.bench;
+  const playerIdsBeforeSwitch = pActive.map((s) => s.id);
+  const enemyIdsBeforeSwitch = eActive.map((s) => s.id);
   const logs: string[] = [];
 
   const playerActions = state.actions || {};
@@ -39,7 +41,9 @@ function resolveBattleTurn(state: any) {
     actions.forEach((action, index) => {
       if (!action || action.type !== "switch") return;
       const slot = byId ? active.findIndex((s) => s?.id === action.actorId) : index;
-      const benchIndex = bench.findIndex((s) => s?.id === action.targetId && !s.fainted);
+      const benchIndex = byId
+        ? bench.findIndex((s) => s?.id === action.targetId && !s.fainted)
+        : (Number.isInteger(action.benchIdx) && bench[action.benchIdx] && !bench[action.benchIdx].fainted ? action.benchIdx : -1);
       if (slot < 0 || !active[slot] || benchIndex < 0) return;
       const outgoing = active[slot];
       const incoming = bench[benchIndex];
@@ -86,14 +90,22 @@ function resolveBattleTurn(state: any) {
   playerActionList.forEach((action) => {
     if (action.type !== "attack") return;
     const attacker = pActive.find((s) => s.id === action.actorId);
-    const target = eActive.find((s) => s.id === action.targetId && !s.fainted);
+    let target = eActive.find((s) => s.id === action.targetId && !s.fainted);
+    if (!target) {
+      const originalSlot = enemyIdsBeforeSwitch.indexOf(action.targetId);
+      if (originalSlot >= 0 && alive(eActive[originalSlot])) target = eActive[originalSlot];
+    }
     if (attacker && target) playerAttacks.push({ attacker, target });
   });
   const enemyAttacks = [];
   enemyActions.forEach((action, index) => {
     if (action?.type !== "attack") return;
     const attacker = eActive[index];
-    const target = pActive.find((s) => s.id === action.targetId && !s.fainted);
+    let target = pActive.find((s) => s.id === action.targetId && !s.fainted);
+    if (!target) {
+      const originalSlot = playerIdsBeforeSwitch.indexOf(action.targetId);
+      if (originalSlot >= 0 && alive(pActive[originalSlot])) target = pActive[originalSlot];
+    }
     if (attacker && target) enemyAttacks.push({ attacker, target });
   });
 
