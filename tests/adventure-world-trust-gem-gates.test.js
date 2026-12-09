@@ -7,6 +7,7 @@ const session = readFileSync(new URL("../src/lib/adventureWorldSession.js", impo
 const cities = readFileSync(new URL("../src/lib/adventureWorldCities.js", import.meta.url), "utf8");
 const campaignData = readFileSync(new URL("../src/lib/adventureCampaignData.js", import.meta.url), "utf8");
 const campaign = readFileSync(new URL("../src/components/game/AdventureCampaign.jsx", import.meta.url), "utf8");
+const route = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
 
 test("the faction trial catalog has exactly twelve trials and excludes Arabnite", () => {
   const block = campaignData.match(/export const ADVENTURE_CITIES = \[([\s\S]*?)\n\];/);
@@ -39,11 +40,16 @@ test("Trust Gem progression is twelve sequential faction trials, with Arabnite a
   assert.match(migration, /grant execute on function public\.adventure_world_set_city\(uuid,text\) to authenticated/);
 });
 
-test("Trust Gems render as faction-colored faceted crystals in the Adventure menu", () => {
-  assert.match(campaign, /function FactionTrustGem/);
-  assert.match(campaign, /Gemma di Fiducia/);
-  assert.match(campaign, /ADVENTURE_CITIES\.map\(\(city\) => \{ const earned/);
-  assert.match(campaign, /linearGradient/);
-  assert.match(campaign, /Conquistata/);
-  assert.match(campaign, /Sigillata/);
+test("Trust Gem progression is presented once as Pokemon-style faction medals in the Adventure menu", () => {
+  assert.match(campaign, /export function FactionMedal/);
+  assert.match(campaign, /case "Demone"/);
+  assert.match(campaign, /case "Robot"/);
+  assert.match(campaign, /case "Natura"/);
+  assert.match(route, /import AdventureCampaign, \{ FactionMedal \}/);
+  assert.match(route, /MEDAGLIE DELLA FIDUCIA/);
+  assert.match(route, /trustGemRecords\.map/);
+  assert.match(route, /<FactionMedal faction=\{gem\.faction\}/);
+  assert.match(route, /CONQUISTATA/);
+  assert.match(route, /DA CONQUISTARE/);
+  assert.doesNotMatch(campaign, /function FactionTrustGem|Gemme di Fiducia/);
 });
