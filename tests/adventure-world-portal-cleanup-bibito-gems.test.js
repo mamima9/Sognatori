@@ -6,8 +6,7 @@ const scene = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.
 const page = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
 
 test("district portal interaction does not open explanatory dialog text", () => {
-  assert.match(scene, /"district-portal"\]\)\.includes\(nearby\.type\)/);
-  assert.match(scene, /"torso-graffiti","district-portal"/);
+  assert.ok(scene.includes('"torso-graffiti","district-portal"].includes(nearby.type)'), "district portals must be excluded from explanatory dialogs");
   assert.match(scene, /type:"district-portal",id:"district-portal-"/);
   assert.doesNotMatch(scene, /Per attraversarlo devi aver ottenuto la Gemma della Fiducia/);
 });
