@@ -4,6 +4,7 @@ import test from "node:test";
 
 const scene = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
 const page = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
+const portalGemMigration = readFileSync(new URL("../supabase/migrations/202612090001_adventure_world_unlock_matching_faction_portal_by_trust_gem.sql", import.meta.url), "utf8");
 
 test("district portal interaction does not open explanatory dialog text", () => {
   assert.ok(scene.includes('"torso-graffiti","district-portal"].includes(nearby.type)'), "district portals must be excluded from explanatory dialogs");
@@ -17,4 +18,12 @@ test("Bibito account sees all Trust Gems as conquered and can use every district
   assert.match(page, /isDistrictUnlockedByTrustGems\(session\?\.world_state, event\.targetCityId, isPersonalTester\)/);
   assert.match(page, /grantAllFactionGems=\{isPersonalTester\}/);
   assert.doesNotMatch(page, /DISTRETTO DA SBLOCCARE/);
+});
+
+
+test("each earned faction Trust Gem unlocks its own matching district portal independently", () => {
+  assert.match(page, /defeatedFactionLeaders\.includes\(districtId\)/);
+  assert.match(portalGemMigration, /if not \(v_defeated \? p_city_id\) then/);
+  assert.doesNotMatch(portalGemMigration, /highestUnlockedIndex|v_unlocked_count/);
+  assert.match(portalGemMigration, /p_city_id <> all\(array\['demone','arabnite'\]::text\[\]\)/);
 });
