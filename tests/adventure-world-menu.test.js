@@ -24,8 +24,8 @@ test("adventure menu contains consultable quests, materials and field kits witho
   assert.match(route, /FactionMedal/);
   assert.doesNotMatch(campaign, /Gemme di Fiducia|FactionTrustGem/);
   assert.match(route, /obtainedTrustGemCount\/12/);
-  assert.match(route, /OTTENUTA/);
-  assert.match(route, /NON OTTENUTA/);
+  assert.match(route, /CONQUISTATA/);
+  assert.match(route, /DA CONQUISTARE/);
 });
 
 test("district changes are removed from the menu and remain portal-only", () => {
