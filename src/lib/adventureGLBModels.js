@@ -5,6 +5,8 @@ const ADVENTURE_GLB_MODELS = Object.freeze({
   cancucc: "/models/Cancuccio_ottimizzato%20(1).glb",
   cervio: "/models/cervio.glb",
   gunvallo: "/models/gunvallo.glb",
+  "moci-moci": "/moci%20moci.glb",
+  piocino: "/piocino.glb",
   ripple: "/models/ripple.glb",
   rullino: "/models/model%20(5).glb",
   talpitrippa: "/models/talpitrippa.glb",
