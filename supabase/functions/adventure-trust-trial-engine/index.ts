@@ -14,6 +14,7 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+const alive = (s: any) => Boolean(s && !s.fainted && Number(s.hp) > 0);
 
 function activeAndBench(team: any[], activeIds: string[]) {
   const active = activeIds.map((id) => team.find((s) => s.id === id)).filter(Boolean);
