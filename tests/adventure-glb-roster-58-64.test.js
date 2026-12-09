@@ -15,7 +15,7 @@ const entries = [
 
 test("Sognatori 58-62 have GLB assets registered for Avventura", () => {
   for (const entry of entries) {
-    assert.match(roster, new RegExp('numero: ' + entry.number + '[\\s\\S]{0,100}id: "' + entry.id + '"'));
+    assert.match(roster, new RegExp('id: "' + entry.id + '"[\\s\\S]{0,100}numero: ' + entry.number));
     assert.match(models, new RegExp(entry.id + ': "/models/' + entry.file.replace(".", "\\\\.") + '"'));
     assert.ok(existsSync(new URL("../public/models/" + entry.file, import.meta.url)), "missing " + entry.file);
   }
