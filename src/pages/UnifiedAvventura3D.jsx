@@ -28,8 +28,8 @@ const TEXT = "#fff4df";
 const EMPTY_SHARED_LEADER_IDS = Object.freeze([]);
 const TRUST_GEM_DISTRICT_ORDER = ADVENTURE_WORLD_TRUST_GEM_ORDER;
 
-function isDistrictUnlockedByTrustGems(worldState, districtId) {
-  if (districtId === "arabnite") return true;
+function isDistrictUnlockedByTrustGems(worldState, districtId, grantAll = false) {
+  if (grantAll || districtId === "arabnite") return true;
   const targetIndex = TRUST_GEM_DISTRICT_ORDER.indexOf(districtId);
   if (targetIndex < 0) return false;
   const dungeonCompletions = worldState?.progression?.city_dungeon_bosses;
@@ -320,7 +320,10 @@ export default function UnifiedAvventura3D() {
     return total+(Object.values(EXPEDITION_MATERIAL_BY_FACTION).includes(name)&&Number.isFinite(amount)?Math.max(0,Math.floor(amount)):0);
   },0);
   const canCraftFieldKit=fieldKits<3&&kitRecipe.remaining===0;
-  const completedDungeonRecords = progression.city_dungeon_bosses && typeof progression.city_dungeon_bosses === "object" && !Array.isArray(progression.city_dungeon_bosses) ? progression.city_dungeon_bosses : {};
+  const savedDungeonRecords = progression.city_dungeon_bosses && typeof progression.city_dungeon_bosses === "object" && !Array.isArray(progression.city_dungeon_bosses) ? progression.city_dungeon_bosses : {};
+  const completedDungeonRecords = isPersonalTester
+    ? Object.fromEntries(ADVENTURE_WORLD_TRUST_GEM_ORDER.map((districtId) => [districtId, getAdventureCityDungeonBoss(districtId)?.id]).filter(([, bossId]) => !!bossId))
+    : savedDungeonRecords;
   const trustGemRecords = ADVENTURE_WORLD_TRUST_GEM_ORDER.map((districtId) => {
     const district = ADVENTURE_WORLD_CITY_OPTIONS.find((city) => city.id === districtId);
     const dungeonBoss = getAdventureCityDungeonBoss(districtId);
@@ -536,10 +539,7 @@ export default function UnifiedAvventura3D() {
     }
     if(event.type==="district-portal"&&event.cityId===activeCityId){
       if(!event.targetCityId){setAbilityToast("Non ci sono altri distretti da sbloccare in questo portale.");return;}
-      if(!isDistrictUnlockedByTrustGems(session?.world_state, event.targetCityId)){
-        setAbilityToast("DISTRETTO DA SBLOCCARE · Ottieni la Gemma della Fiducia completando la prova del Dungeon del distretto precedente.");
-        return;
-      }
+      if(!isDistrictUnlockedByTrustGems(session?.world_state, event.targetCityId, isPersonalTester)) return;
       if(!isHost){setAbilityToast("Chiedi all'host di attivare il portale.");return;}
       if(!sessionId){setError("Il portale richiede una sessione attiva.");return;}
       void runSessionAction(()=>worldSession.setCity(sessionId,event.targetCityId));
