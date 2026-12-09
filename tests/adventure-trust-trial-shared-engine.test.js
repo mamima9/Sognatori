@@ -45,5 +45,7 @@ test("the shared battle reward is claimed once after a server-confirmed win", ()
   assert.match(migration, /if v_room\.status<>'won' then raise exception 'TRUST_TRIAL_NOT_WON'/);
   assert.match(migration, /if v_room\.reward_claimed then return/);
   assert.match(migration, /adventure_world_complete_city_dungeon_boss/);
+  assert.match(migration, /defeated_faction_leaders/);
+  assert.match(migration, /The matching Trust Gem is the portal-unlock flag/);
   assert.match(engine, /adventure_trust_trial_claim_reward/);
 });
