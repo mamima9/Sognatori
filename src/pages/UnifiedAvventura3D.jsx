@@ -442,7 +442,6 @@ export default function UnifiedAvventura3D() {
       const message = actionError?.message || "";
       if (message.includes("DISTRICT_LOCKED_BY_TRUST_GEM")) {
         setError("");
-        setAbilityToast("DISTRETTO DA SBLOCCARE · Ottieni la Gemma della Fiducia completando la prova del Dungeon del distretto precedente.");
       } else {
         setError(message || "Operazione non riuscita.");
       }
