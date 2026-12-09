@@ -597,7 +597,7 @@ const MAPS=[
        line([[64,24],[96,64],[64,104],[32,64],[64,24]]);line([[64,24],[64,104]]);line([[32,64],[96,64]]);
       }else if(factionSymbol==="amargenta"){
        emblemCtx.beginPath();emblemCtx.ellipse(64,64,23,37,-.55,0,Math.PI*2);emblemCtx.stroke();line([[47,88],[80,40]]);
-      }else{
+      }else if(factionSymbol==="arabnite"){
        // Arabnite: bustina sigillata.
        emblemCtx.strokeRect(39,29,50,70);line([[39,43],[89,43]]);line([[53,35],[75,35]]);line([[64,56],[64,82]]);
       }
