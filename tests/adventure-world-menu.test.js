@@ -20,7 +20,9 @@ test("adventure menu contains consultable quests, materials and field kits witho
   assert.match(route, /KIT DA CAMPO/);
   assert.doesNotMatch(route, /SIGILLI DEI DISTRETTI|REGISTRO DEI 13 SIGILLI|city_activity_claims/);
   assert.match(route, /ADVENTURE_WORLD_TRUST_GEM_ORDER\.map/);
-  assert.match(route, /GEMME DELLA FIDUCIA/);
+  assert.match(route, /MEDAGLIE DELLA FIDUCIA/);
+  assert.match(route, /FactionMedal/);
+  assert.doesNotMatch(campaign, /Gemme di Fiducia|FactionTrustGem/);
   assert.match(route, /obtainedTrustGemCount\/12/);
   assert.match(route, /OTTENUTA/);
   assert.match(route, /NON OTTENUTA/);
