@@ -11,7 +11,7 @@ test("all thirteen districts remain available while the twelve Trust Gems gate f
  assert.equal(ADVENTURE_WORLD_CITY_OPTIONS.length,13);
  assert.match(world,/portalTargets=ADVENTURE_WORLD_CITY_OPTIONS\.map\(district=>district\.id\)\.filter\(id=>id!==activeCity\.id\)/);
  assert.match(route,/ADVENTURE_WORLD_TRUST_GEM_ORDER\.map/);
- assert.match(route,/GEMME DELLA FIDUCIA/);
+ assert.match(route,/MEDAGLIE DELLA FIDUCIA/);
  assert.doesNotMatch(route,/CAMBIA DISTRETTO|Cambia distretto dal menu Avventura/);
  assert.doesNotMatch(route,/option key=\{city\.id\} value=\{city\.id\} disabled=/);
  assert.match(route,/getAdventureCityDungeonBoss/);
