@@ -29,20 +29,10 @@ const EMPTY_SHARED_LEADER_IDS = Object.freeze([]);
 const TRUST_GEM_DISTRICT_ORDER = ADVENTURE_WORLD_TRUST_GEM_ORDER;
 
 function isDistrictUnlockedByTrustGems(worldState, districtId, grantAll = false) {
-  if (grantAll || districtId === "arabnite") return true;
-  const targetIndex = TRUST_GEM_DISTRICT_ORDER.indexOf(districtId);
-  if (targetIndex < 0) return false;
-  const dungeonCompletions = worldState?.progression?.city_dungeon_bosses;
-  const completedDistricts = TRUST_GEM_DISTRICT_ORDER.filter((id) => {
-    const boss = getAdventureCityDungeonBoss(id);
-    return !!boss && dungeonCompletions?.[id] === boss.id;
-  });
-  let highestUnlockedIndex = 0;
-  while (highestUnlockedIndex < TRUST_GEM_DISTRICT_ORDER.length - 1
-    && completedDistricts.includes(TRUST_GEM_DISTRICT_ORDER[highestUnlockedIndex])) {
-    highestUnlockedIndex += 1;
-  }
-  return targetIndex <= highestUnlockedIndex;
+  if (grantAll || districtId === "arabnite" || districtId === TRUST_GEM_DISTRICT_ORDER[0]) return true;
+  if (!TRUST_GEM_DISTRICT_ORDER.includes(districtId)) return false;
+  const defeatedFactionLeaders = worldState?.progression?.defeated_faction_leaders;
+  return Array.isArray(defeatedFactionLeaders) && defeatedFactionLeaders.includes(districtId);
 }
 const MUTED = "#b7c5b5";
 const buttonStyle = {
