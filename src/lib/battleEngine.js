@@ -1441,8 +1441,7 @@ export function applyEndOfTurn(
     ) {
       applyMod(s, "att", 3, allActive);
       s.slurpoAthTriggered = true;
-      log_it.push("ATH: Slurpo raggiunge il terzo turno in campo e ottiene +3 ATT!");
-      log_en.push("ATH: Slurpo gains +3 ATK on its third turn in battle!");
+      log.push("ATH: Slurpo raggiunge il terzo turno in campo e ottiene +3 ATT!");
     }
 
     // Dominance protegge solo durante il turno d'ingresso.
