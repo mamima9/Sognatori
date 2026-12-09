@@ -165,6 +165,7 @@ Deno.serve(async (req) => {
   if (authError || !authData.user) return json({ error: "AUTH_REQUIRED" }, 401);
   const service = createClient(url, serviceKey, { auth: { persistSession: false } });
 
+  let resolvingRoomId: string | null = null;
   try {
     const { mode, roomId } = await req.json();
     if (!roomId || typeof roomId !== "string") return json({ error: "ROOM_REQUIRED" }, 400);
@@ -224,6 +225,7 @@ Deno.serve(async (req) => {
         if (String(claimError.message).includes("INCOMPLETE")) return json({ ok: true, waiting: true });
         throw claimError;
       }
+      resolvingRoomId = roomId;
       const previous = claim.battle_state;
       const next = resolveBattleTurn(previous);
       const { error: commitError } = await service.rpc("adventure_trust_trial_commit_resolution_internal", {
@@ -233,6 +235,7 @@ Deno.serve(async (req) => {
         p_result: next.result,
       });
       if (commitError) throw commitError;
+      resolvingRoomId = null;
       let reward = null;
       if (next.result === "won") {
         const { data, error } = await userClient.rpc("adventure_trust_trial_claim_reward", { p_room_id: roomId });
@@ -243,6 +246,9 @@ Deno.serve(async (req) => {
     }
     return json({ error: "UNKNOWN_MODE" }, 400);
   } catch (error) {
+    if (resolvingRoomId) {
+      await service.rpc("adventure_trust_trial_release_resolution_internal", { p_room_id: resolvingRoomId }).catch(() => undefined);
+    }
     console.error("adventure-trust-trial-engine", error);
     return json({ error: error?.message || "TRUST_TRIAL_ENGINE_FAILED" }, 400);
   }
