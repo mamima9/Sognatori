@@ -83,7 +83,7 @@ begin
   ) then raise exception 'ACTOR_NOT_ACTIVE'; end if;
 
   v_action_type:=p_action->>'type';
-  if v_action_type is null or v_action_type not in ('attack','protect','switch') then raise exception 'INVALID_TRUST_TRIAL_ACTION_TYPE'; end if;
+  if v_action_type is null or v_action_type not in ('attack','protect') then raise exception 'INVALID_TRUST_TRIAL_ACTION_TYPE'; end if;
   if v_action_type='attack' then
     v_target_id:=p_action->>'targetId';
     if not exists(select 1 from jsonb_array_elements(v_state->'enemy_team') e
