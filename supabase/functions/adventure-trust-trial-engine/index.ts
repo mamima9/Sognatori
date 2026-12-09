@@ -246,7 +246,7 @@ Deno.serve(async (req) => {
       return json({ ok: true, status: next.result === "continue" ? "battle" : next.result, turn: next.turn, log: next.log, reward });
     }
     return json({ error: "UNKNOWN_MODE" }, 400);
-  } catch (error) {
+  } catch (error: any) {
     if (resolvingRoomId) {
       await service.rpc("adventure_trust_trial_release_resolution_internal", { p_room_id: resolvingRoomId }).catch(() => undefined);
     }
