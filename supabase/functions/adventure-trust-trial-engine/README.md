@@ -15,7 +15,7 @@ La lobby richiama automaticamente la funzione quando la squadra è pronta. Ogni 
 ## Struttura della battaglia
 
 - Quattro Sognatori alleati contro quattro custodi generati dal roster ufficiale della fazione del distretto.
-- Due Sognatori attivi per lato e due in panchina.
+- Tutti e quattro i Sognatori alleati e tutti e quattro i custodi sono in campo: ogni partecipante controlla nello stesso turno i propri personaggi assegnati.
 - Ogni giocatore può inviare mosse solo per i Sognatori che ha selezionato.
 - Attacchi, protezione, sostituzioni, abilità, IA, HP e cronaca sono risolti sul server.
 - Lo snapshot è condiviso dalla stanza; i client lo leggono dalla stessa riga Supabase.
