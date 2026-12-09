@@ -173,7 +173,7 @@ language plpgsql
 security definer
 set search_path=public,pg_temp
 as $$
-declare v_user uuid:=auth.uid(); v_room public.adventure_trust_trial_rooms; v_result jsonb;
+declare v_user uuid:=auth.uid(); v_room public.adventure_trust_trial_rooms; v_result jsonb; v_world jsonb; v_progression jsonb; v_defeated jsonb; v_revision integer:=0;
 begin
   if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
   select * into v_room from public.adventure_trust_trial_rooms where id=p_room_id for update;
@@ -184,6 +184,50 @@ begin
   if v_room.status<>'won' then raise exception 'TRUST_TRIAL_NOT_WON'; end if;
   if v_room.reward_claimed then return jsonb_build_object('ok',true,'already_claimed',true); end if;
   v_result:=public.adventure_world_complete_city_dungeon_boss(v_room.session_id,v_room.district_id,v_room.boss_id);
+  -- The matching Trust Gem is the portal-unlock flag used by adventure_world_set_city.
+  select world_state into v_world from public.adventure_world_sessions where id=v_room.session_id for update;
+  v_progression:=coalesce(v_world->'progression','{}'::jsonb);
+  v_defeated:=coalesce(v_progression->'defeated_faction_leaders','[]'::jsonb);
+  if jsonb_typeof(v_defeated) is distinct from 'array' then raise exception 'INVALID_TRUST_GEM_STATE'; end if;
+  if not (v_defeated ? v_room.district_id) then
+    v_defeated:=v_defeated || jsonb_build_array(v_room.district_id);
+    v_progression:=jsonb_set(v_progression,'{defeated_faction_leaders}',v_defeated,true);
+    if coalesce(v_world->>'revision','')~'^[0-9]{1,9}
+  return v_result || jsonb_build_object('already_claimed',false);
+end;
+$$;
+
+revoke all on function public.adventure_trust_trial_start_battle_internal(uuid,jsonb,jsonb) from public,anon,authenticated;
+revoke all on function public.adventure_trust_trial_claim_resolution_internal(uuid) from public,anon,authenticated;
+revoke all on function public.adventure_trust_trial_commit_resolution_internal(uuid,integer,jsonb,text) from public,anon,authenticated;
+grant execute on function public.adventure_trust_trial_start_battle_internal(uuid,jsonb,jsonb) to service_role;
+grant execute on function public.adventure_trust_trial_claim_resolution_internal(uuid) to service_role;
+grant execute on function public.adventure_trust_trial_commit_resolution_internal(uuid,integer,jsonb,text) to service_role;
+revoke all on function public.adventure_trust_trial_submit_action(uuid,text,jsonb) from public,anon;
+grant execute on function public.adventure_trust_trial_submit_action(uuid,text,jsonb) to authenticated;
+revoke all on function public.adventure_trust_trial_claim_reward(uuid) from public,anon;
+grant execute on function public.adventure_trust_trial_claim_reward(uuid) to authenticated;
+
+notify pgrst,'reload schema';
+
+create or replace function public.adventure_trust_trial_release_resolution_internal(p_room_id uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp
+as $$
+begin
+  if coalesce(current_setting('request.jwt.claim.role',true),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  update public.adventure_trust_trial_rooms set status='battle',updated_at=clock_timestamp()
+  where id=p_room_id and status='resolving';
+  return found;
+end;
+$$;
+revoke all on function public.adventure_trust_trial_release_resolution_internal(uuid) from public,anon,authenticated;
+grant execute on function public.adventure_trust_trial_release_resolution_internal(uuid) to service_role;
+notify pgrst,'reload schema';
+ then v_revision:=(v_world->>'revision')::integer; end if;
+    v_world:=jsonb_set(v_world,'{progression}',v_progression,true);
+    v_world:=jsonb_set(v_world,'{revision}',to_jsonb(v_revision+1),true);
+    update public.adventure_world_sessions set world_state=v_world,updated_at=clock_timestamp() where id=v_room.session_id;
+  end if;
   update public.adventure_trust_trial_rooms set reward_claimed=true,updated_at=clock_timestamp() where id=p_room_id;
   return v_result || jsonb_build_object('already_claimed',false);
 end;
