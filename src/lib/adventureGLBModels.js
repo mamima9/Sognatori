@@ -19,6 +19,7 @@ const ADVENTURE_GLB_MODELS = Object.freeze({
   piocino: "/piocino.glb",
   ripple: "/models/ripple.glb",
   rullino: "/models/model%20(5).glb",
+  trix: "/models/model%20(25).glb",
   talpitrippa: "/models/talpitrippa.glb",
   biglia: "/models/biglia.glb",
   brama: "/models/brama.glb",
