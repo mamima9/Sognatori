@@ -97,7 +97,7 @@ test("Sognatori #58–#64 load their dedicated GLB models in Adventure", () => {
     assert.match(helper, new RegExp(id + ':\\s*"/models/' + file + '\\.glb"'));
     assert.match(roster, new RegExp('id:\\s*"' + id + '"[\\s\\S]*?numero:\\s*' + numbers[id]));
   }
-  assert.match(scene, /loadAdventureGLBModel\\(sognatore\\.id/);
-  assert.match(scene, /loadAdventureGLBModel\\(avatarCharacter\\.id/);
-  assert.match(scene, /loadAdventureGLBModel\\(p\\.character_id/);
+  assert.match(scene, /loadAdventureGLBModel\(sognatore\.id/);
+  assert.match(scene, /loadAdventureGLBModel\(avatarCharacter\.id/);
+  assert.match(scene, /loadAdventureGLBModel\(p\.character_id/);
 });
