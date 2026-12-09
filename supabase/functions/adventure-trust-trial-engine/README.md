@@ -17,7 +17,7 @@ La lobby richiama automaticamente la funzione quando la squadra è pronta. Ogni 
 - Quattro Sognatori alleati contro quattro custodi generati dal roster ufficiale della fazione del distretto.
 - Tutti e quattro i Sognatori alleati e tutti e quattro i custodi sono in campo: ogni partecipante controlla nello stesso turno i propri personaggi assegnati.
 - Ogni giocatore può inviare mosse solo per i Sognatori che ha selezionato.
-- Attacchi, protezione, sostituzioni, abilità, IA, HP e cronaca sono risolti sul server.
+- Attacchi, protezione, abilità, IA, HP e cronaca sono risolti sul server.
 - Lo snapshot è condiviso dalla stanza; i client lo leggono dalla stessa riga Supabase.
 - La vittoria chiama la RPC transazionale già usata per completare il dungeon e marcare la ricompensa come riscossa.
 
