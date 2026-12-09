@@ -9,10 +9,10 @@ const cities = await readFile(new URL("../src/lib/adventureWorldCities.js", impo
 
 test("Gunvallo uses its dedicated GLB model for the selected avatar, wild encounter and multiplayer avatar", () => {
   assert.match(helper, /gunvallo:\s*"\\/models\\/gunvallo\\.glb"/);
-  assert.match(roster, /id:\s*"gunvallo"[\\s\\S]*?nome:\s*"Gunvallo"/);
-  assert.match(scene, /loadAdventureGLBModel\\(avatarCharacter\\.id/);
-  assert.match(scene, /loadAdventureGLBModel\\(sognatore\\.id/);
-  assert.match(scene, /loadAdventureGLBModel\\(p\\.character_id/);
+  assert.match(roster, /id:\s*"gunvallo"[\s\S]*?nome:\s*"Gunvallo"/);
+  assert.match(scene, /loadAdventureGLBModel\(avatarCharacter\.id/);
+  assert.match(scene, /loadAdventureGLBModel\(sognatore\.id/);
+  assert.match(scene, /loadAdventureGLBModel\(p\.character_id/);
 });
 
 test("Biglia and Brama use dedicated GLB assets in Adventure", () => {
