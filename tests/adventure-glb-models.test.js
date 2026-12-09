@@ -25,6 +25,8 @@ test("every uploaded GLB asset is registered for its official Sognatore in Adven
   assert.match(helper, /gunvallo:\s*"\/models\/gunvallo\.glb"/);
   assert.match(helper, /ripple:\s*"\/models\/ripple\.glb"/);
   assert.match(helper, /rullino:\s*"\/models\/model%20\(5\)\.glb"/);
+  assert.match(helper, /trix:\s*"\/models\/model%20\(25\)\.glb"/);
+  assert.match(roster, /id:\s*"trix"[\s\S]*?nome:\s*"Trix"/);
   assert.match(helper, /talpitrippa:\s*"\/models\/talpitrippa\.glb"/);
   assert.match(scene, /loadAdventureGLBModel\(sognatore\.id/);
   assert.match(scene, /loadAdventureGLBModel\(avatarCharacter\.id/);
