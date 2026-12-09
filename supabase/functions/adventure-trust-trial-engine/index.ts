@@ -1,0 +1,229 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import {
+  initBattleSognatore, onEntry, aiChooseActions, orderActions,
+  processAction, applyEndOfTurn, resetStatsOnBench,
+} from "../../../src/lib/battleEngine.js";
+import { ROSTER } from "../../../src/lib/sognatoriData.js";
+import { buildCityTeam } from "../../../src/lib/adventureCampaignData.js";
+import { getAdventureCityDungeonBoss } from "../../../src/lib/adventureCityDungeonBosses.js";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+
+function activeAndBench(team: any[], activeIds: string[]) {
+  const active = activeIds.map((id) => team.find((s) => s.id === id)).filter(Boolean);
+  const bench = team.filter((s) => !activeIds.includes(s.id));
+  return { active, bench };
+}
+
+function resolveBattleTurn(state: any) {
+  const playerTeam = clone(state.player_team);
+  const enemyTeam = clone(state.enemy_team);
+  const player = activeAndBench(playerTeam, state.active_player_ids);
+  const enemy = activeAndBench(enemyTeam, state.active_enemy_ids);
+  const pActive = player.active;
+  const pBench = player.bench;
+  const eActive = enemy.active;
+  const eBench = enemy.bench;
+  const logs: string[] = [];
+
+  const playerActions = state.actions || {};
+  const enemyActions = aiChooseActions(eActive, pActive, eBench);
+
+  const switchSide = (active: any[], bench: any[], actions: any[], byId = false) => {
+    actions.forEach((action, index) => {
+      if (!action || action.type !== "switch") return;
+      const slot = byId ? active.findIndex((s) => s?.id === action.actorId) : index;
+      const benchIndex = bench.findIndex((s) => s?.id === action.targetId && !s.fainted);
+      if (slot < 0 || !active[slot] || benchIndex < 0) return;
+      const outgoing = active[slot];
+      const incoming = bench[benchIndex];
+      resetStatsOnBench(outgoing);
+      incoming.protectedLastTurn = false;
+      incoming.protectedThisTurn = false;
+      active[slot] = incoming;
+      bench[benchIndex] = outgoing;
+      logs.push(outgoing.nome + " lascia il campo. Entra " + incoming.nome + ".");
+      logs.push(...onEntry(incoming, active, active === pActive ? eActive : pActive, "it"));
+    });
+  };
+
+  const playerActionList = pActive.map((actor) => ({ ...(playerActions[actor.id] || {}), actorId: actor.id }));
+  switchSide(pActive, pBench, playerActionList, true);
+  switchSide(eActive, eBench, enemyActions, false);
+
+  playerActionList.forEach((action) => {
+    const actor = pActive.find((s) => s.id === action.actorId);
+    if (action.type === "protect" && actor && !actor.protectedLastTurn && !actor.fainted) {
+      actor.protectedThisTurn = true;
+      if (actor.abilKey === "crunchypat_avalanche" && !actor.abilityNullified) {
+        actor.statMods.att = (actor.statMods.att || 0) + 1;
+        actor.statMods.dif = (actor.statMods.dif || 0) + 1;
+        actor.statMods.vel = (actor.statMods.vel || 0) + 1;
+      }
+      logs.push(actor.nome + " si protegge.");
+    }
+  });
+  enemyActions.forEach((action, index) => {
+    const actor = eActive[index];
+    if (action?.type === "protect" && actor && !actor.protectedLastTurn && !actor.fainted) {
+      actor.protectedThisTurn = true;
+      if (actor.abilKey === "crunchypat_avalanche" && !actor.abilityNullified) {
+        actor.statMods.att = (actor.statMods.att || 0) + 1;
+        actor.statMods.dif = (actor.statMods.dif || 0) + 1;
+        actor.statMods.vel = (actor.statMods.vel || 0) + 1;
+      }
+      logs.push(actor.nome + " si protegge.");
+    }
+  });
+
+  const playerAttacks = [];
+  playerActionList.forEach((action) => {
+    if (action.type !== "attack") return;
+    const attacker = pActive.find((s) => s.id === action.actorId);
+    const target = eActive.find((s) => s.id === action.targetId && !s.fainted);
+    if (attacker && target) playerAttacks.push({ attacker, target });
+  });
+  const enemyAttacks = [];
+  enemyActions.forEach((action, index) => {
+    if (action?.type !== "attack") return;
+    const attacker = eActive[index];
+    const target = pActive.find((s) => s.id === action.targetId && !s.fainted);
+    if (attacker && target) enemyAttacks.push({ attacker, target });
+  });
+
+  const ordered = orderActions(pActive, eActive, playerAttacks, enemyAttacks);
+  ordered.forEach((action) => {
+    const result = processAction(action, "it");
+    logs.push(...(result.log || []));
+  });
+  logs.push(...applyEndOfTurn([...pActive, ...eActive], "it"));
+
+  const refill = (active: any[], bench: any[], opponents: any[]) => {
+    active.forEach((s, slot) => {
+      if (!s?.fainted) return;
+      const next = bench.findIndex((candidate) => candidate && !candidate.fainted && candidate.hp > 0);
+      if (next < 0) return;
+      const incoming = bench[next];
+      bench[next] = s;
+      active[slot] = incoming;
+      incoming.protectedLastTurn = false;
+      incoming.protectedThisTurn = false;
+      logs.push("Entra " + incoming.nome + " al posto di " + s.nome + ".");
+      logs.push(...onEntry(incoming, active, opponents, "it"));
+    });
+  };
+  refill(pActive, pBench, eActive);
+  refill(eActive, eBench, pActive);
+
+  const nextPlayerTeam = [...pActive, ...pBench];
+  const nextEnemyTeam = [...eActive, ...eBench];
+  const playersAlive = nextPlayerTeam.some((s) => s && !s.fainted && s.hp > 0);
+  const enemiesAlive = nextEnemyTeam.some((s) => s && !s.fainted && s.hp > 0);
+  const result = !enemiesAlive ? "won" : !playersAlive ? "lost" : "continue";
+  return {
+    ...state,
+    player_team: nextPlayerTeam,
+    enemy_team: nextEnemyTeam,
+    active_player_ids: pActive.map((s) => s.id),
+    active_enemy_ids: eActive.map((s) => s.id),
+    actions: {},
+    turn: Number(state.turn || 1) + 1,
+    log: [...(state.log || []), ...logs].slice(-120),
+    result,
+  };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
+  const url = Deno.env.get("SUPABASE_URL");
+  const anon = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const authorization = req.headers.get("Authorization");
+  if (!url || !anon || !serviceKey || !authorization) return json({ error: "MISSING_CONFIGURATION_OR_AUTH" }, 401);
+
+  const userClient = createClient(url, anon, { global: { headers: { Authorization: authorization } } });
+  const { data: authData, error: authError } = await userClient.auth.getUser();
+  if (authError || !authData.user) return json({ error: "AUTH_REQUIRED" }, 401);
+  const service = createClient(url, serviceKey, { auth: { persistSession: false } });
+
+  try {
+    const { mode, roomId } = await req.json();
+    if (!roomId || typeof roomId !== "string") return json({ error: "ROOM_REQUIRED" }, 400);
+    const { data: member } = await userClient.from("adventure_trust_trial_players")
+      .select("room_id").eq("room_id", roomId).eq("user_id", authData.user.id).maybeSingle();
+    if (!member) return json({ error: "NOT_A_TRUST_TRIAL_MEMBER" }, 403);
+
+    if (mode === "start") {
+      const { data: room, error: roomError } = await userClient.from("adventure_trust_trial_rooms")
+        .select("id,status,district_id,boss_id,active_player_ids").eq("id", roomId).single();
+      if (roomError) throw roomError;
+      if (room.status === "battle") return json({ ok: true, status: "battle" });
+      if (room.status !== "battle_ready") return json({ error: "TRUST_TRIAL_NOT_READY" }, 409);
+      const { data: members, error: membersError } = await userClient.from("adventure_trust_trial_players")
+        .select("user_id,selected_sognatori,joined_at").eq("room_id", roomId).order("joined_at");
+      if (membersError) throw membersError;
+      const assignments = (members || []).filter((p) => room.active_player_ids.includes(p.user_id));
+      const ids = assignments.flatMap((p) => p.selected_sognatori || []);
+      if (ids.length !== 4 || new Set(ids).size !== 4) throw new Error("TRUST_TRIAL_REQUIRES_FOUR_UNIQUE_SOGNATORI");
+      const playerTeam = ids.map((id) => {
+        const character = ROSTER.find((s) => s.id === id);
+        if (!character) throw new Error("UNKNOWN_SOGNATORE:" + id);
+        return initBattleSognatore({ ...character, id: character.id, ownerId: assignments.find((p) => p.selected_sognatori.includes(id))?.user_id });
+      });
+      const boss = getAdventureCityDungeonBoss(room.district_id);
+      if (!boss || boss.id !== room.boss_id) throw new Error("INVALID_DUNGEON_BOSS");
+      const enemyTeam = buildCityTeam(boss.faction, room.district_id).map((s) => initBattleSognatore(s));
+      if (enemyTeam.length !== 4) throw new Error("DUNGEON_CUSTODIAN_TEAM_UNAVAILABLE");
+      const state = {
+        version: 1, turn: 1, revision: 1,
+        player_team: playerTeam, enemy_team: enemyTeam,
+        active_player_ids: playerTeam.slice(0, 2).map((s) => s.id),
+        active_enemy_ids: enemyTeam.slice(0, 2).map((s) => s.id),
+        actions: {}, log: ["La Prova di Fiducia ha inizio. Quattro Sognatori affrontano i custodi del distretto."],
+        result: "continue",
+      };
+      const ownerMap = Object.fromEntries(playerTeam.map((s) => [s.id, s.ownerId]));
+      const { error } = await service.rpc("adventure_trust_trial_start_battle_internal", {
+        p_room_id: roomId, p_battle_state: state, p_owner_map: ownerMap,
+      });
+      if (error && !String(error.message).includes("already")) throw error;
+      return json({ ok: true, status: "battle" });
+    }
+
+    if (mode === "resolve") {
+      const { data: claim, error: claimError } = await service.rpc("adventure_trust_trial_claim_resolution_internal", { p_room_id: roomId });
+      if (claimError) {
+        if (String(claimError.message).includes("INCOMPLETE")) return json({ ok: true, waiting: true });
+        throw claimError;
+      }
+      const previous = claim.battle_state;
+      const next = resolveBattleTurn(previous);
+      const { error: commitError } = await service.rpc("adventure_trust_trial_commit_resolution_internal", {
+        p_room_id: roomId,
+        p_expected_revision: claim.revision,
+        p_battle_state: next,
+        p_result: next.result,
+      });
+      if (commitError) throw commitError;
+      let reward = null;
+      if (next.result === "won") {
+        const { data, error } = await userClient.rpc("adventure_trust_trial_claim_reward", { p_room_id: roomId });
+        if (error) throw error;
+        reward = data;
+      }
+      return json({ ok: true, status: next.result === "continue" ? "battle" : next.result, turn: next.turn, log: next.log, reward });
+    }
+    return json({ error: "UNKNOWN_MODE" }, 400);
+  } catch (error) {
+    console.error("adventure-trust-trial-engine", error);
+    return json({ error: error?.message || "TRUST_TRIAL_ENGINE_FAILED" }, 400);
+  }
+});
