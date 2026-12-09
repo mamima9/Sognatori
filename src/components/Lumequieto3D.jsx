@@ -914,21 +914,19 @@ if(abilityRequested&&!controlsHiddenRef.current){
       else abilityFeedbackRef.current?.("Avvicinati a una parete per scalarla con Moci-Moci.");
     }else if(active==="piocino"){
       jumpRequested=true;abilityFeedbackRef.current?.("Piocino prende il volo! Tieni premuto Spazio per svolazzare.");
-    }else if(active==="cervio"&&city?.id==="arabnite"){
-      dashDirection.copy(forward);dashTimer=.48;abilityFeedbackRef.current?.("Cervio · Scatto delle Dune!");
-    }else if(active==="rullino"&&city?.id==="arabnite"){
+    }else if(active==="cervio"){
+      dashDirection.copy(forward);dashTimer=.48;abilityFeedbackRef.current?.("Cervio · Scatto!");
+    }else if(active==="rullino"){
       const onIce=Math.abs(avatar.position.x)<5&&avatar.position.z<-8&&avatar.position.z>-25;
       if(onIce){skateTimer=.8;abilityFeedbackRef.current?.("Rullino · Curva sul ghiaccio!");}
       else{jumpRequested=true;abilityFeedbackRef.current?.("Rullino · Salto pattinato!");}
-    }else if(active==="gunvallo"&&city?.id==="arabnite"){
+    }else if(active==="gunvallo"){
       const shot=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshStandardMaterial({color:"#ff70b8",emissive:"#d52d86",emissiveIntensity:.7,roughness:.25}));
       shot.position.set(avatar.position.x,1.65,avatar.position.z);shot.castShadow=true;scene.add(shot);
       const dir=new THREE.Vector3(forward.x,.08,forward.z).normalize();candyShots.push({mesh:shot,velocity:dir.multiplyScalar(22),life:2.2});
-      abilityFeedbackRef.current?.("Gunvallo spara una caramella! Mira ai barattoli.");
-    }else if(active==="gunvallo"){
-      abilityFeedbackRef.current?.("Gunvallo può colpire i barattoli nel bazar di Arabnite.");
+      abilityFeedbackRef.current?.("Gunvallo spara una caramella! Mira ai bersagli.");
     }else{
-      abilityFeedbackRef.current?.("Questa abilità non è disponibile in questo distretto.");
+      abilityFeedbackRef.current?.("Abilità non disponibile per questo Sognatore.");
     }
   }
   if(climbingWall&&abilityCharacterRef.current==="moci-moci"){
