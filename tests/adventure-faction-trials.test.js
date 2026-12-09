@@ -15,7 +15,7 @@ test("all thirteen districts remain available while the twelve Trust Gems gate f
  assert.doesNotMatch(route,/CAMBIA DISTRETTO|Cambia distretto dal menu Avventura/);
  assert.doesNotMatch(route,/option key=\{city\.id\} value=\{city\.id\} disabled=/);
  assert.match(route,/getAdventureCityDungeonBoss/);
- assert.match(route,/dungeonCompletions\?\.\[id\] === boss\.id/);
+ assert.match(route,/defeatedFactionLeaders\.includes\(districtId\)/);
  assert.match(route,/completedDungeonRecords\[districtId\] === dungeonBoss\.id/);
  assert.match(route,/isDistrictUnlockedByTrustGems/);
  assert.match(route,/DISTRICT_LOCKED_BY_TRUST_GEM/);
