@@ -28,8 +28,8 @@ test("faction portals use the destination district palette and explain Trust Gem
  assert.match(world,/targetDistrict\.id === "amargenta"[\s\S]*?#6F4E37/);
  assert.match(world,/color:portalColor/);
  assert.match(world,/emissive:portalColor/);
- assert.match(world,/targetDistrict\.id==="arabnite"[\s\S]*?Bustine da collezione incastonate/i);
- assert.match(world,/targetDistrict\.id==="amargenta"[\s\S]*?chicchi di caffè incastonati/i);
+ assert.match(world,/targetDistrict\.id\s*===\s*"arabnite"[\s\S]*?Bustine da collezione incastonate/i);
+ assert.match(world,/targetDistrict\.id\s*===\s*"amargenta"[\s\S]*?chicchi di caffè incastonati/i);
  assert.match(world,/name:"Portale · "\+targetDistrict\.city\+" · Fazione "\+targetDistrict\.faction/);
  assert.match(world,/Gemma della Fiducia richiesta/);
  assert.match(route,/event\.type==="district-portal"/);
