@@ -8,7 +8,7 @@ const roster = await readFile(new URL("../src/lib/sognatoriData.js", import.meta
 const cities = await readFile(new URL("../src/lib/adventureWorldCities.js", import.meta.url), "utf8");
 
 test("Gunvallo uses its dedicated GLB model for the selected avatar, wild encounter and multiplayer avatar", () => {
-  assert.match(helper, /gunvallo:\s*"\\/models\\/gunvallo\\.glb"/);
+  assert.match(helper, /gunvallo:\s*"\/models\/gunvallo\.glb"/);
   assert.match(roster, /id:\s*"gunvallo"[\s\S]*?nome:\s*"Gunvallo"/);
   assert.match(scene, /loadAdventureGLBModel\(avatarCharacter\.id/);
   assert.match(scene, /loadAdventureGLBModel\(sognatore\.id/);
