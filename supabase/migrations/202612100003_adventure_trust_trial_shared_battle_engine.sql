@@ -83,7 +83,7 @@ begin
   ) then raise exception 'ACTOR_NOT_ACTIVE'; end if;
 
   v_action_type:=p_action->>'type';
-  if v_action_type not in ('attack','protect','switch') then raise exception 'INVALID_TRUST_TRIAL_ACTION_TYPE'; end if;
+  if v_action_type is null or v_action_type not in ('attack','protect','switch') then raise exception 'INVALID_TRUST_TRIAL_ACTION_TYPE'; end if;
   if v_action_type='attack' then
     v_target_id:=p_action->>'targetId';
     if not exists(select 1 from jsonb_array_elements(v_state->'enemy_team') e
@@ -200,4 +200,18 @@ grant execute on function public.adventure_trust_trial_submit_action(uuid,text,j
 revoke all on function public.adventure_trust_trial_claim_reward(uuid) from public,anon;
 grant execute on function public.adventure_trust_trial_claim_reward(uuid) to authenticated;
 
+notify pgrst,'reload schema';
+
+create or replace function public.adventure_trust_trial_release_resolution_internal(p_room_id uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp
+as $$
+begin
+  if coalesce(current_setting('request.jwt.claim.role',true),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  update public.adventure_trust_trial_rooms set status='battle',updated_at=clock_timestamp()
+  where id=p_room_id and status='resolving';
+  return found;
+end;
+$$;
+revoke all on function public.adventure_trust_trial_release_resolution_internal(uuid) from public,anon,authenticated;
+grant execute on function public.adventure_trust_trial_release_resolution_internal(uuid) to service_role;
 notify pgrst,'reload schema';
