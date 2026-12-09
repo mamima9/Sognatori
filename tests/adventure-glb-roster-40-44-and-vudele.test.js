@@ -17,7 +17,7 @@ const entries = [
 test("Newly uploaded Sognatori GLBs are registered for Avventura", () => {
   for (const entry of entries) {
     assert.match(roster, new RegExp('id: "' + entry.id + '"'));
-    assert.ok(models.includes(entry.id + ': "/models/' + entry.file + '"'), "missing mapping for " + entry.id);
+    assert.ok((models.includes(entry.id + ': "/models/' + entry.file + '"') || models.includes('"' + entry.id + '": "/models/' + entry.file + '"')), "missing mapping for " + entry.id);
     assert.ok(existsSync(new URL("../public/models/" + (entry.diskFile || entry.file), import.meta.url)), "missing GLB " + entry.id);
   }
 });
