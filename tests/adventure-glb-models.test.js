@@ -61,3 +61,25 @@ test("Player GLB ground offset is preserved during idle and walk animation", () 
   assert.match(helper, /model\.userData\.groundLift = 0/);
   assert.match(scene, /const groundOffset=Number\.isFinite\(model\.userData\?\.groundLift\)\?model\.userData\.groundLift:model\.position\.y;model\.position\.y=groundOffset\+rig\.position\.y/);
 });
+
+test("Sognatori #30–#39 load their dedicated GLB models in Adventure", () => {
+  const models = {
+    eriiro: "eriiro",
+    chino: "chino",
+    ponte: "ponte",
+    roccota: "roccot%C3%A0",
+    slurpo: "slurpo",
+    riwi: "riwi",
+    torosucco: "torosucco",
+    crunchypat: "crunchpat",
+    talamos: "talamos",
+    pingcake: "pingcake",
+  };
+  for (const [id, file] of Object.entries(models)) {
+    assert.match(helper, new RegExp(id + ':\\s*"/models/' + file + '\\.glb"'));
+    assert.match(roster, new RegExp('id:\\s*"' + id + '"'));
+  }
+  assert.match(scene, /loadAdventureGLBModel\\(sognatore\\.id/);
+  assert.match(scene, /loadAdventureGLBModel\\(avatarCharacter\\.id/);
+  assert.match(scene, /loadAdventureGLBModel\\(p\\.character_id/);
+});
