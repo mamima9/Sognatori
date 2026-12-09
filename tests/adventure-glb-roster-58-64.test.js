@@ -23,8 +23,8 @@ test("Sognatori 58-64 have GLB assets registered for Avventura", () => {
   }
 });
 
-test("Sognatore 63 Trix remains without a GLB and has no substitute assigned", () => {
-  assert.match(roster, /id: "trix"/);
-  assert.doesNotMatch(models, /trix:/);
-  assert.equal(existsSync(new URL("../public/models/trix.glb", import.meta.url)), false);
+test("Sognatore 63 Trix uses its dedicated model (25) GLB", () => {
+  assert.match(roster, /id: "trix"[\\s\\S]{0,100}numero: 63/);
+  assert.match(models, /trix: "\\/models\\/model%20\\(25\\)\\.glb"/);
+  assert.equal(existsSync(new URL("../public/models/model (25).glb", import.meta.url)), true);
 });
