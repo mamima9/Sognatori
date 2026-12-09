@@ -12,23 +12,23 @@ const ids=["demone","robot","natura","nuvola","umano","luce","dolce","marino","o
 const bossLines=bossData.split("\n");
 test("thirteen non-Lumequieto cities have one authored dungeon boss and reward",()=>{
   for(const id of ids){
-    assert.match(bossData,new RegExp(id+": Object\\.freeze"));
+    assert.ok(bossData.includes(id + ": Object.freeze"));
     const entry=bossLines.find(line=>line.trim().startsWith(id+":"));
     assert.ok(entry, "missing authored boss for "+id);
     assert.match(entry, /id:"[^"]+-warden"/);
   }
-  assert.equal((bossData.match(/reward:\\{coins:/g)||[]).length,13);
+  assert.equal((bossData.match(/reward:\{coins:/g)||[]).length,13);
 });
 test("each city spawns an interactable dungeon warden routed to the multiplayer trust-trial lobby",()=>{
-  assert.match(scene,/getAdventureCityDungeonBoss\\(activeCity\\.id\\)/);
-  assert.match(scene,/"dungeon-boss",\\{dungeonBossId:/);
-  assert.match(route,/event\\.type==="dungeon-boss"&&event\\.cityId===activeCityId/);
-  assert.match(route,/setTrustTrialEvent\\(\\.\\.\\.event/);
-  assert.match(route,/AdventureTrustTrialLobby/);
+  assert.ok(scene.includes("getAdventureCityDungeonBoss(activeCity.id)"));
+  assert.ok(scene.includes('"dungeon-boss",{dungeonBossId:'));
+  assert.ok(route.includes('event.type==="dungeon-boss"&&event.cityId===activeCityId'));
+  assert.ok(route.includes("setTrustTrialEvent({...event"));
+  assert.ok(route.includes("AdventureTrustTrialLobby"));
 });
 test("warden rewards are validated by city, active membership and persisted idempotently",()=>{
   for(const token of ["auth.uid()","NOT_A_SESSION_MEMBER","SESSION_NOT_ACTIVE","AVVENTURA_CITY_MISMATCH","already_defeated","for update","city_dungeon_bosses","city_dungeon_rewards"])assert.ok(migration.includes(token));
-  assert.match(session,/completeCityDungeonBoss\\(sessionId, cityId, bossId\\)/);
-  assert.match(migration,/revoke all on function public\\.adventure_world_complete_city_dungeon_boss/);
-  assert.doesNotMatch(migration,/delete from|truncate|drop table|update public\\.(profiles|sognatore_cards|sognatore_card_instances)/i);
+  assert.ok(session.includes("completeCityDungeonBoss(sessionId, cityId, bossId)"));
+  assert.ok(migration.includes("revoke all on function public.adventure_world_complete_city_dungeon_boss"));
+  assert.doesNotMatch(migration,/delete from|truncate|drop table|update public\.(profiles|sognatore_cards|sognatore_card_instances)/i);
 });
