@@ -10,23 +10,52 @@ import {
   getAdventureWorldAbilityCoverage,
 } from "../src/lib/adventureWorldAbilities.js";
 
-test("the 3D catalog records only the seven abilities already implemented", () => {
+test("the 3D catalog records all eleven implemented traversal abilities", () => {
   assert.deepEqual(Object.keys(ADVENTURE_WORLD_ABILITIES).sort(), [
+    "cancucc",
     "cervio",
     "gunvallo",
+    "lumen",
     "moci-moci",
     "piocino",
     "ripple",
     "rullino",
+    "sanlegno",
     "talpitrippa",
+    "trix",
   ]);
-  for (const ability of Object.values(ADVENTURE_WORLD_ABILITIES)) {
-    assert.ok(ability.name);
-    assert.ok(ability.icon);
-    assert.ok(ability.label);
-    assert.equal(ability.activation, "F");
-    assert.ok(ability.behavior);
+  for (const [id, ability] of Object.entries(ADVENTURE_WORLD_ABILITIES)) {
+    assert.ok(ability.name, id);
+    assert.ok(ability.icon, id);
+    assert.ok(ability.label, id);
+    assert.ok(ability.activation, id);
+    assert.ok(ability.behavior, id);
+    if (!ability.passive) assert.equal(ability.activation, "F", id);
   }
+});
+
+test("Trix and Lumen emit passive ambient light", () => {
+  for (const id of ["trix", "lumen"]) {
+    const ability = getAdventureWorldAbility(id);
+    assert.equal(ability.id, "glow");
+    assert.equal(ability.passive, true);
+    assert.equal(ability.activation, "Passiva");
+    assert.match(ability.behavior, /luce soffusa/i);
+  }
+});
+
+test("Sanlegno can ignite and intensify nearby torches", () => {
+  const ability = getAdventureWorldAbility("sanlegno");
+  assert.equal(ability.id, "flame-boost");
+  assert.match(ability.behavior, /accende le torce/i);
+  assert.match(ability.behavior, /ravviva le fiamme/i);
+});
+
+test("Cancucc performs a hare-like dash and forward dive", () => {
+  const ability = getAdventureWorldAbility("cancucc");
+  assert.equal(ability.id, "hare-dive");
+  assert.match(ability.behavior, /scatto rapidissimo/i);
+  assert.match(ability.behavior, /tuffo in avanti/i);
 });
 
 test("Gunvallo keeps the candy-shot to bazaar-coin reward loop", () => {
@@ -74,8 +103,8 @@ test("unknown and malformed character IDs never receive a fabricated ability", (
 test("the full 64-character field-ability audit stays explicit", () => {
   const coverage = getAdventureWorldAbilityCoverage(ROSTER);
   assert.equal(ROSTER.length, 64, "the canonical character roster must remain intact");
-  assert.equal(coverage.implemented.length, 7);
-  assert.equal(coverage.pending.length, 57);
+  assert.equal(coverage.implemented.length, 11);
+  assert.equal(coverage.pending.length, 53);
   assert.equal(coverage.implemented.length + coverage.pending.length, 64);
 });
 
