@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabase";
 import Lumequieto3D from "@/components/Lumequieto3D";
-import AdventureCampaign from "@/components/game/AdventureCampaign";
+import AdventureCampaign, { FactionMedal } from "@/components/game/AdventureCampaign";
 import InfameRolePanel from "@/components/game/InfameRolePanel";
 import AdventureHouseInterior from "@/components/game/AdventureHouseInterior";
 import ArabniteCollectionPanel from "@/components/game/ArabniteCollectionPanel";
@@ -353,20 +353,20 @@ export default function UnifiedAvventura3D() {
         </div>
       </details>
       <details open style={{border:"1px solid #d6b77a55",borderRadius:13,background:"#ffffff08",overflow:"hidden"}}>
-        <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>💎 GEMME DELLA FIDUCIA · {obtainedTrustGemCount}/12</summary>
+        <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>🏅 MEDAGLIE DELLA FIDUCIA · {obtainedTrustGemCount}/12</summary>
         <div style={{padding:"0 14px 14px",display:"grid",gap:9}}>
-          <div style={{fontSize:11,color:"#b7c5b5",lineHeight:1.5}}>Ogni gemma viene assegnata quando la squadra completa il Dungeon della fazione. I progressi sono condivisi e sincronizzati online.</div>
+          <div style={{fontSize:11,color:"#b7c5b5",lineHeight:1.5}}>Conquista la medaglia di ogni fazione completando il suo Dungeon. I progressi sono condivisi e sincronizzati online.</div>
           <div style={{height:7,borderRadius:99,background:"#ffffff18",overflow:"hidden"}}>
             <div style={{height:"100%",width:(obtainedTrustGemCount/12*100)+"%",borderRadius:99,background:"linear-gradient(90deg,#7ccf9a,#f2cb83)",transition:"width .25s ease"}} />
           </div>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7}}>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8}}>
             {trustGemRecords.map((gem)=>(
-              <div key={gem.id} style={{display:"flex",alignItems:"center",gap:8,minWidth:0,padding:"8px 9px",borderRadius:10,border:"1px solid "+(gem.obtained?gem.accent+"99":"#ffffff18"),background:gem.obtained?gem.accent+"18":"#00000020",opacity:gem.obtained?1:.58}}>
-                <span aria-hidden="true" style={{width:25,height:25,flex:"0 0 25px",display:"grid",placeItems:"center",borderRadius:"50%",background:gem.obtained?gem.accent:"#58615c",boxShadow:gem.obtained?"0 0 12px "+gem.accent+"88":"none",color:"#152019",fontSize:13}}>◆</span>
-                <span style={{minWidth:0,display:"grid",gap:2}}>
-                  <strong style={{fontSize:10,color:gem.obtained?"#fff4df":"#b7c5b5",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{gem.faction}</strong>
-                  <span style={{fontSize:9,color:gem.obtained?gem.accent:"#9aa59b"}}>{gem.obtained?"✓ OTTENUTA":"NON OTTENUTA"}</span>
-                </span>
+              <div key={gem.id} aria-label={(gem.obtained?"Medaglia conquistata: ":"Medaglia non conquistata: ")+gem.faction} style={{display:"grid",justifyItems:"center",alignContent:"start",gap:4,minWidth:0,padding:"9px 5px 8px",borderRadius:12,border:"1px solid "+(gem.obtained?gem.accent+"aa":"#ffffff18"),background:gem.obtained?"linear-gradient(145deg,"+gem.accent+"24,#00000030)":"#00000020"}}>
+                <div style={{filter:gem.obtained?"none":"grayscale(1) opacity(.32)",transform:gem.obtained?"translateY(-1px)":"none",transition:"filter .2s ease,transform .2s ease"}}>
+                  <FactionMedal faction={gem.faction}/>
+                </div>
+                <strong style={{maxWidth:"100%",fontSize:9,color:gem.obtained?"#fff4df":"#aab3aa",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",textTransform:"uppercase",letterSpacing:".04em"}}>{gem.faction}</strong>
+                <span style={{fontSize:7,fontWeight:900,letterSpacing:".08em",color:gem.obtained?gem.accent:"#778078"}}>{gem.obtained?"✓ CONQUISTATA":"DA CONQUISTARE"}</span>
               </div>
             ))}
           </div>
