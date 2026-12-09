@@ -38,3 +38,12 @@ test("Trust Gem progression is twelve sequential faction trials, with Arabnite a
   assert.match(migration, /revoke all on function public\.adventure_world_record_trust_gem/);
   assert.match(migration, /grant execute on function public\.adventure_world_set_city\(uuid,text\) to authenticated/);
 });
+
+test("Trust Gems render as faction-colored faceted crystals in the Adventure menu", () => {
+  assert.match(campaign, /function FactionTrustGem/);
+  assert.match(campaign, /Gemma di Fiducia/);
+  assert.match(campaign, /ADVENTURE_CITIES\.map\(\(city\) => \{ const earned/);
+  assert.match(campaign, /linearGradient/);
+  assert.match(campaign, /Conquistata/);
+  assert.match(campaign, /Sigillata/);
+});
