@@ -152,7 +152,7 @@ function loadSave(key) {
   }
 }
 
-function FactionMedal({ faction }) {
+export function FactionMedal({ faction }) {
   const outline = "#25212a";
   const medal = (fill, extra = {}) => ({ fill, stroke: outline, strokeWidth: 2.6, strokeLinejoin: "round", ...extra });
   let shape = null;
@@ -215,23 +215,6 @@ function FactionMedal({ faction }) {
   return <svg viewBox="0 0 50 52" role="img" aria-label={"Medaglia " + faction} className="h-10 w-10 drop-shadow-[0_2px_5px_rgba(0,0,0,.55)]">{shape}</svg>;
 }
 
-function FactionTrustGem({ faction, color, unlocked }) {
-  const gemColor = color || "#a78bfa";
-  const safeId = faction.replace(/[^a-z0-9]/gi, "");
-  return <div className={`relative flex flex-col items-center gap-1 rounded-xl border px-1.5 py-2 transition ${unlocked ? "border-white/20 bg-white/[.07]" : "border-white/[.06] bg-black/20 opacity-45"}`}>
-    <svg viewBox="0 0 64 72" role="img" aria-label={unlocked ? "Gemma di Fiducia " + faction : "Gemma di Fiducia non ancora conquistata: " + faction} className="h-12 w-11 overflow-visible">
-      <defs><linearGradient id={`trust-gem-${safeId}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#ffffff" stopOpacity={unlocked ? ".95" : ".18"} /><stop offset="38%" stopColor={gemColor} /><stop offset="100%" stopColor="#111827" /></linearGradient></defs>
-      {unlocked && <path d="M32 3L57 23L49 57L32 69L15 57L7 23Z" fill={gemColor} opacity=".3" />}
-      <path d="M32 4L55 21L49 55L32 68L15 55L9 21Z" fill={unlocked ? `url(#trust-gem-${safeId})` : "#303746"} stroke={unlocked ? gemColor : "#667085"} strokeWidth="2.5" />
-      <path d="M9 21L25 24L32 4L39 24L55 21L32 68Z" fill="#ffffff" opacity={unlocked ? ".18" : ".04"} />
-      <path d="M25 24L39 24L49 55L32 68L15 55Z" fill="#020617" opacity=".22" />
-      <path d="M9 21L25 24L15 55M55 21L39 24L49 55M25 24L32 68L39 24" fill="none" stroke="#ffffff" strokeOpacity={unlocked ? ".5" : ".12"} strokeWidth="1.5" />
-      {unlocked ? <path d="M32 29L35 35L42 36L37 41L38 48L32 44L26 48L27 41L22 36L29 35Z" fill="#fff8d8" stroke="#fff" strokeWidth=".8" /> : <><path d="M25 34V29A7 7 0 0 1 39 29V34M22 34H42V49H22Z" fill="#111827" stroke="#8993a5" strokeWidth="2" /></>}
-    </svg>
-    <span className={`max-w-full truncate text-[8px] font-black uppercase tracking-wide ${unlocked ? "text-white/85" : "text-white/35"}`}>{faction}</span>
-    <span className={`text-[7px] font-bold uppercase tracking-wider ${unlocked ? "text-emerald-200" : "text-white/25"}`}>{unlocked ? "Conquistata" : "Sigillata"}</span>
-  </div>;
-}
 
 export default function AdventureCampaign({ userKey, player, facing = { x: 0, y: -1 }, walking = false, encounter, wildEncounter, onClose, onWildClose, onPauseChange, onRestart, onLeaderDefeated, onDungeonBossDefeated, menuContent, hideExitMenuAction = false, onAbandonSession, grantAllFactionGems = false, difficulty = "normale", sharedDefeatedLeaderIds = [] }) {
   const storageKey = "sognatori-adventure-v1-" + (userKey || "guest");
@@ -635,15 +618,6 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
       {!encounter && phase !== "battle" && <div className="pointer-events-none fixed inset-0 z-[210]">
         <div className={`pointer-events-auto fixed right-4 top-16 bottom-4 z-[200] flex w-[min(24rem,calc(100vw-2rem))] flex-col overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-white/15 bg-slate-950/95 p-3 text-white shadow-2xl backdrop-blur-md ${menuOpen ? "" : "hidden"}`}>
             {menuContent}
-            <section className="mt-2 rounded-2xl border border-amber-200/15 bg-gradient-to-br from-[#171b2c] to-[#101522] p-3">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <div><div className="text-[10px] font-black uppercase tracking-[.18em] text-amber-100">Gemme di Fiducia</div><div className="mt-1 text-[9px] text-white/45">Le reliquie delle dodici fazioni</div></div>
-                <span className="rounded-full border border-amber-200/20 bg-amber-100/10 px-2 py-1 text-[10px] font-black tabular-nums text-amber-100">{new Set([...(save.factionGems || []).map((gem) => gem.leaderId), ...(save.conqueredLeaders || [])].filter((id) => ADVENTURE_CITIES.some((city) => city.id === id))).size}/12</span>
-              </div>
-              <div className="grid grid-cols-4 gap-2">
-                {ADVENTURE_CITIES.map((city) => { const earned = (save.factionGems || []).some((gem) => gem.leaderId === city.id) || (save.conqueredLeaders || []).includes(city.id); return <FactionTrustGem key={city.id} faction={city.faction} color={city.color} unlocked={earned} />; })}
-              </div>
-            </section>
             <button onClick={() => { setPanel("party"); setMenuOpen(false); }} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-black text-emerald-100 hover:bg-white/10">
               <span>SQUADRA</span><span className="text-emerald-200">{party.length}/4</span>
             </button>
