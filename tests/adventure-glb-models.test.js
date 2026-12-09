@@ -7,6 +7,14 @@ const scene = await readFile(new URL("../src/components/Lumequieto3D.jsx", impor
 const roster = await readFile(new URL("../src/lib/sognatoriData.js", import.meta.url), "utf8");
 const cities = await readFile(new URL("../src/lib/adventureWorldCities.js", import.meta.url), "utf8");
 
+test("Gunvallo uses its dedicated GLB model for the selected avatar, wild encounter and multiplayer avatar", () => {
+  assert.match(helper, /gunvallo:\s*"\\/models\\/gunvallo\\.glb"/);
+  assert.match(roster, /id:\s*"gunvallo"[\\s\\S]*?nome:\s*"Gunvallo"/);
+  assert.match(scene, /loadAdventureGLBModel\\(avatarCharacter\\.id/);
+  assert.match(scene, /loadAdventureGLBModel\\(sognatore\\.id/);
+  assert.match(scene, /loadAdventureGLBModel\\(p\\.character_id/);
+});
+
 test("Biglia and Brama use dedicated GLB assets in Adventure", () => {
   assert.match(helper, /biglia:\s*"\/models\/biglia\.glb"/);
   assert.match(helper, /brama:\s*"\/models\/brama\.glb"/);
