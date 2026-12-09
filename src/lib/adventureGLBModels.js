@@ -78,7 +78,7 @@ export async function loadAdventureGLBModel(characterId, { targetHeight = 2.15 }
   }
 
   model.userData.adventureGLBCharacter = id;
-  model.userData.groundLift = 0;
+  model.userData.groundLift = model.position.y;
   model.updateMatrixWorld(true);
   return model;
 }
