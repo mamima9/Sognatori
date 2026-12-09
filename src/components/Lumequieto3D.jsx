@@ -561,6 +561,52 @@ const MAPS=[
      arch.position.set(portalX,2.65,-70);portal.add(arch);
      const gateway=new THREE.Mesh(new THREE.CircleGeometry(.82,32),portalGlow);
      gateway.position.set(portalX,1.45,-70);portal.add(gateway);
+     // Medaglione identificativo: stemma della fazione sopra ogni portale.
+     // I simboli sono disegnati in vettoriale su canvas per restare nitidi e leggibili.
+     const emblemCanvas=document.createElement("canvas");
+     emblemCanvas.width=128;emblemCanvas.height=128;
+     const emblemCtx=emblemCanvas.getContext("2d");
+     if(emblemCtx){
+      emblemCtx.clearRect(0,0,128,128);
+      emblemCtx.fillStyle="#17202a";emblemCtx.beginPath();emblemCtx.arc(64,64,61,0,Math.PI*2);emblemCtx.fill();
+      emblemCtx.strokeStyle=portalColor;emblemCtx.lineWidth=7;emblemCtx.stroke();
+      emblemCtx.strokeStyle="#fff4df";emblemCtx.fillStyle="#fff4df";emblemCtx.lineWidth=7;emblemCtx.lineCap="round";emblemCtx.lineJoin="round";
+      const factionSymbol=targetDistrict.id==="arabnite"?"arabnite":targetDistrict.id==="amargenta"?"amargenta":targetDistrict.faction.toLowerCase();
+      const line=(points)=>{emblemCtx.beginPath();points.forEach(([x,y],i)=>i?emblemCtx.lineTo(x,y):emblemCtx.moveTo(x,y));emblemCtx.stroke();};
+      if(factionSymbol==="demone"){
+       emblemCtx.beginPath();emblemCtx.moveTo(64,99);emblemCtx.bezierCurveTo(22,74,55,57,51,28);emblemCtx.bezierCurveTo(86,48,73,62,91,70);emblemCtx.bezierCurveTo(99,84,82,99,64,99);emblemCtx.stroke();
+      }else if(factionSymbol==="robot"){
+       emblemCtx.beginPath();for(let i=0;i<24;i++){const a=i*Math.PI/12,r=i%3===0?39:31,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r;i?emblemCtx.lineTo(x,y):emblemCtx.moveTo(x,y);}emblemCtx.closePath();emblemCtx.stroke();emblemCtx.beginPath();emblemCtx.arc(64,64,12,0,Math.PI*2);emblemCtx.stroke();
+      }else if(factionSymbol==="natura"){
+       emblemCtx.beginPath();emblemCtx.moveTo(34,91);emblemCtx.quadraticCurveTo(34,35,94,29);emblemCtx.quadraticCurveTo(94,83,34,91);emblemCtx.stroke();line([[35,90],[83,43]]);line([[55,70],[51,48]]);line([[68,57],[88,60]]);
+      }else if(factionSymbol==="nuvola"){
+       emblemCtx.beginPath();emblemCtx.moveTo(31,81);emblemCtx.bezierCurveTo(16,80,20,58,39,57);emblemCtx.bezierCurveTo(42,34,72,29,82,51);emblemCtx.bezierCurveTo(104,45,115,75,94,82);emblemCtx.closePath();emblemCtx.stroke();
+      }else if(factionSymbol==="umano"){
+       emblemCtx.beginPath();emblemCtx.arc(64,39,14,0,Math.PI*2);emblemCtx.stroke();line([[64,55],[64,91]]);line([[64,65],[39,82]]);line([[64,65],[89,82]]);line([[64,91],[45,108]]);line([[64,91],[83,108]]);
+      }else if(factionSymbol==="luce"){
+       emblemCtx.beginPath();emblemCtx.arc(64,64,20,0,Math.PI*2);emblemCtx.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;line([[64+Math.cos(a)*31,64+Math.sin(a)*31],[64+Math.cos(a)*47,64+Math.sin(a)*47]]);}
+      }else if(factionSymbol==="dolce"){
+       emblemCtx.beginPath();emblemCtx.moveTo(64,99);emblemCtx.bezierCurveTo(51,85,27,69,34,49);emblemCtx.bezierCurveTo(41,29,59,34,64,47);emblemCtx.bezierCurveTo(75,26,99,34,97,55);emblemCtx.bezierCurveTo(96,72,77,88,64,99);emblemCtx.stroke();
+      }else if(factionSymbol==="marino"){
+       for(let row=0;row<3;row++){const y=45+row*20;emblemCtx.beginPath();emblemCtx.moveTo(27,y);emblemCtx.bezierCurveTo(43,y-17,56,y+17,72,y);emblemCtx.bezierCurveTo(87,y-17,98,y+10,103,y);emblemCtx.stroke();}
+      }else if(factionSymbol==="orso"){
+       for(let claw=0;claw<3;claw++){const x=43+claw*21;emblemCtx.beginPath();emblemCtx.moveTo(x,96);emblemCtx.quadraticCurveTo(x-9,65,x+3,34);emblemCtx.stroke();}
+      }else if(factionSymbol==="mago"){
+       line([[64,25],[73,52],[101,52],[78,69],[87,98],[64,81],[41,98],[50,69],[27,52],[55,52],[64,25]]);
+      }else if(factionSymbol==="salato"){
+       line([[64,24],[96,64],[64,104],[32,64],[64,24]]);line([[64,24],[64,104]]);line([[32,64],[96,64]]);
+      }else if(factionSymbol==="amargenta"){
+       emblemCtx.beginPath();emblemCtx.ellipse(64,64,23,37,-.55,0,Math.PI*2);emblemCtx.stroke();line([[47,88],[80,40]]);
+      }else{
+       // Arabnite: bustina sigillata.
+       emblemCtx.strokeRect(39,29,50,70);line([[39,43],[89,43]]);line([[53,35],[75,35]]);line([[64,56],[64,82]]);
+      }
+      const emblemTexture=new THREE.CanvasTexture(emblemCanvas);emblemTexture.colorSpace=THREE.SRGBColorSpace;
+      const emblemBadge=new THREE.Mesh(new THREE.PlaneGeometry(.78,.78),new THREE.MeshBasicMaterial({map:emblemTexture,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+      emblemBadge.position.set(portalX,3.92,-69.72);portal.add(emblemBadge);
+      const emblemRing=new THREE.Mesh(new THREE.TorusGeometry(.43,.055,8,32),new THREE.MeshStandardMaterial({color:portalColor,emissive:portalColor,emissiveIntensity:.55,roughness:.3}));
+      emblemRing.position.set(portalX,3.92,-69.74);portal.add(emblemRing);
+     }
      // Arabnite: bustine da collezione incastonate nell'arco.
      if(targetDistrict.id==="arabnite"){
       const packMaterial=new THREE.MeshStandardMaterial({color:"#F5B942",roughness:.42,metalness:.12});
