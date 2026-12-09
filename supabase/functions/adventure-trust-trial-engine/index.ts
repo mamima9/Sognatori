@@ -3,7 +3,7 @@ import {
   initBattleSognatore, onEntry, aiChooseActions, orderActions,
   processAction, applyEndOfTurn, resetStatsOnBench,
 } from "../../../src/lib/battleEngine.js";
-import { ROSTER, ROSTER_AVVENTURA, ROSTER_AMARGENTA, ROSTER_ARABNITE } from "../../../src/lib/sognatoriData.js";
+import { ROSTER, ROSTER_AVVENTURA, ROSTER_AMARGENTA, ROSTER_ARABNITE, TORSO_65 } from "../../../src/lib/sognatoriData.js";
 import { getAdventureCityDungeonBoss } from "../../../src/lib/adventureCityDungeonBosses.js";
 
 const cors = {
@@ -185,7 +185,7 @@ Deno.serve(async (req) => {
       const ids = assignments.flatMap((p) => p.selected_sognatori || []);
       if (ids.length !== 4 || new Set(ids).size !== 4) throw new Error("TRUST_TRIAL_REQUIRES_FOUR_UNIQUE_SOGNATORI");
       const playerTeam = ids.map((id) => {
-        const character = ROSTER.find((s) => s.id === id);
+        const character = id === TORSO_65.id ? TORSO_65 : ROSTER.find((s) => s.id === id);
         if (!character) throw new Error("UNKNOWN_SOGNATORE:" + id);
         return initBattleSognatore({ ...character, id: character.id, ownerId: assignments.find((p) => p.selected_sognatori.includes(id))?.user_id });
       });
