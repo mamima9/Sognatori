@@ -23,7 +23,7 @@ test("wild rigged Sognatori receive deterministic individual autonomous behavior
 });
 
 test("selected articulated avatar follows the movement rig bob", () => {
-  assert.match(source, /characterModelRef\.current\.position\.y=Math\.max\(rig\.position\.y,characterModelRef\.current\.userData\?\.groundLift\|\|0\)/);
+  assert.match(source, /const groundOffset=Number\.isFinite\(model\.userData\?\.groundLift\)\?model\.userData\.groundLift:model\.position\.y;model\.position\.y=groundOffset\+rig\.position\.y/);
   assert.match(source, /characterModelRef\.current=sognatoreModel/);
 });
 
