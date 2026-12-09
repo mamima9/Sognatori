@@ -1,9 +1,9 @@
 /**
  * Catalogo canonico delle abilità attive già presenti nel prototipo 3D.
  *
- * Non assegna abilità fittizie al resto del roster: i personaggi non ancora
- * mappati restano esplicitamente in backlog finché il loro comportamento
- * non viene verificato nel codice o nel design di gioco.
+ * Le abilità sono utilizzabili in tutti i distretti. I requisiti ambientali
+ * (acqua, pareti scalabili, ghiaccio, bersagli) restano parte del comportamento
+ * della singola abilità e non costituiscono blocchi territoriali.
  */
 export const ADVENTURE_WORLD_ABILITIES = Object.freeze({
   talpitrippa: Object.freeze({
@@ -12,7 +12,7 @@ export const ADVENTURE_WORLD_ABILITIES = Object.freeze({
     icon: "⛏",
     label: "SCAVA",
     activation: "F",
-    world: "Amargenta",
+    world: "Tutti i distretti",
     behavior: "Scava una buca nel terreno davanti a sé.",
   }),
   ripple: Object.freeze({
@@ -21,7 +21,7 @@ export const ADVENTURE_WORLD_ABILITIES = Object.freeze({
     icon: "🎣",
     label: "PESCA",
     activation: "F",
-    world: "Amargenta",
+    world: "Tutti i distretti",
     behavior: "Vicino all'acqua pesca un pesce e lo aggiunge all'inventario.",
   }),
   "moci-moci": Object.freeze({
@@ -31,7 +31,7 @@ export const ADVENTURE_WORLD_ABILITIES = Object.freeze({
     label: "SCALA",
     activation: "F",
     hold: "W",
-    world: "Amargenta",
+    world: "Tutti i distretti",
     behavior: "Si aggrappa a una parete scalabile e la risale tenendo W.",
   }),
   piocino: Object.freeze({
@@ -41,16 +41,16 @@ export const ADVENTURE_WORLD_ABILITIES = Object.freeze({
     label: "VOLA",
     activation: "F",
     hold: "Spazio",
-    world: "Amargenta",
-    behavior: "Prende quota e resta in volo tenendo premuto Spazio; può superare il fiume.",
+    world: "Tutti i distretti",
+    behavior: "Prende quota e resta in volo tenendo premuto Spazio.",
   }),
   cervio: Object.freeze({
     id: "dune-dash",
-    name: "Scatto delle Dune",
+    name: "Scatto",
     icon: "💨",
     label: "CORRI",
     activation: "F",
-    world: "Arabnite",
+    world: "Tutti i distretti",
     behavior: "Scatta in avanti con una spinta di movimento.",
   }),
   gunvallo: Object.freeze({
@@ -59,8 +59,8 @@ export const ADVENTURE_WORLD_ABILITIES = Object.freeze({
     icon: "🍬",
     label: "SPARA",
     activation: "F",
-    world: "Arabnite",
-    behavior: "Spara una caramella: colpire un barattolo assegna una moneta del bazar.",
+    world: "Tutti i distretti",
+    behavior: "Spara una caramella; colpire un barattolo del bazar assegna una moneta.",
     rewardRpc: "sognatore_arabnite_claim_jar",
   }),
   rullino: Object.freeze({
@@ -69,8 +69,8 @@ export const ADVENTURE_WORLD_ABILITIES = Object.freeze({
     icon: "⛸",
     label: "PATTINA",
     activation: "F",
-    world: "Arabnite",
-    behavior: "Sul ghiaccio accelera in curva; fuori dal ghiaccio esegue un salto pattinato.",
+    world: "Tutti i distretti",
+    behavior: "Pattina e accelera sul ghiaccio; fuori dal ghiaccio esegue un salto pattinato.",
   }),
 });
 
