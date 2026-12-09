@@ -20,6 +20,11 @@ const ADVENTURE_GLB_MODELS = Object.freeze({
   ripple: "/models/ripple.glb",
   rullino: "/models/model%20(5).glb",
   talpitrippa: "/models/talpitrippa.glb",
+  biglia: "/models/biglia.glb",
+  brama: "/models/brama.glb",
+  lumen: "/models/lumen.glb",
+  ponce: "/models/ponce.glb",
+  sanlegno: "/models/sanlegno.glb",
 });
 
 export function isAdventureGLBCharacter(characterId) {
