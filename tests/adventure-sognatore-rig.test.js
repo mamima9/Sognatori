@@ -313,6 +313,6 @@ test("overworld keeps the avatar aligned to the actual walkable ground surface",
   assert.match(source, /const walkableSurfaces=\[ground\]/);
   assert.match(source, /groundRaycaster\.intersectObjects\(walkableSurfaces,false\)/);
   assert.match(source, /avatar\.position\.y=getGroundHeight\(avatar\.position\.x,avatar\.position\.z\)\+jumpHeight\+climbHeight/);
-  assert.match(source, /characterModelRef\.current\.position\.y=Math\.max/);
+  assert.match(source, /const groundOffset=Number\.isFinite\(model\.userData\?\.groundLift\)\?model\.userData\.groundLift:model\.position\.y;model\.position\.y=groundOffset\+rig\.position\.y/);
   assert.match(source, /rig\.position\.y=Math\.max\(0,Math\.sin\(walk\)\*\.07\)/);
 });
