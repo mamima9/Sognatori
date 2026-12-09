@@ -22,22 +22,25 @@ export async function loadAdventureGLBModel(characterId, { targetHeight = 2.15 }
   if (!url) throw new Error("Modello GLB non configurato: " + id);
 
   const gltf = await new GLTFLoader().loadAsync(url);
-  const model = gltf.scene;
-  model.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(model);
+  const asset = gltf.scene;
+  // Keep the animated asset inside a stable ground-level pivot. The pivot is
+  // positioned by the world; the child owns the model-specific floor offset.
+  const model = new THREE.Group();
+  model.add(asset);
+  asset.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(asset);
   const size = bounds.getSize(new THREE.Vector3());
   if (!Number.isFinite(size.y) || size.y <= 0) throw new Error("Il modello GLB " + id + " non ha dimensioni valide.");
 
-  const scale = targetHeight / size.y;
-  model.scale.setScalar(scale);
-  // Ricalcola i bounds dopo la scala: gestisce correttamente GLB con root/nodi
-  // traslati e garantisce che il punto più basso del modello tocchi il terreno.
-  model.position.set(0, 0, 0);
-  model.updateMatrixWorld(true);
-  const scaledBounds = new THREE.Box3().setFromObject(model);
+  asset.scale.setScalar(targetHeight / size.y);
+  asset.position.set(0, 0, 0);
+  asset.updateMatrixWorld(true);
+  const scaledBounds = new THREE.Box3().setFromObject(asset);
   const scaledCenter = scaledBounds.getCenter(new THREE.Vector3());
-  model.position.set(-scaledCenter.x, -scaledBounds.min.y + 0.015, -scaledCenter.z);
-  model.updateMatrixWorld(true);
+  asset.position.set(-scaledCenter.x, -scaledBounds.min.y + 0.012, -scaledCenter.z);
+  asset.updateMatrixWorld(true);
+  const floorOffset = asset.position.y;
+
   model.traverse((node) => {
     if (!node.isMesh) return;
     node.castShadow = true;
@@ -50,38 +53,67 @@ export async function loadAdventureGLBModel(characterId, { targetHeight = 2.15 }
     });
   });
 
-  // Preserve embedded GLB animations (when present) for the local player,
-  // wild encounters and remote multiplayer avatars.
-  if (Array.isArray(gltf.animations) && gltf.animations.length) {
-    const mixer = new THREE.AnimationMixer(model);
-    const clips = gltf.animations;
-    const findClip = (patterns) => clips.find((clip) => patterns.some((pattern) => pattern.test(clip.name)));
-    const idleClip = findClip([/idle/i, /stand/i, /breath/i]) || clips[0];
-    const walkClip = findClip([/walk/i, /run/i, /move/i, /locomotion/i]) || idleClip;
-    const actions = new Map();
-    const getAction = (clip) => {
-      if (!actions.has(clip)) actions.set(clip, mixer.clipAction(clip));
-      return actions.get(clip);
-    };
-    let activeAction = getAction(idleClip);
-    let lastAnimationTime = null;
-    activeAction.play();
-    model.userData.updateAnimation = (seconds, moving = false) => {
-      const nextAction = getAction(moving ? walkClip : idleClip);
-      if (nextAction !== activeAction) {
-        nextAction.reset().play();
-        activeAction.crossFadeTo(nextAction, 0.22, false);
-        activeAction = nextAction;
-      }
-      const delta = lastAnimationTime === null ? 0 : Math.max(0, Math.min(0.08, seconds - lastAnimationTime));
-      mixer.update(delta);
-      lastAnimationTime = seconds;
-    };
-    model.userData.animationClips = clips.map((clip) => clip.name);
-  }
+  // Prefer authored GLB clips. When a model has no usable locomotion clip,
+  // add a restrained procedural gait using its named bones.
+  const clips = Array.isArray(gltf.animations) ? gltf.animations : [];
+  const mixer = clips.length ? new THREE.AnimationMixer(asset) : null;
+  const findClip = (patterns) => clips.find((clip) => patterns.some((pattern) => pattern.test(clip.name)));
+  const idleClip = findClip([/idle/i, /stand/i, /breath/i]) || clips[0];
+  const walkClip = findClip([/walk/i, /run/i, /move/i, /locomotion/i]);
+  const actions = new Map();
+  const getAction = (clip) => {
+    if (!clip) return null;
+    if (!actions.has(clip)) actions.set(clip, mixer.clipAction(clip));
+    return actions.get(clip);
+  };
+  let activeAction = getAction(idleClip);
+  let lastAnimationTime = null;
+  if (activeAction) activeAction.play();
 
+  const bones = [];
+  asset.traverse((node) => {
+    if (!node.isBone) return;
+    const name = node.name.toLowerCase();
+    let role = null;
+    if (/left.*(leg|thigh|calf)|(leg|thigh|calf).*left|gamba.*sinistra/.test(name)) role = "leftLeg";
+    else if (/right.*(leg|thigh|calf)|(leg|thigh|calf).*right|gamba.*destra/.test(name)) role = "rightLeg";
+    else if (/left.*(arm|shoulder)| (arm|shoulder).*left/.test(name)) role = "leftArm";
+    else if (/right.*(arm|shoulder)|(arm|shoulder).*right/.test(name)) role = "rightArm";
+    else if (/head|neck|testa/.test(name)) role = "head";
+    else if (/spine|chest|torso|body/.test(name)) role = "torso";
+    if (role) bones.push({ node, role, base: node.rotation.clone() });
+  });
+
+  model.userData.updateAnimation = (seconds, moving = false) => {
+    const nextAction = getAction(moving && walkClip ? walkClip : idleClip);
+    if (nextAction && nextAction !== activeAction) {
+      nextAction.reset().play();
+      activeAction?.crossFadeTo(nextAction, 0.28, false);
+      activeAction = nextAction;
+    }
+    const delta = lastAnimationTime === null ? 0 : Math.max(0, Math.min(0.08, seconds - lastAnimationTime));
+    mixer?.update(delta);
+    lastAnimationTime = seconds;
+
+    if (!walkClip || !mixer) {
+      const stride = moving ? Math.sin(seconds * 10.5) : Math.sin(seconds * 1.7) * 0.035;
+      const amount = moving ? 1 : 0.22;
+      bones.forEach(({ node, role, base }) => {
+        node.rotation.copy(base);
+        if (role === "leftLeg") node.rotation.x += stride * 0.48 * amount;
+        if (role === "rightLeg") node.rotation.x -= stride * 0.48 * amount;
+        if (role === "leftArm") node.rotation.x -= stride * 0.3 * amount;
+        if (role === "rightArm") node.rotation.x += stride * 0.3 * amount;
+        if (role === "torso") node.rotation.z += moving ? -0.045 : Math.sin(seconds * 1.7) * 0.012;
+        if (role === "head") node.rotation.z += Math.sin(seconds * 1.35) * 0.018;
+      });
+      // Keep the feet close to the floor: only a tiny breathing lift at rest.
+      asset.position.y = floorOffset + (moving ? Math.abs(Math.sin(seconds * 10.5)) * 0.018 : Math.sin(seconds * 1.7) * 0.004);
+    }
+  };
+  model.userData.animationClips = clips.map((clip) => clip.name);
   model.userData.adventureGLBCharacter = id;
-  model.userData.groundLift = model.position.y;
+  model.userData.groundLift = 0;
   model.updateMatrixWorld(true);
   return model;
 }
