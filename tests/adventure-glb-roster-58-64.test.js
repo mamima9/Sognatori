@@ -11,9 +11,10 @@ const entries = [
   { number: 60, id: "lumen", file: "lumen.glb" },
   { number: 61, id: "ponce", file: "ponce.glb" },
   { number: 62, id: "sanlegno", file: "sanlegno.glb" },
+  { number: 64, id: "vudele", file: "vudele.glb" },
 ];
 
-test("Sognatori 58-62 have GLB assets registered for Avventura", () => {
+test("Sognatori 58-62 and 64 have GLB assets registered for Avventura", () => {
   for (const entry of entries) {
     assert.match(roster, new RegExp('id: "' + entry.id + '"[\\s\\S]{0,100}numero: ' + entry.number));
     assert.ok(models.includes(entry.id + ': "/models/' + entry.file + '"'));
@@ -21,10 +22,8 @@ test("Sognatori 58-62 have GLB assets registered for Avventura", () => {
   }
 });
 
-test("Sognatori 63 and 64 remain without GLB files and must not be assigned a substitute", () => {
-  for (const id of ["trix", "vudele"]) {
-    assert.match(roster, new RegExp('id: "' + id + '"'));
-    assert.doesNotMatch(models, new RegExp(id + ':'));
-    assert.equal(existsSync(new URL("../public/models/" + id + ".glb", import.meta.url)), false);
-  }
+test("Sognatore 63 Trix remains without a GLB and has no substitute assigned", () => {
+  assert.match(roster, /id: "trix"/);
+  assert.doesNotMatch(models, /trix:/);
+  assert.equal(existsSync(new URL("../public/models/trix.glb", import.meta.url)), false);
 });
