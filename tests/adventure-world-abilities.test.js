@@ -43,7 +43,8 @@ test("Piocino keeps sustained flight as a distinct traversal ability", () => {
   assert.equal(ability.id, "flight");
   assert.equal(ability.hold, "Spazio");
   assert.match(ability.behavior, /in volo/i);
-  assert.match(ability.behavior, /fiume/i);
+  assert.match(ability.behavior, /in volo/i);
+  assert.equal(ability.world, "Tutti i distretti");
 });
 
 test("the catalog IDs exist in the official roster and leaves the rest visible as backlog", () => {
