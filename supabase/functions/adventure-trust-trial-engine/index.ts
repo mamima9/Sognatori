@@ -3,8 +3,7 @@ import {
   initBattleSognatore, onEntry, aiChooseActions, orderActions,
   processAction, applyEndOfTurn, resetStatsOnBench,
 } from "../../../src/lib/battleEngine.js";
-import { ROSTER } from "../../../src/lib/sognatoriData.js";
-import { buildCityTeam } from "../../../src/lib/adventureCampaignData.js";
+import { ROSTER, ROSTER_AVVENTURA, ROSTER_AMARGENTA, ROSTER_ARABNITE } from "../../../src/lib/sognatoriData.js";
 import { getAdventureCityDungeonBoss } from "../../../src/lib/adventureCityDungeonBosses.js";
 
 const cors = {
@@ -180,7 +179,12 @@ Deno.serve(async (req) => {
       });
       const boss = getAdventureCityDungeonBoss(room.district_id);
       if (!boss || boss.id !== room.boss_id) throw new Error("INVALID_DUNGEON_BOSS");
-      const enemyTeam = buildCityTeam(boss.faction, room.district_id).map((s) => initBattleSognatore(s));
+      const enemyPool = boss.faction === "Amaro" ? ROSTER_AMARGENTA : boss.faction === "Arabnite" ? ROSTER_ARABNITE : ROSTER_AVVENTURA.filter((s) => (s.tipo || s.fazione) === boss.faction);
+      if (!enemyPool.length) throw new Error("DUNGEON_CUSTODIAN_ROSTER_UNAVAILABLE");
+      const enemyTeam = Array.from({ length: 4 }, (_, index) => {
+        const base = enemyPool[index % enemyPool.length];
+        return initBattleSognatore({ ...base, id: base.id + "-custode-" + room.district_id + "-" + index, originalId: base.id });
+      });
       if (enemyTeam.length !== 4) throw new Error("DUNGEON_CUSTODIAN_TEAM_UNAVAILABLE");
       const state = {
         version: 1, turn: 1, revision: 1,
@@ -190,6 +194,10 @@ Deno.serve(async (req) => {
         actions: {}, log: ["La Prova di Fiducia ha inizio. Quattro Sognatori affrontano i custodi del distretto."],
         result: "continue",
       };
+      const entryLogs = [];
+      playerTeam.slice(0, 2).forEach((s) => entryLogs.push(...onEntry(s, playerTeam.slice(0, 2), enemyTeam.slice(0, 2), "it")));
+      enemyTeam.slice(0, 2).forEach((s) => entryLogs.push(...onEntry(s, enemyTeam.slice(0, 2), playerTeam.slice(0, 2), "it")));
+      state.log.push(...entryLogs);
       const ownerMap = Object.fromEntries(playerTeam.map((s) => [s.id, s.ownerId]));
       const { error } = await service.rpc("adventure_trust_trial_start_battle_internal", {
         p_room_id: roomId, p_battle_state: state, p_owner_map: ownerMap,
