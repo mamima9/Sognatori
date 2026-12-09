@@ -203,14 +203,14 @@ Deno.serve(async (req) => {
       const state = {
         version: 1, turn: 1, revision: 1,
         player_team: playerTeam, enemy_team: enemyTeam,
-        active_player_ids: playerTeam.slice(0, 2).map((s) => s.id),
-        active_enemy_ids: enemyTeam.slice(0, 2).map((s) => s.id),
+        active_player_ids: playerTeam.map((s) => s.id),
+        active_enemy_ids: enemyTeam.map((s) => s.id),
         actions: {}, log: ["La Prova di Fiducia ha inizio. Quattro Sognatori affrontano i custodi del distretto."],
         result: "continue",
       };
       const entryLogs = [];
-      playerTeam.slice(0, 2).forEach((s) => entryLogs.push(...onEntry(s, playerTeam.slice(0, 2), enemyTeam.slice(0, 2), "it")));
-      enemyTeam.slice(0, 2).forEach((s) => entryLogs.push(...onEntry(s, enemyTeam.slice(0, 2), playerTeam.slice(0, 2), "it")));
+      playerTeam.forEach((s) => entryLogs.push(...onEntry(s, playerTeam, enemyTeam, "it")));
+      enemyTeam.forEach((s) => entryLogs.push(...onEntry(s, enemyTeam, playerTeam, "it")));
       state.log.push(...entryLogs);
       const ownerMap = Object.fromEntries(playerTeam.map((s) => [s.id, s.ownerId]));
       const { error } = await service.rpc("adventure_trust_trial_start_battle_internal", {
