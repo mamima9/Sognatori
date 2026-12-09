@@ -44,12 +44,20 @@ test("GLB character loading normalizes scale and grounds models on the world flo
   assert.match(helper, /node\.castShadow = true/);
 });
 
+test("GLB models use a stable ground pivot and provide procedural movement when clips are missing", () => {
+  assert.match(helper, /const model = new THREE\.Group\(\);[\s\S]*model\.add\(asset\)/);
+  assert.match(helper, /model\.userData\.groundLift = 0/);
+  assert.match(helper, /model\.userData\.updateAnimation = \(seconds, moving = false\)/);
+  assert.match(helper, /node\.rotation\.x \+= stride \* 0\.48/);
+  assert.match(helper, /asset\.position\.y = floorOffset/);
+});
+
 test("GLB loading failure retains the existing artwork-based 3D fallback", () => {
   assert.match(scene, /\.catch\(\(\)=>\{if\(!running\|\|!sognatore\.img\)return;/);
   assert.match(scene, /\.catch\(\(\)=>\{if\(!cancelled\)loadArtworkFallback\(\);\}\)/);
 });
 
 test("Player GLB ground offset is preserved during idle and walk animation", () => {
-  assert.match(helper, /model\.userData\.groundLift = model\.position\.y/);
+  assert.match(helper, /model\.userData\.groundLift = 0/);
   assert.match(scene, /const groundOffset=Number\.isFinite\(model\.userData\?\.groundLift\)\?model\.userData\.groundLift:model\.position\.y;model\.position\.y=groundOffset\+rig\.position\.y/);
 });
