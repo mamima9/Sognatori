@@ -1053,24 +1053,16 @@ export function processAction(
   const forkRedirect = triggerShoboshiFork(act);
 
   if (act.target.protectedThisTurn) {
-    if (triggerMuccanzaPumpDump(act.attacker)) msg += " · Pump and Dump: -1 HP";
-    if (triggerBelligonghiUmamiGuard(act.target, act.attacker)) msg += " · Umami protettivo: -2 HP all'attaccante";
-    events.push({
-      targetId: act.target.id,
-      efficacy: "protected",
-      dmg: 0
-    });
-
-    log.push(
-      lang === "en"
-        ? `${act.attacker.nome} attacks ${act.target.nome}, but ${act.target.nome} is protected.`
-        : `${act.attacker.nome} attacca ${act.target.nome}, ma ${act.target.nome} si protegge.`
-    );
-
-    return {
-      log,
-      events
-    };
+    const recoil = triggerMuccanzaPumpDump(act.attacker);
+    const guard = triggerBelligonghiUmamiGuard(act.target, act.attacker);
+    events.push({ targetId: act.target.id, efficacy: "protected", dmg: 0 });
+    let message = lang === "en"
+      ? `${act.attacker.nome} attacks ${act.target.nome}, but ${act.target.nome} is protected.`
+      : `${act.attacker.nome} attacca ${act.target.nome}, ma ${act.target.nome} si protegge.`;
+    if (recoil) message += " · Pump and Dump: -1 HP";
+    if (guard) message += " · Umami protettivo: -2 HP all'attaccante";
+    log.push(message);
+    return { log, events };
   }
 
   const {
