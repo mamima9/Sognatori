@@ -25,6 +25,6 @@ test("Sognatori 58-64 have GLB assets registered for Avventura", () => {
 
 test("Sognatore 63 Trix uses its dedicated model (25) GLB", () => {
   assert.match(roster, /id: "trix"[\\s\\S]{0,100}numero: 63/);
-  assert.match(models, /trix: "\\/models\\/model%20\\(25\\)\\.glb"/);
+  assert.match(models, new RegExp("trix: \\"/models/model%20\\\\(25\\\\)\\\\.glb\\""));
   assert.equal(existsSync(new URL("../public/models/model (25).glb", import.meta.url)), true);
 });
