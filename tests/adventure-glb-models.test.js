@@ -40,3 +40,8 @@ test("GLB loading failure retains the existing artwork-based 3D fallback", () =>
   assert.match(scene, /\.catch\(\(\)=>\{if\(!running\|\|!sognatore\.img\)return;/);
   assert.match(scene, /\.catch\(\(\)=>\{if\(!cancelled\)loadArtworkFallback\(\);\}\)/);
 });
+
+test("Player GLB ground offset is preserved during idle and walk animation", () => {
+  assert.match(helper, /model\.userData\.groundLift = model\.position\.y/);
+  assert.match(scene, /const groundOffset=Number\.isFinite\(model\.userData\?\.groundLift\)\?model\.userData\.groundLift:model\.position\.y;model\.position\.y=groundOffset\+rig\.position\.y/);
+});
