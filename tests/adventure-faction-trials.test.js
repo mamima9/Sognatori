@@ -67,3 +67,13 @@ test("the four-member dungeon victory grants the district trust gem",()=>{
  assert.match(campaign,/onLeaderDefeated\?\.\(districtId\)/);
  assert.match(campaign,/onDungeonBossDefeated\?\.\(encounter\.dungeonBossId\)/);
 });
+
+test("each Adventure portal displays its faction emblem in a medallion above the gateway",()=>{
+ assert.match(world,/Medaglione identificativo: stemma della fazione sopra ogni portale/);
+ assert.match(world,/new THREE\.CanvasTexture\(emblemCanvas\)/);
+ assert.match(world,/emblemBadge\.position\.set\(portalX,3\.92,-69\.72\)/);
+ assert.match(world,/emblemRing\.position\.set\(portalX,3\.92,-69\.74\)/);
+ for(const symbol of ["demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato","amargenta","arabnite"]){
+  assert.ok(world.includes('factionSymbol==="'+symbol+'"')||world.includes('factionSymbol === "'+symbol+'"'),"missing portal emblem: "+symbol);
+ }
+});
