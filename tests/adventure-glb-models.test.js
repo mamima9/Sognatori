@@ -15,9 +15,13 @@ test("Gunvallo uses its dedicated GLB model for the selected avatar, wild encoun
   assert.match(scene, /loadAdventureGLBModel\(p\.character_id/);
 });
 
-test("Biglia and Brama use dedicated GLB assets in Adventure", () => {
-  assert.match(helper, /biglia:\s*"\/models\/biglia\.glb"/);
-  assert.match(helper, /brama:\s*"\/models\/brama\.glb"/);
+test("every uploaded GLB asset is registered for its official Sognatore in Adventure", () => {
+  assert.match(helper, /cancucc:\s*"\/models\/Cancuccio_ottimizzato%20\(1\)\.glb"/);
+  assert.match(helper, /cervio:\s*"\/models\/cervio\.glb"/);
+  assert.match(helper, /gunvallo:\s*"\/models\/gunvallo\.glb"/);
+  assert.match(helper, /ripple:\s*"\/models\/ripple\.glb"/);
+  assert.match(helper, /rullino:\s*"\/models\/model%20\(5\)\.glb"/);
+  assert.match(helper, /talpitrippa:\s*"\/models\/talpitrippa\.glb"/);
   assert.match(scene, /loadAdventureGLBModel\(sognatore\.id/);
   assert.match(scene, /loadAdventureGLBModel\(avatarCharacter\.id/);
   assert.match(scene, /loadAdventureGLBModel\(p\.character_id/);
