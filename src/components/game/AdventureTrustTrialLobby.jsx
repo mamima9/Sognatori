@@ -4,7 +4,6 @@ import {
   openTrustTrial,
   voteTrustTrialExclusion,
   submitTrustTrialTeam,
-  cancelTrustTrial,
 } from "@/lib/adventureTrustTrial";
 
 const GOLD = "#f2cb83";
@@ -43,6 +42,7 @@ export default function AdventureTrustTrialLobby({
   const [room, setRoom] = useState(null);
   const [members, setMembers] = useState([]);
   const [selected, setSelected] = useState([]);
+  const [selectionDirty, setSelectionDirty] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -58,9 +58,9 @@ export default function AdventureTrustTrialLobby({
     setRoom(roomResult.data);
     setMembers(memberResult.data || []);
     const mine = (memberResult.data || []).find((player) => player.user_id === userId);
-    if (mine) setSelected(mine.selected_sognatori || []);
+    if (mine && !selectionDirty) setSelected(mine.selected_sognatori || []);
     if (roomResult.data.status === "battle_ready") onReady?.(roomResult.data, memberResult.data || []);
-  }, [userId, onReady]);
+  }, [userId, onReady, selectionDirty]);
 
   useEffect(() => {
     let active = true;
@@ -87,7 +87,6 @@ export default function AdventureTrustTrialLobby({
   }, [roomId, refresh]);
 
   const activeIds = room?.active_player_ids || [];
-  const activeMembers = useMemo(() => members.filter((member) => activeIds.includes(member.user_id)), [members, activeIds]);
   const me = members.find((member) => member.user_id === userId);
   const myActive = activeIds.includes(userId);
   const playerName = (id) => {
@@ -100,6 +99,7 @@ export default function AdventureTrustTrialLobby({
   const myLimit = activeIds.length === 3 && twoAlreadyTaken ? 1 : maxMine;
 
   const toggleSognatore = (id) => {
+    setSelectionDirty(true);
     setSelected((current) => current.includes(id)
       ? current.filter((value) => value !== id)
       : current.length < myLimit && !otherSelected.has(id) ? [...current, id] : current);
@@ -114,17 +114,12 @@ export default function AdventureTrustTrialLobby({
 
   const submit = async () => {
     setBusy(true); setError("");
-    try { await submitTrustTrialTeam(roomId, selected); await refresh(roomId); }
+    try { await submitTrustTrialTeam(roomId, selected); setSelectionDirty(false); await refresh(roomId); }
     catch (submitError) { setError(submitError?.message || "Squadra non registrata."); }
     finally { setBusy(false); }
   };
 
-  const closeRoom = async () => {
-    setBusy(true);
-    try { if (roomId && room?.status !== "battle_ready") await cancelTrustTrial(roomId); onClose?.(); }
-    catch (cancelError) { setError(cancelError?.message || "Non è stato possibile chiudere la lobby."); }
-    finally { setBusy(false); }
-  };
+  const closeRoom = () => onClose?.();
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="trust-trial-title" style={{ position: "absolute", inset: 0, zIndex: 90, display: "grid", placeItems: "center", padding: 14, background: "rgba(3,8,5,.82)", pointerEvents: "auto" }}>
@@ -176,7 +171,7 @@ export default function AdventureTrustTrialLobby({
           </div>}
         </>}
         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
-          <button type="button" onClick={closeRoom} disabled={busy} style={secondary}>{room?.status === "battle_ready" ? "CHIUDI" : "ANNULLA PROVA"}</button>
+          <button type="button" onClick={closeRoom} disabled={busy} style={secondary}>{"CHIUDI"}</button>
         </div>
       </section>
     </div>
