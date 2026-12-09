@@ -6,6 +6,7 @@ import Lumequieto3D from "@/components/Lumequieto3D";
 import AdventureCampaign, { FactionMedal } from "@/components/game/AdventureCampaign";
 import InfameRolePanel from "@/components/game/InfameRolePanel";
 import AdventureHouseInterior from "@/components/game/AdventureHouseInterior";
+import AdventureTrustTrialLobby from "@/components/game/AdventureTrustTrialLobby";
 import ArabniteCollectionPanel from "@/components/game/ArabniteCollectionPanel";
 import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
 import { ROSTER, TORSO_65 } from "@/lib/sognatoriData";
@@ -111,6 +112,7 @@ export default function UnifiedAvventura3D() {
   const [torsoGraffitiProgress, setTorsoGraffitiProgress] = useState(() => normalizeTorsoGraffitiProgress(null));
   const [torsoGraffitiLoaded, setTorsoGraffitiLoaded] = useState(false);
   const [challengerEncounter, setChallengerEncounter] = useState(null);
+  const [trustTrialEvent, setTrustTrialEvent] = useState(null);
   const [wildEncounter, setWildEncounter] = useState(null);
   const [campaignPaused, setCampaignPaused] = useState(false);
   const [houseInterior, setHouseInterior] = useState(null);
@@ -515,15 +517,9 @@ export default function UnifiedAvventura3D() {
     }
     if(event.type==="dungeon-boss"&&event.cityId===activeCityId&&event.dungeonBossId){
       const defeated=progression.city_dungeon_bosses&&typeof progression.city_dungeon_bosses==="object"?progression.city_dungeon_bosses:{};
-      const alreadyDefeated=defeated[activeCityId]===event.dungeonBossId;
-      if(alreadyDefeated){setAbilityToast("Questo guardiano è già stato sconfitto dalla squadra.");return;}
-      const factionRoster=ROSTER.filter(character=>(character.tipo||character.fazione)===event.faction);
-      const teamSize=4;
-      const team=Array.from({length:teamSize},(_,index)=>{
-        const character=factionRoster[index%Math.max(1,factionRoster.length)]||ROSTER[index];
-        return {...character,id:character.id+"-dungeon-"+event.dungeonBossId+"-"+index,originalId:character.id};
-      });
-      setChallengerEncounter({...event,kind:"dungeon",dungeonBossId:event.dungeonBossId,id:event.cityId+"-"+event.dungeonBossId,name:event.traveler||event.name,traveler:event.traveler||event.name,city:event.city||activeCity.city,team});
+      if(defeated[activeCityId]===event.dungeonBossId){setAbilityToast("Questo guardiano è già stato sconfitto dalla squadra.");return;}
+      if(!sessionId){setError("La Prova di Fiducia richiede una sessione Avventura attiva.");return;}
+      setTrustTrialEvent({...event,city:event.city||activeCity.city});
       return;
     }
     if(event.type==="district-portal"&&event.cityId===activeCityId){
@@ -715,7 +711,7 @@ export default function UnifiedAvventura3D() {
             avatarCharacter={activeCharacter}
             worldAbilityCharacterId={activeCharacter?.id}
             onWorldAbilityFeedback={setAbilityToast}
-             controlsHidden={campaignPaused || !!challengerEncounter || !!wildEncounter || !!houseInterior || arabniteAlbumOpen || !!residentQuestDialog}
+             controlsHidden={campaignPaused || !!challengerEncounter || !!trustTrialEvent || !!wildEncounter || !!houseInterior || arabniteAlbumOpen || !!residentQuestDialog}
              onAdventureEvent={handleAdventureEvent}
             remotePlayers={remotePlayers}
             collectedResourceNodeIds={collectedResourceNodeIds}
@@ -727,6 +723,14 @@ export default function UnifiedAvventura3D() {
         </div>
         {error && <div role="alert" style={{ position: "absolute", left: 12, right: 12, top: 74, background: "#632f2b", color: "#fff1e9", borderRadius: 10, padding: 9, fontSize: 12 }}>{error}</div>}
         {abilityToast && <div role="status" style={{ position: "absolute", left: "50%", bottom: 76, transform: "translateX(-50%)", background: "#17241fee", border: "1px solid #d6b77a", borderRadius: 12, padding: "10px 14px", color: TEXT, fontWeight: 850, fontSize: 13, boxShadow: "0 8px 24px #0008", whiteSpace: "nowrap", maxWidth: "calc(100vw - 24px)", overflow: "hidden", textOverflow: "ellipsis", pointerEvents: "none" }}>{abilityToast}</div>}
+        {trustTrialEvent && <AdventureTrustTrialLobby
+          event={trustTrialEvent}
+          sessionId={sessionId}
+          userId={user?.id}
+          players={players}
+          roster={adventureRoster}
+          onClose={() => setTrustTrialEvent(null)}
+        />}
         <InfameRolePanel sessionId={sessionId} session={session} cityId={activeCityId} progression={progression} onChanged={refreshSession} />
         {infameOutcome && (
           <div role="dialog" aria-modal="true" aria-labelledby="infame-outcome-title" style={{ position: "absolute", inset: 0, zIndex: 60, display: "grid", placeItems: "center", padding: 18, background: "rgba(4,9,7,.84)", pointerEvents: "auto" }}>
