@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   openTrustTrial,
@@ -42,7 +42,7 @@ export default function AdventureTrustTrialLobby({
   const [room, setRoom] = useState(null);
   const [members, setMembers] = useState([]);
   const [selected, setSelected] = useState([]);
-  const [selectionDirty, setSelectionDirty] = useState(false);
+  const selectionDirtyRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -58,9 +58,9 @@ export default function AdventureTrustTrialLobby({
     setRoom(roomResult.data);
     setMembers(memberResult.data || []);
     const mine = (memberResult.data || []).find((player) => player.user_id === userId);
-    if (mine && !selectionDirty) setSelected(mine.selected_sognatori || []);
+    if (mine && !selectionDirtyRef.current) setSelected(mine.selected_sognatori || []);
     if (roomResult.data.status === "battle_ready") onReady?.(roomResult.data, memberResult.data || []);
-  }, [userId, onReady, selectionDirty]);
+  }, [userId, onReady]);
 
   useEffect(() => {
     let active = true;
@@ -99,7 +99,7 @@ export default function AdventureTrustTrialLobby({
   const myLimit = activeIds.length === 3 && twoAlreadyTaken ? 1 : maxMine;
 
   const toggleSognatore = (id) => {
-    setSelectionDirty(true);
+    selectionDirtyRef.current = true;
     setSelected((current) => current.includes(id)
       ? current.filter((value) => value !== id)
       : current.length < myLimit && !otherSelected.has(id) ? [...current, id] : current);
@@ -114,7 +114,7 @@ export default function AdventureTrustTrialLobby({
 
   const submit = async () => {
     setBusy(true); setError("");
-    try { await submitTrustTrialTeam(roomId, selected); setSelectionDirty(false); await refresh(roomId); }
+    try { await submitTrustTrialTeam(roomId, selected); selectionDirtyRef.current = false; await refresh(roomId); }
     catch (submitError) { setError(submitError?.message || "Squadra non registrata."); }
     finally { setBusy(false); }
   };
