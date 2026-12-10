@@ -29,10 +29,17 @@ const TEXT = "#fff4df";
 const EMPTY_SHARED_LEADER_IDS = Object.freeze([]);
 const TRUST_GEM_DISTRICT_ORDER = ADVENTURE_WORLD_TRUST_GEM_ORDER;
 
+function normalizePortalCityId(cityId) {
+  const normalized = typeof cityId === "string" ? cityId.trim().toLowerCase() : "";
+  // Braciombra è il nome mostrato nel gioco; il suo ID canonico storico è "demone".
+  if (["braciombra", "braciombra-warden", "portale-demone"].includes(normalized)) return "demone";
+  return normalized;
+}
+
 function isDistrictUnlockedByTrustGems(worldState, districtId, grantAll = false) {
-  // I due distretti iniziali non dipendono da progressi o gemme, anche nelle vecchie sessioni.
-  const normalizedDistrictId = typeof districtId === "string" ? districtId.trim().toLowerCase() : "";
-  if (grantAll || ["arabnite", "demone", "braciombra"].includes(normalizedDistrictId)) return true;
+  // Arabnite e Braciombra sono i due distretti iniziali, anche nelle vecchie sessioni.
+  const normalizedDistrictId = normalizePortalCityId(districtId);
+  if (grantAll || ["arabnite", "demone"].includes(normalizedDistrictId)) return true;
   const portalIndex = ADVENTURE_WORLD_PORTAL_ORDER.indexOf(normalizedDistrictId);
   if (portalIndex <= 0) return false;
   const requiredGemDistrictId = ADVENTURE_WORLD_PORTAL_ORDER[portalIndex - 1];
@@ -526,15 +533,17 @@ export default function UnifiedAvventura3D() {
       setTrustTrialEvent({...event,city:event.city||activeCity.city});
       return;
     }
-    if(event.type==="district-portal"&&event.cityId===activeCityId){
-      if(!event.targetCityId){setAbilityToast("Non ci sono altri distretti da sbloccare in questo portale.");return;}
-      if(!["arabnite","demone","braciombra"].includes(String(event.targetCityId || "").trim().toLowerCase()) && !isDistrictUnlockedByTrustGems(session?.world_state, event.targetCityId, isPersonalTester)){
+    if(event.type==="district-portal"&&normalizePortalCityId(event.cityId)===normalizePortalCityId(activeCityId)){
+      const targetCityId = normalizePortalCityId(event.targetCityId);
+      if(!targetCityId){setAbilityToast("Non ci sono altri distretti da sbloccare in questo portale.");return;}
+      // Controllo client e RPC usano sempre l'ID canonico: Braciombra -> demone.
+      if(!["arabnite","demone"].includes(targetCityId) && !isDistrictUnlockedByTrustGems(session?.world_state, targetCityId, isPersonalTester)){
         setAbilityToast("ACCESSO NEGATO — Non hai ottenuto abbastanza fiducia.");
         return;
       }
       if(!isHost){setAbilityToast("Chiedi all'host di attivare il portale.");return;}
       if(!sessionId){setError("Il portale richiede una sessione attiva.");return;}
-      void runSessionAction(()=>worldSession.setCity(sessionId,event.targetCityId));
+      void runSessionAction(()=>worldSession.setCity(sessionId,targetCityId));
       return;
     }
     // Le vecchie sfide del capofazione (event.type === "boss") sono dismesse:
