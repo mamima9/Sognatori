@@ -58,6 +58,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const me=members.find(p=>p.user_id===userId);
   const activeIds=room?.active_player_ids||[];
   const activeMembers=members.filter(p=>activeIds.includes(p.user_id));
+  const isActivePlayer=activeIds.includes(userId);
   const otherSelected=new Set(activeMembers.filter(p=>p.user_id!==userId).flatMap(p=>p.selected_sognatori||[]));
   const playerName=id=>players.find(p=>p.user_id===id)?.character_id||("Giocatore "+String(id).slice(0,6));
   const interactedCount=members.filter(p=>p.interacted_at).length;
@@ -146,7 +147,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
           <p style={{color:"#aeb9aa",fontSize:11}}>{submittedVotes}/5 voti registrati. I voti restano segreti.</p>
         </div>}
 
-        {room.status==="team_selection"&&<>
+        {room.status==="team_selection"&&!isActivePlayer&&<div style={{...card,textAlign:"center",padding:22}}><strong style={{color:"#ffb2a1"}}>NON SEI STATO SELEZIONATO PER QUESTA PROVA</strong><p style={{color:"#c5d0c2",fontSize:12}}>Il gruppo ha votato: questa volta assisterai alla sfida come spettatore.</p></div>}
+        {room.status==="team_selection"&&isActivePlayer&&<>
           <h3 style={{color:GOLD,margin:"14px 0 4px"}}>Componi la squadra dei quattro Sognatori</h3>
           <p style={{color:"#c5d0c2",fontSize:12,marginTop:0}}>
             {activeIds.length===2?"Ogni giocatore sceglie 2 Sognatori.":activeIds.length===3?"Un giocatore sceglie 2 Sognatori e gli altri 1 ciascuno.":activeIds.length===4?"Ogni giocatore sceglie 1 Sognatore.":"Da solo scegli 4 Sognatori."}
@@ -201,7 +203,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
               </div>}
             </div>)}
           </div>}
-          {room.status==="battle"&&myActors.length===0&&<p style={{color:"#d8dfce",fontSize:12}}>I tuoi Sognatori sono fuori combattimento. Attendi la risoluzione del turno.</p>}
+          {room.status==="battle"&&!isActivePlayer&&<p style={{color:"#d8dfce",fontSize:12}}>Sei spettatore di questa prova: i quattro Sognatori selezionati stanno combattendo.</p>}
+          {room.status==="battle"&&isActivePlayer&&myActors.length===0&&<p style={{color:"#d8dfce",fontSize:12}}>I tuoi Sognatori sono fuori combattimento. Attendi la risoluzione del turno.</p>}
           {room.status==="resolving"&&<p style={{color:GOLD,textAlign:"center",fontSize:12}}>Il campo Arcade sta risolvendo le mosse del gruppo e dei custodi…</p>}
           <div style={{...card,marginTop:12,maxHeight:180,overflowY:"auto"}}><strong style={{color:GOLD,fontSize:11}}>CRONACA DELLA BATTAGLIA</strong>{(battle.log||[]).slice(-18).map((line,i)=><p key={i} style={{fontSize:11,margin:"6px 0",color:"#e5e8dc"}}>{line}</p>)}</div>
         </>}
