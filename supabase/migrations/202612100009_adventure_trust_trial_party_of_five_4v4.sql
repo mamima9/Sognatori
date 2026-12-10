@@ -276,7 +276,11 @@ language plpgsql security definer set search_path = public, pg_temp
 as $$
 declare v_room public.adventure_trust_trial_rooms;
 begin
-  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+  if coalesce(
+    nullif(auth.jwt() ->> 'role', ''),
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role')
+  ) <> 'service_role' then
     raise exception 'SERVICE_ROLE_REQUIRED';
   end if;
   select * into v_room from public.adventure_trust_trial_rooms where id = p_room_id for update;
