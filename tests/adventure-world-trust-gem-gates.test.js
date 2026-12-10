@@ -4,6 +4,7 @@ import test from "node:test";
 
 const migration = readFileSync(new URL("../supabase/migrations/202612080002_adventure_world_exclude_arabnite_from_faction_trials.sql", import.meta.url), "utf8");
 const sequentialMigration = readFileSync(new URL("../supabase/migrations/202612100005_adventure_world_sequential_trust_gem_portals.sql", import.meta.url), "utf8");
+const startingMigration = readFileSync(new URL("../supabase/migrations/202612100004_adventure_world_start_arabnite_and_require_matching_trust_gems.sql", import.meta.url), "utf8");
 const session = readFileSync(new URL("../src/lib/adventureWorldSession.js", import.meta.url), "utf8");
 const cities = readFileSync(new URL("../src/lib/adventureWorldCities.js", import.meta.url), "utf8");
 const campaignData = readFileSync(new URL("../src/lib/adventureCampaignData.js", import.meta.url), "utf8");
@@ -60,8 +61,8 @@ test("Arabnite is the default starting district, Braciombra is open, and later p
   assert.match(cities, /\? cityId\s*:\s*"arabnite"/);
   assert.match(route, /Arabnite e Braciombra sono aperte dall'inizio/);
   assert.match(route, /ACCESSO NEGATO — Non hai ottenuto abbastanza fiducia\./);
-  assert.match(sequentialMigration, /'city_id', 'arabnite'/);
-  assert.match(sequentialMigration, /'zone', 'Bazar delle Caramelle'/);
+  assert.match(startingMigration, /'city_id', 'arabnite'/);
+  assert.match(startingMigration, /'zone', 'Bazar delle Caramelle'/);
   assert.match(sequentialMigration, /p_city_id <> all\(array\['arabnite','demone'\]::text\[\]\)/);
   assert.match(sequentialMigration, /v_required_gem_district := v_portal_order\[v_portal_index - 1\]/);
   assert.match(sequentialMigration, /if not \(v_defeated \? v_required_gem_district\) then/);
