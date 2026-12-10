@@ -135,7 +135,13 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
       const glb=await loadAdventureGLBModel(modelId,{targetHeight});
       if(!alive){disposeModel(glb);return;}
       glb.name=(parent===player?"house-protagonist-":"house-resident-")+modelId;
-      if(fallback){parent.remove(fallback);disposeModel(fallback);}
+      if(fallback){
+        glb.position.copy(fallback.position);
+        glb.rotation.copy(fallback.rotation);
+        glb.scale.copy(fallback.scale);
+        parent.remove(fallback);
+        disposeModel(fallback);
+      }
       parent.add(glb);
       setCurrent(glb);
     }catch(error){
