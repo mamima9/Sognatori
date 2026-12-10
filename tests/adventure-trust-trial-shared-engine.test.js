@@ -42,7 +42,7 @@ test("the lobby submits shared actions and renders the shared server snapshot", 
 });
 
 test("the shared battle reward is claimed once after a server-confirmed win", () => {
-  assert.match(migration, /if v_room\\.status\\s*<>\\s*'won' then raise exception 'TRUST_TRIAL_NOT_WON'/);
+  assert.match(migration, /if v_room\.status\s*<>\s*'won' then raise exception 'TRUST_TRIAL_NOT_WON'/);
   assert.match(migration, /if v_room\.reward_claimed then return/);
   assert.match(migration, /adventure_world_complete_city_dungeon_boss/);
   assert.match(migration, /defeated_faction_leaders/);
