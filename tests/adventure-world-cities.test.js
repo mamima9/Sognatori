@@ -125,7 +125,7 @@ test("all legacy city points of interest and faction teams are preserved in the 
 
 test("city IDs normalize safely and every city uses a stable shared spawn", () => {
   assert.equal(normalizeAdventureWorldCityId("arabnite"), "arabnite");
-  assert.equal(normalizeAdventureWorldCityId("unknown"), "demone");
+  assert.equal(normalizeAdventureWorldCityId("unknown"), "arabnite");
   assert.deepEqual(getAdventureWorldCitySpawn("amargenta"), { x: 0, y: 0, z: 3, yaw: 0 });
 });
 
@@ -212,9 +212,9 @@ test("all six city houses use separated biome layouts and walkable door approach
 });
 
 
-test("unknown city identifiers safely resolve to Braciombra without mutating the canonical list", () => {
+test("unknown city identifiers safely resolve to Arabnite without mutating the canonical list", () => {
   const before = [...ADVENTURE_WORLD_CITY_IDS];
-  assert.equal(normalizeAdventureWorldCityId("not-a-city"), "demone");
+  assert.equal(normalizeAdventureWorldCityId("not-a-city"), "arabnite");
   assert.equal(getAdventureWorldCity("not-a-city"), null);
   assert.equal(normalizeAdventureWorldCityId("not-a-city"), "demone");
   assert.deepEqual(ADVENTURE_WORLD_CITY_IDS, before);
