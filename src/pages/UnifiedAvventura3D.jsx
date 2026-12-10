@@ -39,7 +39,7 @@ function normalizePortalCityId(cityId) {
 function isDistrictUnlockedByTrustGems(worldState, districtId, grantAll = false) {
   // Arabnite e Braciombra sono i due distretti iniziali, anche nelle vecchie sessioni.
   const normalizedDistrictId = normalizePortalCityId(districtId);
-  if (grantAll || ["arabnite", "demone"].includes(normalizedDistrictId)) return true;
+  if (grantAll || ["arabnite", "demone", "braciombra"].includes(normalizedDistrictId)) return true;
   const portalIndex = ADVENTURE_WORLD_PORTAL_ORDER.indexOf(normalizedDistrictId);
   if (portalIndex <= 0) return false;
   const requiredGemDistrictId = ADVENTURE_WORLD_PORTAL_ORDER[portalIndex - 1];
@@ -537,7 +537,7 @@ export default function UnifiedAvventura3D() {
       const targetCityId = normalizePortalCityId(event.targetCityId);
       if(!targetCityId){setAbilityToast("Non ci sono altri distretti da sbloccare in questo portale.");return;}
       // Controllo client e RPC usano sempre l'ID canonico: Braciombra -> demone.
-      if(!["arabnite","demone"].includes(targetCityId) && !isDistrictUnlockedByTrustGems(session?.world_state, targetCityId, isPersonalTester)){
+      if(!["arabnite","demone","braciombra"].includes(targetCityId) && !isDistrictUnlockedByTrustGems(session?.world_state, targetCityId, isPersonalTester)){
         setAbilityToast("ACCESSO NEGATO — Non hai ottenuto abbastanza fiducia.");
         return;
       }
