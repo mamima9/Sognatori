@@ -30,9 +30,10 @@ const EMPTY_SHARED_LEADER_IDS = Object.freeze([]);
 const TRUST_GEM_DISTRICT_ORDER = ADVENTURE_WORLD_TRUST_GEM_ORDER;
 
 function isDistrictUnlockedByTrustGems(worldState, districtId, grantAll = false) {
-  // Arabnite e Braciombra sono aperte dall'inizio. Ogni gemma apre il portale successivo.
-  if (grantAll || districtId === "arabnite" || districtId === "demone") return true;
-  const portalIndex = ADVENTURE_WORLD_PORTAL_ORDER.indexOf(districtId);
+  // I due distretti iniziali non dipendono da progressi o gemme, anche nelle vecchie sessioni.
+  const normalizedDistrictId = typeof districtId === "string" ? districtId.trim().toLowerCase() : "";
+  if (grantAll || ["arabnite", "demone", "braciombra"].includes(normalizedDistrictId)) return true;
+  const portalIndex = ADVENTURE_WORLD_PORTAL_ORDER.indexOf(normalizedDistrictId);
   if (portalIndex <= 0) return false;
   const requiredGemDistrictId = ADVENTURE_WORLD_PORTAL_ORDER[portalIndex - 1];
   const defeatedFactionLeaders = worldState?.progression?.defeated_faction_leaders;
@@ -527,7 +528,7 @@ export default function UnifiedAvventura3D() {
     }
     if(event.type==="district-portal"&&event.cityId===activeCityId){
       if(!event.targetCityId){setAbilityToast("Non ci sono altri distretti da sbloccare in questo portale.");return;}
-      if(!isDistrictUnlockedByTrustGems(session?.world_state, event.targetCityId, isPersonalTester)){
+      if(!["arabnite","demone","braciombra"].includes(String(event.targetCityId || "").trim().toLowerCase()) && !isDistrictUnlockedByTrustGems(session?.world_state, event.targetCityId, isPersonalTester)){
         setAbilityToast("ACCESSO NEGATO — Non hai ottenuto abbastanza fiducia.");
         return;
       }
