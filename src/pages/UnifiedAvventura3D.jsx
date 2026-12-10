@@ -30,7 +30,8 @@ const EMPTY_SHARED_LEADER_IDS = Object.freeze([]);
 const TRUST_GEM_DISTRICT_ORDER = ADVENTURE_WORLD_TRUST_GEM_ORDER;
 
 function isDistrictUnlockedByTrustGems(worldState, districtId, grantAll = false) {
-  if (grantAll || districtId === "arabnite" || districtId === TRUST_GEM_DISTRICT_ORDER[0]) return true;
+  // Arabnite è il punto di partenza; ogni altro distretto richiede la propria Gemma della Fiducia.
+  if (grantAll || districtId === "arabnite") return true;
   if (!TRUST_GEM_DISTRICT_ORDER.includes(districtId)) return false;
   const defeatedFactionLeaders = worldState?.progression?.defeated_faction_leaders;
   return Array.isArray(defeatedFactionLeaders) && defeatedFactionLeaders.includes(districtId);
@@ -433,6 +434,7 @@ export default function UnifiedAvventura3D() {
       const message = actionError?.message || "";
       if (message.includes("DISTRICT_LOCKED_BY_TRUST_GEM")) {
         setError("");
+        setAbilityToast("ACCESSO NEGATO — Non hai ottenuto abbastanza fiducia.");
       } else {
         setError(message || "Operazione non riuscita.");
       }
@@ -523,7 +525,10 @@ export default function UnifiedAvventura3D() {
     }
     if(event.type==="district-portal"&&event.cityId===activeCityId){
       if(!event.targetCityId){setAbilityToast("Non ci sono altri distretti da sbloccare in questo portale.");return;}
-      if(!isDistrictUnlockedByTrustGems(session?.world_state, event.targetCityId, isPersonalTester)) return;
+      if(!isDistrictUnlockedByTrustGems(session?.world_state, event.targetCityId, isPersonalTester)){
+        setAbilityToast("ACCESSO NEGATO — Non hai ottenuto abbastanza fiducia.");
+        return;
+      }
       if(!isHost){setAbilityToast("Chiedi all'host di attivare il portale.");return;}
       if(!sessionId){setError("Il portale richiede una sessione attiva.");return;}
       void runSessionAction(()=>worldSession.setCity(sessionId,event.targetCityId));
