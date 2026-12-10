@@ -141,7 +141,7 @@ export function getAdventureWorldCity(catalogOrCityId, requestedCityId) {
 export function normalizeAdventureWorldCityId(cityId) {
   return typeof cityId === "string" && ADVENTURE_WORLD_CITY_IDS.includes(cityId)
     ? cityId
-    : "demone";
+    : "arabnite";
 }
 
 export function getAdventureWorldCitySpawn(cityId) {
