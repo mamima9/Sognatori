@@ -14,7 +14,7 @@ import { normalizeTorsoGraffitiProgress } from "@/lib/adventureTorsoGraffiti";
 import { getResidentQuestCopy, getResidentQuestView } from "@/lib/cityxiv/residentQuests";
 import { getAdventureCityDungeonBoss } from "@/lib/adventureCityDungeonBosses";
 import { EXPEDITION_MATERIAL_BY_FACTION, getKitRecipe } from "@/lib/cityxiv/expeditionResources";
-import { ADVENTURE_WORLD_CITY_OPTIONS, ADVENTURE_WORLD_TRUST_GEM_ORDER, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
+import { ADVENTURE_WORLD_CITY_OPTIONS, ADVENTURE_WORLD_TRUST_GEM_ORDER, ADVENTURE_WORLD_PORTAL_ORDER, normalizeAdventureWorldCityId, getAdventureWorldCitySpawn } from "@/lib/adventureWorldCities";
 import {
   applyWorldPlayerChange,
   createAdventureWorldSessionClient,
@@ -30,11 +30,13 @@ const EMPTY_SHARED_LEADER_IDS = Object.freeze([]);
 const TRUST_GEM_DISTRICT_ORDER = ADVENTURE_WORLD_TRUST_GEM_ORDER;
 
 function isDistrictUnlockedByTrustGems(worldState, districtId, grantAll = false) {
-  // Arabnite è il punto di partenza; ogni altro distretto richiede la propria Gemma della Fiducia.
-  if (grantAll || districtId === "arabnite") return true;
-  if (!TRUST_GEM_DISTRICT_ORDER.includes(districtId)) return false;
+  // Arabnite e Braciombra sono aperte dall'inizio. Ogni gemma apre il portale successivo.
+  if (grantAll || districtId === "arabnite" || districtId === "demone") return true;
+  const portalIndex = ADVENTURE_WORLD_PORTAL_ORDER.indexOf(districtId);
+  if (portalIndex <= 0) return false;
+  const requiredGemDistrictId = ADVENTURE_WORLD_PORTAL_ORDER[portalIndex - 1];
   const defeatedFactionLeaders = worldState?.progression?.defeated_faction_leaders;
-  return Array.isArray(defeatedFactionLeaders) && defeatedFactionLeaders.includes(districtId);
+  return Array.isArray(defeatedFactionLeaders) && defeatedFactionLeaders.includes(requiredGemDistrictId);
 }
 const MUTED = "#b7c5b5";
 const buttonStyle = {
