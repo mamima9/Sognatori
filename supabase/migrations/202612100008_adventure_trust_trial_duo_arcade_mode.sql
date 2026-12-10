@@ -13,6 +13,10 @@ alter table public.adventure_trust_trial_rooms
   ]::text[]));
 
 drop index if exists public.adventure_trust_trial_one_open_per_district;
+-- Discard any legacy 1-to-5-player lobby so it cannot block a fresh 2-player trial.
+update public.adventure_trust_trial_rooms
+set status='cancelled', updated_at=now()
+where status in ('waiting_for_players','team_selection','voting','battle_ready','battle','resolving');
 create unique index adventure_trust_trial_one_open_per_district
   on public.adventure_trust_trial_rooms(session_id, district_id)
   where status in ('waiting_for_players','team_selection','voting','battle_ready','battle','resolving');
