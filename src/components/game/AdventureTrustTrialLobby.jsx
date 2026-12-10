@@ -140,7 +140,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
           <p style={{color:"#c5d0c2",fontSize:12}}>Siete in cinque: votate chi resterà fuori dalla selezione. Se il risultato è 2–2–1, la votazione viene azzerata e ripetuta.</p>
           {room.last_vote_tie&&<div role="status" style={{background:"#755a2d55",border:"1px solid #d6b77a88",padding:10,borderRadius:9,color:GOLD,fontWeight:900,marginBottom:10}}>PARITÀ 2–2–1 · SI RIPETE LA VOTAZIONE</div>}
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:8}}>
-            {members.filter(m=>m.user_id!==userId).map(member=><button key={member.user_id} type="button" disabled={busy} onClick={()=>setVoteTarget(member.user_id)} style={{...secondary,textAlign:"left",borderColor:voteTarget===member.user_id?GOLD:"#ffffff30",background:voteTarget===member.user_id?"#d6b77a2a":"#ffffff0c"}}>{playerName(member.user_id)}{member.user_id===room.excluded_player_id?" · escluso":""}</button>)}
+            {members.map(member=><button key={member.user_id} type="button" disabled={busy} onClick={()=>setVoteTarget(member.user_id)} style={{...secondary,textAlign:"left",borderColor:voteTarget===member.user_id?GOLD:"#ffffff30",background:voteTarget===member.user_id?"#d6b77a2a":"#ffffff0c"}}>{playerName(member.user_id)}{member.user_id===room.excluded_player_id?" · escluso":""}</button>)}
           </div>
           <button type="button" disabled={busy||!voteTarget} onClick={submitVote} style={{...button,width:"100%",marginTop:12}}>CONFERMA IL VOTO</button>
           <p style={{color:"#aeb9aa",fontSize:11}}>{submittedVotes}/5 voti registrati. I voti restano segreti.</p>
@@ -164,7 +164,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
                 return <button key={character.id} type="button" disabled={busy||unavailable||full} onClick={()=>{
                   selectionDirtyRef.current=true;
                   setSelectedIds(current=>current.includes(character.id)?current.filter(id=>id!==character.id):[...current,character.id]);
-                }} style={{...secondary,textAlign:"left",borderColor:active?GOLD:"#ffffff30",background:active?"#d6b77a2a":"#ffffff0c",opacity:unavailable||full?.38:1}}>
+                }} style={{...secondary,textAlign:"left",borderColor:active?GOLD:"#ffffff30",background:active?"#d6b77a2a":"#ffffff0c",opacity:(unavailable||full)?0.38:1}}>
                   {active?"✓ ":""}{displayName(character)}
                   <span style={{display:"block",fontSize:10,opacity:.7}}>{character.tipo||character.fazione||"Sognatore"}{unavailable?" · già scelto":""}</span>
                 </button>;
