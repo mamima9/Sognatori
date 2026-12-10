@@ -53,3 +53,17 @@ test("Trust Gem progression is presented once as Pokemon-style faction medals in
   assert.match(route, /DA CONQUISTARE/);
   assert.doesNotMatch(campaign, /function FactionTrustGem|Gemme di Fiducia/);
 });
+
+
+test("Arabnite is the default starting district and every other portal requires its matching Trust Gem", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/202612100004_adventure_world_start_arabnite_and_require_matching_trust_gems.sql", import.meta.url), "utf8");
+  assert.match(cities, /\? cityId\s*:\s*"arabnite"/);
+  assert.match(route, /Arabnite è il punto di partenza/);
+  assert.match(route, /ACCESSO NEGATO — Non hai ottenuto abbastanza fiducia\./);
+  assert.match(migration, /'city_id', 'arabnite'/);
+  assert.match(migration, /'zone', 'Bazar delle Caramelle'/);
+  assert.match(migration, /if p_city_id <> 'arabnite' then/);
+  assert.match(migration, /if not \(v_defeated \? p_city_id\) then/);
+  assert.match(migration, /DISTRICT_LOCKED_BY_TRUST_GEM/);
+  assert.match(migration, /if p_city_id = 'amargenta' then/);
+});
