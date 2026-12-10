@@ -527,6 +527,10 @@ export default function UnifiedAvventura3D() {
       return;
     }
     if(event.type==="dungeon-boss"&&event.cityId===activeCityId&&event.dungeonBossId){
+      // Accetta soltanto il guardiano registrato per il distretto corrente.
+      // Evita eventi obsoleti o associati a un altro distretto (es. Roccotà ad Arabnite).
+      const expectedDungeonBoss = getAdventureCityDungeonBoss(activeCityId);
+      if(!expectedDungeonBoss || expectedDungeonBoss.id !== event.dungeonBossId) return;
       const defeated=progression.city_dungeon_bosses&&typeof progression.city_dungeon_bosses==="object"?progression.city_dungeon_bosses:{};
       if(defeated[activeCityId]===event.dungeonBossId){setAbilityToast("Questo guardiano è già stato sconfitto dalla squadra.");return;}
       if(!sessionId){setError("La Prova di Fiducia richiede una sessione Avventura attiva.");return;}
