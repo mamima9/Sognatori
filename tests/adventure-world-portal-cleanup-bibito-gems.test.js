@@ -21,9 +21,12 @@ test("Bibito account sees all Trust Gems as conquered and can use every district
 });
 
 
-test("each earned faction Trust Gem unlocks its own matching district portal independently", () => {
-  assert.match(page, /defeatedFactionLeaders\.includes\(districtId\)/);
-  assert.match(portalGemMigration, /if not \(v_defeated \? p_city_id\) then/);
+test("each earned faction Trust Gem unlocks the next district portal in sequence", () => {
+  assert.match(page, /defeatedFactionLeaders\.includes\(requiredGemDistrictId\)/);
+  assert.match(page, /ADVENTURE_WORLD_PORTAL_ORDER\.indexOf\(districtId\)/);
+  assert.match(portalGemMigration, /v_required_gem_district := v_portal_order\[v_portal_index - 1\]/);
+  assert.match(portalGemMigration, /if not \(v_defeated \? v_required_gem_district\) then/);
   assert.doesNotMatch(portalGemMigration, /highestUnlockedIndex|v_unlocked_count/);
-  assert.match(portalGemMigration, /p_city_id <> all\(array\['demone','arabnite'\]::text\[\]\)/);
+  assert.match(portalGemMigration, /p_city_id <> all\(array\['arabnite','demone'\]::text\[\]\)/);
+  assert.match(portalGemMigration, /v_portal_order text\[\] := array\[/);
 });
