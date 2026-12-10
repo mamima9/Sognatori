@@ -2,6 +2,14 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const ADVENTURE_GLB_MODELS = Object.freeze({
+  adlimago: "/adli.glb",
+  pirimar: "/pirimar.glb",
+  spinoff: "/spinoff.glb",
+  toasty: "/Toasty.glb",
+  shoboshi: "/shoboshi.glb",
+  "ring-ape": "/ring-ape.glb",
+  patatos: "/Patatos.glb",
+  tartadino: "/Tartadino.glb",
   cancucc: "/models/Cancuccio_ottimizzato%20(1).glb",
   cervio: "/models/cervio.glb",
   gunvallo: "/models/gunvallo.glb",
