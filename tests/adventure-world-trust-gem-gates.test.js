@@ -73,7 +73,7 @@ test("Arabnite is the default starting district, Braciombra is open, and later p
 
 
 test("Arabnite has no dungeon boss and the two starting districts bypass every gem gate", () => {
-  assert.doesNotMatch(dungeonBosses, /arabnite:\\s*Object\\.freeze/);
+  assert.doesNotMatch(dungeonBosses, /arabnite:\s*Object\.freeze/);
   assert.match(route, /\["arabnite", "demone", "braciombra"\]\.includes\(normalizedDistrictId\)/);
   assert.match(route, /!\["arabnite","demone","braciombra"\]\.includes/);
   assert.doesNotMatch(session, /arabnite:"arabnite-warden"/);
