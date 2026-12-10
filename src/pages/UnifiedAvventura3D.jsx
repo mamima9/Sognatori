@@ -93,7 +93,6 @@ export default function UnifiedAvventura3D() {
   ].filter(Boolean).map((email) => String(email).trim().toLowerCase());
   const isPersonalTester = accountEmails.includes("bibitoeuro@gmail.com");
   const isManguAccount = accountEmails.includes("manuelylari@gmail.com");
-  const testerAllowed = user?.user_metadata?.sognatori_arcade_completed === true || isPersonalTester || isManguAccount;
   const [selectedCharacter, setSelectedCharacter] = useState(ROSTER[0]?.id || "");
   const [maxPlayers, setMaxPlayers] = useState(5);
   const [selectedDifficulty, setSelectedDifficulty] = useState("normale");
@@ -656,18 +655,6 @@ export default function UnifiedAvventura3D() {
           <h1 style={{ color: GOLD, fontSize: 28, fontWeight: 950 }}>SOGNATORI · AVVENTURA 3D</h1>
           <p style={{ color: MUTED, lineHeight: 1.6 }}>Accedi per esplorare i tredici distretti da solo o insieme ad altri quattro giocatori.</p>
           <a href={`/login?returnTo=${encodeURIComponent(returnTo)}`} style={{ ...buttonStyle, display: "inline-block", textDecoration: "none", marginTop: 12 }}>ACCEDI</a>
-        </section>
-      </main>
-    );
-  }
-
-  if (user && !testerAllowed) {
-    return (
-      <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: BACKGROUND, color: TEXT, padding: 20 }}>
-        <section style={{ ...panelStyle, maxWidth: 460, textAlign: "center" }}>
-          <div style={{ fontSize: 42 }}>✦</div>
-          <h1 style={{ color: GOLD, fontSize: 26, fontWeight: 950 }}>AVVENTURA SIGILLATA</h1>
-          <p style={{ color: MUTED, lineHeight: 1.6 }}>Completa la campagna Arcade per sbloccare l'Avventura. Gli accessi speciali già autorizzati restano validi.</p>
         </section>
       </main>
     );
