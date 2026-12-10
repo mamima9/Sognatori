@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from "react";
 import * as THREE from "three";
 import { createSognatoreRiggedModel } from "@/lib/adventureSognatoreRig";
+import { isAdventureGLBCharacter, loadAdventureGLBModel } from "@/lib/adventureGLBModels";
 import { getAdventureRenderProfile } from "@/lib/adventureRenderProfile";
 import { getCameraRelativeAdventureVector } from "@/lib/adventureJoystick";
 import { resolveAdventureInteriorMovement } from "@/lib/adventureInteriorNavigation";
@@ -106,10 +107,47 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
   else if(cityId==="robot"){for(let i=0;i<3;i++){const gear=new THREE.Mesh(new THREE.TorusGeometry(.45+i*.15,.09,8,20),mat(theme.light,.35,.7));gear.position.set(-3.8,1.1+i*.8,2.5);scene.add(gear);}}
   else if(cityId==="demone"){const flame=new THREE.Mesh(new THREE.ConeGeometry(.45,1.4,7),new THREE.MeshStandardMaterial({color:"#f07843",emissive:"#b53c20",emissiveIntensity:.65}));flame.position.set(-3.8,1,2.5);scene.add(flame);}
   else if(cityId==="marino"){const pool=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,.2,32),new THREE.MeshStandardMaterial({color:"#49a6b5",transparent:true,opacity:.75,roughness:.2}));pool.position.set(-3.5,.12,2.8);scene.add(pool);}
-  // Resident and player are genuine 3D meshes, not a canvas overlay.
-  const resident=createSognatoreRiggedModel(THREE,residentCharacter,{targetHeight:1.82});
+  // Resident and player use their authored GLB whenever one exists.
+  // The rigged procedural model remains as an immediate fallback while GLB loads.
+  let resident=createSognatoreRiggedModel(THREE,residentCharacter,{targetHeight:1.82});
   if(resident){resident.name="house-resident-"+residentCharacter.id;resident.position.set(0,0,-1.2);scene.add(resident);}
-  const player=new THREE.Group();const playerModel=createSognatoreRiggedModel(THREE,avatarCharacter||residentCharacter,{targetHeight:2.05});if(playerModel){playerModel.name="house-protagonist-"+(avatarCharacter?.id||residentCharacter.id);player.add(playerModel);}player.position.copy(pos.current);scene.add(player);
+  const player=new THREE.Group();
+  let playerModel=createSognatoreRiggedModel(THREE,avatarCharacter||residentCharacter,{targetHeight:2.05});
+  if(playerModel){playerModel.name="house-protagonist-"+(avatarCharacter?.id||residentCharacter.id);player.add(playerModel);}
+  player.position.copy(pos.current);scene.add(player);
+
+  const disposeModel=(object)=>{
+    if(!object)return;
+    object.traverse((node)=>{
+      node.geometry?.dispose?.();
+      const materials=Array.isArray(node.material)?node.material:[node.material];
+      materials.filter(Boolean).forEach((material)=>material.dispose?.());
+    });
+  };
+  const getGLBId=(character)=>{
+    const raw=character?.id||character?.slug||character?.key||"";
+    return String(raw).trim().toLowerCase();
+  };
+  const replaceWithGLB=async({character,targetHeight,parent,fallback,setCurrent})=>{
+    const modelId=getGLBId(character);
+    if(!isAdventureGLBCharacter(modelId))return;
+    try{
+      const glb=await loadAdventureGLBModel(modelId,{targetHeight});
+      if(!alive){disposeModel(glb);return;}
+      glb.name=(parent===player?"house-protagonist-":"house-resident-")+modelId;
+      if(fallback){parent.remove(fallback);disposeModel(fallback);}
+      parent.add(glb);
+      setCurrent(glb);
+    }catch(error){
+      console.warn("[Sognatori] GLB interno non disponibile, uso il modello di riserva:",modelId,error);
+    }
+  };
+  const residentFallback=resident;
+  const playerFallback=playerModel;
+  replaceWithGLB({character:residentCharacter,targetHeight:1.82,parent:scene,fallback:residentFallback,setCurrent:(model)=>{resident=model;},});
+  // The player's GLB is mounted inside the same movement pivot, so controls,
+  // collision-free navigation and camera tracking continue to work unchanged.
+  replaceWithGLB({character:avatarCharacter||residentCharacter,targetHeight:2.05,parent:player,fallback:playerFallback,setCurrent:(model)=>{playerModel=model;},});
   // Exit arch remains unobstructed.
   box(scene,-.9,1.2,5.35,.18,2.4,.22,trim);box(scene,.9,1.2,5.35,.18,2.4,.22,trim);box(scene,0,2.35,5.35,2,.2,.22,trim);
   const resize=()=>{if(!alive)return;const width=Math.max(1,root.clientWidth),height=Math.max(1,root.clientHeight);camera.aspect=width/height;camera.updateProjectionMatrix();const nextProfile=getAdventureRenderProfile({width:window.innerWidth,devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});renderer.setPixelRatio(nextProfile.pixelRatio);renderer.setSize(width,height,false);};
