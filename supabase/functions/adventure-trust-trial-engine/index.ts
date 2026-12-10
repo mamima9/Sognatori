@@ -188,7 +188,7 @@ Deno.serve(async (req) => {
       if (membersError) throw membersError;
       const assignments = (members || []).filter((p) => room.active_player_ids.includes(p.user_id));
       const ids = assignments.flatMap((p) => p.selected_sognatori || []);
-      if (ids.length !== 4 || new Set(ids).size !== 4) throw new Error("TRUST_TRIAL_REQUIRES_FOUR_UNIQUE_SOGNATORI");
+      if (assignments.length !== 2 || assignments.some((p) => (p.selected_sognatori || []).length !== 1) || ids.length !== 2 || new Set(ids).size !== 2) throw new Error("TRUST_TRIAL_REQUIRES_ONE_UNIQUE_SOGNATORE_PER_PLAYER");
       const playerTeam = ids.map((id) => {
         const character = id === TORSO_65.id ? TORSO_65 : ROSTER.find((s) => s.id === id);
         if (!character) throw new Error("UNKNOWN_SOGNATORE:" + id);
@@ -198,17 +198,17 @@ Deno.serve(async (req) => {
       if (!boss || boss.id !== room.boss_id) throw new Error("INVALID_DUNGEON_BOSS");
       const enemyPool = boss.faction === "Amaro" ? ROSTER_AMARGENTA : boss.faction === "Arabnite" ? ROSTER_ARABNITE : ROSTER_AVVENTURA.filter((s) => (s.tipo || s.fazione) === boss.faction);
       if (!enemyPool.length) throw new Error("DUNGEON_CUSTODIAN_ROSTER_UNAVAILABLE");
-      const enemyTeam = Array.from({ length: 4 }, (_, index) => {
+      const enemyTeam = Array.from({ length: 2 }, (_, index) => {
         const base = enemyPool[index % enemyPool.length];
         return initBattleSognatore({ ...base, id: base.id + "-custode-" + room.district_id + "-" + index, originalId: base.id });
       });
-      if (enemyTeam.length !== 4) throw new Error("DUNGEON_CUSTODIAN_TEAM_UNAVAILABLE");
+      if (enemyTeam.length !== 2) throw new Error("DUNGEON_CUSTODIAN_TEAM_UNAVAILABLE");
       const state = {
         version: 1, turn: 1, revision: 1,
         player_team: playerTeam, enemy_team: enemyTeam,
         active_player_ids: playerTeam.map((s) => s.id),
         active_enemy_ids: enemyTeam.map((s) => s.id),
-        actions: {}, log: ["La Prova di Fiducia ha inizio. Quattro Sognatori affrontano i custodi del distretto."],
+        actions: {}, log: ["La Prova di Fiducia ha inizio. Due Sognatori, scelti dai due giocatori, affrontano i custodi del distretto."],
         result: "continue",
       };
       const entryLogs = [];
