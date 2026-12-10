@@ -8,16 +8,17 @@ const route=readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx",import.me
 const session=readFileSync(new URL("../src/lib/adventureWorldSession.js",import.meta.url),"utf8");
 const migration=readFileSync(new URL("../supabase/migrations/202612060004_adventure_world_city_dungeon_bosses.sql",import.meta.url),"utf8");
 
-const ids=["demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato","arabnite","amargenta"];
+const ids=["demone","robot","natura","nuvola","umano","luce","dolce","marino","orso","mago","salato","amargenta"];
 const bossLines=bossData.split("\n");
-test("thirteen non-Lumequieto cities have one authored dungeon boss and reward",()=>{
+test("twelve faction districts have one authored dungeon boss and reward; Arabnite has none",()=>{
   for(const id of ids){
     assert.ok(bossData.includes(id + ": Object.freeze"));
     const entry=bossLines.find(line=>line.trim().startsWith(id+":"));
     assert.ok(entry, "missing authored boss for "+id);
     assert.match(entry, /id:"[^"]+-warden"/);
   }
-  assert.equal((bossData.match(/reward:\{coins:/g)||[]).length,13);
+  assert.equal((bossData.match(/reward:\{coins:/g)||[]).length,12);
+  assert.doesNotMatch(bossData, /arabnite:\s*Object\.freeze/);
 });
 test("each city spawns an interactable dungeon warden routed to the multiplayer trust-trial lobby",()=>{
   assert.ok(scene.includes("getAdventureCityDungeonBoss(activeCity.id)"));
