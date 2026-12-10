@@ -285,30 +285,13 @@ export default function Home() {
                 🤖 {t("Arcade")}
               </motion.button>
 
-              {/* AVVENTURA — si sblocca solo dopo la vittoria della campagna Arcade */}
-              {(() => {
-                const adventureUnlocked =
-                  user?.user_metadata?.sognatori_arcade_completed === true ||
-                  user?.email?.toLowerCase() === "bibitoeuro@gmail.com" ||
-                  user?.user_metadata?.username?.toLowerCase() === "mangu";
-                return (
-                  <div className="flex flex-col items-center gap-1">
-                    {adventureUnlocked ? (
-                      <Link
-                        to="/avventura"
-                        className="inline-flex items-center justify-center px-8 py-3.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 font-black text-base shadow-lg shadow-emerald-500/30 hover:brightness-110 transition border border-emerald-200/30 active:scale-95"
-                      >
-                        🌿 Avventura
-                      </Link>
-                    ) : (
-                      <button type="button" disabled aria-disabled="true" title="Completa e vinci tutti e 10 gli stage dell'Arcade per sbloccare Avventura" className="px-8 py-3.5 rounded-full bg-slate-700/70 text-slate-400 font-bold text-base border border-white/10 cursor-not-allowed opacity-80">
-                        🔒 Avventura
-                      </button>
-                    )}
-                    {!adventureUnlocked && <span className="text-[10px] text-slate-500">Sblocca vincendo tutti e 10 gli stage Arcade</span>}
-                  </div>
-                );
-              })()}
+              {/* AVVENTURA — accessibile a tutti, senza prerequisiti Arcade */}
+              <Link
+                to="/avventura"
+                className="inline-flex items-center justify-center px-8 py-3.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 font-black text-base shadow-lg shadow-emerald-500/30 hover:brightness-110 transition border border-emerald-200/30 active:scale-95"
+              >
+                🌿 Avventura
+              </Link>
 
               {/* Arabnite è il mondo 3D pubblico. */}
               <div className="w-full flex flex-wrap justify-center gap-3 mt-1">
