@@ -66,6 +66,14 @@ test("the house protagonist is the same selected character used in the overworld
  assert.match(interior,/playerModel\?\.userData\?\.updateAnimation/);
  assert.match(route,/<AdventureHouseInterior house=\{houseInterior\} avatarCharacter=\{activeCharacter\}/);
 });
+test("house residents and the selected player load their registered GLB models with a rigged fallback",()=>{
+ assert.match(interior,/import \{ isAdventureGLBCharacter, loadAdventureGLBModel \} from ["']@\/lib\/adventureGLBModels["']/);
+ assert.match(interior,/replaceWithGLB\(\{character:residentCharacter,targetHeight:1\.82/);
+ assert.match(interior,/replaceWithGLB\(\{character:avatarCharacter\|\|residentCharacter,targetHeight:2\.05/);
+ assert.match(interior,/glb\.position\.copy\(fallback\.position\)/);
+ assert.match(interior,/playerModel\?\.userData\?\.updateAnimation/);
+ assert.match(interior,/resident\?\.userData\?\.updateAnimation/);
+});
 test("the free-movement status banner is removed from the overworld HUD",()=>{
  assert.doesNotMatch(route,/MOVIMENTO LIBERO · NESSUN TURNO/);
  assert.doesNotMatch(route,/adventure-bottom-status/);
