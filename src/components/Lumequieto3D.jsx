@@ -541,7 +541,8 @@ const MAPS=[
    });
    getResidentQuestResourceNodes(activeCity.id,activeCity.faction).forEach(node=>addResidentResourceNode(activeCity,node));
    if(activeCity.leader&&activeCity.id!=="lumequieto"){addNpc("guide-"+activeCity.id,activeCity.leader,0,-40,activeCity.accent,"#8b5540","Benvenuto a "+activeCity.city+". Sono "+activeCity.leader+" e posso aiutarti a conoscere questo distretto.","npc",{cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction,traveler:activeCity.leader,isDistrictGuide:true});}
-   const portalTargets=ADVENTURE_WORLD_CITY_OPTIONS.map(district=>district.id).filter(id=>id!==activeCity.id);
+   // Usa gli ID canonici per i portali: Braciombra è "demone" nel database.
+   const portalTargets=ADVENTURE_WORLD_CITY_OPTIONS.map(district=>district.id==="braciombra"?"demone":district.id).filter((id,index,array)=>id!==activeCity.id&&array.indexOf(id)===index);
    if(cityMode&&portalTargets.length){
     const spacing=3.9;
     const startX=-((portalTargets.length-1)*spacing)/2;
