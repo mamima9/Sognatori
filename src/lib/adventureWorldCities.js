@@ -6,6 +6,11 @@ export const ADVENTURE_WORLD_TRUST_GEM_ORDER = Object.freeze([
   "marino","orso","mago","salato","amargenta",
 ]);
 
+export const ADVENTURE_WORLD_PORTAL_ORDER = Object.freeze([
+  "demone","robot","natura","nuvola","umano","luce",
+  "dolce","marino","orso","mago","salato","amargenta",
+]);
+
 export const ADVENTURE_WORLD_CITY_IDS = Object.freeze([
   "demone",
   "robot",
