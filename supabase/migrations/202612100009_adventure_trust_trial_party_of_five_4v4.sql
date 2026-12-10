@@ -163,15 +163,14 @@ begin
     return jsonb_build_object('ok',true,'resolved',false,'votes',v_votes,'required',v_count,'tie',false);
   end if;
 
-  select max(c),count(*) filter(where c=(select max(c2) from (
-    select count(*) c2 from public.adventure_trust_trial_players
-    group by room_id,vote_exclude_user_id having room_id=p_room_id
-  ) x))
-  into v_top_count,v_top_candidates
-  from (
+  select max(c) into v_top_count from (
     select count(*) c from public.adventure_trust_trial_players
     where room_id=p_room_id group by vote_exclude_user_id
   ) totals;
+  select count(*) into v_top_candidates from (
+    select count(*) c from public.adventure_trust_trial_players
+    where room_id=p_room_id group by vote_exclude_user_id
+  ) totals where c=v_top_count;
 
   if v_top_candidates>1 then
     update public.adventure_trust_trial_players
