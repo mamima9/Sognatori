@@ -156,3 +156,45 @@ revoke all on function public.adventure_trust_trial_submit_team(uuid,text[]) fro
 grant execute on function public.adventure_trust_trial_open(uuid,text,text) to authenticated;
 grant execute on function public.adventure_trust_trial_submit_team(uuid,text[]) to authenticated;
 notify pgrst,'reload schema';
+
+
+-- The shared battle state now contains exactly the two player-owned Sognatori
+-- and two dungeon custodians, all active from the opening turn.
+create or replace function public.adventure_trust_trial_start_battle_internal(
+  p_room_id uuid, p_battle_state jsonb, p_owner_map jsonb
+) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare v_room public.adventure_trust_trial_rooms;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'SERVICE_ROLE_REQUIRED';
+  end if;
+  select * into v_room from public.adventure_trust_trial_rooms where id=p_room_id for update;
+  if not found then raise exception 'TRUST_TRIAL_NOT_FOUND'; end if;
+  if v_room.status='battle' then
+    return jsonb_build_object('ok',true,'already_started',true,'battle_state',v_room.battle_state);
+  end if;
+  if v_room.status<>'battle_ready' then raise exception 'TRUST_TRIAL_NOT_READY'; end if;
+  if jsonb_typeof(p_battle_state) is distinct from 'object'
+    or jsonb_typeof(p_battle_state->'player_team') is distinct from 'array'
+    or jsonb_typeof(p_battle_state->'enemy_team') is distinct from 'array'
+    or jsonb_typeof(p_owner_map) is distinct from 'object' then
+    raise exception 'INVALID_TRUST_TRIAL_BATTLE_STATE';
+  end if;
+  if jsonb_array_length(p_battle_state->'player_team')<>2
+    or jsonb_array_length(p_battle_state->'enemy_team')<>2 then
+    raise exception 'TRUST_TRIAL_REQUIRES_TWO_VERSUS_TWO';
+  end if;
+  update public.adventure_trust_trial_rooms
+  set status='battle',
+      battle_state=p_battle_state || jsonb_build_object('revision',1,'turn',1,'actions','{}'::jsonb),
+      turn_number=1,updated_at=clock_timestamp()
+  where id=p_room_id;
+  return jsonb_build_object('ok',true,'already_started',false);
+end;
+$$;
+
+revoke all on function public.adventure_trust_trial_start_battle_internal(uuid,jsonb,jsonb) from public,anon,authenticated;
+grant execute on function public.adventure_trust_trial_start_battle_internal(uuid,jsonb,jsonb) to service_role;
+notify pgrst,'reload schema';
