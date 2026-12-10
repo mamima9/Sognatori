@@ -216,7 +216,7 @@ test("unknown city identifiers safely resolve to Arabnite without mutating the c
   const before = [...ADVENTURE_WORLD_CITY_IDS];
   assert.equal(normalizeAdventureWorldCityId("not-a-city"), "arabnite");
   assert.equal(getAdventureWorldCity("not-a-city"), null);
-  assert.equal(normalizeAdventureWorldCityId("not-a-city"), "demone");
+  assert.equal(normalizeAdventureWorldCityId("not-a-city"), "arabnite");
   assert.deepEqual(ADVENTURE_WORLD_CITY_IDS, before);
 });
 
