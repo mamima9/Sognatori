@@ -4,7 +4,7 @@ import test from "node:test";
 
 const scene = readFileSync(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
 const page = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
-const portalGemMigration = readFileSync(new URL("../supabase/migrations/202612090001_adventure_world_unlock_matching_faction_portal_by_trust_gem.sql", import.meta.url), "utf8");
+const portalGemMigration = readFileSync(new URL("../supabase/migrations/202612100005_adventure_world_sequential_trust_gem_portals.sql", import.meta.url), "utf8");
 
 test("district portal interaction does not open explanatory dialog text", () => {
   assert.ok(scene.includes('"torso-graffiti","district-portal"].includes(nearby.type)'), "district portals must be excluded from explanatory dialogs");
