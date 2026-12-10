@@ -13,5 +13,5 @@ test("district option records remain immutable and unknown IDs use the current s
   assert.equal(ADVENTURE_WORLD_CITY_OPTIONS.length, 13);
   assert.equal(Object.isFrozen(ADVENTURE_WORLD_CITY_OPTIONS), true);
   for (const district of ADVENTURE_WORLD_CITY_OPTIONS) assert.equal(Object.isFrozen(district), true);
-  assert.equal(normalizeAdventureWorldCityId("not-a-district"), "demone");
+  assert.equal(normalizeAdventureWorldCityId("not-a-district"), "arabnite");
 });
