@@ -83,7 +83,7 @@ begin
     select count(*) into v_member_count from public.adventure_trust_trial_players where room_id=v_existing;
     if v_interacted=v_member_count then
       update public.adventure_trust_trial_rooms
-      set status=case when v_member_count=5 then 'voting' else 'team_selection' end,
+      set status=case when v_member_count = 5 then 'voting' else 'team_selection' end,
           active_player_ids=case when v_member_count=5 then '{}'::uuid[] else
             (select array_agg(user_id order by joined_at,user_id) from public.adventure_trust_trial_players where room_id=v_existing) end,
           updated_at=now()
