@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { ADVENTURE_WORLD_CITY_BOUNDS,ADVENTURE_WORLD_CITY_IDS,createAdventureWorldCityCatalog,getAdventureWorldCity,normalizeAdventureWorldCityId } from "../src/lib/adventureWorldCities.js";
 const catalog=createAdventureWorldCityCatalog();
 test("every declared world city has one catalog entry",()=>{assert.deepEqual(catalog.map(c=>c.id),ADVENTURE_WORLD_CITY_IDS);assert.equal(new Set(catalog.map(c=>c.id)).size,catalog.length);});
-test("city lookup and normalization safely fall back to Braciombra",()=>{assert.equal(getAdventureWorldCity(catalog,"amargenta").city,"Amargenta");assert.equal(getAdventureWorldCity(catalog,"bad-city").id,"demone");assert.equal(normalizeAdventureWorldCityId("bad-city"),"demone");});
+test("city lookup and normalization safely fall back to Arabnite",()=>{assert.equal(getAdventureWorldCity(catalog,"amargenta").city,"Amargenta");assert.equal(getAdventureWorldCity(catalog,"bad-city").id,"arabnite");assert.equal(normalizeAdventureWorldCityId("bad-city"),"arabnite");});
 test("signature cities keep residents and landmarks",()=>{for(const id of ["arabnite","amargenta"]){const c=getAdventureWorldCity(catalog,id);assert.ok(c.npcs.length>=4,id);assert.ok(c.specials.length>=4,id);}});
 
 test("district exploration is expanded and bounded by solid faction mountains, not invisible walls",()=>{
