@@ -10,6 +10,7 @@ const cities = readFileSync(new URL("../src/lib/adventureWorldCities.js", import
 const campaignData = readFileSync(new URL("../src/lib/adventureCampaignData.js", import.meta.url), "utf8");
 const campaign = readFileSync(new URL("../src/components/game/AdventureCampaign.jsx", import.meta.url), "utf8");
 const route = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
+const dungeonBosses = readFileSync(new URL("../src/lib/adventureCityDungeonBosses.js", import.meta.url), "utf8");
 
 test("the faction trial catalog has exactly twelve trials and excludes Arabnite", () => {
   const block = campaignData.match(/export const ADVENTURE_CITIES = \[([\s\S]*?)\n\];/);
@@ -68,4 +69,12 @@ test("Arabnite is the default starting district, Braciombra is open, and later p
   assert.match(sequentialMigration, /if not \(v_defeated \? v_required_gem_district\) then/);
   assert.match(sequentialMigration, /DISTRICT_LOCKED_BY_TRUST_GEM/);
   assert.match(sequentialMigration, /if p_city_id = 'amargenta' then/);
+});
+
+
+test("Arabnite has no dungeon boss and the two starting districts bypass every gem gate", () => {
+  assert.doesNotMatch(dungeonBosses, /arabnite:\\s*Object\\.freeze/);
+  assert.match(route, /\["arabnite", "demone", "braciombra"\]\.includes\(normalizedDistrictId\)/);
+  assert.match(route, /!\["arabnite","demone","braciombra"\]\.includes/);
+  assert.doesNotMatch(session, /arabnite:"arabnite-warden"/);
 });
