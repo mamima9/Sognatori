@@ -60,7 +60,7 @@ test("Trust Gem progression is presented once as Pokemon-style faction medals in
 
 test("Arabnite is the default starting district, Braciombra is open, and later portals require the previous Trust Gem", () => {
   assert.match(cities, /\? cityId\s*:\s*"arabnite"/);
-  assert.match(route, /Arabnite e Braciombra sono aperte dall'inizio/);
+  assert.match(route, /\["arabnite", "demone", "braciombra"\]\.includes\(normalizedDistrictId\)/);
   assert.match(route, /ACCESSO NEGATO — Non hai ottenuto abbastanza fiducia\./);
   assert.match(startingMigration, /'city_id', 'arabnite'/);
   assert.match(startingMigration, /'zone', 'Bazar delle Caramelle'/);
