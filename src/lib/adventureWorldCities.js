@@ -129,6 +129,7 @@ export function getAdventureWorldCity(catalogOrCityId, requestedCityId) {
   if (Array.isArray(catalogOrCityId)) {
     const id = typeof requestedCityId === "string" ? requestedCityId : "";
     return catalogOrCityId.find((city) => city.id === id)
+      || catalogOrCityId.find((city) => city.id === "arabnite")
       || catalogOrCityId[0]
       || null;
   }
