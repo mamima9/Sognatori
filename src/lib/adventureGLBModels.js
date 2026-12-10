@@ -32,6 +32,7 @@ const ADVENTURE_GLB_MODELS = Object.freeze({
   flame: "/models/flame.glb",
   cocconn: "/models/cocconn.glb",
   dodo: "/models/dodo.glb",
+  pequeno: "/models/pequeno.glb",
   flypork: "/models/flypork.glb",
   patatos: "/models/Patatos.glb",
   tartadino: "/models/Tartadino.glb",
