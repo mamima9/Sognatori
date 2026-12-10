@@ -2,29 +2,41 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const migration = readFileSync(new URL("../supabase/migrations/202612100008_adventure_trust_trial_duo_arcade_mode.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/202612100009_adventure_trust_trial_party_of_five_4v4.sql", import.meta.url), "utf8");
 const engine = readFileSync(new URL("../supabase/functions/adventure-trust-trial-engine/index.ts", import.meta.url), "utf8");
 const lobby = readFileSync(new URL("../src/components/game/AdventureTrustTrialLobby.jsx", import.meta.url), "utf8");
 
-test("Trust Trial waits for both players to interact with the same boss", () => {
+test("Trust Trial supports teams of up to five and waits for every player to speak to the boss", () => {
   assert.match(migration, /'waiting_for_players'/);
   assert.match(migration, /interacted_at/);
-  assert.match(migration, /v_interacted_count=2/);
-  assert.match(migration, /set status='team_selection'/);
+  assert.match(migration, /v_interacted=v_member_count/);
+  assert.match(migration, /when v_member_count = 5 then 'voting'/);
 });
 
-test("each of the two players selects exactly one titular Sognatore", () => {
-  assert.match(migration, /TRUST_TRIAL_REQUIRES_ONE_SOGNATORE_PER_PLAYER/);
-  assert.match(migration, /cardinality\(p_sognatore_ids\) <> 1/);
-  assert.match(lobby, /CONFERMA IL MIO TITOLARE/);
-  assert.match(lobby, /selectedId/);
+test("five-player voting excludes one player and repeats on a tied result", () => {
+  assert.match(migration, /create or replace function public\.adventure_trust_trial_vote/);
+  assert.match(migration, /v_top_candidates>1/);
+  assert.match(migration, /set vote_exclude_user_id=null/);
+  assert.match(migration, /last_vote_tie=true/);
+  assert.match(lobby, /PARITÀ 2–2–1/);
+  assert.match(lobby, /CONFERMA IL VOTO/);
 });
 
-test("Trust Trial battle is a two-versus-two Arcade-style field", () => {
-  assert.match(engine, /ids\.length !== 2/);
-  assert.match(engine, /length: 2/);
-  assert.match(migration, /TRUST_TRIAL_REQUIRES_TWO_VERSUS_TWO/);
-  assert.match(lobby, /import BattlePokemon from "\.\/BattlePokemon"/);
-  assert.match(lobby, /BATTAGLIA 2V2/);
+test("player selection follows the four-Sognatore distribution for parties of two, three and four", () => {
+  assert.match(migration, /when 1 then 4 when 2 then 2 when 3 then 1 when 4 then 1/);
+  assert.match(migration, /THREE_PLAYER_TEAM_MUST_BE_2_PLUS_1_PLUS_1/);
+  assert.match(migration, /TRUST_TRIAL_REQUIRES_EXACTLY_FOUR_SOGNATORI/);
+  assert.match(lobby, /Ogni giocatore sceglie 2 Sognatori/);
+  assert.match(lobby, /Un giocatore sceglie 2 Sognatori e gli altri 1 ciascuno/);
+  assert.match(lobby, /Ogni giocatore sceglie 1 Sognatore/);
+});
+
+test("the shared battle engine builds four player Sognatori versus four custodians", () => {
+  assert.match(engine, /ids\.length !== 4/);
+  assert.match(engine, /length: 4/);
+  assert.match(migration, /jsonb_array_length\(p_battle_state->'player_team'\) <> 4/);
+  assert.match(migration, /jsonb_array_length\(p_battle_state->'enemy_team'\) <> 4/);
+  assert.match(lobby, /BATTAGLIA 4V4/);
+  assert.match(lobby, /QUATTRO CUSTODI DELLA PROVA/);
   assert.match(lobby, /L'OVERWORLD È IN PAUSA/);
 });
