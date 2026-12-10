@@ -164,7 +164,10 @@ Deno.serve(async (req) => {
   const userClient = createClient(url, anon, { global: { headers: { Authorization: authorization } } });
   const { data: authData, error: authError } = await userClient.auth.getUser();
   if (authError || !authData.user) return json({ error: "AUTH_REQUIRED" }, 401);
-  const service = createClient(url, serviceKey, {\n    auth: { persistSession: false, autoRefreshToken: false },\n    global: { headers: { Authorization: `Bearer ${serviceKey}` } },\n  });
+  const service = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${serviceKey}` } },
+  });
 
   let resolvingRoomId: string | null = null;
   try {
