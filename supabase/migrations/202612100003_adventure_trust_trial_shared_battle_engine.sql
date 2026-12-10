@@ -1,6 +1,19 @@
 -- Shared server-authoritative co-op battle engine for Trust Gem dungeon trials.
 -- Additive migration. Keeps the existing lobby and team-selection RPCs intact.
 
+-- The engine temporarily locks a room while resolving a shared turn.
+-- Include that internal state in the room status constraint.
+alter table public.adventure_trust_trial_rooms
+  drop constraint if exists adventure_trust_trial_rooms_status_check;
+
+alter table public.adventure_trust_trial_rooms
+  add constraint adventure_trust_trial_rooms_status_check
+  check (status = any(array[
+    'team_selection','voting','battle_ready','battle','resolving',
+    'won','lost','cancelled'
+  ]::text[]));
+
+
 create or replace function public.adventure_trust_trial_start_battle_internal(
   p_room_id uuid, p_battle_state jsonb, p_owner_map jsonb
 ) returns jsonb
