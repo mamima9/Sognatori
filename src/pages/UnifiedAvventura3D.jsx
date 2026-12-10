@@ -534,16 +534,18 @@ export default function UnifiedAvventura3D() {
       return;
     }
     if(event.type==="district-portal"&&normalizePortalCityId(event.cityId)===normalizePortalCityId(activeCityId)){
-      const targetCityId = normalizePortalCityId(event.targetCityId);
-      if(!targetCityId){setAbilityToast("Non ci sono altri distretti da sbloccare in questo portale.");return;}
-      // Controllo client e RPC usano sempre l'ID canonico: Braciombra -> demone.
-      if(!["arabnite","demone","braciombra"].includes(targetCityId) && !isDistrictUnlockedByTrustGems(session?.world_state, targetCityId, isPersonalTester)){
+      const targetCityId = event.targetCityId;
+      const normalizedDistrictId = normalizePortalCityId(targetCityId);
+      if(!normalizedDistrictId){setAbilityToast("Non ci sono altri distretti da sbloccare in questo portale.");return;}
+      // Il controllo client normalizza l'alias Braciombra, mentre l'RPC riceve
+      // l'ID originale del catalogo, come previsto dal contratto della sessione.
+      if(!["arabnite","demone","braciombra"].includes(normalizedDistrictId) && !isDistrictUnlockedByTrustGems(session?.world_state, event.targetCityId, isPersonalTester)){
         setAbilityToast("ACCESSO NEGATO — Non hai ottenuto abbastanza fiducia.");
         return;
       }
       if(!isHost){setAbilityToast("Chiedi all'host di attivare il portale.");return;}
       if(!sessionId){setError("Il portale richiede una sessione attiva.");return;}
-      void runSessionAction(()=>worldSession.setCity(sessionId,targetCityId));
+      void runSessionAction(()=>worldSession.setCity(sessionId,event.targetCityId));
       return;
     }
     // Le vecchie sfide del capofazione (event.type === "boss") sono dismesse:
