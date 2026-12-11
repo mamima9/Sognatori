@@ -630,6 +630,12 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
                 <span className="shrink-0 text-emerald-200">{ownedAdventureCount}/{ROSTER_AVVENTURA.length}</span>
               </div>
             </div>
+            <button
+              onClick={() => { setMenuOpen(false); window.location.assign("/"); }}
+              className="mt-3 w-full rounded-xl border border-emerald-300/25 bg-emerald-950/45 px-3 py-3 text-left text-sm font-black text-emerald-100 transition hover:bg-emerald-900/50"
+            >
+              ← TORNA ALLA HOME
+            </button>
             {!hideExitMenuAction && <button
               onClick={() => { setMenuOpen(false); window.location.assign("/"); }}
               className="mt-3 w-full rounded-xl border border-red-300/25 bg-red-950/45 px-3 py-3 text-left text-sm font-black text-red-200 transition hover:bg-red-900/50"
