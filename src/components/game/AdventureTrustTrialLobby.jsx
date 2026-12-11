@@ -76,7 +76,13 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
     try{await voteTrustTrialExclusion(roomId,voteTarget);setVoteTarget("");await refresh(roomId);}
     catch(e){setError(e?.message||"Voto non registrato.");}finally{setBusy(false);}
   };
-  const submitActiveChoice=async()=>{\n    if(activeChoiceIds.length!==2)return;setBusy(true);setError("");\n    try{const {error:choiceError}=await supabase.rpc("adventure_trust_trial_submit_active_sognatori",{p_room_id:roomId,p_sognatore_ids:activeChoiceIds});if(choiceError)throw choiceError;await refresh(roomId);}\n    catch(e){setError(e?.message||"Scelta dei titolari non registrata.");}finally{setBusy(false);}\n  };\n\n  const submitTeam=async()=>{
+  const submitActiveChoice=async()=>{
+    if(activeChoiceIds.length!==2)return;setBusy(true);setError("");
+    try{const {error:choiceError}=await supabase.rpc("adventure_trust_trial_submit_active_sognatori",{p_room_id:roomId,p_sognatore_ids:activeChoiceIds});if(choiceError)throw choiceError;await refresh(roomId);}
+    catch(e){setError(e?.message||"Scelta dei titolari non registrata.");}finally{setBusy(false);}
+  };
+
+  const submitTeam=async()=>{
     if(!selectedIds.length)return;setBusy(true);setError("");
     try{await submitTrustTrialTeam(roomId,selectedIds);selectionDirtyRef.current=false;await refresh(roomId);}
     catch(e){setError(e?.message||"Squadra non registrata.");}finally{setBusy(false);}
