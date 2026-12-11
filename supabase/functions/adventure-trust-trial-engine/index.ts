@@ -247,8 +247,14 @@ Deno.serve(async (req) => {
         result: "continue",
       };
       const entryLogs = [];
-      activePlayerTeam.forEach((s) => entryLogs.push(...onEntry(s, activePlayerTeam, activeEnemyTeam, "it")));
-      activeEnemyTeam.forEach((s) => entryLogs.push(...onEntry(s, activeEnemyTeam, activePlayerTeam, "it")));
+      activePlayerTeam.forEach((s) => {
+        const entry = onEntryDual(s, activePlayerTeam, activeEnemyTeam, mIt, mEn);
+        entryLogs.push(...(entry.log_it || []));
+      });
+      activeEnemyTeam.forEach((s) => {
+        const entry = onEntryDual(s, activeEnemyTeam, activePlayerTeam, mIt, mEn);
+        entryLogs.push(...(entry.log_it || []));
+      });
       state.log.push(...entryLogs);
       const ownerMap = Object.fromEntries(playerTeam.map((s) => [s.id, s.ownerId]));
       const { error } = await service.rpc("adventure_trust_trial_start_battle_internal", {
