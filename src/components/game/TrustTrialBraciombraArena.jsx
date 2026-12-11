@@ -133,8 +133,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
       camera.updateProjectionMatrix();
     };
     const cleanup = () => {
-      loadedModels.forEach(disposeObject);
-      disposeObject(fightersGroup);
+      disposeObject(scene);
       if (renderer) {
         renderer.dispose();
         renderer.domElement.parentNode === host && host.removeChild(renderer.domElement);
@@ -157,20 +156,27 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
       cleanup();
       return undefined;
     }
+    const failed = [];
     Promise.all(allFighters.map(async ({ fighter, side }, index) => {
-      const id = fighter.originalId || fighter.id;
-      if (!isAdventureGLBCharacter(id)) throw new Error("GLB non configurato: " + id);
-      const model = await loadAdventureGLBModel(id, { targetHeight: 2.5 });
-      if (cancelled) { disposeObject(model); return; }
-      const isAlly = side === "player";
-      const sideIndex = allFighters.slice(0, index).filter((entry) => entry.side === side).length;
-      model.position.set(isAlly ? -4.1 + sideIndex * 1.7 : 4.1 - sideIndex * 1.7, 0, isAlly ? 3.0 : -3.0);
-      model.rotation.y = isAlly ? 0 : Math.PI;
-      model.userData.baseY = 0;
-      fightersGroup.add(model);
-      loadedModels.push(model);
+      try {
+        const id = fighter.originalId || fighter.id;
+        if (!isAdventureGLBCharacter(id)) throw new Error("GLB non configurato: " + id);
+        const model = await loadAdventureGLBModel(id, { targetHeight: 2.5 });
+        if (cancelled) { disposeObject(model); return; }
+        const isAlly = side === "player";
+        const sideIndex = allFighters.slice(0, index).filter((entry) => entry.side === side).length;
+        model.position.set(isAlly ? -4.1 + sideIndex * 1.7 : 4.1 - sideIndex * 1.7, 0, isAlly ? 3.0 : -3.0);
+        model.rotation.y = isAlly ? 0 : Math.PI;
+        model.userData.baseY = 0;
+        fightersGroup.add(model);
+        loadedModels.push(model);
+      } catch (error) {
+        failed.push(fighter.id);
+        console.warn("Braciombra arena: GLB non caricato", fighter.id, error);
+      }
     })).then(() => {
       if (cancelled) return;
+      setFailedIds(failed);
       setLoading(false);
       const clock = new THREE.Clock();
       const animate = () => {
@@ -184,12 +190,6 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         frame = requestAnimationFrame(animate);
       };
       animate();
-    }).catch((error) => {
-      if (!cancelled) {
-        console.error("Braciombra arena GLB load:", error);
-        setFailedIds(allFighters.map(({ fighter }) => fighter.id));
-        setLoading(false);
-      }
     });
     return () => {
       cancelled = true;
