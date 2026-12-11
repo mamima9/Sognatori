@@ -21,7 +21,7 @@ test("Gunvallo uses its dedicated GLB model for the selected avatar, wild encoun
 
 test("all 64 official Sognatori have a valid GLB asset path in Adventure", async () => {
   const ids = [...roster.matchAll(/id:\s*"([^"]+)"/g)].map((match) => match[1]).slice(0, 64);
-  const entries = [...helper.matchAll(/["']?([a-z0-9-]+)["']?\\s*:\\s*"([^"]+\.glb)"/g)];
+  const entries = [...helper.matchAll(/["']?([a-z0-9-]+)["']?\s*:\\s*"([^"]+\.glb)"/g)];
   const models = new Map(entries.map((match) => [match[1], match[2]]));
   assert.equal(ids.length, 64, "the official roster must contain 64 Sognatori");
   for (const id of ids) {
