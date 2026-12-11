@@ -35,6 +35,13 @@ test("district changes are removed from the menu and remain portal-only", () => 
   assert.match(campaign, /!hideExitMenuAction && <button/);
 });
 
+test("home navigation is available in the in-game menu and adventure landing page", () => {
+  assert.match(campaign, /TORNA ALLA HOME/);
+  assert.match(campaign, /window\.location\.assign\("\/"\)/);
+  assert.match(route, /TORNA ALLA HOME/);
+  assert.match(route, /href="\/"|href="\/"|href="\/"/);
+});
+
 test("leaving the shared session is the penultimate menu action before restarting the campaign", () => {
   assert.match(route, /onAbandonSession=\{leaveSession\}/);
   assert.match(route, /hideExitMenuAction/);
