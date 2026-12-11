@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 
 const helper = await readFile(new URL("../src/lib/adventureGLBModels.js", import.meta.url), "utf8");
 const scene = await readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8");
@@ -19,8 +19,22 @@ test("Gunvallo uses its dedicated GLB model for the selected avatar, wild encoun
   assert.match(scene, /loadAdventureGLBModel\(p\.character_id/);
 });
 
+test("all 64 official Sognatori have a valid GLB asset path in Adventure", async () => {
+  const ids = [...roster.matchAll(/id:\\s*"([^"]+)"/g)].map((match) => match[1]).slice(0, 64);
+  const entries = [...helper.matchAll(/["']?([a-z0-9-]+)["']?\\s*:\\s*"([^"]+\\.glb)"/g)];
+  const models = new Map(entries.map((match) => [match[1], match[2]]));
+  assert.equal(ids.length, 64, "the official roster must contain 64 Sognatori");
+  for (const id of ids) {
+    const url = models.get(id);
+    assert.ok(url, "missing GLB mapping for " + id);
+    const localPath = new URL("../public" + decodeURIComponent(url), import.meta.url);
+    await stat(localPath);
+  }
+  assert.equal(ids.filter((id) => models.has(id)).length, 64);
+});
+
 test("every uploaded GLB asset is registered for its official Sognatore in Adventure", () => {
-  assert.match(helper, /cancucc:\s*"\/models\/Cancuccio_ottimizzato%20\(1\)\.glb"/);
+  assert.match(helper, /cancucc:\s*"\/models\/cancucc\.glb"/);
   assert.match(helper, /cervio:\s*"\/models\/cervio\.glb"/);
   assert.match(helper, /gunvallo:\s*"\/models\/gunvallo\.glb"/);
   assert.match(helper, /ripple:\s*"\/models\/ripple\.glb"/);
