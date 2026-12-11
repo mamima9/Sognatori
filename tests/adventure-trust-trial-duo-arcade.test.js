@@ -49,7 +49,10 @@ test("the shared battle engine keeps four Sognatori in the roster but only two a
   assert.match(lobby, /active_sognatori_confirmed/);
   assert.match(lobby, /PANCHINA ALLEATI/);
   assert.match(lobby, /PANCHINA CUSTODI/);
-  assert.equal((lobby.match(/useAdventureModel=\{!isMobile\}/g) || []).length, 4, "mobile Trust Trial must reuse 2D artwork instead of creating up to eight independent WebGL contexts");
+  assert.equal((lobby.match(/<BattlePokemon /g) || []).length, 4, "all battlefield and bench groups keep GLB-capable BattlePokemon models");
+  assert.doesNotMatch(lobby, /useAdventureModel=\{false\}|useAdventureModel=\{!isMobile\}/, "mobile must keep 3D GLB models enabled");
+  const world = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
+  assert.match(world, /\{!trustTrialEvent && <Lumequieto3D/, "overworld renderer must unmount while Trust Trial is open");
   assert.match(lobby, /ALLEATI/);
   assert.match(lobby, /CUSTODI/);
   assert.match(lobby, /gridTemplateColumns:"minmax\(92px,130px\) minmax\(0,1fr\) minmax\(92px,130px\)"/);
