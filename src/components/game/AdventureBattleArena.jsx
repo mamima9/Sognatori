@@ -979,23 +979,23 @@ while (remainingActions.length > 0) {
 
           <button
             onClick={() => setShowTypeChart(true)}
-            className="text-[10px] px-2 py-1 rounded bg-white/10 hover:bg-white/20 transition"
+            className="min-h-8 text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-1 rounded bg-white/10 hover:bg-white/20 transition touch-manipulation"
           >
-            📊 {t("battle.types")}
+            📊 <span className="hidden sm:inline">{t("battle.types")}</span>
           </button>
 
           <button
             onClick={() => setShowFullLog(true)}
             className="text-[10px] px-2 py-1 rounded bg-white/10 hover:bg-white/20 transition"
           >
-            📜 {lang === "en" ? "Full log" : "Log completo"}
+            📜 <span className="hidden sm:inline">{lang === "en" ? "Full log" : "Log completo"}</span>
           </button>
 
           <button
             onClick={() => setShowBench(true)}
             className="text-[10px] px-2 py-1 rounded bg-white/10 hover:bg-white/20 transition"
           >
-            🪑 {t("battle.bench")}
+            🪑 <span className="hidden sm:inline">{t("battle.bench")}</span>
           </button>
 
           <AbandonButton
