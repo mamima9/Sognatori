@@ -241,7 +241,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
               <aside style={{gridArea:isMobile?"allyBench":undefined,padding:isMobile?6:9,background:"linear-gradient(180deg,#173b2b,#10251d)",borderRight:isMobile?"none":"2px solid #83b49a",borderTop:isMobile?"2px solid #83b49a":undefined,display:"flex",flexDirection:isMobile?"row":"column",alignItems:isMobile?"center":undefined,gap:8,overflowX:isMobile?"auto":undefined,minWidth:0}}>
                 <div style={{color:"#bfe5c0",fontSize:isMobile?9:10,fontWeight:950,textAlign:"center",letterSpacing:1,minWidth:isMobile?72:undefined}}>PANCHINA ALLEATI</div>
                 {playerBench.map(s=><div key={s.id} style={{padding:5,minWidth:isMobile?68:undefined,flex:isMobile?"0 0 72px":undefined,borderRadius:9,background:"#ffffff12",border:"1px solid #9bcf9b55",textAlign:"center"}}>
-                  <div style={{height:isMobile?48:62,display:"grid",placeItems:"center",overflow:"hidden"}}><BattlePokemon s={s} side="player" mobileCompact={isMobile} useAdventureModel={!isMobile}/></div>
+                  <div style={{height:isMobile?48:62,display:"grid",placeItems:"center",overflow:"hidden"}}><BattlePokemon s={s} side="player" mobileCompact={isMobile}/></div>
                   <div style={{fontSize:9,color:"#d8efda",fontWeight:800}}>{displayName(s)}</div>
                 </div>)}
                 {!playerBench.length&&<div style={{fontSize:10,color:"#aeb9aa",textAlign:"center"}}>Nessuna riserva</div>}
@@ -252,10 +252,10 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
                 <div style={{position:"absolute",left:"50%",top:"50%",width:58,height:58,border:"2px solid #ffffff88",borderRadius:"50%",transform:"translate(-50%,-50%)",pointerEvents:"none"}}/>
                 <div style={{position:"relative",display:isMobile?"flex":"grid",flexDirection:isMobile?"column":undefined,gridTemplateColumns:isMobile?undefined:"1fr 1fr",alignItems:"center",justifyContent:isMobile?"space-between":undefined,gap:isMobile?10:2,height:isMobile?"100%":undefined}}>
                   <div style={{display:"grid",gridTemplateColumns:isMobile?"repeat(2,minmax(0,1fr))":"1fr",gap:isMobile?5:12,justifyItems:"center",transform:isMobile?"none":"translateX(3px)",order:isMobile?2:undefined}}>
-                    {activeAllies.map(s=><div key={s.id} style={{width:"100%",maxWidth:isMobile?undefined:180,minWidth:0,padding:isMobile?3:5,borderRadius:12,background:"#0b241dcc",border:"1px solid #bfe5c088"}}><BattlePokemon s={s} side="player" cinematic mobileCompact={isMobile} useAdventureModel={!isMobile}/></div>)}
+                    {activeAllies.map(s=><div key={s.id} style={{width:"100%",maxWidth:isMobile?undefined:180,minWidth:0,padding:isMobile?3:5,borderRadius:12,background:"#0b241dcc",border:"1px solid #bfe5c088"}}><BattlePokemon s={s} side="player" cinematic mobileCompact={isMobile}/></div>)}
                   </div>
                   <div style={{display:"grid",gridTemplateColumns:isMobile?"repeat(2,minmax(0,1fr))":"1fr",gap:isMobile?5:12,justifyItems:"center",transform:isMobile?"none":"translateX(-3px)",order:isMobile?1:undefined}}>
-                    {activeEnemies.map(s=><div key={s.id} style={{width:"100%",maxWidth:isMobile?undefined:180,minWidth:0,padding:isMobile?3:5,borderRadius:12,background:"#321714dd",border:"1px solid #ffb2a188"}}><BattlePokemon s={s} side="enemy" cinematic mobileCompact={isMobile} useAdventureModel={!isMobile}/></div>)}
+                    {activeEnemies.map(s=><div key={s.id} style={{width:"100%",maxWidth:isMobile?undefined:180,minWidth:0,padding:isMobile?3:5,borderRadius:12,background:"#321714dd",border:"1px solid #ffb2a188"}}><BattlePokemon s={s} side="enemy" cinematic mobileCompact={isMobile}/></div>)}
                   </div>
                 </div>
                 <div style={{position:"absolute",top:8,left:10,color:"#d7f0ff",fontSize:9,fontWeight:950,letterSpacing:1}}>ALLEATI</div>
@@ -264,7 +264,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
               <aside style={{gridArea:isMobile?"enemyBench":undefined,padding:isMobile?6:9,background:"linear-gradient(180deg,#43221e,#291613)",borderLeft:isMobile?"none":"2px solid #d98a80",borderBottom:isMobile?"2px solid #d98a80":undefined,display:"flex",flexDirection:isMobile?"row":"column",alignItems:isMobile?"center":undefined,gap:8,overflowX:isMobile?"auto":undefined,minWidth:0}}>
                 <div style={{color:"#ffb2a1",fontSize:isMobile?9:10,fontWeight:950,textAlign:"center",letterSpacing:1,minWidth:isMobile?72:undefined}}>PANCHINA CUSTODI</div>
                 {enemyBench.map(s=><div key={s.id} style={{padding:5,minWidth:isMobile?68:undefined,flex:isMobile?"0 0 72px":undefined,borderRadius:9,background:"#ffffff12",border:"1px solid #d98a8055",textAlign:"center"}}>
-                  <div style={{height:isMobile?48:62,display:"grid",placeItems:"center",overflow:"hidden"}}><BattlePokemon s={s} side="enemy" mobileCompact={isMobile} useAdventureModel={!isMobile}/></div>
+                  <div style={{height:isMobile?48:62,display:"grid",placeItems:"center",overflow:"hidden"}}><BattlePokemon s={s} side="enemy" mobileCompact={isMobile}/></div>
                   <div style={{fontSize:9,color:"#ffd0c8",fontWeight:800}}>{displayName(s)}</div>
                 </div>)}
                 {!enemyBench.length&&<div style={{fontSize:10,color:"#d8b8b2",textAlign:"center"}}>Nessuna riserva</div>}
