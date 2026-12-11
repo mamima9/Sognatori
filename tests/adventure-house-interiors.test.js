@@ -66,6 +66,13 @@ test("the house protagonist is the same selected character used in the overworld
  assert.match(interior,/playerModel\?\.userData\?\.updateAnimation/);
  assert.match(route,/<AdventureHouseInterior house=\{houseInterior\} avatarCharacter=\{activeCharacter\}/);
 });
+test("house residents are resolved to the real game roster character before loading their GLB",()=>{
+ assert.match(interior,/import \{ ROSTER \} from ["']@\/lib\/sognatoriData["']/);
+ assert.match(interior,/normalizeCharacterName\(character\.id\)===residentLookup\|\|normalizeCharacterName\(character\.nome\)===residentLookup/);
+ assert.match(interior,/rosterResident\|\|\{id:residentSource\?\.id/);
+ assert.match(interior,/replaceWithGLB\(\{character:residentCharacter,targetHeight:1\.82/);
+});
+
 test("house residents and the selected player load their registered GLB models with a rigged fallback",()=>{
  assert.match(interior,/import \{ isAdventureGLBCharacter, loadAdventureGLBModel \} from ["']@\/lib\/adventureGLBModels["']/);
  assert.match(interior,/replaceWithGLB\(\{character:residentCharacter,targetHeight:1\.82/);
