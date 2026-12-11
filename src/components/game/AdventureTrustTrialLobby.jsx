@@ -141,18 +141,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   sendActionRef.current=sendAction;
 
   const terminal=room?.status==="won"||room?.status==="lost";
-  const statusLabel=room?.status==="waiting_for_players"?"ATTESA DEL GRUPPO"
-    :room?.status==="voting"?"VOTAZIONE · 5 GIOCATORI"
-    :room?.status==="team_selection"?"SCELTA DELLA SQUADRA"
-     :room?.status==="active_selection"?"SCELTA DEI TITOLARI"
-    :room?.status==="battle_ready"?"PREPARAZIONE CAMPO"
-    :room?.status==="resolving"?"TURNO IN CORSO"
-    :room?.status==="battle"?"BATTAGLIA 2V2 · TURNO "+(battle.turn||room.turn_number)
-    :room?.status==="won"?"VITTORIA CONDIVISA":room?.status==="lost"?"SCONFITTA":(room?.status||"CONNESSIONE").toUpperCase();
-
   return <div role="dialog" aria-modal="true" aria-label="Prova di Fiducia" style={{position:"absolute",inset:0,zIndex:90,display:"grid",placeItems:"center",padding:isMobile?3:10,background:"rgba(2,7,5,.96)",pointerEvents:"auto"}}>
     <section style={panelStyle}>
-      <div aria-label="Prova di Fiducia" />
       {loading&&<p>Connessione alla prova…</p>}
       {error&&<div role="alert" style={{background:"#7a342d",padding:10,borderRadius:9,fontSize:12,margin:"10px 0"}}>{error}</div>}
       {room&&<>
