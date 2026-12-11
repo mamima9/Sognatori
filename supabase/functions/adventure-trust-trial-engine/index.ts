@@ -166,6 +166,7 @@ function resolveBattleTurn(state: any) {
     actions: {},
     turn: Number(state.turn || 1) + 1,
     log: [...(state.log || []), ...logs].slice(-120),
+    last_turn_log: logs,
     result,
   };
 }
