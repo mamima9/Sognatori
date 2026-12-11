@@ -123,7 +123,7 @@ export default function BattleGLBModel({ character, className = "", onFallback }
       observer?.disconnect();
       dispose();
     };
-  }, [character?.id, character?.originalId, onFallback]);
+  }, [character?.id, character?.originalId]);
 
   if (failed) return null;
   return <div ref={hostRef} className={className} aria-label={character?.nome || "Modello 3D"} />;
