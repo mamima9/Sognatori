@@ -37,6 +37,7 @@ test("the shared battle engine keeps four Sognatori in the roster but only two a
   assert.match(migration, /jsonb_array_length\(p_battle_state->'player_team'\) <> 4/);
   assert.match(migration, /jsonb_array_length\(p_battle_state->'enemy_team'\) <> 4/);
   assert.match(engine, /active_sognatore_ids/);
+  assert.match(engine, /activePlayerTeam = chosenActiveIds\.map/);
   assert.match(engine, /active_player_ids: chosenActiveIds/);
   assert.match(engine, /active_enemy_ids: enemyTeam\.slice\(0, 2\)/);
   assert.match(lobby, /BATTAGLIA 2V2/);
