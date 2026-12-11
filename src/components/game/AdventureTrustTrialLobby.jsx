@@ -89,8 +89,15 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   };
 
   const battle=room?.battle_state||{},playerTeam=battle.player_team||[],enemyTeam=battle.enemy_team||[];
-  const activeAllies=(battle.active_player_ids||[]).map(id=>playerTeam.find(s=>s.id===id)).filter(Boolean);
-  const activeEnemies=(battle.active_enemy_ids||[]).map(id=>enemyTeam.find(s=>s.id===id)).filter(Boolean);
+  // La coppia confermata nella stanza è la fonte autorevole: non mostrare mai
+  // i quattro membri del roster come titolari, anche con uno stato partita legacy.
+  const confirmedStarters=(room?.active_sognatore_ids||[]).length===2
+    ? room.active_sognatore_ids
+    : (battle.active_player_ids||[]).slice(0,2);
+  const activeAllies=confirmedStarters.map(id=>playerTeam.find(s=>s.id===id)).filter(Boolean).slice(0,2);
+  const activeEnemies=(battle.active_enemy_ids||[]).slice(0,2).map(id=>enemyTeam.find(s=>s.id===id)).filter(Boolean).slice(0,2);
+  const playerBench=playerTeam.filter(s=>!activeAllies.some(active=>active.id===s.id));
+  const enemyBench=enemyTeam.filter(s=>!activeEnemies.some(active=>active.id===s.id));
   const mySelectedIds=new Set(me?.selected_sognatori||[]);
   const myActors=activeAllies.filter(s=>mySelectedIds.has(s.id)&&alive(s));
   const submittedActions=battle.actions||{};
@@ -200,6 +207,16 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
             <div style={{...card,background:"linear-gradient(145deg,#3b211e,#211412)",borderColor:"#d98a8066"}}>
               <div style={{textAlign:"center",color:"#ffb2a1",fontSize:11,fontWeight:950,letterSpacing:1.4,marginBottom:8}}>CUSTODI AVVERSARI · 2 IN CAMPO</div>
               <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:6}}>{activeEnemies.map(s=><BattlePokemon key={s.id} s={s} side="enemy" cinematic/>)}</div>
+            </div>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginTop:8}}>
+            <div style={{...card,textAlign:"center",padding:9}}>
+              <div style={{color:"#bfe5c0",fontSize:10,fontWeight:900,letterSpacing:1}}>PANCHINA · GIOCATORI</div>
+              <div style={{display:"flex",justifyContent:"center",gap:8,flexWrap:"wrap",marginTop:6}}>{playerBench.map(s=><div key={s.id} style={{fontSize:11,color:"#d8dfce",padding:"5px 8px",borderRadius:8,background:"#ffffff10"}}>{displayName(s)}</div>)}</div>
+            </div>
+            <div style={{...card,textAlign:"center",padding:9}}>
+              <div style={{color:"#ffb2a1",fontSize:10,fontWeight:900,letterSpacing:1}}>PANCHINA · CUSTODI</div>
+              <div style={{display:"flex",justifyContent:"center",gap:8,flexWrap:"wrap",marginTop:6}}>{enemyBench.map(s=><div key={s.id} style={{fontSize:11,color:"#d8dfce",padding:"5px 8px",borderRadius:8,background:"#ffffff10"}}>{displayName(s)}</div>)}</div>
             </div>
           </div>
           {room.status==="battle"&&myActors.length>0&&<div style={{...card,marginTop:12}}>
