@@ -193,8 +193,17 @@ Deno.serve(async (req) => {
       const expected = activeCount === 1 ? [4] : activeCount === 2 ? [2,2] : activeCount === 3 ? [2,1,1] : activeCount === 4 ? [1,1,1,1] : [];
       if (activeCount < 1 || activeCount > 4 || selectionCounts.length !== expected.length || selectionCounts.some((n,i) => n !== expected[i]) || ids.length !== 4 || new Set(ids).size !== 4) throw new Error("TRUST_TRIAL_REQUIRES_FOUR_UNIQUE_SOGNATORI");
       const chosenActiveIds = room.active_sognatore_ids || [];
-       if (chosenActiveIds.length !== 2 || chosenActiveIds.some((id) => !ids.includes(id))) throw new Error("TRUST_TRIAL_REQUIRES_TWO_ACTIVE_SOGNATORI");
-       const playerTeam = ids.map((id) => {
+      if (chosenActiveIds.length !== 2 || chosenActiveIds.some((id) => !ids.includes(id))) throw new Error("TRUST_TRIAL_REQUIRES_TWO_ACTIVE_SOGNATORI");
+      // In co-op ogni titolare appartiene a un giocatore diverso: con 2
+      // giocatori ciascuno controlla il proprio lato; con 3/4 i titolari
+      // agiscono mentre chi ha solo riserve attende il proprio switch.
+      const activeOwners = chosenActiveIds.map((id) =>
+        assignments.find((p) => (p.selected_sognatori || []).includes(id))?.user_id
+      );
+      if (activeOwners.some((id) => !id) || new Set(activeOwners).size !== 2) {
+        throw new Error("TRUST_TRIAL_STARTERS_MUST_BELONG_TO_TWO_DIFFERENT_PLAYERS");
+      }
+      const playerTeam = ids.map((id) => {
         const character = id === TORSO_65.id ? TORSO_65 : ROSTER.find((s) => s.id === id);
         if (!character) throw new Error("UNKNOWN_SOGNATORE:" + id);
         return initBattleSognatore({ ...character, id: character.id, ownerId: assignments.find((p) => p.selected_sognatori.includes(id))?.user_id });
