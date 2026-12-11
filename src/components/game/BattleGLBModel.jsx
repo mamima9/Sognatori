@@ -6,7 +6,7 @@ import { isAdventureGLBCharacter, loadAdventureGLBModel } from "@/lib/adventureG
  * Lightweight GLB preview for the cooperative Trust Trial battle field.
  * Uses the same centralized model registry and normalization as Adventure 3D.
  */
-export default function BattleGLBModel({ character, className = "" }) {
+export default function BattleGLBModel({ character, className = "", onFallback }) {
   const hostRef = useRef(null);
   const [failed, setFailed] = useState(false);
 
@@ -63,6 +63,7 @@ export default function BattleGLBModel({ character, className = "" }) {
     const characterId = character.originalId || character.id;
     if (!isAdventureGLBCharacter(characterId)) {
       setFailed(true);
+      onFallback?.();
       return undefined;
     }
 
@@ -79,6 +80,7 @@ export default function BattleGLBModel({ character, className = "" }) {
       observer.observe(host);
     } catch (error) {
       setFailed(true);
+      onFallback?.();
       dispose();
       return undefined;
     }
@@ -112,7 +114,7 @@ export default function BattleGLBModel({ character, className = "" }) {
       };
       animate();
     }).catch(() => {
-      if (!cancelled) setFailed(true);
+      if (!cancelled) { setFailed(true); onFallback?.(); }
     });
 
     return () => {
@@ -121,7 +123,7 @@ export default function BattleGLBModel({ character, className = "" }) {
       observer?.disconnect();
       dispose();
     };
-  }, [character?.id, character?.originalId]);
+  }, [character?.id, character?.originalId, onFallback]);
 
   if (failed) return null;
   return <div ref={hostRef} className={className} aria-label={character?.nome || "Modello 3D"} />;
