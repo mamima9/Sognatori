@@ -16,7 +16,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const [roomId,setRoomId]=useState(null),[room,setRoom]=useState(null),[members,setMembers]=useState([]);
   const [selectedIds,setSelectedIds]=useState([]),[activeChoiceIds,setActiveChoiceIds]=useState([]),[voteTarget,setVoteTarget]=useState("");
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState("");
-  const selectionDirtyRef=useRef(false),startingRef=useRef(false),resolvingRef=useRef(false);
+  const [turnSeconds,setTurnSeconds]=useState(60);
+  const selectionDirtyRef=useRef(false),startingRef=useRef(false),resolvingRef=useRef(false),autoTurnRef=useRef("");
 
   const refresh=useCallback(async(id)=>{
     if(!id)return;
@@ -101,6 +102,22 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const mySelectedIds=new Set(me?.selected_sognatori||[]);
   const myActors=activeAllies.filter(s=>mySelectedIds.has(s.id)&&alive(s));
   const submittedActions=battle.actions||{};
+  // Arcade usa un turno di selezione da 60 secondi. Il conto alla rovescia è
+  // condiviso sul numero del turno; ogni utente può inviare solo le proprie mosse.
+  useEffect(()=>{
+    if(room?.status!=="battle"){setTurnSeconds(60);return undefined;}
+    setTurnSeconds(60);
+    const timer=window.setInterval(()=>setTurnSeconds(value=>Math.max(0,value-1)),1000);
+    return ()=>window.clearInterval(timer);
+  },[room?.status,battle.turn]);
+  useEffect(()=>{
+    if(room?.status!=="battle"||turnSeconds!==0||myActors.length===0)return;
+    const pending=myActors.filter(actor=>!submittedActions[actor.id]);
+    const key=String(battle.turn||room.turn_number||1)+":"+pending.map(actor=>actor.id).sort().join(",");
+    if(!pending.length||autoTurnRef.current===key)return;
+    autoTurnRef.current=key;
+    pending.forEach(actor=>sendActionRef.current?.(actor,{type:"protect"}));
+  },[turnSeconds,room?.status,battle.turn,room?.turn_number,myActors.map(actor=>actor.id).join("|"),Object.keys(submittedActions).join("|")]);
   const sendAction=async(actor,action)=>{
     if(busy||submittedActions[actor.id])return;setBusy(true);setError("");
     try{
@@ -114,6 +131,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
     }catch(e){setError(e?.message||"Mossa non registrata.");}
     finally{resolvingRef.current=false;setBusy(false);}
   };
+  const sendActionRef=useRef(null);
+  sendActionRef.current=sendAction;
 
   const terminal=room?.status==="won"||room?.status==="lost";
   const statusLabel=room?.status==="waiting_for_players"?"ATTESA DEL GRUPPO"
@@ -220,14 +239,22 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
             </div>
           </div>
           {room.status==="battle"&&myActors.length>0&&<div style={{...card,marginTop:12}}>
-            <strong style={{color:GOLD}}>LE TUE MOSSE</strong>
-            {myActors.map(actor=><div key={actor.id} style={{marginTop:10}}>
-              <div style={{fontSize:13,fontWeight:900}}>{displayName(actor)}</div>
-              {submittedActions[actor.id]?<div style={{color:"#bfe5c0",fontSize:11,marginTop:7}}>MOSSA INVIATA · IN ATTESA DEL GRUPPO</div>:<div style={{display:"flex",flexWrap:"wrap",gap:7,marginTop:8}}>
-                {activeEnemies.filter(alive).map(target=><button key={target.id} disabled={busy} style={secondary} onClick={()=>sendAction(actor,{type:"attack",targetId:target.id})}>⚔ ATTACCA {displayName(target)}</button>)}
-                <button disabled={busy||actor.protectedLastTurn} style={secondary} onClick={()=>sendAction(actor,{type:"protect"})}>🛡 PROTEGGI</button>
-              </div>}
-            </div>)}
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginTop:6}}>
+              <span style={{color:"#c5d0c2",fontSize:11}}>TIMER TURNO · {turnSeconds}s</span>
+              <span style={{color:turnSeconds<=10?"#ffb2a1":GOLD,fontWeight:900,fontSize:12}}>{turnSeconds<=10?"ULTIMI SECONDI":"60 SECONDI · COME ARCADE"}</span>
+            </div>
+            <div style={{height:5,background:"#ffffff18",borderRadius:8,overflow:"hidden",marginTop:5}}><div style={{height:"100%",width:(turnSeconds/60*100)+"%",background:turnSeconds<=10?"#e58b79":"#d6b77a",transition:"width 1s linear"}}/></div>
+            {myActors.map(actor=>{
+              const ownBench=playerBench.filter(candidate=>mySelectedIds.has(candidate.id)&&alive(candidate));
+              return <div key={actor.id} style={{marginTop:10}}>
+                <div style={{fontSize:13,fontWeight:900}}>{displayName(actor)}</div>
+                {submittedActions[actor.id]?<div style={{color:"#bfe5c0",fontSize:11,marginTop:7}}>MOSSA INVIATA · IN ATTESA DEL GRUPPO</div>:<div style={{display:"flex",flexWrap:"wrap",gap:7,marginTop:8}}>
+                  {activeEnemies.filter(alive).map(target=><button key={target.id} disabled={busy} style={secondary} onClick={()=>sendAction(actor,{type:"attack",targetId:target.id})}>⚔ ATTACCA {displayName(target)}</button>)}
+                  <button disabled={busy||actor.protectedLastTurn} style={secondary} onClick={()=>sendAction(actor,{type:"protect"})}>🛡 PROTEGGI</button>
+                  {ownBench.map(candidate=><button key={candidate.id} disabled={busy} style={{...secondary,borderColor:"#9bcf9b88"}} onClick={()=>sendAction(actor,{type:"switch",targetId:candidate.id})}>🔄 SWITCH · {displayName(candidate)}</button>)}
+                </div>}
+              </div>;
+            })}
           </div>}
           {room.status==="battle"&&!isActivePlayer&&<p style={{color:"#d8dfce",fontSize:12}}>Sei spettatore di questa prova: i due titolari scelti dal gruppo stanno combattendo, con gli altri due in panchina.</p>}
           {room.status==="battle"&&isActivePlayer&&myActors.length===0&&<p style={{color:"#d8dfce",fontSize:12}}>I tuoi Sognatori sono fuori combattimento. Attendi la risoluzione del turno.</p>}
