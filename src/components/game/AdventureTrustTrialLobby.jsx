@@ -123,7 +123,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
         <div><div style={{color:GOLD,fontSize:10,fontWeight:950,letterSpacing:2}}>PROVA DI FIDUCIA · {event.city||event.cityId}</div>
           <h2 id="trust-trial-title" style={{color:GOLD,fontSize:26,margin:"7px 0 2px"}}>{event.traveler||event.name||"Il Guardiano"}</h2>
-          <div style={{color:"#c5d0c2",fontSize:11}}>SFIDA COOPERATIVA · 4 SOGNATORI CONTRO 4 CUSTODI</div></div>
+          <div style={{color:"#c5d0c2",fontSize:11}}>SFIDA COOPERATIVA · SQUADRA DA 4 · 2 TITOLARI IN CAMPO CONTRO 2 CUSTODI</div></div>
         <div style={{border:"1px solid #d6b77a66",borderRadius:12,padding:"9px 13px",color:GOLD,fontSize:11,fontWeight:950}}>{statusLabel}</div>
       </div>
       {loading&&<p>Connessione alla prova…</p>}
@@ -188,8 +188,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
           <p style={{color:"#aeb9aa",fontSize:11}}>Giocatori confermati: {submittedCount}/{activeIds.length} · Sognatori già assegnati: {activeMembers.reduce((n,p)=>n+(p.selected_sognatori||[]).length,0)}/4</p>
         </>}
 
-        {room.status==="active_selection"&&<div style={{...card,marginTop:12}}><h3 style={{color:GOLD}}>Scegliete insieme i due titolari</h3><p style={{color:"#c5d0c2",fontSize:12}}>La squadra di quattro è completa. Tutti i giocatori selezionano la stessa coppia: la battaglia parte quando la scelta è confermata da tutto il gruppo.</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:8}}>{(room.active_sognatore_ids||[]).length===2?roster.filter(s=>(room.active_sognatore_ids||[]).includes(s.id)).map(s=><div key={s.id} style={{...card,borderColor:GOLD}}>{displayName(s)} ✓</div>):null}{[...new Set(activeMembers.flatMap(p=>p.selected_sognatori||[]))].map(id=>{const s=roster.find(x=>x.id===id);if(!s)return null;const active=activeChoiceIds.includes(id);return <button key={id} type="button" disabled={busy||(!active&&activeChoiceIds.length>=2)} onClick={()=>setActiveChoiceIds(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id])} style={{...secondary,borderColor:active?GOLD:"#ffffff30",background:active?"#d6b77a2a":"#ffffff0c"}}>{active?"✓ ":""}{displayName(s)}</button>;})}</div><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:10,gap:8}}><span style={{fontSize:11,color:"#c5d0c2"}}>Titolari selezionati: {activeChoiceIds.length}/2 · Conferme: {members.filter(p=>p.active_sognatori_confirmed).length}/{activeIds.length}</span><button type="button" disabled={busy||activeChoiceIds.length!==2} onClick={submitActiveChoice} style={button}>CONFERMA LA SCELTA CONDIVISA</button></div></div>}
-        {room.status==="battle_ready"&&<div style={{...card,textAlign:"center",padding:22}}><strong style={{color:"#bfe5c0"}}>DUE TITOLARI SCELTI · PREPARAZIONE DEL CAMPO 2 VS 2…</strong></div>}
+        {room.status==="active_selection"&&<div style={{...card,marginTop:12}}><h3 style={{color:GOLD}}>Scegliete insieme i 2 titolari da schierare</h3><p style={{color:"#c5d0c2",fontSize:12}}>La squadra di 4 è completa. Tutti i giocatori vedono gli stessi quattro Sognatori e scelgono insieme i 2 titolari. La battaglia parte solo quando tutti confermano la stessa coppia.</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:8}}>{(room.active_sognatore_ids||[]).length===2?roster.filter(s=>(room.active_sognatore_ids||[]).includes(s.id)).map(s=><div key={s.id} style={{...card,borderColor:GOLD}}>{displayName(s)} ✓</div>):null}{[...new Set(activeMembers.flatMap(p=>p.selected_sognatori||[]))].map(id=>{const s=roster.find(x=>x.id===id);if(!s)return null;const active=activeChoiceIds.includes(id);return <button key={id} type="button" disabled={busy||(!active&&activeChoiceIds.length>=2)} onClick={()=>setActiveChoiceIds(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id])} style={{...secondary,borderColor:active?GOLD:"#ffffff30",background:active?"#d6b77a2a":"#ffffff0c"}}>{active?"✓ ":""}{displayName(s)}</button>;})}</div><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:10,gap:8}}><span style={{fontSize:11,color:"#c5d0c2"}}>Titolari selezionati: {activeChoiceIds.length}/2 · Conferme: {members.filter(p=>p.active_sognatori_confirmed).length}/{activeIds.length}</span><button type="button" disabled={busy||activeChoiceIds.length!==2} onClick={submitActiveChoice} style={button}>CONFERMA LA SCELTA CONDIVISA</button></div></div>}
+        {room.status==="battle_ready"&&<div style={{...card,textAlign:"center",padding:22}}><strong style={{color:"#bfe5c0"}}>2 TITOLARI SCELTI · PREPARAZIONE DEL CAMPO 2 VS 2…</strong></div>}
 
         {(room.status==="battle"||room.status==="resolving"||terminal)&&<>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginTop:18}}>
@@ -198,7 +198,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
               <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:6}}>{activeAllies.map(s=><BattlePokemon key={s.id} s={s} side="player" cinematic/>)}</div>
             </div>
             <div style={{...card,background:"linear-gradient(145deg,#3b211e,#211412)",borderColor:"#d98a8066"}}>
-              <div style={{textAlign:"center",color:"#ffb2a1",fontSize:11,fontWeight:950,letterSpacing:1.4,marginBottom:8}}>QUATTRO CUSTODI DELLA PROVA</div>
+              <div style={{textAlign:"center",color:"#ffb2a1",fontSize:11,fontWeight:950,letterSpacing:1.4,marginBottom:8}}>CUSTODI AVVERSARI · 2 IN CAMPO</div>
               <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:6}}>{activeEnemies.map(s=><BattlePokemon key={s.id} s={s} side="enemy" cinematic/>)}</div>
             </div>
           </div>
@@ -212,7 +212,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
               </div>}
             </div>)}
           </div>}
-          {room.status==="battle"&&!isActivePlayer&&<p style={{color:"#d8dfce",fontSize:12}}>Sei spettatore di questa prova: i quattro Sognatori selezionati stanno combattendo.</p>}
+          {room.status==="battle"&&!isActivePlayer&&<p style={{color:"#d8dfce",fontSize:12}}>Sei spettatore di questa prova: i due titolari scelti dal gruppo stanno combattendo, con gli altri due in panchina.</p>}
           {room.status==="battle"&&isActivePlayer&&myActors.length===0&&<p style={{color:"#d8dfce",fontSize:12}}>I tuoi Sognatori sono fuori combattimento. Attendi la risoluzione del turno.</p>}
           {room.status==="resolving"&&<p style={{color:GOLD,textAlign:"center",fontSize:12}}>Il campo Arcade sta risolvendo le mosse del gruppo e dei custodi…</p>}
           <div style={{...card,marginTop:12,maxHeight:180,overflowY:"auto"}}><strong style={{color:GOLD,fontSize:11}}>CRONACA DELLA BATTAGLIA</strong>{(battle.log||[]).slice(-18).map((line,i)=><p key={i} style={{fontSize:11,margin:"6px 0",color:"#e5e8dc"}}>{line}</p>)}</div>
