@@ -26,6 +26,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
     ]);
     if(rr.error)throw rr.error;if(mr.error)throw mr.error;
     setRoom(rr.data);setMembers(mr.data||[]);
+    if(rr.data?.active_sognatore_ids?.length===2)setActiveChoiceIds(rr.data.active_sognatore_ids);
     const mine=(mr.data||[]).find(p=>p.user_id===userId);
     if(mine&&!selectionDirtyRef.current)setSelectedIds(mine.selected_sognatori||[]);
   },[userId]);
