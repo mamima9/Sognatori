@@ -20,8 +20,8 @@ test("Gunvallo uses its dedicated GLB model for the selected avatar, wild encoun
 });
 
 test("all 64 official Sognatori have a valid GLB asset path in Adventure", async () => {
-  const ids = [...roster.matchAll(/id:\\s*"([^"]+)"/g)].map((match) => match[1]).slice(0, 64);
-  const entries = [...helper.matchAll(/["']?([a-z0-9-]+)["']?\\s*:\\s*"([^"]+\\.glb)"/g)];
+  const ids = [...roster.matchAll(/id:\s*"([^"]+)"/g)].map((match) => match[1]).slice(0, 64);
+  const entries = [...helper.matchAll(/["']?([a-z0-9-]+)["']?\\s*:\\s*"([^"]+\.glb)"/g)];
   const models = new Map(entries.map((match) => [match[1], match[2]]));
   assert.equal(ids.length, 64, "the official roster must contain 64 Sognatori");
   for (const id of ids) {
@@ -92,8 +92,8 @@ test("Sognatori #30–#39 load their dedicated GLB models in Adventure", () => {
     pingcake: "pingcake",
   };
   for (const [id, file] of Object.entries(models)) {
-    assert.match(helper, new RegExp(id + ':\\s*"/models/' + file + '\\.glb"'));
-    assert.match(roster, new RegExp('id:\\s*"' + id + '"'));
+    assert.match(helper, new RegExp(id + ':\\s*"/models/' + file + '\.glb"'));
+    assert.match(roster, new RegExp('id:\s*"' + id + '"'));
   }
   assert.match(scene, /loadAdventureGLBModel\(sognatore\.id/);
   assert.match(scene, /loadAdventureGLBModel\(avatarCharacter\.id/);
@@ -108,8 +108,8 @@ test("Sognatori #58–#64 load their dedicated GLB models in Adventure", () => {
   };
   const numbers = { biglia: 58, brama: 59, lumen: 60, ponce: 61, sanlegno: 62, trix: 63, vudele: 64 };
   for (const [id, file] of Object.entries(models)) {
-    assert.match(helper, new RegExp(id + ':\\s*"/models/' + file + '\\.glb"'));
-    assert.match(roster, new RegExp('id:\\s*"' + id + '"[\\s\\S]*?numero:\\s*' + numbers[id]));
+    assert.match(helper, new RegExp(id + ':\\s*"/models/' + file + '\.glb"'));
+    assert.match(roster, new RegExp('id:\s*"' + id + '"[\\s\\S]*?numero:\\s*' + numbers[id]));
   }
   assert.match(scene, /loadAdventureGLBModel\(sognatore\.id/);
   assert.match(scene, /loadAdventureGLBModel\(avatarCharacter\.id/);
