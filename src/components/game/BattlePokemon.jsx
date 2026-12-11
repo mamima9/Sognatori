@@ -29,7 +29,7 @@ const EFFICACY = {
   },
 };
 
-export default function BattlePokemon({ s, side, popup, cinematic = false, useAdventureModel = true, faceOpponent = true }) {
+export default function BattlePokemon({ s, side, popup, cinematic = false, mobileCompact = false, useAdventureModel = true, faceOpponent = true }) {
   const { lang } = useLanguage();
   const [glbFailed, setGlbFailed] = useState(false);
   React.useEffect(() => setGlbFailed(false), [s?.id, s?.originalId]);
@@ -131,13 +131,13 @@ export default function BattlePokemon({ s, side, popup, cinematic = false, useAd
         {hasGLB ? (
           <BattleGLBModel
             character={s}
-            className={cinematic ? "h-28 w-28 sm:h-36 sm:w-36" : "w-20 h-20 sm:w-24 sm:h-24"}
+            className={cinematic ? (mobileCompact ? "h-20 w-20 sm:h-36 sm:w-36" : "h-28 w-28 sm:h-36 sm:w-36") : "w-20 h-20 sm:w-24 sm:h-24"}
             onFallback={() => setGlbFailed(true)}
           />
         ) : (
           <SognatoreImage
             s={s}
-            className={cinematic ? "h-28 w-28 sm:h-36 sm:w-36" : "w-20 h-20 sm:w-24 sm:h-24"}
+            className={cinematic ? (mobileCompact ? "h-20 w-20 sm:h-36 sm:w-36" : "h-28 w-28 sm:h-36 sm:w-36") : "w-20 h-20 sm:w-24 sm:h-24"}
           />
         )}
       </motion.div>
