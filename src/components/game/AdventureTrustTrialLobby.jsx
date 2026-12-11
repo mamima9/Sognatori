@@ -253,8 +253,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
               </aside>
             </div>
             <div style={{display:"flex",justifyContent:"space-between",gap:8,padding:"7px 12px",background:"#071a20",fontSize:10,fontWeight:950,letterSpacing:1}}>
-              <span style={{color:"#bfe5c0"}}>SQUADRA GIOCATORI · ${activeAllies.length} IN CAMPO</span>
-              <span style={{color:"#ffb2a1"}}>SQUADRA CUSTODI · ${activeEnemies.length} IN CAMPO</span>
+              <span style={{color:"#bfe5c0"}}>SQUADRA GIOCATORI · {activeAllies.length} IN CAMPO</span>
+              <span style={{color:"#ffb2a1"}}>SQUADRA CUSTODI · {activeEnemies.length} IN CAMPO</span>
             </div>
           </div>
           {room.status==="battle"&&myActors.length>0&&<div style={{...card,marginTop:12}}>
