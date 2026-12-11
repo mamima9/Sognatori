@@ -11,6 +11,15 @@ const card = { padding:12,borderRadius:14,background:"#ffffff0c",border:"1px sol
 const alive = (s) => s && !s.fainted && Number(s.hp)>0;
 const displayName = (s) => s?.nome || s?.name || s?.id || "Sognatore";
 const selectionCounts = (n) => n===1?[4]:n===2?[2,2]:n===3?[2,1,1]:n===4?[1,1,1,1]:[];
+const functionErrorMessage = async (error) => {
+  const status = error?.context?.status;
+  try {
+    const body = await error?.context?.clone?.().json();
+    if (body?.error) return `Edge Function ${status || ""}: ${body.error}`.trim();
+    if (body?.message) return `Edge Function ${status || ""}: ${body.message}`.trim();
+  } catch {}
+  return [status ? `HTTP ${status}` : "", error?.message || "Errore Edge Function"].filter(Boolean).join(" · ");
+};
 
 export default function AdventureTrustTrialLobby({ event,sessionId,userId,players=[],roster=[],onClose }) {
   const [roomId,setRoomId]=useState(null),[room,setRoom]=useState(null),[members,setMembers]=useState([]);
@@ -53,7 +62,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
     startingRef.current=true;setBusy(true);
     supabase.functions.invoke("adventure-trust-trial-engine",{body:{mode:"start",roomId}})
       .then(({data,error:invokeError})=>{if(invokeError)throw invokeError;if(data?.error)throw new Error(data.error);return refresh(roomId);})
-      .catch(e=>setError(e?.message||"Avvio della battaglia non riuscito."))
+      .catch(async e=>setError(await functionErrorMessage(e)))
       .finally(()=>{startingRef.current=false;setBusy(false);});
   },[room?.status,roomId,refresh]);
 
@@ -126,7 +135,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
       if(data?.ready&&!resolvingRef.current){
         resolvingRef.current=true;
         const {data:resolved,error:resolveError}=await supabase.functions.invoke("adventure-trust-trial-engine",{body:{mode:"resolve",roomId}});
-        if(resolveError)throw resolveError;if(resolved?.error)throw new Error(resolved.error);await refresh(roomId);
+        if(resolveError)throw new Error(await functionErrorMessage(resolveError));if(resolved?.error)throw new Error(resolved.error);await refresh(roomId);
       }
     }catch(e){setError(e?.message||"Mossa non registrata.");}
     finally{resolvingRef.current=false;setBusy(false);}
