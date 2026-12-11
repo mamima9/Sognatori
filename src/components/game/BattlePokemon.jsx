@@ -111,6 +111,7 @@ export default function BattlePokemon({ s, side, popup, cinematic = false }) {
         )}
       </div>
 
+      <div style={{ transform: side === "enemy" ? "scaleX(-1)" : "none" }}>
       <motion.div
        animate={
   fainted
@@ -140,6 +141,7 @@ export default function BattlePokemon({ s, side, popup, cinematic = false }) {
           />
         )}
       </motion.div>
+      </div>
 
       <div className="mt-1 w-full max-w-[170px] text-center">
        <div
