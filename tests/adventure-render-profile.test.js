@@ -3,47 +3,44 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { getAdventureRenderProfile } from "../src/lib/adventureRenderProfile.js";
 
-test("mobile rendering caps pixel ratio and shadow resolution", () => {
+test("mobile rendering uses a low-power profile without shadow maps", () => {
   const profile = getAdventureRenderProfile({
-    width: 390,
-    devicePixelRatio: 3,
-    hardwareConcurrency: 8,
-    deviceMemory: 8,
+    width: 390, devicePixelRatio: 3, hardwareConcurrency: 8, deviceMemory: 8,
   });
   assert.equal(profile.mobile, true);
   assert.equal(profile.constrained, false);
-  assert.equal(profile.pixelRatio, 1.5);
-  assert.equal(profile.shadowMapSize, 1024);
-  assert.equal(profile.antialias, true);
-  assert.equal(profile.maxFps, 45);
+  assert.equal(profile.pixelRatio, 1);
+  assert.equal(profile.shadowMapSize, 256);
+  assert.equal(profile.shadows, false);
+  assert.equal(profile.antialias, false);
+  assert.equal(profile.maxFps, 30);
+  assert.equal(profile.powerPreference, "low-power");
 });
 
-test("low-resource devices keep antialiasing with a lighter renderer profile", () => {
+test("low-resource devices use the most conservative mobile renderer profile", () => {
   const profile = getAdventureRenderProfile({
-    width: 390,
-    devicePixelRatio: 3,
-    hardwareConcurrency: 4,
-    deviceMemory: 4,
+    width: 390, devicePixelRatio: 3, hardwareConcurrency: 4, deviceMemory: 4,
   });
   assert.equal(profile.constrained, true);
-  assert.equal(profile.pixelRatio, 1.15);
-  assert.equal(profile.shadowMapSize, 512);
-  assert.equal(profile.antialias, true);
-  assert.equal(profile.maxFps, 30);
+  assert.equal(profile.pixelRatio, 0.8);
+  assert.equal(profile.shadowMapSize, 256);
+  assert.equal(profile.shadows, false);
+  assert.equal(profile.antialias, false);
+  assert.equal(profile.maxFps, 24);
+  assert.equal(profile.powerPreference, "low-power");
 });
 
 test("desktop keeps higher quality while bounding high-DPI rendering", () => {
   const profile = getAdventureRenderProfile({
-    width: 1440,
-    devicePixelRatio: 2.5,
-    hardwareConcurrency: 12,
-    deviceMemory: 16,
+    width: 1440, devicePixelRatio: 2.5, hardwareConcurrency: 12, deviceMemory: 16,
   });
   assert.equal(profile.mobile, false);
   assert.equal(profile.pixelRatio, 1.85);
   assert.equal(profile.shadowMapSize, 1536);
+  assert.equal(profile.shadows, true);
   assert.equal(profile.antialias, true);
   assert.equal(profile.maxFps, 60);
+  assert.equal(profile.powerPreference, "high-performance");
 });
 
 test("missing and invalid device hints fall back to a safe standard profile", () => {
@@ -73,13 +70,13 @@ test("overworld and house scenes use adaptive rendering, resize observation and 
   }
 });
 
-test("overworld keeps the shadow pipeline enabled while low-end lights remain adaptive", async () => {
+test("overworld disables mobile shadow maps while desktop and house shadows remain adaptive", async () => {
   const [overworld, house] = await Promise.all([
     readFile(new URL("../src/components/Lumequieto3D.jsx", import.meta.url), "utf8"),
     readFile(new URL("../src/components/game/AdventureHouseInterior.jsx", import.meta.url), "utf8"),
   ]);
-  assert.match(overworld, /renderer\.shadowMap\.enabled=true/);
-  assert.match(overworld, /sun\.castShadow=!renderProfile\.constrained/);
+  assert.match(overworld, /renderer\.shadowMap\.enabled=renderProfile\.shadows/);
+  assert.match(overworld, /sun\.castShadow=renderProfile\.shadows/);
   assert.match(house, /renderer\.shadowMap\.enabled=!renderProfile\.constrained/);
   assert.match(house, /lamp\.castShadow=!renderProfile\.constrained/);
   assert.match(house, /sun\.castShadow=!renderProfile\.constrained/);
