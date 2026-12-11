@@ -39,7 +39,10 @@ test("the shared battle engine keeps four Sognatori in the roster but only two a
   assert.match(engine, /active_sognatore_ids/);
   assert.match(engine, /activePlayerTeam = chosenActiveIds\.map/);
   assert.match(engine, /active_player_ids: chosenActiveIds/);
-  assert.match(engine, /active_enemy_ids: enemyTeam\.slice\(0, 2\)/);
+  assert.match(engine, /activeEnemyTeam = enemyTeam\.slice\(0, 2\)/);
+  assert.match(engine, /active_enemy_ids: activeEnemyTeam\.map/);
+  assert.match(engine, /activePlayerTeam\.forEach/);
+  assert.match(engine, /activeEnemyTeam\.forEach/);
   assert.match(lobby, /BATTAGLIA 2V2/);
   assert.match(lobby, /SCELTA DEI TITOLARI/);
   assert.match(lobby, /CONFERMA LA SCELTA CONDIVISA/);
