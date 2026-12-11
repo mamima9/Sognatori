@@ -14,7 +14,7 @@ const selectionCounts = (n) => n===1?[4]:n===2?[2,2]:n===3?[2,1,1]:n===4?[1,1,1,
 
 export default function AdventureTrustTrialLobby({ event,sessionId,userId,players=[],roster=[],onClose }) {
   const [roomId,setRoomId]=useState(null),[room,setRoom]=useState(null),[members,setMembers]=useState([]);
-  const [selectedIds,setSelectedIds]=useState([]),[voteTarget,setVoteTarget]=useState("");
+  const [selectedIds,setSelectedIds]=useState([]),[activeChoiceIds,setActiveChoiceIds]=useState([]),[voteTarget,setVoteTarget]=useState("");
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const selectionDirtyRef=useRef(false),startingRef=useRef(false),resolvingRef=useRef(false);
 
@@ -75,7 +75,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
     try{await voteTrustTrialExclusion(roomId,voteTarget);setVoteTarget("");await refresh(roomId);}
     catch(e){setError(e?.message||"Voto non registrato.");}finally{setBusy(false);}
   };
-  const submitTeam=async()=>{
+  const submitActiveChoice=async()=>{\n    if(activeChoiceIds.length!==2)return;setBusy(true);setError("");\n    try{const {error:choiceError}=await supabase.rpc("adventure_trust_trial_submit_active_sognatori",{p_room_id:roomId,p_sognatore_ids:activeChoiceIds});if(choiceError)throw choiceError;await refresh(roomId);}\n    catch(e){setError(e?.message||"Scelta dei titolari non registrata.");}finally{setBusy(false);}\n  };\n\n  const submitTeam=async()=>{
     if(!selectedIds.length)return;setBusy(true);setError("");
     try{await submitTrustTrialTeam(roomId,selectedIds);selectionDirtyRef.current=false;await refresh(roomId);}
     catch(e){setError(e?.message||"Squadra non registrata.");}finally{setBusy(false);}
@@ -105,9 +105,10 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const statusLabel=room?.status==="waiting_for_players"?"ATTESA DEL GRUPPO"
     :room?.status==="voting"?"VOTAZIONE · 5 GIOCATORI"
     :room?.status==="team_selection"?"SCELTA DELLA SQUADRA"
+     :room?.status==="active_selection"?"SCELTA DEI TITOLARI"
     :room?.status==="battle_ready"?"PREPARAZIONE CAMPO"
     :room?.status==="resolving"?"TURNO IN CORSO"
-    :room?.status==="battle"?"BATTAGLIA 4V4 · TURNO "+(battle.turn||room.turn_number)
+    :room?.status==="battle"?"BATTAGLIA 2V2 · TURNO "+(battle.turn||room.turn_number)
     :room?.status==="won"?"VITTORIA CONDIVISA":room?.status==="lost"?"SCONFITTA":(room?.status||"CONNESSIONE").toUpperCase();
 
   return <div role="dialog" aria-modal="true" aria-labelledby="trust-trial-title" style={{position:"absolute",inset:0,zIndex:90,display:"grid",placeItems:"center",padding:10,background:"rgba(2,7,5,.96)",pointerEvents:"auto"}}>
@@ -180,7 +181,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
           <p style={{color:"#aeb9aa",fontSize:11}}>Giocatori confermati: {submittedCount}/{activeIds.length} · Sognatori già assegnati: {activeMembers.reduce((n,p)=>n+(p.selected_sognatori||[]).length,0)}/4</p>
         </>}
 
-        {room.status==="battle_ready"&&<div style={{...card,textAlign:"center",padding:22}}><strong style={{color:"#bfe5c0"}}>SQUADRA COMPLETA · PREPARAZIONE DEL CAMPO ARCADE 4V4…</strong></div>}
+        {room.status==="active_selection"&&<div style={{...card,marginTop:12}}><h3 style={{color:GOLD}}>Scegliete insieme i due titolari</h3><p style={{color:"#c5d0c2",fontSize:12}}>La squadra di quattro è completa. Tutti i giocatori selezionano la stessa coppia: la battaglia parte quando la scelta è confermata da tutto il gruppo.</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:8}}>{(room.active_sognatore_ids||[]).length===2?roster.filter(s=>(room.active_sognatore_ids||[]).includes(s.id)).map(s=><div key={s.id} style={{...card,borderColor:GOLD}}>{displayName(s)} ✓</div>):null}{[...new Set(activeMembers.flatMap(p=>p.selected_sognatori||[]))].map(id=>{const s=roster.find(x=>x.id===id);if(!s)return null;const active=activeChoiceIds.includes(id);return <button key={id} type="button" disabled={busy||(!active&&activeChoiceIds.length>=2)} onClick={()=>setActiveChoiceIds(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id])} style={{...secondary,borderColor:active?GOLD:"#ffffff30",background:active?"#d6b77a2a":"#ffffff0c"}}>{active?"✓ ":""}{displayName(s)}</button>;})}</div><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:10,gap:8}}><span style={{fontSize:11,color:"#c5d0c2"}}>Titolari selezionati: {activeChoiceIds.length}/2 · Conferme: {members.filter(p=>p.active_sognatori_confirmed).length}/{activeIds.length}</span><button type="button" disabled={busy||activeChoiceIds.length!==2} onClick={submitActiveChoice} style={button}>CONFERMA LA SCELTA CONDIVISA</button></div></div>}
+        {room.status==="battle_ready"&&<div style={{...card,textAlign:"center",padding:22}}><strong style={{color:"#bfe5c0"}}>DUE TITOLARI SCELTI · PREPARAZIONE DEL CAMPO 2 VS 2…</strong></div>}
 
         {(room.status==="battle"||room.status==="resolving"||terminal)&&<>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginTop:18}}>
