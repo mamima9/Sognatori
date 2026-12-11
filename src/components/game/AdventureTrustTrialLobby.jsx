@@ -258,8 +258,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
                     {activeEnemies.map(s=><div key={s.id} style={{width:"100%",maxWidth:isMobile?undefined:180,minWidth:0,padding:isMobile?3:5,borderRadius:12,background:"#321714dd",border:"1px solid #ffb2a188"}}><BattlePokemon s={s} side="enemy" cinematic mobileCompact={isMobile}/></div>)}
                   </div>
                 </div>
-                <div style={{position:"absolute",top:10,left:12,color:"#d7f0ff",fontSize:9,fontWeight:950,letterSpacing:1}}>ALLEATI</div>
-                <div style={{position:"absolute",top:10,right:12,color:"#ffd0c8",fontSize:9,fontWeight:950,letterSpacing:1}}>CUSTODI</div>
+                <div style={{position:"absolute",top:8,left:10,color:"#d7f0ff",fontSize:9,fontWeight:950,letterSpacing:1}}>ALLEATI</div>
+                <div style={{position:"absolute",top:8,right:10,color:"#ffd0c8",fontSize:9,fontWeight:950,letterSpacing:1}}>CUSTODI</div>
               </main>
               <aside style={{gridArea:isMobile?"enemyBench":undefined,padding:isMobile?6:9,background:"linear-gradient(180deg,#43221e,#291613)",borderLeft:isMobile?"none":"2px solid #d98a80",borderBottom:isMobile?"2px solid #d98a80":undefined,display:"flex",flexDirection:isMobile?"row":"column",alignItems:isMobile?"center":undefined,gap:8,overflowX:isMobile?"auto":undefined,minWidth:0}}>
                 <div style={{color:"#ffb2a1",fontSize:isMobile?9:10,fontWeight:950,textAlign:"center",letterSpacing:1,minWidth:isMobile?72:undefined}}>RISERVE CUSTODI</div>
@@ -284,11 +284,11 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
             {myActors.map(actor=>{
               const availableBench=playerBench.filter(alive);
               return <div key={actor.id} style={{marginTop:10}}>
-                <div style={{fontSize:13,fontWeight:900}}>{displayName(actor)}</div>
-                {submittedActions[actor.id]?<div style={{color:"#bfe5c0",fontSize:11,marginTop:7}}>MOSSA INVIATA · IN ATTESA DEL GRUPPO</div>:<div style={{display:"flex",flexWrap:"wrap",gap:7,marginTop:8}}>
-                  {activeEnemies.filter(alive).map(target=><button key={target.id} disabled={busy} style={secondary} onClick={()=>sendAction(actor,{type:"attack",targetId:target.id})}>⚔ ATTACCA {displayName(target)}</button>)}
-                  <button disabled={busy||actor.protectedLastTurn} style={secondary} onClick={()=>sendAction(actor,{type:"protect"})}>🛡 PROTEGGI</button>
-                  {availableBench.map(candidate=><button key={candidate.id} disabled={busy} style={{...secondary,borderColor:"#9bcf9b88"}} onClick={()=>sendAction(actor,{type:"switch",targetId:candidate.id})}>🔄 DAI IL CAMBIO · {displayName(candidate)}{mySelectedIds.has(candidate.id)?"":" · COMPAGNO"}</button>)}
+                <div style={{fontSize:isMobile?12:13,fontWeight:900}}>{displayName(actor)}</div>
+                {submittedActions[actor.id]?<div style={{color:"#bfe5c0",fontSize:11,marginTop:7}}>MOSSA INVIATA · IN ATTESA DEL GRUPPO</div>:<div style={{display:"flex",flexWrap:"wrap",gap:7,marginTop:8,touchAction:"manipulation"}}>
+                  {activeEnemies.filter(alive).map(target=><button key={target.id} disabled={busy} style={{...secondary,minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"attack",targetId:target.id})}>⚔ ATTACCA {displayName(target)}</button>)}
+                  <button disabled={busy||actor.protectedLastTurn} style={{...secondary,minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"protect"})}>🛡 PROTEGGI</button>
+                  {availableBench.map(candidate=><button key={candidate.id} disabled={busy} style={{...secondary,borderColor:"#9bcf9b88",minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"switch",targetId:candidate.id})}>🔄 DAI IL CAMBIO · {displayName(candidate)}{mySelectedIds.has(candidate.id)?"":" · COMPAGNO"}</button>)}
                 </div>}
               </div>;
             })}
