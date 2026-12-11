@@ -155,7 +155,7 @@ export default function BattlePokemon({ s, side, popup, cinematic = false, mobil
           {getAbilityName(s, lang)}
         </div>
 
-        <div className="text-[8px] text-slate-400 leading-tight px-1">
+        <div className={mobileCompact ? "hidden sm:block text-[8px] text-slate-400 leading-tight px-1" : "text-[8px] text-slate-400 leading-tight px-1"}>
           {getAbilityDesc(s, lang)}
         </div>
 
@@ -165,7 +165,7 @@ export default function BattlePokemon({ s, side, popup, cinematic = false, mobil
       {getAbility2Name(s, lang)}
     </div>
 
-    <div className="text-[8px] text-slate-400 leading-tight px-1">
+    <div className={mobileCompact ? "hidden sm:block text-[8px] text-slate-400 leading-tight px-1" : "text-[8px] text-slate-400 leading-tight px-1"}>
       {getAbility2Desc(s, lang)}
     </div>
   </>
