@@ -773,6 +773,7 @@ export default function UnifiedAvventura3D() {
           grantAllFactionGems={isPersonalTester}
           sharedDefeatedLeaderIds={sharedDefeatedLeaderIds}
           menuContent={adventureMenuContent}
+          hideMenu={!!trustTrialEvent}
           onAbandonSession={leaveSession}
           hideExitMenuAction
         />
