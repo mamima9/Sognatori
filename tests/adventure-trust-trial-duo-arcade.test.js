@@ -47,6 +47,6 @@ test("the shared battle engine keeps four Sognatori in the roster but only two a
   assert.match(lobby, /SCELTA DEI TITOLARI/);
   assert.match(lobby, /CONFERMA LA SCELTA CONDIVISA/);
   assert.match(lobby, /active_sognatori_confirmed/);
-  assert.match(lobby, /QUATTRO CUSTODI DELLA PROVA/);
+  assert.match(lobby, /CUSTODI AVVERSARI · 2 IN CAMPO/);
   assert.match(lobby, /L'OVERWORLD È IN PAUSA/);
 });
