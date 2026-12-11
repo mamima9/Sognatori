@@ -245,13 +245,13 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
             </div>
             <div style={{height:5,background:"#ffffff18",borderRadius:8,overflow:"hidden",marginTop:5}}><div style={{height:"100%",width:(turnSeconds/60*100)+"%",background:turnSeconds<=10?"#e58b79":"#d6b77a",transition:"width 1s linear"}}/></div>
             {myActors.map(actor=>{
-              const ownBench=playerBench.filter(candidate=>mySelectedIds.has(candidate.id)&&alive(candidate));
+              const availableBench=playerBench.filter(alive);
               return <div key={actor.id} style={{marginTop:10}}>
                 <div style={{fontSize:13,fontWeight:900}}>{displayName(actor)}</div>
                 {submittedActions[actor.id]?<div style={{color:"#bfe5c0",fontSize:11,marginTop:7}}>MOSSA INVIATA · IN ATTESA DEL GRUPPO</div>:<div style={{display:"flex",flexWrap:"wrap",gap:7,marginTop:8}}>
                   {activeEnemies.filter(alive).map(target=><button key={target.id} disabled={busy} style={secondary} onClick={()=>sendAction(actor,{type:"attack",targetId:target.id})}>⚔ ATTACCA {displayName(target)}</button>)}
                   <button disabled={busy||actor.protectedLastTurn} style={secondary} onClick={()=>sendAction(actor,{type:"protect"})}>🛡 PROTEGGI</button>
-                  {ownBench.map(candidate=><button key={candidate.id} disabled={busy} style={{...secondary,borderColor:"#9bcf9b88"}} onClick={()=>sendAction(actor,{type:"switch",targetId:candidate.id})}>🔄 SWITCH · {displayName(candidate)}</button>)}
+                  {availableBench.map(candidate=><button key={candidate.id} disabled={busy} style={{...secondary,borderColor:"#9bcf9b88"}} onClick={()=>sendAction(actor,{type:"switch",targetId:candidate.id})}>🔄 DAI IL CAMBIO · {displayName(candidate)}{mySelectedIds.has(candidate.id)?"":" · COMPAGNO"}</button>)}
                 </div>}
               </div>;
             })}
