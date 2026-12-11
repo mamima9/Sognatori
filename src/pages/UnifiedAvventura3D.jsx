@@ -804,6 +804,11 @@ export default function UnifiedAvventura3D() {
     <main style={{ minHeight: "100dvh", background: "radial-gradient(ellipse at 50% -10%, #627d4d 0%, transparent 42%), radial-gradient(ellipse at 90% 45%, #334d37 0%, transparent 35%), linear-gradient(155deg, #17251d 0%, #101713 55%, #090e0b 100%)", color: TEXT, padding: "34px 18px 54px", position: "relative", overflow: "hidden" }}>
       <div style={{ maxWidth: 1120, margin: "0 auto", position: "relative" }}>
         <header style={{ textAlign: "center", marginBottom: 34, padding: "12px 0 8px" }}>
+          <div style={{ display: "flex", justifyContent: "flex-start", marginBottom: 18 }}>
+            <a href="/" style={{ display: "inline-flex", alignItems: "center", gap: 9, padding: "10px 15px", border: "1px solid #d5e5c455", borderRadius: 999, background: "#ffffff0b", color: "#e5efd9", fontSize: 11, fontWeight: 900, letterSpacing: 1, textDecoration: "none", transition: "background .18s ease" }}>
+              <span aria-hidden="true" style={{ fontSize: 17, lineHeight: 1 }}>←</span> TORNA ALLA HOME
+            </a>
+          </div>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 9, padding: "7px 13px", border: "1px solid #f2cb8355", borderRadius: 999, background: "#ffffff0b", color: GOLD, fontSize: 10, fontWeight: 950, letterSpacing: 3, textTransform: "uppercase" }}>
             <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#9bd69b", boxShadow: "0 0 12px #9bd69b" }} /> IL MONDO DEI SOGNATORI
           </div>
