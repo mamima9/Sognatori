@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { openTrustTrial, submitTrustTrialTeam, voteTrustTrialExclusion } from "@/lib/adventureTrustTrial";
 import BattlePokemon from "./BattlePokemon";
+import { calcDamage } from "@/lib/battleEngine";
 import TypeChartTable from "./TypeChartTable";
 
 const GOLD = "#f2cb83";
@@ -37,6 +38,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const [turnSeconds,setTurnSeconds]=useState(60);
   const [showAffinityTable,setShowAffinityTable]=useState(false),[showFullLog,setShowFullLog]=useState(false);
+  const [attackTargetByActor,setAttackTargetByActor]=useState({});
   const selectionDirtyRef=useRef(false),startingRef=useRef(false),resolvingRef=useRef(false),autoTurnRef=useRef("");
 
   const refresh=useCallback(async(id)=>{
@@ -295,7 +297,24 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
               return <div key={actor.id} style={{marginTop:10}}>
                 <div style={{fontSize:isMobile?12:13,fontWeight:900}}>{displayName(actor)}</div>
                 {submittedActions[actor.id]?<div style={{color:"#bfe5c0",fontSize:11,marginTop:7}}>MOSSA INVIATA · IN ATTESA DEL GRUPPO</div>:<div style={{display:"flex",flexWrap:"wrap",gap:7,marginTop:8,touchAction:"manipulation"}}>
-                  {activeEnemies.filter(alive).map(target=><button key={target.id} disabled={busy} style={{...secondary,minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"attack",targetId:target.id})}>⚔ ATTACCA {displayName(target)}</button>)}
+                  <button disabled={busy} style={{...button,minHeight:46,width:"100%",fontSize:12,marginBottom:8}} onClick={()=>setAttackTargetByActor(current=>({...current,[actor.id]:current[actor.id]?"":"__choose__"}))}>⚔ ATTACCA</button>{attackTargetByActor[actor.id]&&<div style={{...card,marginBottom:8,borderColor:"#d6b77a88",background:"#080f1c"}}>
+                    <strong style={{color:GOLD,fontSize:11}}>SCEGLI IL BERSAGLIO</strong>
+                    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:6,marginTop:8}}>
+                      {activeEnemies.filter(alive).map(target=>{const preview=calcDamage(actor,target);const selected=attackTargetByActor[actor.id]===target.id;return <button key={target.id} type="button" disabled={busy} onClick={()=>setAttackTargetByActor(current=>({...current,[actor.id]:target.id}))} style={{...secondary,minHeight:48,borderColor:selected?GOLD:"#ffffff30",background:selected?"#d6b77a30":"#ffffff0c",fontSize:10}}>{displayName(target)}<span style={{display:"block",color:preview.immune?"#ffb2a1":"#bfe5c0",fontWeight:900,marginTop:3}}>{preview.immune?"0 DANNO":\`~\${preview.dmg} DANNO\`}</span></button>;})}
+                    </div>
+                    <div style={{marginTop:9,padding:8,borderRadius:9,background:"#ffffff08"}}>
+                      <div style={{fontSize:10,color:"#c5d0c2",fontWeight:900,marginBottom:6}}>ANTEPRIMA DANNO · SE CAMBIA IL BERSAGLIO</div>
+                      <div style={{fontSize:10,color:"#ffd0c8",fontWeight:900}}>TITOLARI AVVERSARI</div>
+                      {activeEnemies.filter(alive).map(target=>{const p=calcDamage(actor,target);return <div key={target.id} style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:11,marginTop:4}}><span>{displayName(target)}</span><strong style={{color:p.immune?"#ffb2a1":"#bfe5c0"}}>{p.immune?"0":\`~\${p.dmg}\`} HP</strong></div>;})}
+                      {enemyBench.filter(alive).length>0&&<>
+                        <div style={{fontSize:10,color:"#bfe5c0",fontWeight:900,marginTop:9}}>PANCHINARI · IPOTESI DI SWITCH</div>
+                        {enemyBench.filter(alive).map(target=>{const p=calcDamage(actor,target);return <div key={target.id} style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:11,marginTop:4}}><span>{displayName(target)}</span><strong style={{color:p.immune?"#ffb2a1":"#bfe5c0"}}>{p.immune?"0":\`~\${p.dmg}\`} HP</strong></div>;})}
+                      </>}
+                      <div style={{fontSize:9,color:"#91a092",marginTop:7}}>Stima basata su ATT, DIF, affinità e abilità difensive attuali. Le abilità attivate durante la risoluzione possono modificare il risultato.</div>
+                    </div>
+                    <button type="button" disabled={busy||!activeEnemies.some(t=>t.id===attackTargetByActor[actor.id]&&alive(t))} onClick={()=>{const targetId=attackTargetByActor[actor.id];sendAction(actor,{type:"attack",targetId});setAttackTargetByActor(current=>({...current,[actor.id]:""}));}} style={{...button,width:"100%",marginTop:8}}>CONFERMA ATTACCO</button>
+                    <button type="button" disabled={busy} onClick={()=>setAttackTargetByActor(current=>({...current,[actor.id]:""}))} style={{...secondary,width:"100%",marginTop:6}}>ANNULLA</button>
+                  </div>}
                   <button disabled={busy||actor.protectedLastTurn} style={{...secondary,minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"protect"})}>🛡 PROTEGGI</button>
                   {availableBench.map(candidate=><button key={candidate.id} disabled={busy} style={{...secondary,borderColor:"#9bcf9b88",minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"switch",targetId:candidate.id})}>🔄 DAI IL CAMBIO · {displayName(candidate)}{mySelectedIds.has(candidate.id)?"":" · COMPAGNO"}</button>)}
                 </div>}
