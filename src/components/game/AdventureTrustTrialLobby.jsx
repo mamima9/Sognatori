@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { openTrustTrial, submitTrustTrialTeam, voteTrustTrialExclusion } from "@/lib/adventureTrustTrial";
 import BattlePokemon from "./BattlePokemon";
+import TypeChartTable from "./TypeChartTable";
 
 const GOLD = "#f2cb83";
 const PANEL = { width:"min(100%,1080px)",maxHeight:"min(96vh,980px)",overflowY:"auto",padding:22,borderRadius:22,border:"1px solid #c8b17a88",background:"radial-gradient(ellipse at 50% 0%,rgba(112,91,49,.35),transparent 42%),linear-gradient(145deg,#17251e,#0b1512)",boxShadow:"0 24px 70px #000d",color:"#fff4df" };
@@ -35,6 +36,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const [selectedIds,setSelectedIds]=useState([]),[activeChoiceIds,setActiveChoiceIds]=useState([]),[voteTarget,setVoteTarget]=useState("");
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const [turnSeconds,setTurnSeconds]=useState(60);
+  const [showAffinityTable,setShowAffinityTable]=useState(false),[showFullLog,setShowFullLog]=useState(false);
   const selectionDirtyRef=useRef(false),startingRef=useRef(false),resolvingRef=useRef(false),autoTurnRef=useRef("");
 
   const refresh=useCallback(async(id)=>{
@@ -168,7 +170,14 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
         <div><div style={{color:GOLD,fontSize:10,fontWeight:950,letterSpacing:2}}>PROVA DI FIDUCIA · {event.city||event.cityId}</div>
           <h2 id="trust-trial-title" style={{color:GOLD,fontSize:isMobile?20:26,margin:"7px 0 2px"}}>{event.traveler||event.name||"Il Guardiano"}</h2>
           <div style={{color:"#c5d0c2",fontSize:11}}>SFIDA COOPERATIVA · SQUADRA DA 4 · 2 TITOLARI IN CAMPO CONTRO 2 CUSTODI</div></div>
-        <div style={{border:"1px solid #d6b77a66",borderRadius:12,padding:"9px 13px",color:GOLD,fontSize:11,fontWeight:950}}>{statusLabel}</div>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"flex-end",gap:7,flexWrap:"wrap"}}>
+          <div style={{border:"1px solid #d6b77a66",borderRadius:12,padding:"9px 13px",color:GOLD,fontSize:11,fontWeight:950}}>{statusLabel}</div>
+          {(room?.status==="battle"||room?.status==="resolving"||terminal)&&<>
+            <button type="button" onClick={()=>setShowAffinityTable(true)} style={{...secondary,padding:"9px 11px",fontSize:10}}>⚖ TABELLA AFFINITÀ</button>
+            <button type="button" onClick={()=>setShowFullLog(true)} style={{...secondary,padding:"9px 11px",fontSize:10}}>📜 LOG COMPLETO</button>
+            <button type="button" onClick={onClose} aria-label="Abbandona la prova e torna al distretto" title="Abbandona e torna al distretto" style={{...button,padding:"9px 12px",fontSize:16}}>🏳️</button>
+          </>}
+        </div>
       </div>
       {loading&&<p>Connessione alla prova…</p>}
       {error&&<div role="alert" style={{background:"#7a342d",padding:10,borderRadius:9,fontSize:12,margin:"10px 0"}}>{error}</div>}
@@ -302,6 +311,20 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
         {room.status==="lost"&&<div style={{...card,marginTop:12,borderColor:"#d98a8066",textAlign:"center"}}><h3 style={{color:"#ffb2a1"}}>LA PROVA NON È SUPERATA</h3><p>Potrete tornare nell'overworld e riprovare la prova.</p><button type="button" onClick={onClose} style={button}>TORNA ALL'OVERWORLD</button></div>}
       </>}
       {!terminal&&<div style={{textAlign:"center",marginTop:16,color:"#91a092",fontSize:10}}>L'OVERWORLD È IN PAUSA FINO AL TERMINE DELLA PROVA.</div>}
+      {showAffinityTable&&<div role="dialog" aria-modal="true" style={{position:"fixed",inset:0,zIndex:120,display:"grid",placeItems:"center",padding:10,background:"#000d"}} onClick={()=>setShowAffinityTable(false)}>
+        <section style={{...card,width:"min(96vw,760px)",maxHeight:"90dvh",overflow:"auto",background:"#101d19",padding:14}} onClick={e=>e.stopPropagation()}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:12}}><strong style={{color:GOLD}}>TABELLA AFFINITÀ</strong><button type="button" onClick={()=>setShowAffinityTable(false)} style={secondary}>CHIUDI ✕</button></div>
+          <TypeChartTable />
+          <div style={{display:"flex",flexWrap:"wrap",gap:10,justifyContent:"center",fontSize:10,color:"#d6dfd1",marginTop:12}}><span>🟩 +5 vantaggio</span><span>🟧 −3 svantaggio</span><span>✕ inefficace</span><span>· neutro</span></div>
+        </section>
+      </div>}
+      {showFullLog&&<div role="dialog" aria-modal="true" style={{position:"fixed",inset:0,zIndex:120,display:"grid",placeItems:"center",padding:10,background:"#000d"}} onClick={()=>setShowFullLog(false)}>
+        <section style={{...card,width:"min(96vw,700px)",maxHeight:"90dvh",overflow:"auto",background:"#101d19",padding:14}} onClick={e=>e.stopPropagation()}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:12}}><strong style={{color:GOLD}}>LOG COMPLETO · {(battle.log||[]).length} EVENTI</strong><button type="button" onClick={()=>setShowFullLog(false)} style={secondary}>CHIUDI ✕</button></div>
+          {(battle.log||[]).map((line,i)=><p key={i} style={{fontSize:12,margin:"7px 0",paddingBottom:6,borderBottom:"1px solid #ffffff12",color:"#e5e8dc"}}><span style={{color:GOLD,marginRight:8}}>{i+1}.</span>{line}</p>)}
+          {!(battle.log||[]).length&&<p style={{color:"#c5d0c2",fontSize:12}}>Nessun evento registrato.</p>}
+        </section>
+      </div>}
     </section>
   </div>;
 }
