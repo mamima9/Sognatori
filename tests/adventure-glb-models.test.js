@@ -93,7 +93,7 @@ test("Sognatori #30–#39 load their dedicated GLB models in Adventure", () => {
   };
   for (const [id, file] of Object.entries(models)) {
     assert.match(helper, new RegExp(id + ':\\s*"/models/' + file + '\.glb"'));
-    assert.match(roster, new RegExp('id:\s*"' + id + '"'));
+    assert.match(roster, new RegExp('id:\\s*"' + id + '"'));
   }
   assert.match(scene, /loadAdventureGLBModel\(sognatore\.id/);
   assert.match(scene, /loadAdventureGLBModel\(avatarCharacter\.id/);
@@ -109,7 +109,7 @@ test("Sognatori #58–#64 load their dedicated GLB models in Adventure", () => {
   const numbers = { biglia: 58, brama: 59, lumen: 60, ponce: 61, sanlegno: 62, trix: 63, vudele: 64 };
   for (const [id, file] of Object.entries(models)) {
     assert.match(helper, new RegExp(id + ':\\s*"/models/' + file + '\.glb"'));
-    assert.match(roster, new RegExp('id:\s*"' + id + '"[\\s\\S]*?numero:\\s*' + numbers[id]));
+    assert.match(roster, new RegExp('id:\\s*"' + id + '"[\\s\\S]*?numero:\\s*' + numbers[id]));
   }
   assert.match(scene, /loadAdventureGLBModel\(sognatore\.id/);
   assert.match(scene, /loadAdventureGLBModel\(avatarCharacter\.id/);
