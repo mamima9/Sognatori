@@ -4,7 +4,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 const ADVENTURE_GLB_MODELS = Object.freeze({
   // Modelli presenti in public/models — tutti i percorsi sono centralizzati qui.
   adlimago: "/models/adli.glb",
-  cancucc: "/models/Cancuccio_ottimizzato%20(1).glb",
+  cancucc: "/models/cancucc.glb",
   cillymbu: "/models/cillymbu.glb",
   cenere: "/models/cenere.glb",
   icepadel: "/models/icepadel.glb",
@@ -50,6 +50,24 @@ const ADVENTURE_GLB_MODELS = Object.freeze({
   sanlegno: "/models/sanlegno.glb",
   trix: "/models/model%20(25).glb",
   vudele: "/models/vudele.glb",
+  // Prima fascia del roster: i GLB storici sono conservati in /models o /images.
+  eroe: "/models/eroe.glb",
+  nuvobetta: "/models/nuvobetta.glb",
+  scroccospell: "/models/scroccospell.glb",
+  deb: "/models/deb.glb",
+  aragostino: "/models/aragostino.glb",
+  sparkly: "/models/sparkly.glb",
+  nina: "/models/nina.glb",
+  taomarco: "/models/taomarco.glb",
+  riwupido: "/images/riwupido.glb",
+  fourmori: "/images/fourmouri.glb",
+  ginza: "/images/ginza.glb",
+  dragociocco: "/images/dragociocco.glb",
+  tinia: "/images/tinia.glb",
+  uesditti: "/images/uesditti.glb",
+  fierononno: "/images/fierononno.glb",
+  long: "/images/long.glb",
+  pepe: "/images/pepe.glb",
   // Alias mantenuti per eventuali personaggi con ID storico.
   "adli": "/models/adli.glb",
 });
