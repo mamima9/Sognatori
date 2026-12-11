@@ -967,12 +967,12 @@ while (remainingActions.length > 0) {
 
   return (
     <div className={adventureMode
-      ? "fixed inset-0 z-[300] h-[100dvh] min-h-0 w-screen overflow-y-auto bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 text-white flex flex-col"
+      ? "fixed inset-0 z-[300] h-[100dvh] min-h-0 w-screen overflow-hidden overscroll-none bg-gradient-to-b from-slate-950 via-indigo-950 to-slate-900 text-white flex flex-col"
       : "min-h-screen bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 text-white flex flex-col"}>
 
-      <div className="relative flex-1 px-4 pt-5 pb-3 max-w-4xl mx-auto w-full">
+      <div className={adventureMode ? "relative flex-1 min-h-0 overflow-y-auto overscroll-contain px-2 pt-2 pb-2 sm:px-4 sm:pt-5 sm:pb-3 max-w-4xl mx-auto w-full" : "relative flex-1 px-4 pt-5 pb-3 max-w-4xl mx-auto w-full"}>
 
-        <div className="flex items-center gap-3 mb-2">
+        <div className="flex items-center gap-1.5 sm:gap-3 mb-2 min-h-9">
           <span className="min-w-0 flex-1 text-xs uppercase tracking-widest text-amber-400 font-bold">
             {opponentName || t("battle.vgc")}
           </span>
@@ -1047,7 +1047,7 @@ while (remainingActions.length > 0) {
         )}
 
         <div className={adventureMode
-          ? "relative isolate overflow-hidden rounded-3xl border border-amber-100/15 bg-gradient-to-b from-[#342b45] via-[#1d293b] to-[#183b39] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_18px_48px_rgba(0,0,0,.28)] sm:p-6"
+          ? "relative isolate overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-100/15 bg-gradient-to-b from-[#342b45] via-[#1d293b] to-[#183b39] p-2 sm:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_18px_48px_rgba(0,0,0,.28)]"
           : "relative rounded-3xl bg-gradient-to-b from-rose-950/30 via-slate-900/40 to-emerald-950/30 border border-white/10 p-4 sm:p-6"}>
           {adventureMode && (
             <>
@@ -1062,7 +1062,7 @@ while (remainingActions.length > 0) {
             {t("battle.opponent")}
           </div>
 
-          <div className={adventureMode ? "relative z-[1] flex justify-around items-end min-h-[190px] gap-2 px-1 sm:min-h-[230px] sm:px-6" : "flex justify-around items-end min-h-[120px]"}>
+          <div className={adventureMode ? "relative z-[1] flex justify-around items-end min-h-[clamp(112px,18dvh,165px)] gap-1 px-0 sm:min-h-[230px] sm:gap-2 sm:px-6" : "flex justify-around items-end min-h-[120px]"}>
             {enemyActive.map(
               (s, i) => (
                 <BattlePokemon
@@ -1075,14 +1075,15 @@ while (remainingActions.length > 0) {
                       p.targetId ===
                       s.id
                   )}
-                />
+                mobileCompact={adventureMode}
+                  />
               )
             )}
           </div>
 
           <div className="my-3 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
 
-          <div className={adventureMode ? "relative z-[1] flex justify-around items-start min-h-[190px] gap-2 px-1 sm:min-h-[230px] sm:px-6" : "flex justify-around items-start min-h-[120px]"}>
+          <div className={adventureMode ? "relative z-[1] flex justify-around items-start min-h-[clamp(112px,18dvh,165px)] gap-1 px-0 sm:min-h-[230px] sm:gap-2 sm:px-6" : "flex justify-around items-start min-h-[120px]"}>
             {playerActive.map(
               (s, i) => (
                 <BattlePokemon
@@ -1095,7 +1096,8 @@ while (remainingActions.length > 0) {
                       p.targetId ===
                       s.id
                   )}
-                />
+                mobileCompact={adventureMode}
+                  />
               )
             )}
           </div>
@@ -1107,7 +1109,7 @@ while (remainingActions.length > 0) {
         </div>
       </div>
 
-      <div className="bg-slate-950/90 backdrop-blur border-t border-white/10 px-4 py-3 max-w-4xl mx-auto w-full">
+      <div className={adventureMode ? "shrink-0 max-h-[43dvh] overflow-y-auto overscroll-contain bg-slate-950/95 backdrop-blur border-t border-amber-200/20 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:max-h-none sm:px-4 sm:py-3 max-w-4xl mx-auto w-full" : "bg-slate-950/90 backdrop-blur border-t border-white/10 px-4 py-3 max-w-4xl mx-auto w-full"}>
 
         {phase === "select" && (
           <div className="mb-2">
@@ -1154,7 +1156,7 @@ while (remainingActions.length > 0) {
                 return (
                   <div
                     key={i}
-                    className="rounded-xl bg-white/5 p-2 min-h-[190px] flex flex-col"
+                    className="rounded-xl bg-white/5 p-2 min-h-[130px] sm:min-h-[190px] flex flex-col"
                   >
 
                     <div className="text-xs font-semibold flex items-center gap-1">
@@ -1209,7 +1211,7 @@ while (remainingActions.length > 0) {
                                 }
                               )
                             }
-                            className="text-[10px] py-1 rounded bg-red-500/20 hover:bg-red-500/30"
+                            className="min-h-9 text-[10px] py-1 rounded bg-red-500/20 hover:bg-red-500/30 touch-manipulation"
                           >
                             ⚔️{" "}
                             {t("battle.attack")}
@@ -1227,7 +1229,7 @@ while (remainingActions.length > 0) {
                             disabled={
                               s.protectedLastTurn
                             }
-                            className="text-[10px] py-1 rounded bg-blue-500/20 hover:bg-blue-500/30 disabled:opacity-30"
+                            className="min-h-9 text-[10px] py-1 rounded bg-blue-500/20 hover:bg-blue-500/30 disabled:opacity-30 touch-manipulation"
                           >
                             🛡️{" "}
                             {t("battle.protect")}
@@ -1247,7 +1249,7 @@ while (remainingActions.length > 0) {
                               benchAlive.length === 0 ||
                               s.cannotSwitch
                             }
-                            className="text-[10px] py-1 rounded bg-purple-500/20 hover:bg-purple-500/30 disabled:opacity-30"
+                            className="min-h-9 text-[10px] py-1 rounded bg-purple-500/20 hover:bg-purple-500/30 disabled:opacity-30 touch-manipulation"
                           >
                             🔄{" "}
                             {t("battle.switch")}
@@ -1384,7 +1386,7 @@ while (remainingActions.length > 0) {
                   busy ||
                   !allSet
                 }
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold disabled:opacity-40 hover:brightness-110 transition"
+                className="w-full min-h-11 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold disabled:opacity-40 hover:brightness-110 transition touch-manipulation"
               >
                 {t("battle.confirm")}
               </button>
