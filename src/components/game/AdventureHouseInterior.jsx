@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { createSognatoreRiggedModel } from "@/lib/adventureSognatoreRig";
 import { isAdventureGLBCharacter, loadAdventureGLBModel } from "@/lib/adventureGLBModels";
 import { getAdventureRenderProfile } from "@/lib/adventureRenderProfile";
+import { ROSTER } from "@/lib/sognatoriData";
 import { getCameraRelativeAdventureVector } from "@/lib/adventureJoystick";
 import { resolveAdventureInteriorMovement } from "@/lib/adventureInteriorNavigation";
 
@@ -64,7 +65,14 @@ export default function AdventureHouseInterior({house,avatarCharacter=null,onExi
  const roomName=["Salotto","Studio","Camera","Bottega","Sala comune","Officina"][variant];
  const residentSource=house?.residentCharacter||house?.residentSognatore||house?.sognatore||(house?.resident&&typeof house.resident==="object"?house.resident:null);
  const residentName=typeof house?.resident==="string"?house.resident:(residentSource?.nome||residentSource?.name||"Sognatore");
- const residentCharacter=residentSource?.tipo?residentSource:{id:residentSource?.id||("house-resident-"+cityId+"-"+houseNumber),nome:residentName,tipo:faction};
+ const normalizeCharacterName=(value)=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const residentLookup=normalizeCharacterName(residentName);
+ const rosterResident=ROSTER.find((character)=>normalizeCharacterName(character.id)===residentLookup||normalizeCharacterName(character.nome)===residentLookup);
+ // Le case ospitano i personaggi reali del roster: se il residente è un Sognatore
+ // giocabile, usa il suo ID originale così da caricare il GLB corretto.
+ const residentCharacter=residentSource?.id&&residentSource?.tipo
+   ? residentSource
+   : rosterResident||{id:residentSource?.id||("house-resident-"+cityId+"-"+houseNumber),nome:residentName,tipo:residentSource?.tipo||faction};
  const book=HOUSE_BOOKS[(houseNumber-1)%HOUSE_BOOKS.length];
  const bookTitle=book[0]+" · "+(house?.city?.city||"Distretto")+" · "+residentName+" · Casa "+houseNumber;
  const bookDialogue=book[1]+" "+lore[1]+" In questo volume, "+residentName+" ha lasciato una nota legata alla casa numero "+houseNumber+" del distretto "+(house?.city?.city||"sconosciuto")+".";
