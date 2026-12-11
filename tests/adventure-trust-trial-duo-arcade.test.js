@@ -47,11 +47,15 @@ test("the shared battle engine keeps four Sognatori in the roster but only two a
   assert.match(lobby, /SCELTA DEI TITOLARI/);
   assert.match(lobby, /CONFERMA LA SCELTA CONDIVISA/);
   assert.match(lobby, /active_sognatori_confirmed/);
-  assert.match(lobby, /CUSTODI AVVERSARI · 2 IN CAMPO/);
+  assert.match(lobby, /PANCHINA ALLEATI/);
+  assert.match(lobby, /PANCHINA CUSTODI/);
+  assert.match(lobby, /ALLEATI/);
+  assert.match(lobby, /CUSTODI/);
+  assert.match(lobby, /gridTemplateColumns:"minmax\(92px,130px\) minmax\(0,1fr\) minmax\(92px,130px\)"/);
   assert.match(lobby, /room\?\.active_sognatore_ids\|\|\[\]/);
   assert.match(lobby, /activeAllies=confirmedStarters\.map/);
   assert.match(lobby, /activeEnemies=\(battle\.active_enemy_ids\|\|\[\]\)\.slice\(0,2\)/);
-  assert.match(lobby, /PANCHINA · GIOCATORI/);
-  assert.match(lobby, /PANCHINA · CUSTODI/);
+  assert.match(lobby, /PANCHINA ALLEATI/);
+  assert.match(lobby, /PANCHINA CUSTODI/);
   assert.match(lobby, /L'OVERWORLD È IN PAUSA/);
 });
