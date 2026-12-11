@@ -1,10 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
-  initBattleSognatore, onEntry, aiChooseActions, orderActions,
-  processAction, applyEndOfTurn, resetStatsOnBench,
+  initBattleSognatore, onEntryDual, aiChooseActions, orderActions, reorderActions,
+  processActionDual, applyEndOfTurnDual, resetStatsOnBench,
 } from "../../../src/lib/battleEngine.js";
 import { ROSTER, ROSTER_AVVENTURA, ROSTER_AMARGENTA, ROSTER_ARABNITE, TORSO_65 } from "../../../src/lib/sognatoriData.js";
 import { getAdventureCityDungeonBoss } from "../../../src/lib/adventureCityDungeonBosses.js";
+import { bm } from "../../../src/lib/battleMessages.js";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -34,6 +35,8 @@ function resolveBattleTurn(state: any) {
   const playerIdsBeforeSwitch = pActive.map((s) => s.id);
   const enemyIdsBeforeSwitch = eActive.map((s) => s.id);
   const logs: string[] = [];
+  const mIt = bm("it");
+  const mEn = bm("en");
 
   const playerActions = state.actions || {};
   const enemyActions = aiChooseActions(eActive, pActive, eBench);
@@ -54,7 +57,8 @@ function resolveBattleTurn(state: any) {
       active[slot] = incoming;
       bench[benchIndex] = outgoing;
       logs.push(outgoing.nome + " lascia il campo. Entra " + incoming.nome + ".");
-      logs.push(...onEntry(incoming, active, active === pActive ? eActive : pActive, "it"));
+      const entry = onEntryDual(incoming, active, active === pActive ? eActive : pActive, mIt, mEn);
+      logs.push(...entry.log_it);
     });
   };
 
@@ -71,7 +75,12 @@ function resolveBattleTurn(state: any) {
         actor.statMods.dif = (actor.statMods.dif || 0) + 1;
         actor.statMods.vel = (actor.statMods.vel || 0) + 1;
       }
-      logs.push(actor.nome + " si protegge.");
+      if (actor.abilKey === "crunchypat_avalanche" && !actor.abilityNullified) {
+        actor.statMods.att = (actor.statMods.att || 0) + 1;
+        actor.statMods.dif = (actor.statMods.dif || 0) + 1;
+        actor.statMods.vel = (actor.statMods.vel || 0) + 1;
+      }
+      logs.push(mIt.protects(actor.nome));
     }
   });
   enemyActions.forEach((action, index) => {
@@ -83,7 +92,12 @@ function resolveBattleTurn(state: any) {
         actor.statMods.dif = (actor.statMods.dif || 0) + 1;
         actor.statMods.vel = (actor.statMods.vel || 0) + 1;
       }
-      logs.push(actor.nome + " si protegge.");
+      if (actor.abilKey === "crunchypat_avalanche" && !actor.abilityNullified) {
+        actor.statMods.att = (actor.statMods.att || 0) + 1;
+        actor.statMods.dif = (actor.statMods.dif || 0) + 1;
+        actor.statMods.vel = (actor.statMods.vel || 0) + 1;
+      }
+      logs.push(mIt.protects(actor.nome));
     }
   });
 
@@ -110,12 +124,15 @@ function resolveBattleTurn(state: any) {
     if (attacker && target) enemyAttacks.push({ attacker, target });
   });
 
-  const ordered = orderActions(pActive, eActive, playerAttacks, enemyAttacks);
-  ordered.forEach((action) => {
-    const result = processAction(action, "it");
-    logs.push(...(result.log || []));
-  });
-  logs.push(...applyEndOfTurn([...pActive, ...eActive], "it"));
+  let remainingActions = orderActions(pActive, eActive, playerAttacks, enemyAttacks);
+  while (remainingActions.length > 0) {
+    const action = remainingActions.shift();
+    const result = processActionDual(action, mIt, mEn);
+    logs.push(...(result.log_it || []));
+    remainingActions = reorderActions(remainingActions);
+  }
+  const endTurn = applyEndOfTurnDual([...pActive, ...eActive], mIt, mEn);
+  logs.push(...(endTurn.log_it || []));
 
   const refill = (active: any[], bench: any[], opponents: any[]) => {
     active.forEach((s, slot) => {
@@ -128,7 +145,8 @@ function resolveBattleTurn(state: any) {
       incoming.protectedLastTurn = false;
       incoming.protectedThisTurn = false;
       logs.push("Entra " + incoming.nome + " al posto di " + s.nome + ".");
-      logs.push(...onEntry(incoming, active, opponents, "it"));
+      const entry = onEntryDual(incoming, active, opponents, mIt, mEn);
+      logs.push(...entry.log_it);
     });
   };
   refill(pActive, pBench, eActive);
