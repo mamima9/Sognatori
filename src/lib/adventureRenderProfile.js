@@ -14,11 +14,13 @@ export function getAdventureRenderProfile({
     mobile, constrained,
     // Keep a useful render resolution on phones without allowing high-DPI
     // screens to multiply the pixel workload without bounds.
-    pixelRatio: Math.min(dpr, mobile ? (constrained ? 1.15 : 1.5) : (constrained ? 1.35 : 1.85)),
-    // Shadows remain enabled on mobile; smaller maps protect lower-end GPUs.
-    shadowMapSize: mobile ? (constrained ? 512 : 1024) : (constrained ? 1024 : 1536),
-    maxFps: constrained ? 30 : (mobile ? 45 : 60),
-    // Antialiasing materially reduces the stair-stepped edges visible on phones.
-    antialias: true,
+    pixelRatio: Math.min(dpr, mobile ? (constrained ? 0.8 : 1) : (constrained ? 1.35 : 1.85)),
+    // Mobile GPUs are more stable without real-time shadow maps in the open world.
+    shadowMapSize: mobile ? 256 : (constrained ? 1024 : 1536),
+    shadows: !mobile && !constrained,
+    maxFps: constrained ? 24 : (mobile ? 30 : 60),
+    // Disable MSAA on phones; the lower render resolution keeps the scene responsive.
+    antialias: !mobile,
+    powerPreference: mobile ? "low-power" : "high-performance",
   };
 }
