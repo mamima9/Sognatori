@@ -31,12 +31,18 @@ test("player selection follows the four-Sognatore distribution for parties of tw
   assert.match(lobby, /Ogni giocatore sceglie 1 Sognatore/);
 });
 
-test("the shared battle engine builds four player Sognatori versus four custodians", () => {
+test("the shared battle engine keeps four Sognatori in the roster but only two active against two custodians", () => {
   assert.match(engine, /ids\.length !== 4/);
   assert.match(engine, /length: 4/);
   assert.match(migration, /jsonb_array_length\(p_battle_state->'player_team'\) <> 4/);
   assert.match(migration, /jsonb_array_length\(p_battle_state->'enemy_team'\) <> 4/);
-  assert.match(lobby, /BATTAGLIA 4V4/);
+  assert.match(engine, /active_sognatore_ids/);
+  assert.match(engine, /active_player_ids: chosenActiveIds/);
+  assert.match(engine, /active_enemy_ids: enemyTeam\.slice\(0, 2\)/);
+  assert.match(lobby, /BATTAGLIA 2V2/);
+  assert.match(lobby, /SCELTA DEI TITOLARI/);
+  assert.match(lobby, /CONFERMA LA SCELTA CONDIVISA/);
+  assert.match(lobby, /active_sognatori_confirmed/);
   assert.match(lobby, /QUATTRO CUSTODI DELLA PROVA/);
   assert.match(lobby, /L'OVERWORLD È IN PAUSA/);
 });
