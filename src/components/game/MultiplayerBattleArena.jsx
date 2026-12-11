@@ -2825,7 +2825,7 @@ const oppBench =
                       }
                       s={s}
                       side="enemy"
-                      popup={popupFor(s)}
+                      popup={popupFor(s)} useAdventureModel={false} faceOpponent={false}
                     />
                   ) : null
               )}
@@ -2845,7 +2845,7 @@ const oppBench =
                       }
                       s={s}
                       side="player"
-                      popup={popupFor(s)}
+                      popup={popupFor(s)} useAdventureModel={false} faceOpponent={false}
                     />
                   ) : null
               )}
