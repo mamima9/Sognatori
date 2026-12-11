@@ -22,6 +22,15 @@ const functionErrorMessage = async (error) => {
 };
 
 export default function AdventureTrustTrialLobby({ event,sessionId,userId,players=[],roster=[],onClose }) {
+  const [isMobile,setIsMobile]=useState(()=>typeof window!=="undefined"&&window.matchMedia("(max-width: 640px)").matches);
+  useEffect(()=>{
+    const media=window.matchMedia("(max-width: 640px)");
+    const update=()=>setIsMobile(media.matches);
+    update();
+    if(media.addEventListener){media.addEventListener("change",update);return()=>media.removeEventListener("change",update);}
+    media.addListener(update);return()=>media.removeListener(update);
+  },[]);
+  const panelStyle={...PANEL,maxHeight:isMobile?"calc(100dvh - 8px)":PANEL.maxHeight,padding:isMobile?9:PANEL.padding,borderRadius:isMobile?15:PANEL.borderRadius};
   const [roomId,setRoomId]=useState(null),[room,setRoom]=useState(null),[members,setMembers]=useState([]);
   const [selectedIds,setSelectedIds]=useState([]),[activeChoiceIds,setActiveChoiceIds]=useState([]),[voteTarget,setVoteTarget]=useState("");
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState("");
@@ -153,11 +162,11 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
     :room?.status==="battle"?"BATTAGLIA 2V2 · TURNO "+(battle.turn||room.turn_number)
     :room?.status==="won"?"VITTORIA CONDIVISA":room?.status==="lost"?"SCONFITTA":(room?.status||"CONNESSIONE").toUpperCase();
 
-  return <div role="dialog" aria-modal="true" aria-labelledby="trust-trial-title" style={{position:"absolute",inset:0,zIndex:90,display:"grid",placeItems:"center",padding:10,background:"rgba(2,7,5,.96)",pointerEvents:"auto"}}>
-    <section style={PANEL}>
+  return <div role="dialog" aria-modal="true" aria-labelledby="trust-trial-title" style={{position:"absolute",inset:0,zIndex:90,display:"grid",placeItems:"center",padding:isMobile?3:10,background:"rgba(2,7,5,.96)",pointerEvents:"auto"}}>
+    <section style={panelStyle}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
         <div><div style={{color:GOLD,fontSize:10,fontWeight:950,letterSpacing:2}}>PROVA DI FIDUCIA · {event.city||event.cityId}</div>
-          <h2 id="trust-trial-title" style={{color:GOLD,fontSize:26,margin:"7px 0 2px"}}>{event.traveler||event.name||"Il Guardiano"}</h2>
+          <h2 id="trust-trial-title" style={{color:GOLD,fontSize:isMobile?20:26,margin:"7px 0 2px"}}>{event.traveler||event.name||"Il Guardiano"}</h2>
           <div style={{color:"#c5d0c2",fontSize:11}}>SFIDA COOPERATIVA · SQUADRA DA 4 · 2 TITOLARI IN CAMPO CONTRO 2 CUSTODI</div></div>
         <div style={{border:"1px solid #d6b77a66",borderRadius:12,padding:"9px 13px",color:GOLD,fontSize:11,fontWeight:950}}>{statusLabel}</div>
       </div>
@@ -179,7 +188,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
           <strong style={{color:GOLD}}>{interactedCount}/{members.length} INTERAZIONI CONFERMATE</strong>
         </div>}
 
-        {room.status==="voting"&&<div style={{...card,marginTop:12}}>
+        {room.status==="voting"&&<div style={{...card,marginTop:isMobile?8:12,padding:isMobile?9:12}}>
           <h3 style={{color:GOLD,margin:"2px 0 6px"}}>Votazione del gruppo</h3>
           <p style={{color:"#c5d0c2",fontSize:12}}>Siete in cinque: votate chi resterà fuori dalla selezione. Se il risultato è 2–2–1, la votazione viene azzerata e ripetuta.</p>
           {room.last_vote_tie&&<div role="status" style={{background:"#755a2d55",border:"1px solid #d6b77a88",padding:10,borderRadius:9,color:GOLD,fontWeight:900,marginBottom:10}}>PARITÀ 2–2–1 · SI RIPETE LA VOTAZIONE</div>}
@@ -227,41 +236,41 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
         {room.status==="battle_ready"&&<div style={{...card,textAlign:"center",padding:22}}><strong style={{color:"#bfe5c0"}}>2 TITOLARI SCELTI · PREPARAZIONE DEL CAMPO 2 VS 2…</strong></div>}
 
         {(room.status==="battle"||room.status==="resolving"||terminal)&&<>
-          <div style={{marginTop:18,border:"2px solid #8bb9b0",borderRadius:18,overflow:"hidden",background:"linear-gradient(180deg,#172c34,#10242b)",boxShadow:"inset 0 0 35px #0008"}}>
-            <div style={{display:"grid",gridTemplateColumns:"minmax(92px,130px) minmax(0,1fr) minmax(92px,130px)",minHeight:330}}>
-              <aside style={{padding:9,background:"linear-gradient(180deg,#173b2b,#10251d)",borderRight:"2px solid #83b49a",display:"flex",flexDirection:"column",gap:8}}>
-                <div style={{color:"#bfe5c0",fontSize:10,fontWeight:950,textAlign:"center",letterSpacing:1}}>PANCHINA ALLEATI</div>
-                {playerBench.map(s=><div key={s.id} style={{padding:5,borderRadius:9,background:"#ffffff12",border:"1px solid #9bcf9b55",textAlign:"center"}}>
-                  <div style={{height:62,display:"grid",placeItems:"center",overflow:"hidden"}}><BattlePokemon s={s} side="player"/></div>
+          <div style={{marginTop:isMobile?9:18,border:"2px solid #8bb9b0",borderRadius:isMobile?12:18,overflow:"hidden",background:"linear-gradient(180deg,#172c34,#10242b)",boxShadow:"inset 0 0 35px #0008"}}>
+            <div style={isMobile?{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gridTemplateRows:"auto minmax(280px,1fr) auto",gridTemplateAreas:'"enemyBench" "field" "allyBench"',minHeight:0}:{display:"grid",gridTemplateColumns:"minmax(92px,130px) minmax(0,1fr) minmax(92px,130px)",minHeight:330}}>
+              <aside style={{gridArea:isMobile?"allyBench":undefined,padding:isMobile?6:9,background:"linear-gradient(180deg,#173b2b,#10251d)",borderRight:isMobile?"none":"2px solid #83b49a",borderTop:isMobile?"2px solid #83b49a":undefined,display:"flex",flexDirection:isMobile?"row":"column",alignItems:isMobile?"center":undefined,gap:8,overflowX:isMobile?"auto":undefined,minWidth:0}}>
+                <div style={{color:"#bfe5c0",fontSize:isMobile?9:10,fontWeight:950,textAlign:"center",letterSpacing:1,minWidth:isMobile?72:undefined}}>PANCHINA ALLEATI</div>
+                {playerBench.map(s=><div key={s.id} style={{padding:5,minWidth:isMobile?68:undefined,flex:isMobile?"0 0 72px":undefined,borderRadius:9,background:"#ffffff12",border:"1px solid #9bcf9b55",textAlign:"center"}}>
+                  <div style={{height:isMobile?48:62,display:"grid",placeItems:"center",overflow:"hidden"}}><BattlePokemon s={s} side="player" mobileCompact={isMobile}/></div>
                   <div style={{fontSize:9,color:"#d8efda",fontWeight:800}}>{displayName(s)}</div>
                 </div>)}
                 {!playerBench.length&&<div style={{fontSize:10,color:"#aeb9aa",textAlign:"center"}}>Nessuna riserva</div>}
               </aside>
-              <main style={{position:"relative",minWidth:0,padding:"15px 6px",display:"flex",flexDirection:"column",justifyContent:"center",background:"repeating-linear-gradient(0deg,transparent 0px,transparent 47px,#ffffff12 48px),linear-gradient(180deg,#2672bd,#15599e 48%,#15599e 52%,#2672bd)"}}>
+              <main style={{gridArea:isMobile?"field":undefined,position:"relative",minWidth:0,minHeight:isMobile?280:undefined,padding:isMobile?"25px 6px":"15px 6px",display:"flex",flexDirection:isMobile?"column":"column",justifyContent:isMobile?"space-between":"center",background:"repeating-linear-gradient(0deg,transparent 0px,transparent 47px,#ffffff12 48px),linear-gradient(180deg,#2672bd,#15599e 48%,#15599e 52%,#2672bd)"}}>
                 <div style={{position:"absolute",inset:"8px 5px",border:"2px solid #ffffff99",borderRadius:12,pointerEvents:"none"}}/>
-                <div style={{position:"absolute",left:"50%",top:8,bottom:8,width:2,background:"#ffffff88",pointerEvents:"none"}}/>
+                <div style={{position:"absolute",left:isMobile?8:"50%",top:isMobile?"50%":8,bottom:isMobile?undefined:8,width:isMobile?"calc(100% - 16px)":2,height:isMobile?2:undefined,background:"#ffffff88",pointerEvents:"none"}}/>
                 <div style={{position:"absolute",left:"50%",top:"50%",width:58,height:58,border:"2px solid #ffffff88",borderRadius:"50%",transform:"translate(-50%,-50%)",pointerEvents:"none"}}/>
-                <div style={{position:"relative",display:"grid",gridTemplateColumns:"1fr 1fr",alignItems:"center",gap:2}}>
-                  <div style={{display:"grid",gap:12,justifyItems:"center",transform:"translateX(3px)"}}>
-                    {activeAllies.map(s=><div key={s.id} style={{width:"100%",maxWidth:180,padding:5,borderRadius:12,background:"#0b241dcc",border:"1px solid #bfe5c088"}}><BattlePokemon s={s} side="player" cinematic/></div>)}
+                <div style={{position:"relative",display:isMobile?"flex":"grid",flexDirection:isMobile?"column":undefined,gridTemplateColumns:isMobile?undefined:"1fr 1fr",alignItems:"center",justifyContent:isMobile?"space-between":undefined,gap:isMobile?10:2,height:isMobile?"100%":undefined}}>
+                  <div style={{display:"grid",gridTemplateColumns:isMobile?"repeat(2,minmax(0,1fr))":"1fr",gap:isMobile?5:12,justifyItems:"center",transform:isMobile?"none":"translateX(3px)",order:isMobile?2:undefined}}>
+                    {activeAllies.map(s=><div key={s.id} style={{width:"100%",maxWidth:isMobile?undefined:180,minWidth:0,padding:isMobile?3:5,borderRadius:12,background:"#0b241dcc",border:"1px solid #bfe5c088"}}><BattlePokemon s={s} side="player" cinematic mobileCompact={isMobile}/></div>)}
                   </div>
-                  <div style={{display:"grid",gap:12,justifyItems:"center",transform:"translateX(-3px)"}}>
-                    {activeEnemies.map(s=><div key={s.id} style={{width:"100%",maxWidth:180,padding:5,borderRadius:12,background:"#321714dd",border:"1px solid #ffb2a188"}}><BattlePokemon s={s} side="enemy" cinematic/></div>)}
+                  <div style={{display:"grid",gridTemplateColumns:isMobile?"repeat(2,minmax(0,1fr))":"1fr",gap:isMobile?5:12,justifyItems:"center",transform:isMobile?"none":"translateX(-3px)",order:isMobile?1:undefined}}>
+                    {activeEnemies.map(s=><div key={s.id} style={{width:"100%",maxWidth:isMobile?undefined:180,minWidth:0,padding:isMobile?3:5,borderRadius:12,background:"#321714dd",border:"1px solid #ffb2a188"}}><BattlePokemon s={s} side="enemy" cinematic mobileCompact={isMobile}/></div>)}
                   </div>
                 </div>
-                <div style={{position:"absolute",top:10,left:12,color:"#d7f0ff",fontSize:9,fontWeight:950,letterSpacing:1}}>ALLEATI</div>
-                <div style={{position:"absolute",top:10,right:12,color:"#ffd0c8",fontSize:9,fontWeight:950,letterSpacing:1}}>CUSTODI</div>
+                <div style={{position:"absolute",top:8,left:10,color:"#d7f0ff",fontSize:9,fontWeight:950,letterSpacing:1}}>ALLEATI</div>
+                <div style={{position:"absolute",top:8,right:10,color:"#ffd0c8",fontSize:9,fontWeight:950,letterSpacing:1}}>CUSTODI</div>
               </main>
-              <aside style={{padding:9,background:"linear-gradient(180deg,#43221e,#291613)",borderLeft:"2px solid #d98a80",display:"flex",flexDirection:"column",gap:8}}>
-                <div style={{color:"#ffb2a1",fontSize:10,fontWeight:950,textAlign:"center",letterSpacing:1}}>PANCHINA CUSTODI</div>
-                {enemyBench.map(s=><div key={s.id} style={{padding:5,borderRadius:9,background:"#ffffff12",border:"1px solid #d98a8055",textAlign:"center"}}>
-                  <div style={{height:62,display:"grid",placeItems:"center",overflow:"hidden"}}><BattlePokemon s={s} side="enemy"/></div>
+              <aside style={{gridArea:isMobile?"enemyBench":undefined,padding:isMobile?6:9,background:"linear-gradient(180deg,#43221e,#291613)",borderLeft:isMobile?"none":"2px solid #d98a80",borderBottom:isMobile?"2px solid #d98a80":undefined,display:"flex",flexDirection:isMobile?"row":"column",alignItems:isMobile?"center":undefined,gap:8,overflowX:isMobile?"auto":undefined,minWidth:0}}>
+                <div style={{color:"#ffb2a1",fontSize:isMobile?9:10,fontWeight:950,textAlign:"center",letterSpacing:1,minWidth:isMobile?72:undefined}}>PANCHINA CUSTODI</div>
+                {enemyBench.map(s=><div key={s.id} style={{padding:5,minWidth:isMobile?68:undefined,flex:isMobile?"0 0 72px":undefined,borderRadius:9,background:"#ffffff12",border:"1px solid #d98a8055",textAlign:"center"}}>
+                  <div style={{height:isMobile?48:62,display:"grid",placeItems:"center",overflow:"hidden"}}><BattlePokemon s={s} side="enemy" mobileCompact={isMobile}/></div>
                   <div style={{fontSize:9,color:"#ffd0c8",fontWeight:800}}>{displayName(s)}</div>
                 </div>)}
                 {!enemyBench.length&&<div style={{fontSize:10,color:"#d8b8b2",textAlign:"center"}}>Nessuna riserva</div>}
               </aside>
             </div>
-            <div style={{display:"flex",justifyContent:"space-between",gap:8,padding:"7px 12px",background:"#071a20",fontSize:10,fontWeight:950,letterSpacing:1}}>
+            <div style={{display:"flex",justifyContent:"space-between",gap:8,padding:isMobile?"6px 8px":"7px 12px",background:"#071a20",fontSize:isMobile?8:10,fontWeight:950,letterSpacing:1}}>
               <span style={{color:"#bfe5c0"}}>SQUADRA GIOCATORI · {activeAllies.length} IN CAMPO</span>
               <span style={{color:"#ffb2a1"}}>SQUADRA CUSTODI · {activeEnemies.length} IN CAMPO</span>
             </div>
@@ -275,11 +284,11 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
             {myActors.map(actor=>{
               const availableBench=playerBench.filter(alive);
               return <div key={actor.id} style={{marginTop:10}}>
-                <div style={{fontSize:13,fontWeight:900}}>{displayName(actor)}</div>
-                {submittedActions[actor.id]?<div style={{color:"#bfe5c0",fontSize:11,marginTop:7}}>MOSSA INVIATA · IN ATTESA DEL GRUPPO</div>:<div style={{display:"flex",flexWrap:"wrap",gap:7,marginTop:8}}>
-                  {activeEnemies.filter(alive).map(target=><button key={target.id} disabled={busy} style={secondary} onClick={()=>sendAction(actor,{type:"attack",targetId:target.id})}>⚔ ATTACCA {displayName(target)}</button>)}
-                  <button disabled={busy||actor.protectedLastTurn} style={secondary} onClick={()=>sendAction(actor,{type:"protect"})}>🛡 PROTEGGI</button>
-                  {availableBench.map(candidate=><button key={candidate.id} disabled={busy} style={{...secondary,borderColor:"#9bcf9b88"}} onClick={()=>sendAction(actor,{type:"switch",targetId:candidate.id})}>🔄 DAI IL CAMBIO · {displayName(candidate)}{mySelectedIds.has(candidate.id)?"":" · COMPAGNO"}</button>)}
+                <div style={{fontSize:isMobile?12:13,fontWeight:900}}>{displayName(actor)}</div>
+                {submittedActions[actor.id]?<div style={{color:"#bfe5c0",fontSize:11,marginTop:7}}>MOSSA INVIATA · IN ATTESA DEL GRUPPO</div>:<div style={{display:"flex",flexWrap:"wrap",gap:7,marginTop:8,touchAction:"manipulation"}}>
+                  {activeEnemies.filter(alive).map(target=><button key={target.id} disabled={busy} style={{...secondary,minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"attack",targetId:target.id})}>⚔ ATTACCA {displayName(target)}</button>)}
+                  <button disabled={busy||actor.protectedLastTurn} style={{...secondary,minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"protect"})}>🛡 PROTEGGI</button>
+                  {availableBench.map(candidate=><button key={candidate.id} disabled={busy} style={{...secondary,borderColor:"#9bcf9b88",minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"switch",targetId:candidate.id})}>🔄 DAI IL CAMBIO · {displayName(candidate)}{mySelectedIds.has(candidate.id)?"":" · COMPAGNO"}</button>)}
                 </div>}
               </div>;
             })}
@@ -287,7 +296,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
           {room.status==="battle"&&!isActivePlayer&&<p style={{color:"#d8dfce",fontSize:12}}>Sei spettatore di questa prova: i due titolari scelti dal gruppo stanno combattendo, con gli altri due in panchina.</p>}
           {room.status==="battle"&&isActivePlayer&&myActors.length===0&&<p style={{color:"#d8dfce",fontSize:12}}>I tuoi Sognatori sono fuori combattimento. Attendi la risoluzione del turno.</p>}
           {room.status==="resolving"&&<p style={{color:GOLD,textAlign:"center",fontSize:12}}>Il campo Arcade sta risolvendo le mosse del gruppo e dei custodi…</p>}
-          <div style={{...card,marginTop:12,maxHeight:180,overflowY:"auto"}}><strong style={{color:GOLD,fontSize:11}}>CRONACA DELLA BATTAGLIA</strong>{(battle.log||[]).slice(-18).map((line,i)=><p key={i} style={{fontSize:11,margin:"6px 0",color:"#e5e8dc"}}>{line}</p>)}</div>
+          <div style={{...card,marginTop:isMobile?8:12,maxHeight:isMobile?105:180,overflowY:"auto",padding:isMobile?8:12}}><strong style={{color:GOLD,fontSize:11}}>CRONACA DELLA BATTAGLIA</strong>{(battle.log||[]).slice(-18).map((line,i)=><p key={i} style={{fontSize:11,margin:"6px 0",color:"#e5e8dc"}}>{line}</p>)}</div>
         </>}
         {room.status==="won"&&<div style={{...card,marginTop:12,borderColor:"#9bcf9b66",textAlign:"center"}}><h3 style={{color:"#cfe5c5"}}>VITTORIA CONDIVISA</h3><p>Il guardiano è stato sconfitto. La Gemma di Fiducia è stata registrata per la sessione.</p><button type="button" onClick={onClose} style={button}>TORNA ALL'OVERWORLD</button></div>}
         {room.status==="lost"&&<div style={{...card,marginTop:12,borderColor:"#d98a8066",textAlign:"center"}}><h3 style={{color:"#ffb2a1"}}>LA PROVA NON È SUPERATA</h3><p>Potrete tornare nell'overworld e riprovare la prova.</p><button type="button" onClick={onClose} style={button}>TORNA ALL'OVERWORLD</button></div>}
