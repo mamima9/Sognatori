@@ -49,6 +49,7 @@ test("the shared battle engine keeps four Sognatori in the roster but only two a
   assert.match(lobby, /active_sognatori_confirmed/);
   assert.match(lobby, /PANCHINA ALLEATI/);
   assert.match(lobby, /PANCHINA CUSTODI/);
+  assert.equal((lobby.match(/useAdventureModel=\{!isMobile\}/g) || []).length, 4, "mobile Trust Trial must reuse 2D artwork instead of creating up to eight independent WebGL contexts");
   assert.match(lobby, /ALLEATI/);
   assert.match(lobby, /CUSTODI/);
   assert.match(lobby, /gridTemplateColumns:"minmax\(92px,130px\) minmax\(0,1fr\) minmax\(92px,130px\)"/);
