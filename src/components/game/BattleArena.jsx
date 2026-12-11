@@ -1016,6 +1016,8 @@ while (remainingActions.length > 0) {
                   s={s}
                   side="enemy"
                   cinematic={adventureMode}
+                  useAdventureModel={adventureMode}
+                  faceOpponent={adventureMode}
                   popup={popups.find(
                     p =>
                       p.targetId ===
@@ -1036,6 +1038,8 @@ while (remainingActions.length > 0) {
                   s={s}
                   side="player"
                   cinematic={adventureMode}
+                  useAdventureModel={adventureMode}
+                  faceOpponent={adventureMode}
                   popup={popups.find(
                     p =>
                       p.targetId ===
