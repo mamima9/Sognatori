@@ -49,7 +49,10 @@ test("the shared battle engine keeps four Sognatori in the roster but only two a
   assert.match(lobby, /active_sognatori_confirmed/);
   assert.match(lobby, /PANCHINA ALLEATI/);
   assert.match(lobby, /PANCHINA CUSTODI/);
-  assert.equal((lobby.match(/<BattlePokemon /g) || []).length, 4, "all battlefield and bench groups keep GLB-capable BattlePokemon models");
+  assert.equal((lobby.match(/<BattlePokemon /g) || []).length, 2, "the two reserve benches keep GLB-capable BattlePokemon previews");
+  assert.match(lobby, /<TrustTrialBraciombraArena allies=\{activeAllies\} enemies=\{activeEnemies\}/, "the battlefield is rendered by the dedicated Braciombra 3D arena");
+  assert.match(arena, /loadAdventureGLBModel\(id/, "the Braciombra arena loads the fighters GLB models only when mounted");
+  assert.match(arena, /isAdventureGLBCharacter\(id\)/, "the arena validates each fighter against the adventure GLB registry");
   assert.doesNotMatch(lobby, /useAdventureModel=\{false\}|useAdventureModel=\{!isMobile\}/, "mobile must keep 3D GLB models enabled");
   const world = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
   assert.match(world, /\{!trustTrialEvent && <Lumequieto3D/, "overworld renderer must unmount while Trust Trial is open");
@@ -61,5 +64,5 @@ test("the shared battle engine keeps four Sognatori in the roster but only two a
   assert.match(lobby, /activeEnemies=\(battle\.active_enemy_ids\|\|\[\]\)\.slice\(0,2\)/);
   assert.match(lobby, /PANCHINA ALLEATI/);
   assert.match(lobby, /PANCHINA CUSTODI/);
-  assert.match(lobby, /L'OVERWORLD È IN PAUSA/);
+  assert.doesNotMatch(lobby, /L'OVERWORLD È IN PAUSA/, "the removed overworld pause banner must stay hidden");
 });
