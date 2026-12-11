@@ -208,17 +208,20 @@ Deno.serve(async (req) => {
         return initBattleSognatore({ ...base, id: base.id + "-custode-" + room.district_id + "-" + index, originalId: base.id });
       });
       if (enemyTeam.length !== 4) throw new Error("DUNGEON_CUSTODIAN_TEAM_UNAVAILABLE");
+      const activePlayerTeam = chosenActiveIds.map((id) => playerTeam.find((s) => s.id === id)).filter(Boolean);
+      const activeEnemyTeam = enemyTeam.slice(0, 2);
+      if (activePlayerTeam.length !== 2 || activeEnemyTeam.length !== 2) throw new Error("TRUST_TRIAL_REQUIRES_TWO_VS_TWO");
       const state = {
         version: 1, turn: 1, revision: 1,
         player_team: playerTeam, enemy_team: enemyTeam,
-        active_player_ids: playerTeam.map((s) => s.id),
-        active_enemy_ids: enemyTeam.map((s) => s.id),
-        actions: {}, log: ["La Prova di Fiducia ha inizio. Quattro Sognatori, scelti dal gruppo, affrontano i quattro custodi del distretto."],
+        active_player_ids: chosenActiveIds,
+        active_enemy_ids: activeEnemyTeam.map((s) => s.id),
+        actions: {}, log: ["La Prova di Fiducia ha inizio. Due Sognatori titolari affrontano due custodi, mentre gli altri restano in panchina."],
         result: "continue",
       };
       const entryLogs = [];
-      playerTeam.forEach((s) => entryLogs.push(...onEntry(s, playerTeam, enemyTeam, "it")));
-      enemyTeam.forEach((s) => entryLogs.push(...onEntry(s, enemyTeam, playerTeam, "it")));
+      activePlayerTeam.forEach((s) => entryLogs.push(...onEntry(s, activePlayerTeam, activeEnemyTeam, "it")));
+      activeEnemyTeam.forEach((s) => entryLogs.push(...onEntry(s, activeEnemyTeam, activePlayerTeam, "it")));
       state.log.push(...entryLogs);
       const ownerMap = Object.fromEntries(playerTeam.map((s) => [s.id, s.ownerId]));
       const { error } = await service.rpc("adventure_trust_trial_start_battle_internal", {
