@@ -216,7 +216,7 @@ export function FactionMedal({ faction }) {
 }
 
 
-export default function AdventureCampaign({ userKey, player, facing = { x: 0, y: -1 }, walking = false, encounter, wildEncounter, onClose, onWildClose, onPauseChange, onRestart, onLeaderDefeated, onDungeonBossDefeated, menuContent, hideExitMenuAction = false, onAbandonSession, grantAllFactionGems = false, difficulty = "normale", sharedDefeatedLeaderIds = [] }) {
+export default function AdventureCampaign({ userKey, player, facing = { x: 0, y: -1 }, walking = false, encounter, wildEncounter, onClose, onWildClose, onPauseChange, onRestart, onLeaderDefeated, onDungeonBossDefeated, menuContent, hideExitMenuAction = false, hideMenu = false, onAbandonSession, grantAllFactionGems = false, difficulty = "normale", sharedDefeatedLeaderIds = [] }) {
   const storageKey = "sognatori-adventure-v1-" + (userKey || "guest");
   const [save, setSave] = useState(() => loadSave(storageKey));
 
@@ -615,7 +615,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
 
   return (
     <>
-      {!encounter && phase !== "battle" && <div className="pointer-events-none fixed inset-0 z-[210]">
+      {!hideMenu && !encounter && phase !== "battle" && <div className="pointer-events-none fixed inset-0 z-[210]">
         <div className={`pointer-events-auto fixed right-4 top-16 bottom-4 z-[200] flex w-[min(24rem,calc(100vw-2rem))] flex-col overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-white/15 bg-slate-950/95 p-3 text-white shadow-2xl backdrop-blur-md ${menuOpen ? "" : "hidden"}`}>
             {menuContent}
             <button onClick={() => { setPanel("party"); setMenuOpen(false); }} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-black text-emerald-100 hover:bg-white/10">
@@ -658,7 +658,7 @@ export default function AdventureCampaign({ userKey, player, facing = { x: 0, y:
         </button>
       </div>}
 
-      {confirmRestart && !encounter && phase !== "battle" && (
+      {!hideMenu && confirmRestart && !encounter && phase !== "battle" && (
         <div className="absolute inset-0 z-[120] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-red-300/25 bg-slate-950 p-6 text-center text-white shadow-2xl">
             <div className="text-3xl">↻</div>
