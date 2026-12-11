@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const ADVENTURE_GLB_MODELS = Object.freeze({
-  // Modelli presenti in public/models — tutti i percorsi sono centralizzati qui.
+  // Tutti i 64 GLB ufficiali sono centralizzati qui (public/models e public/images).
   adlimago: "/models/adli.glb",
   cancucc: "/models/cancucc.glb",
   cillymbu: "/models/cillymbu.glb",
