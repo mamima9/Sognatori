@@ -247,6 +247,9 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
         {room.status==="battle_ready"&&<div style={{...card,textAlign:"center",padding:22}}><strong style={{color:"#bfe5c0"}}>2 TITOLARI SCELTI · PREPARAZIONE DEL CAMPO 2 VS 2…</strong></div>}
 
         {(room.status==="battle"||room.status==="resolving"||terminal)&&<>
+          {(battle.last_turn_log||[]).filter(Boolean).length>0&&<div aria-live="polite" style={{marginTop:isMobile?8:14,marginBottom:8,padding:isMobile?"8px 10px":"10px 14px",borderRadius:10,border:"1px solid #8bb9b066",background:"linear-gradient(180deg,#102b34,#0b2028)",boxShadow:"inset 0 1px 0 #ffffff12"}}>
+            {(battle.last_turn_log||[]).filter(Boolean).map((line,i)=><p key={`${battle.turn}-${i}`} style={{fontSize:isMobile?11:12,lineHeight:1.45,margin:"3px 0",color:"#e5f1ed",fontWeight:600}}>{line}</p>)}
+          </div>}
           <div style={{marginTop:isMobile?9:18,border:"2px solid #8bb9b0",borderRadius:isMobile?12:18,overflow:"hidden",background:"linear-gradient(180deg,#172c34,#10242b)",boxShadow:"inset 0 0 35px #0008"}}>
             <div style={isMobile?{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gridTemplateRows:"auto minmax(280px,1fr) auto",gridTemplateAreas:'"enemyBench" "field" "allyBench"',minHeight:0}:{display:"grid",gridTemplateColumns:"minmax(92px,130px) minmax(0,1fr) minmax(92px,130px)",minHeight:330}}>
               <aside style={{gridArea:isMobile?"allyBench":undefined,padding:isMobile?6:9,background:"linear-gradient(180deg,#173b2b,#10251d)",borderRight:isMobile?"none":"2px solid #83b49a",borderTop:isMobile?"2px solid #83b49a":undefined,display:"flex",flexDirection:isMobile?"row":"column",alignItems:isMobile?"center":undefined,gap:8,overflowX:isMobile?"auto":undefined,minWidth:0}}>
@@ -324,12 +327,11 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
           {room.status==="battle"&&!isActivePlayer&&<p style={{color:"#d8dfce",fontSize:12}}>Sei spettatore di questa prova: i due titolari scelti dal gruppo stanno combattendo, con gli altri due in panchina.</p>}
           {room.status==="battle"&&isActivePlayer&&myActors.length===0&&<p style={{color:"#d8dfce",fontSize:12}}>I tuoi Sognatori sono fuori combattimento. Attendi la risoluzione del turno.</p>}
           {room.status==="resolving"&&<p style={{color:GOLD,textAlign:"center",fontSize:12}}>Il campo Arcade sta risolvendo le mosse del gruppo e dei custodi…</p>}
-          <div style={{...card,marginTop:isMobile?8:12,maxHeight:isMobile?105:180,overflowY:"auto",padding:isMobile?8:12}}><strong style={{color:GOLD,fontSize:11}}>CRONACA DELLA BATTAGLIA</strong>{(battle.log||[]).slice(-18).map((line,i)=><p key={i} style={{fontSize:11,margin:"6px 0",color:"#e5e8dc"}}>{line}</p>)}</div>
         </>}
         {room.status==="won"&&<div style={{...card,marginTop:12,borderColor:"#9bcf9b66",textAlign:"center"}}><h3 style={{color:"#cfe5c5"}}>VITTORIA CONDIVISA</h3><p>Il guardiano è stato sconfitto. La Gemma di Fiducia è stata registrata per la sessione.</p><button type="button" onClick={onClose} style={button}>TORNA ALL'OVERWORLD</button></div>}
         {room.status==="lost"&&<div style={{...card,marginTop:12,borderColor:"#d98a8066",textAlign:"center"}}><h3 style={{color:"#ffb2a1"}}>LA PROVA NON È SUPERATA</h3><p>Potrete tornare nell'overworld e riprovare la prova.</p><button type="button" onClick={onClose} style={button}>TORNA ALL'OVERWORLD</button></div>}
       </>}
-      {!terminal&&<div style={{textAlign:"center",marginTop:16,color:"#91a092",fontSize:10}}>L'OVERWORLD È IN PAUSA FINO AL TERMINE DELLA PROVA.</div>}
+      
       {showAffinityTable&&<div role="dialog" aria-modal="true" style={{position:"fixed",inset:0,zIndex:120,display:"grid",placeItems:"center",padding:10,background:"#000d"}} onClick={()=>setShowAffinityTable(false)}>
         <section style={{...card,width:"min(96vw,760px)",maxHeight:"90dvh",overflow:"auto",background:"#101d19",padding:14}} onClick={e=>e.stopPropagation()}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:12}}><strong style={{color:GOLD}}>TABELLA AFFINITÀ</strong><button type="button" onClick={()=>setShowAffinityTable(false)} style={secondary}>CHIUDI ✕</button></div>
