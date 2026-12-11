@@ -150,21 +150,9 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
     :room?.status==="battle"?"BATTAGLIA 2V2 · TURNO "+(battle.turn||room.turn_number)
     :room?.status==="won"?"VITTORIA CONDIVISA":room?.status==="lost"?"SCONFITTA":(room?.status||"CONNESSIONE").toUpperCase();
 
-  return <div role="dialog" aria-modal="true" aria-labelledby="trust-trial-title" style={{position:"absolute",inset:0,zIndex:90,display:"grid",placeItems:"center",padding:isMobile?3:10,background:"rgba(2,7,5,.96)",pointerEvents:"auto"}}>
+  return <div role="dialog" aria-modal="true" aria-label="Prova di Fiducia" style={{position:"absolute",inset:0,zIndex:90,display:"grid",placeItems:"center",padding:isMobile?3:10,background:"rgba(2,7,5,.96)",pointerEvents:"auto"}}>
     <section style={panelStyle}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-        <div><div style={{color:GOLD,fontSize:10,fontWeight:950,letterSpacing:2}}>PROVA DI FIDUCIA · {event.city||event.cityId}</div>
-          <h2 id="trust-trial-title" style={{color:GOLD,fontSize:isMobile?20:26,margin:"7px 0 2px"}}>{event.traveler||event.name||"Il Guardiano"}</h2>
-          <div style={{color:"#c5d0c2",fontSize:11}}>SFIDA COOPERATIVA · SQUADRA DA 4 · 2 TITOLARI IN CAMPO CONTRO 2 CUSTODI</div></div>
-        <div style={{display:"flex",alignItems:"center",justifyContent:"flex-end",gap:7,flexWrap:"wrap"}}>
-          <div style={{border:"1px solid #d6b77a66",borderRadius:12,padding:"9px 13px",color:GOLD,fontSize:11,fontWeight:950}}>{statusLabel}</div>
-          {(room?.status==="battle"||room?.status==="resolving"||terminal)&&<>
-            <button type="button" onClick={()=>setShowAffinityTable(true)} style={{...secondary,padding:"9px 11px",fontSize:10}}>⚖ TABELLA AFFINITÀ</button>
-            <button type="button" onClick={()=>setShowFullLog(true)} style={{...secondary,padding:"9px 11px",fontSize:10}}>📜 LOG COMPLETO</button>
-            <button type="button" onClick={onClose} aria-label="Abbandona la prova e torna al distretto" title="Abbandona e torna al distretto" style={{...button,padding:"9px 12px",fontSize:16}}>🏳️</button>
-          </>}
-        </div>
-      </div>
+      <div aria-label="Prova di Fiducia" />
       {loading&&<p>Connessione alla prova…</p>}
       {error&&<div role="alert" style={{background:"#7a342d",padding:10,borderRadius:9,fontSize:12,margin:"10px 0"}}>{error}</div>}
       {room&&<>
