@@ -36,10 +36,9 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const [roomId,setRoomId]=useState(null),[room,setRoom]=useState(null),[members,setMembers]=useState([]);
   const [selectedIds,setSelectedIds]=useState([]),[activeChoiceIds,setActiveChoiceIds]=useState([]),[voteTarget,setVoteTarget]=useState("");
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState("");
-  const [turnSeconds,setTurnSeconds]=useState(60);
   const [showAffinityTable,setShowAffinityTable]=useState(false),[showFullLog,setShowFullLog]=useState(false);
   const [attackTargetByActor,setAttackTargetByActor]=useState({});
-  const selectionDirtyRef=useRef(false),startingRef=useRef(false),resolvingRef=useRef(false),autoTurnRef=useRef("");
+  const selectionDirtyRef=useRef(false),startingRef=useRef(false),resolvingRef=useRef(false);
 
   const refresh=useCallback(async(id)=>{
     if(!id)return;
@@ -124,22 +123,6 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const mySelectedIds=new Set(me?.selected_sognatori||[]);
   const myActors=activeAllies.filter(s=>mySelectedIds.has(s.id)&&alive(s));
   const submittedActions=battle.actions||{};
-  // Arcade usa un turno di selezione da 60 secondi. Il conto alla rovescia è
-  // condiviso sul numero del turno; ogni utente può inviare solo le proprie mosse.
-  useEffect(()=>{
-    if(room?.status!=="battle"){setTurnSeconds(60);return undefined;}
-    setTurnSeconds(60);
-    const timer=window.setInterval(()=>setTurnSeconds(value=>Math.max(0,value-1)),1000);
-    return ()=>window.clearInterval(timer);
-  },[room?.status,battle.turn]);
-  useEffect(()=>{
-    if(room?.status!=="battle"||turnSeconds!==0||myActors.length===0)return;
-    const pending=myActors.filter(actor=>!submittedActions[actor.id]);
-    const key=String(battle.turn||room.turn_number||1)+":"+pending.map(actor=>actor.id).sort().join(",");
-    if(!pending.length||autoTurnRef.current===key)return;
-    autoTurnRef.current=key;
-    pending.forEach(actor=>sendActionRef.current?.(actor,{type:"protect"}));
-  },[turnSeconds,room?.status,battle.turn,room?.turn_number,myActors.map(actor=>actor.id).join("|"),Object.keys(submittedActions).join("|")]);
   const sendAction=async(actor,action)=>{
     if(busy||submittedActions[actor.id])return;setBusy(true);setError("");
     try{
@@ -290,11 +273,6 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
             </div>
           </div>
           {room.status==="battle"&&myActors.length>0&&<div style={{...card,marginTop:12}}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginTop:6}}>
-              <span style={{color:"#c5d0c2",fontSize:11}}>TIMER TURNO · {turnSeconds}s</span>
-              <span style={{color:turnSeconds<=10?"#ffb2a1":GOLD,fontWeight:900,fontSize:12}}>{turnSeconds<=10?"ULTIMI SECONDI":"60 SECONDI · COME ARCADE"}</span>
-            </div>
-            <div style={{height:5,background:"#ffffff18",borderRadius:8,overflow:"hidden",marginTop:5}}><div style={{height:"100%",width:(turnSeconds/60*100)+"%",background:turnSeconds<=10?"#e58b79":"#d6b77a",transition:"width 1s linear"}}/></div>
             {myActors.map(actor=>{
               const availableBench=playerBench.filter(alive);
               return <div key={actor.id} style={{marginTop:10}}>
