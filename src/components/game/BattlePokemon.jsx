@@ -1,6 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import HealthBar, { FactionBadge, SognatoreImage } from "./HealthBar";
+import BattleGLBModel from "./BattleGLBModel";
+import { isAdventureGLBCharacter } from "@/lib/adventureGLBModels";
 import { getType, effAtt } from "@/lib/battleEngine";
 import { useLanguage } from "@/lib/i18n";
 import {
@@ -29,6 +31,10 @@ const EFFICACY = {
 
 export default function BattlePokemon({ s, side, popup, cinematic = false }) {
   const { lang } = useLanguage();
+  const [glbFailed, setGlbFailed] = useState(false);
+  React.useEffect(() => setGlbFailed(false), [s?.id, s?.originalId]);
+  const modelId = s?.originalId || s?.id;
+  const hasGLB = isAdventureGLBCharacter(modelId) && !glbFailed;
 
   if (!s) return <div className="w-full" />;
 
@@ -121,10 +127,18 @@ export default function BattlePokemon({ s, side, popup, cinematic = false }) {
 }
         className={fainted ? "grayscale" : ""}
       >
-        <SognatoreImage
-          s={s}
-          className={cinematic ? "h-28 w-28 sm:h-36 sm:w-36" : "w-20 h-20 sm:w-24 sm:h-24"}
-        />
+        {hasGLB ? (
+          <BattleGLBModel
+            character={s}
+            className={cinematic ? "h-28 w-28 sm:h-36 sm:w-36" : "w-20 h-20 sm:w-24 sm:h-24"}
+            onFallback={() => setGlbFailed(true)}
+          />
+        ) : (
+          <SognatoreImage
+            s={s}
+            className={cinematic ? "h-28 w-28 sm:h-36 sm:w-36" : "w-20 h-20 sm:w-24 sm:h-24"}
+          />
+        )}
       </motion.div>
 
       <div className="mt-1 w-full max-w-[170px] text-center">
