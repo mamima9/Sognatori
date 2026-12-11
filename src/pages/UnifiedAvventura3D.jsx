@@ -713,7 +713,7 @@ export default function UnifiedAvventura3D() {
       <main className="adventure-play-screen" style={{ position: "fixed", inset: 0, overflow: "hidden", background: BACKGROUND, color: TEXT }}>
         <style>{`\n          .adventure-play-screen { min-height: 100dvh; isolation: isolate; }\n          .adventure-hud { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none; z-index: 20; }\n          .adventure-status { min-width: 0; max-width: min(42vw, 330px); padding: 9px 12px; overflow-wrap: anywhere; }\n          .adventure-status-title { font-size: 11px; }\n          .adventure-status-zone { font-size: 16px; line-height: 1.25; }\n          .adventure-status-meta { font-size: 11px; }\n          .adventure-status-detail { font-size: 10px; }\n          @media (max-width: 640px) {\n            .adventure-hud { top: max(7px, env(safe-area-inset-top)); left: 7px; right: 7px; gap: 6px; align-items: flex-start; }\n            .adventure-status { width: auto; max-width: 46%; padding: 7px 9px; border-radius: 11px; }\n            .adventure-status-title { font-size: 9px; letter-spacing: .7px !important; }\n            .adventure-status-zone { font-size: 13px; line-height: 1.2; overflow-wrap: anywhere; }\n            .adventure-status-meta { font-size: 9px; line-height: 1.35; }\n            .adventure-status-detail { font-size: 9px !important; line-height: 1.3; }\n          }\n        `}</style>
         <div style={{ position: "absolute", inset: 0 }}>
-          <Lumequieto3D
+          {!trustTrialEvent && <Lumequieto3D
             cityId={activeCityId}
             stage={0}
             restorePosition={position}
@@ -729,7 +729,7 @@ export default function UnifiedAvventura3D() {
             realtimeSync
             onPositionChange={handlePositionChange}
             onLocationChange={setZone}
-          />
+          />}
         </div>
         {error && <div role="alert" style={{ position: "absolute", left: 12, right: 12, top: 74, background: "#632f2b", color: "#fff1e9", borderRadius: 10, padding: 9, fontSize: 12 }}>{error}</div>}
         {abilityToast && <div role="status" style={{ position: "absolute", left: "50%", bottom: 76, transform: "translateX(-50%)", background: "#17241fee", border: "1px solid #d6b77a", borderRadius: 12, padding: "10px 14px", color: TEXT, fontWeight: 850, fontSize: 13, boxShadow: "0 8px 24px #0008", whiteSpace: "nowrap", maxWidth: "calc(100vw - 24px)", overflow: "hidden", textOverflow: "ellipsis", pointerEvents: "none" }}>{abilityToast}</div>}
