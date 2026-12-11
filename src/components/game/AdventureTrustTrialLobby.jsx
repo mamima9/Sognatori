@@ -218,24 +218,43 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
         {room.status==="battle_ready"&&<div style={{...card,textAlign:"center",padding:22}}><strong style={{color:"#bfe5c0"}}>2 TITOLARI SCELTI · PREPARAZIONE DEL CAMPO 2 VS 2…</strong></div>}
 
         {(room.status==="battle"||room.status==="resolving"||terminal)&&<>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginTop:18}}>
-            <div style={{...card,background:"linear-gradient(145deg,#193a2b,#101f19)",borderColor:"#9bcf9b66"}}>
-              <div style={{textAlign:"center",color:"#bfe5c0",fontSize:11,fontWeight:950,letterSpacing:1.4,marginBottom:8}}>SQUADRA DEI GIOCATORI</div>
-              <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:6}}>{activeAllies.map(s=><BattlePokemon key={s.id} s={s} side="player" cinematic/>)}</div>
+          <div style={{marginTop:18,border:"2px solid #8bb9b0",borderRadius:18,overflow:"hidden",background:"linear-gradient(180deg,#172c34,#10242b)",boxShadow:"inset 0 0 35px #0008"}}>
+            <div style={{display:"grid",gridTemplateColumns:"minmax(92px,130px) minmax(0,1fr) minmax(92px,130px)",minHeight:330}}>
+              <aside style={{padding:9,background:"linear-gradient(180deg,#173b2b,#10251d)",borderRight:"2px solid #83b49a",display:"flex",flexDirection:"column",gap:8}}>
+                <div style={{color:"#bfe5c0",fontSize:10,fontWeight:950,textAlign:"center",letterSpacing:1}}>PANCHINA ALLEATI</div>
+                {playerBench.map(s=><div key={s.id} style={{padding:5,borderRadius:9,background:"#ffffff12",border:"1px solid #9bcf9b55",textAlign:"center"}}>
+                  <div style={{height:62,display:"grid",placeItems:"center",overflow:"hidden"}}><BattlePokemon s={s} side="player"/></div>
+                  <div style={{fontSize:9,color:"#d8efda",fontWeight:800}}>{displayName(s)}</div>
+                </div>)}
+                {!playerBench.length&&<div style={{fontSize:10,color:"#aeb9aa",textAlign:"center"}}>Nessuna riserva</div>}
+              </aside>
+              <main style={{position:"relative",minWidth:0,padding:"15px 6px",display:"flex",flexDirection:"column",justifyContent:"center",background:"repeating-linear-gradient(0deg,transparent 0px,transparent 47px,#ffffff12 48px),linear-gradient(180deg,#2672bd,#15599e 48%,#15599e 52%,#2672bd)"}}>
+                <div style={{position:"absolute",inset:"8px 5px",border:"2px solid #ffffff99",borderRadius:12,pointerEvents:"none"}}/>
+                <div style={{position:"absolute",left:"50%",top:8,bottom:8,width:2,background:"#ffffff88",pointerEvents:"none"}}/>
+                <div style={{position:"absolute",left:"50%",top:"50%",width:58,height:58,border:"2px solid #ffffff88",borderRadius:"50%",transform:"translate(-50%,-50%)",pointerEvents:"none"}}/>
+                <div style={{position:"relative",display:"grid",gridTemplateColumns:"1fr 1fr",alignItems:"center",gap:2}}>
+                  <div style={{display:"grid",gap:12,justifyItems:"center",transform:"translateX(3px)"}}>
+                    {activeAllies.map(s=><div key={s.id} style={{width:"100%",maxWidth:180,padding:5,borderRadius:12,background:"#0b241dcc",border:"1px solid #bfe5c088"}}><BattlePokemon s={s} side="player" cinematic/></div>)}
+                  </div>
+                  <div style={{display:"grid",gap:12,justifyItems:"center",transform:"translateX(-3px)"}}>
+                    {activeEnemies.map(s=><div key={s.id} style={{width:"100%",maxWidth:180,padding:5,borderRadius:12,background:"#321714dd",border:"1px solid #ffb2a188"}}><BattlePokemon s={s} side="enemy" cinematic/></div>)}
+                  </div>
+                </div>
+                <div style={{position:"absolute",top:10,left:12,color:"#d7f0ff",fontSize:9,fontWeight:950,letterSpacing:1}}>ALLEATI</div>
+                <div style={{position:"absolute",top:10,right:12,color:"#ffd0c8",fontSize:9,fontWeight:950,letterSpacing:1}}>CUSTODI</div>
+              </main>
+              <aside style={{padding:9,background:"linear-gradient(180deg,#43221e,#291613)",borderLeft:"2px solid #d98a80",display:"flex",flexDirection:"column",gap:8}}>
+                <div style={{color:"#ffb2a1",fontSize:10,fontWeight:950,textAlign:"center",letterSpacing:1}}>PANCHINA CUSTODI</div>
+                {enemyBench.map(s=><div key={s.id} style={{padding:5,borderRadius:9,background:"#ffffff12",border:"1px solid #d98a8055",textAlign:"center"}}>
+                  <div style={{height:62,display:"grid",placeItems:"center",overflow:"hidden"}}><BattlePokemon s={s} side="enemy"/></div>
+                  <div style={{fontSize:9,color:"#ffd0c8",fontWeight:800}}>{displayName(s)}</div>
+                </div>)}
+                {!enemyBench.length&&<div style={{fontSize:10,color:"#d8b8b2",textAlign:"center"}}>Nessuna riserva</div>}
+              </aside>
             </div>
-            <div style={{...card,background:"linear-gradient(145deg,#3b211e,#211412)",borderColor:"#d98a8066"}}>
-              <div style={{textAlign:"center",color:"#ffb2a1",fontSize:11,fontWeight:950,letterSpacing:1.4,marginBottom:8}}>CUSTODI AVVERSARI · 2 IN CAMPO</div>
-              <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:6}}>{activeEnemies.map(s=><BattlePokemon key={s.id} s={s} side="enemy" cinematic/>)}</div>
-            </div>
-          </div>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginTop:8}}>
-            <div style={{...card,textAlign:"center",padding:9}}>
-              <div style={{color:"#bfe5c0",fontSize:10,fontWeight:900,letterSpacing:1}}>PANCHINA · GIOCATORI</div>
-              <div style={{display:"flex",justifyContent:"center",gap:8,flexWrap:"wrap",marginTop:6}}>{playerBench.map(s=><div key={s.id} style={{fontSize:11,color:"#d8dfce",padding:"5px 8px",borderRadius:8,background:"#ffffff10"}}>{displayName(s)}</div>)}</div>
-            </div>
-            <div style={{...card,textAlign:"center",padding:9}}>
-              <div style={{color:"#ffb2a1",fontSize:10,fontWeight:900,letterSpacing:1}}>PANCHINA · CUSTODI</div>
-              <div style={{display:"flex",justifyContent:"center",gap:8,flexWrap:"wrap",marginTop:6}}>{enemyBench.map(s=><div key={s.id} style={{fontSize:11,color:"#d8dfce",padding:"5px 8px",borderRadius:8,background:"#ffffff10"}}>{displayName(s)}</div>)}</div>
+            <div style={{display:"flex",justifyContent:"space-between",gap:8,padding:"7px 12px",background:"#071a20",fontSize:10,fontWeight:950,letterSpacing:1}}>
+              <span style={{color:"#bfe5c0"}}>SQUADRA GIOCATORI · ${activeAllies.length} IN CAMPO</span>
+              <span style={{color:"#ffb2a1"}}>SQUADRA CUSTODI · ${activeEnemies.length} IN CAMPO</span>
             </div>
           </div>
           {room.status==="battle"&&myActors.length>0&&<div style={{...card,marginTop:12}}>
