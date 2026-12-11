@@ -29,12 +29,12 @@ const EFFICACY = {
   },
 };
 
-export default function BattlePokemon({ s, side, popup, cinematic = false }) {
+export default function BattlePokemon({ s, side, popup, cinematic = false, useAdventureModel = true, faceOpponent = true }) {
   const { lang } = useLanguage();
   const [glbFailed, setGlbFailed] = useState(false);
   React.useEffect(() => setGlbFailed(false), [s?.id, s?.originalId]);
   const modelId = s?.originalId || s?.id;
-  const hasGLB = isAdventureGLBCharacter(modelId) && !glbFailed;
+  const hasGLB = useAdventureModel && isAdventureGLBCharacter(modelId) && !glbFailed;
 
   if (!s) return <div className="w-full" />;
 
@@ -111,7 +111,7 @@ export default function BattlePokemon({ s, side, popup, cinematic = false }) {
         )}
       </div>
 
-      <div style={{ transform: side === "enemy" ? "scaleX(-1)" : "none" }}>
+      <div style={{ transform: faceOpponent && side === "enemy" ? "scaleX(-1)" : "none" }}>
       <motion.div
        animate={
   fainted
