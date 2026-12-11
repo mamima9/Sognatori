@@ -246,6 +246,8 @@ Deno.serve(async (req) => {
         actions: {}, log: ["La Prova di Fiducia ha inizio. Due Sognatori titolari affrontano due custodi, mentre gli altri restano in panchina."],
         result: "continue",
       };
+      const mIt = bm("it");
+      const mEn = bm("en");
       const entryLogs = [];
       activePlayerTeam.forEach((s) => {
         const entry = onEntryDual(s, activePlayerTeam, activeEnemyTeam, mIt, mEn);
