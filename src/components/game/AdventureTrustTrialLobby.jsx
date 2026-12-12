@@ -301,6 +301,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
           {room.status==="battle"&&isActivePlayer&&myActors.length===0&&<p style={{color:"#d8dfce",fontSize:12}}>I tuoi Sognatori sono fuori combattimento. Attendi la risoluzione del turno.</p>}
           {room.status==="resolving"&&<p style={{color:GOLD,textAlign:"center",fontSize:12}}>Il campo Arcade sta risolvendo le mosse del gruppo e dei custodi…</p>}
         </>}
+        {room.status==="cancelled"&&<div style={{...card,marginTop:12,textAlign:"center"}}><h3 style={{color:GOLD}}>PROVA ABBANDONATA</h3><p>La prova è terminata senza ricompense.</p><button type="button" onClick={onClose} style={button}>TORNA ALL'OVERWORLD</button></div>}
         {room.status==="won"&&<div style={{...card,marginTop:12,borderColor:"#9bcf9b66",textAlign:"center"}}><h3 style={{color:"#cfe5c5"}}>VITTORIA CONDIVISA</h3><p>Il guardiano è stato sconfitto. La Gemma di Fiducia è stata registrata per la sessione.</p><button type="button" onClick={onClose} style={button}>TORNA ALL'OVERWORLD</button></div>}
         {room.status==="lost"&&<div style={{...card,marginTop:12,borderColor:"#d98a8066",textAlign:"center"}}><h3 style={{color:"#ffb2a1"}}>LA PROVA NON È SUPERATA</h3><p>Potrete tornare nell'overworld e riprovare la prova.</p><button type="button" onClick={onClose} style={button}>TORNA ALL'OVERWORLD</button></div>}
       </>}
