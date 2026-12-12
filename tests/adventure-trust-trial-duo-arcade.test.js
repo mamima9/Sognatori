@@ -15,7 +15,7 @@ test("Trust Trial supports teams of up to five and waits for every player to spe
 });
 
 test("five-player voting excludes one player and repeats on a tied result", () => {
-  assert.match(migration, /create or replace function public\\.adventure_trust_trial_vote/);
+  assert.match(migration, /create or replace function public\.adventure_trust_trial_vote/);
   assert.match(migration, /v_top_candidates>1/);
   assert.match(migration, /set vote_exclude_user_id=null/);
   assert.match(migration, /last_vote_tie=true/);
@@ -33,38 +33,38 @@ test("player selection follows the four-Sognatore distribution for parties of tw
 });
 
 test("the shared battle engine keeps four Sognatori in the roster but only two active against two custodians", () => {
-  assert.match(engine, /ids\\.length !== 4/);
+  assert.match(engine, /ids\.length !== 4/);
   assert.match(engine, /length: 4/);
-  assert.match(migration, /jsonb_array_length\\(p_battle_state->'player_team'\\) <> 4/);
-  assert.match(migration, /jsonb_array_length\\(p_battle_state->'enemy_team'\\) <> 4/);
+  assert.match(migration, /jsonb_array_length\(p_battle_state->'player_team'\) <> 4/);
+  assert.match(migration, /jsonb_array_length\(p_battle_state->'enemy_team'\) <> 4/);
   assert.match(engine, /active_sognatore_ids/);
-  assert.match(engine, /activePlayerTeam = chosenActiveIds\\.map/);
+  assert.match(engine, /activePlayerTeam = chosenActiveIds\.map/);
   assert.match(engine, /active_player_ids: chosenActiveIds/);
-  assert.match(engine, /activeEnemyTeam = enemyTeam\\.slice\\(0, 2\\)/);
-  assert.match(engine, /active_enemy_ids: activeEnemyTeam\\.map/);
-  assert.match(engine, /activePlayerTeam\\.forEach/);
-  assert.match(engine, /activeEnemyTeam\\.forEach/);
+  assert.match(engine, /activeEnemyTeam = enemyTeam\.slice\(0, 2\)/);
+  assert.match(engine, /active_enemy_ids: activeEnemyTeam\.map/);
+  assert.match(engine, /activePlayerTeam\.forEach/);
+  assert.match(engine, /activeEnemyTeam\.forEach/);
   assert.doesNotMatch(lobby, /BATTAGLIA 2V2/, "the retired battle header stays hidden during Trust Trial");
   assert.match(lobby, /Scegliete insieme i 2 titolari da schierare/);
   assert.match(lobby, /Da solo scegli 4 Sognatori/);
-  assert.match(lobby, /const selectionCounts = \\(n\\) => n===1\\?\\[4\\]/);
+  assert.match(lobby, /const selectionCounts = \(n\) => n===1\?\[4\]/);
   assert.match(lobby, /CONFERMA LA SCELTA CONDIVISA/);
   assert.match(lobby, /active_sognatori_confirmed/);
   assert.match(lobby, /PANCHINA ALLEATI/);
   assert.match(lobby, /PANCHINA CUSTODI/);
   assert.equal((lobby.match(/<BattlePokemon /g) || []).length, 2, "the two reserve benches keep GLB-capable BattlePokemon previews");
-  assert.match(lobby, /<TrustTrialBraciombraArena allies=\\{activeAllies\\} enemies=\\{activeEnemies\\}/, "the battlefield is rendered by the dedicated Braciombra 3D arena");
-  assert.match(arena, /loadAdventureGLBModel\\(id/, "the Braciombra arena loads the fighters GLB models only when mounted");
-  assert.match(arena, /isAdventureGLBCharacter\\(id\\)/, "the arena validates each fighter against the adventure GLB registry");
-  assert.doesNotMatch(lobby, /useAdventureModel=\\{false\\}|useAdventureModel=\\{!isMobile\\}/, "mobile must keep 3D GLB models enabled");
+  assert.match(lobby, /<TrustTrialBraciombraArena allies=\{activeAllies\} enemies=\{activeEnemies\}/, "the battlefield is rendered by the dedicated Braciombra 3D arena");
+  assert.match(arena, /loadAdventureGLBModel\(id/, "the Braciombra arena loads the fighters GLB models only when mounted");
+  assert.match(arena, /isAdventureGLBCharacter\(id\)/, "the arena validates each fighter against the adventure GLB registry");
+  assert.doesNotMatch(lobby, /useAdventureModel=\{false\}|useAdventureModel=\{!isMobile\}/, "mobile must keep 3D GLB models enabled");
   const world = readFileSync(new URL("../src/pages/UnifiedAvventura3D.jsx", import.meta.url), "utf8");
-  assert.match(world, /\\{!trustTrialEvent && <Lumequieto3D/, "overworld renderer must unmount while Trust Trial is open");
+  assert.match(world, /\{!trustTrialEvent && <Lumequieto3D/, "overworld renderer must unmount while Trust Trial is open");
   assert.match(lobby, /ALLEATI/);
   assert.match(lobby, /CUSTODI/);
-  assert.match(lobby, /gridTemplateColumns:"minmax\\(92px,130px\\) minmax\\(0,1fr\\) minmax\\(92px,130px\\)"/);
-  assert.match(lobby, /room\\?\\.active_sognatore_ids\\|\\|\\[\\]/);
-  assert.match(lobby, /activeAllies=confirmedStarters\\.map/);
-  assert.match(lobby, /activeEnemies=\\(battle\\.active_enemy_ids\\|\\|\\[\\]\\)\\.slice\\(0,2\\)/);
+  assert.match(lobby, /gridTemplateColumns:"minmax\(92px,130px\) minmax\(0,1fr\) minmax\(92px,130px\)"/);
+  assert.match(lobby, /room\?\.active_sognatore_ids\|\|\[\]/);
+  assert.match(lobby, /activeAllies=confirmedStarters\.map/);
+  assert.match(lobby, /activeEnemies=\(battle\.active_enemy_ids\|\|\[\]\)\.slice\(0,2\)/);
   assert.match(lobby, /PANCHINA ALLEATI/);
   assert.match(lobby, /PANCHINA CUSTODI/);
   assert.doesNotMatch(lobby, /L'OVERWORLD È IN PAUSA/, "the removed overworld pause banner must stay hidden");
