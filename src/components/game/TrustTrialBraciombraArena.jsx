@@ -330,10 +330,13 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
           const switchAge = model.userData.switchStartedAt == null ? 1 : Math.max(0, Math.min(1, (elapsed - model.userData.switchStartedAt) / 0.72));
           const switchEase = switchAge * switchAge * (3 - 2 * switchAge);
           model.scale.setScalar((0.08 + 0.92 * switchEase) * (1-ko*0.06));
-          if (model.userData.switchStartedAt != null && switchAge < 1) model.position.y = model.userData.baseY - 1.15 * (1 - switchEase) + Math.sin(switchAge * Math.PI) * 0.22;
+          const idleBob = Math.sin(elapsed * 1.8 + index * 1.2) * 0.025;
+          const switchOffset = model.userData.switchStartedAt != null && switchAge < 1
+            ? -1.15 * (1 - switchEase) + Math.sin(switchAge * Math.PI) * 0.22
+            : 0;
           model.rotation.z=(model.userData.isAlly?1:-1)*ko*1.12;
           model.rotation.x=-ko*0.18;
-          model.position.y = model.userData.baseY + Math.sin(elapsed * 1.8 + index * 1.2) * 0.025 - ko*0.42;
+          model.position.y = model.userData.baseY + idleBob + switchOffset - ko*0.42;
 
           const shieldActive = visualEvent?.kind === "protect" && visualEvent.actorId === model.userData.fighterId;
           const shield = model.userData.shieldMesh;
