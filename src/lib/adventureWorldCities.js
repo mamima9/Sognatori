@@ -88,17 +88,17 @@ export function createAdventureWorldCityCatalog(cities = [], lore = {}) {
   return ADVENTURE_WORLD_CITY_OPTIONS.map((option) => {
     const source = byId.get(option.id);
     const factionLore = lore?.[option.id] || {};
-    const npcs = source
-      ? (Array.isArray(factionLore.npcs) ? factionLore.npcs : []).map(([name, dialogue], index) => Object.freeze({
-          id: option.id + "-resident-" + index,
-          name,
-          dialogue,
-        }))
-      : (EXTRA_NPCS[option.id] || []).map(([name, dialogue], index) => Object.freeze({
-          id: option.id + "-resident-" + index,
-          name,
-          dialogue,
-        }));
+    const residentEntries = source
+      ? (Array.isArray(factionLore.npcs) ? factionLore.npcs : [])
+      : (EXTRA_NPCS[option.id] || []);
+    const excludedArabniteResidents = new Set(["pingcake", "zibelle", "cardinero"]);
+    const npcs = residentEntries
+      .filter(([name]) => option.id !== "arabnite" || !excludedArabniteResidents.has(String(name || "").trim().toLowerCase()))
+      .map(([name, dialogue], index) => Object.freeze({
+        id: option.id + "-resident-" + index,
+        name,
+        dialogue,
+      }));
     return Object.freeze({
       ...option,
       campaignX: source?.x ?? null,
