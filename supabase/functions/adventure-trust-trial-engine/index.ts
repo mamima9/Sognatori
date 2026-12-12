@@ -223,6 +223,10 @@ function resolveBattleTurn(state: any) {
     last_turn_log: logs,
     last_turn_frames: frames,
     last_turn_start_hp: turnStartHp,
+    // Conserva gli ID dei titolari presenti all'inizio del turno: il client
+    // deve poter mostrare il Custode KO fino al completamento della sua animazione.
+    last_turn_start_player_ids: playerIdsBeforeSwitch,
+    last_turn_start_enemy_ids: enemyIdsBeforeSwitch,
     result,
   };
 }
