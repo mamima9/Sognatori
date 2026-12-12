@@ -127,6 +127,15 @@ test("simultaneous switch choices resolve in order and recycle the outgoing star
 });
 
 
+test("textual switch events replace the active GLB on the exact event frame", () => {
+  assert.ok(lobby.includes("const eventFrames=turnFrames.filter(frame=>Boolean(frame?.text));"));
+  assert.ok(lobby.includes('String(frame?.text||"").match(/^(.+?)\\s+lascia il campo\\.\\s*Entra\\s+(.+?)\\.$/i)'));
+  assert.ok(lobby.includes("const currentTurnFrame=turnEventKey?eventFrames[effectiveTurnCursor]:null;"));
+  assert.ok(lobby.includes("eventFrames.slice(0,effectiveTurnCursor+1).forEach(frame=>{"));
+  assert.ok(lobby.includes("const arenaPlayerIds=isPlayingTurnEvents?advanceEventLineup(playerTeam,eventPlayerIds):activeAllies.map(s=>s.id);"));
+  assert.ok(lobby.includes("const arenaEnemyIds=isPlayingTurnEvents?advanceEventLineup(enemyTeam,eventEnemyIds):activeEnemies.map(s=>s.id);"));
+});
+
 test("KO events separate the zero-HP hit from the defeated fighter leaving the arena", () => {
   assert.match(engine, /const recordActionEvents =/);
   assert.match(engine, /removedIds:\s*\[\]/);
