@@ -19,11 +19,11 @@ function makeArena(scene) {
   const group = new THREE.Group();
   scene.add(group);
   const mat = (color, roughness = 0.86, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
-  const basalt = mat("#211d20");
-  const basaltEdge = mat("#393033");
+  const basalt = mat("#51464a");
+  const basaltEdge = mat("#756267");
   const lava = mat("#ff5a16", 0.35, { emissive: "#ff3b08", emissiveIntensity: 2.2 });
   const ember = mat("#ffb347", 0.3, { emissive: "#ff6a1a", emissiveIntensity: 1.5 });
-  const darkRed = mat("#4b1718");
+  const darkRed = mat("#743333");
   const gold = mat("#b77a38", 0.42, { metalness: 0.45 });
   const floor = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 12.4, 0.65, 12), basalt);
   floor.position.y = -0.36;
@@ -32,7 +32,7 @@ function makeArena(scene) {
   ring.rotation.x = Math.PI / 2;
   ring.position.y = 0.02;
   group.add(ring);
-  const inner = new THREE.Mesh(new THREE.CircleGeometry(9.45, 12), mat("#30272a"));
+  const inner = new THREE.Mesh(new THREE.CircleGeometry(9.45, 12), mat("#625157", 0.92));
   inner.rotation.x = -Math.PI / 2;
   inner.position.y = -0.015;
   group.add(inner);
@@ -74,15 +74,15 @@ function makeArena(scene) {
     sigil.position.set(0, 3.85, 0);
     gate.add(sigil);
   }
-  const ambient = new THREE.HemisphereLight("#ffd6b0", "#241316", 1.25);
+  const ambient = new THREE.HemisphereLight("#fff1d8", "#514047", 2.15);
   scene.add(ambient);
-  const key = new THREE.DirectionalLight("#ffe0bd", 2.2);
-  key.position.set(-5, 11, 8);
+  const key = new THREE.DirectionalLight("#fff1d8", 3.4);
+  key.position.set(-5, 12, 9);
   scene.add(key);
-  const red = new THREE.PointLight("#ff4a19", 95, 24, 2);
+  const red = new THREE.PointLight("#ff6a38", 115, 27, 2);
   red.position.set(0, 3.4, -5);
   scene.add(red);
-  const orange = new THREE.PointLight("#ff9a38", 80, 22, 2);
+  const orange = new THREE.PointLight("#ffc16b", 105, 25, 2);
   orange.position.set(0, 2.5, 5);
   scene.add(orange);
   return group;
@@ -115,11 +115,11 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     let renderer = null;
     let observer = null;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#100b0d");
-    scene.fog = new THREE.Fog("#100b0d", 20, 42);
-    const camera = new THREE.PerspectiveCamera(mobile ? 43 : 38, 1, 0.1, 70);
-    camera.position.set(0, mobile ? 12.8 : 11.2, mobile ? 19 : 17);
-    camera.lookAt(0, 0.8, 0);
+    scene.background = new THREE.Color("#302126");
+    scene.fog = new THREE.Fog("#302126", 29, 58);
+    const camera = new THREE.PerspectiveCamera(mobile ? 46 : 43, 1, 0.1, 90);
+    camera.position.set(0, mobile ? 8.6 : 7.4, mobile ? 23 : 21);
+    camera.lookAt(0, 1.25, 0);
     makeArena(scene);
     const fightersGroup = new THREE.Group();
     scene.add(fightersGroup);
@@ -145,7 +145,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.7));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 1.38;
       host.appendChild(renderer.domElement);
       resize();
       observer = new ResizeObserver(resize);
@@ -166,7 +166,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         const isAlly = side === "player";
         const sideIndex = allFighters.slice(0, index).filter((entry) => entry.side === side).length;
         model.position.set(isAlly ? -4.1 + sideIndex * 1.7 : 4.1 - sideIndex * 1.7, 0, isAlly ? 3.0 : -3.0);
-        model.rotation.y = isAlly ? 0 : Math.PI;
+        // Gli alleati sono sul lato vicino e guardano i Custodi; i Custodi guardano gli alleati.\n        model.rotation.y = isAlly ? Math.PI : 0;
         model.userData.baseY = 0;
         fightersGroup.add(model);
         loadedModels.push(model);
@@ -199,7 +199,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     };
   }, [signature, mobile]);
 
-  return <div style={{ position: "relative", width: "100%", height: mobile ? "min(48vh,390px)" : 430, minHeight: mobile ? 270 : 360, overflow: "hidden", borderRadius: 12, background: "radial-gradient(ellipse at 50% 48%,#54251b,#170e11 68%,#080709)", border: "1px solid #d88a4b88" }}>
+  return <div style={{ position: "relative", width: "100%", height: mobile ? "min(48vh,390px)" : 430, minHeight: mobile ? 270 : 360, overflow: "hidden", borderRadius: 12, background: "radial-gradient(ellipse at 50% 42%,#9a6549,#49343a 70%,#21191f)", border: "1px solid #f1c58a99" }}>
     <div ref={hostRef} style={{ position: "absolute", inset: 0 }} />
     <div style={{ position: "absolute", top: 9, left: 10, right: 10, display: "flex", justifyContent: "space-between", pointerEvents: "none", gap: 8 }}>
       <span style={{ color: "#c5e8c6", fontSize: 9, fontWeight: 950, letterSpacing: 1, textShadow: "0 2px 5px #000" }}>SOGNATORI</span>
