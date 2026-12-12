@@ -271,6 +271,14 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         if (visualKey && visualKey !== lastVisualEventKey) {
           lastVisualEventKey = visualKey;
           clearCombatEffects();
+          if (visualEvent?.kind === "switch") {
+            const incomingModel = loadedModels.find((model) => model.userData.fighterId === visualEvent.incomingId);
+            if (incomingModel) {
+              incomingModel.userData.switchStartedAt = elapsed;
+              incomingModel.scale.setScalar(0.08);
+              incomingModel.position.y = incomingModel.userData.baseY - 1.15;
+            }
+          }
           if (visualEvent?.kind === "attack") {
             const attackerModel = loadedModels.find((model) => model.userData.fighterId === visualEvent.attackerId);
             const targetModel = loadedModels.find((model) => model.userData.fighterId === visualEvent.targetId);
@@ -281,14 +289,14 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
               end.y += 1.25;
               const color = PORTAL_COLORS[visualEvent.faction] || attackerModel.userData.factionColor || "#d6b77a";
               const damage = Math.max(0, Number(visualEvent.dmg) || 0);
-              const size = 0.55 + Math.min(damage, 24) * 0.045;
+              const size = (0.55 + Math.min(damage, 24) * 0.045) * 2;
               const orb = new THREE.Group();
               const core = new THREE.Mesh(
-                new THREE.SphereGeometry(0.24, 24, 18),
+                new THREE.SphereGeometry(0.48, 24, 18),
                 new THREE.MeshBasicMaterial({ color })
               );
               const glow = new THREE.Mesh(
-                new THREE.SphereGeometry(0.39, 20, 16),
+                new THREE.SphereGeometry(0.78, 20, 16),
                 new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.28, depthWrite: false })
               );
               orb.add(glow, core);
@@ -319,7 +327,10 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
           model.userData.koProgress=THREE.MathUtils.damp(model.userData.koProgress,isDefeated?1:0,3.8,1/60);
           const ko=model.userData.koProgress;
           model.visible=true;
-          model.scale.setScalar(1-ko*0.06);
+          const switchAge = model.userData.switchStartedAt == null ? 1 : Math.max(0, Math.min(1, (elapsed - model.userData.switchStartedAt) / 0.72));
+          const switchEase = switchAge * switchAge * (3 - 2 * switchAge);
+          model.scale.setScalar((0.08 + 0.92 * switchEase) * (1-ko*0.06));
+          if (model.userData.switchStartedAt != null && switchAge < 1) model.position.y = model.userData.baseY - 1.15 * (1 - switchEase) + Math.sin(switchAge * Math.PI) * 0.22;
           model.rotation.z=(model.userData.isAlly?1:-1)*ko*1.12;
           model.rotation.x=-ko*0.18;
           model.position.y = model.userData.baseY + Math.sin(elapsed * 1.8 + index * 1.2) * 0.025 - ko*0.42;
