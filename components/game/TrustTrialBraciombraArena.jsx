@@ -53,7 +53,7 @@ function makeArena(scene) {
   const outerRim = new THREE.Mesh(new THREE.TorusGeometry(11.9, 0.34, 12, 96), cyan);
   outerRim.rotation.x = Math.PI / 2;
   outerRim.position.set(0, -0.05, -0.8);
-  outerRim.scale.z = 0.78;
+  outerRim.scale.y = 0.78;
   group.add(outerRim);
   const court = new THREE.Mesh(new THREE.CylinderGeometry(10.75, 10.75, 0.22, 96), floorMat);
   court.position.set(0, -0.12, -0.8);
@@ -174,7 +174,7 @@ function makeArena(scene) {
   const roofRing = new THREE.Mesh(new THREE.TorusGeometry(12.5, 0.2, 10, 96), violet);
   roofRing.rotation.x = Math.PI / 2;
   roofRing.position.set(0, 9.4, -1.2);
-  roofRing.scale.z = 0.76;
+  roofRing.scale.y = 0.76;
   group.add(roofRing);
   for (let i = 0; i < 9; i++) {
     const x = -10 + i * 2.5;
@@ -323,8 +323,8 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         const sideIndex = allFighters.slice(0, index).filter((entry) => entry.side === side).length;
         // Due coppie leggibili e simmetriche: nessun modello ai margini o sovrapposto.
         const formations = isAlly
-          ? [[-4.1, 0, 4.1], [4.1, 0, 4.1]]
-          : [[-4.1, 0, -4.7], [4.1, 0, -4.7]];
+          ? [[-3.8, 0, 4.0], [3.8, 0, 4.0]]
+          : [[-3.8, 0, -4.35], [3.8, 0, -4.35]];
         const position = formations[sideIndex] || formations[0];
         model.position.set(...position);
         // Il fronte dei GLB è orientato verso -Z: gli alleati guardano il fondo,
