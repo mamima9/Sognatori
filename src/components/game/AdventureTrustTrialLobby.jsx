@@ -117,15 +117,21 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const battle=room?.battle_state||{},playerTeam=battle.player_team||[],enemyTeam=battle.enemy_team||[];
   // La coppia confermata nella stanza è la fonte autorevole: non mostrare mai
   // i quattro membri del roster come titolari, anche con uno stato partita legacy.
-  const confirmedStarters=(room?.active_sognatore_ids||[]).length===2
-    ? room.active_sognatore_ids
-    : (battle.active_player_ids||[]).slice(0,2);
+  const inBattle=["battle","resolving","won","lost"].includes(room?.status);
+  const confirmedStarters=inBattle && Array.isArray(battle.active_player_ids)
+    ? battle.active_player_ids
+    : (room?.active_sognatore_ids||[]).length===2
+      ? room.active_sognatore_ids
+      : (battle.active_player_ids||[]).slice(0,2);
   const activeAllies=confirmedStarters.map(id=>playerTeam.find(s=>s.id===id)).filter(Boolean).slice(0,2);
   const activeEnemies=(battle.active_enemy_ids||[]).slice(0,2).map(id=>enemyTeam.find(s=>s.id===id)).filter(Boolean).slice(0,2);
   const playerBench=playerTeam.filter(s=>!activeAllies.some(active=>active.id===s.id));
   const enemyBench=enemyTeam.filter(s=>!activeEnemies.some(active=>active.id===s.id));
   const mySelectedIds=new Set(me?.selected_sognatori||[]);
-  const myActors=activeAllies.filter(s=>mySelectedIds.has(s.id)&&alive(s));
+  const hasLivingPlayerBench=playerBench.some(alive);
+  // Mantieni visibile anche lo slot KO: in singolo deve poter ricevere
+  // una sostituzione manuale finché resta almeno una riserva viva.
+  const myActors=activeAllies.filter(s=>mySelectedIds.has(s.id)&&(alive(s)||hasLivingPlayerBench));
   const submittedActions=battle.actions||{};
   const sendAction=async(actor,action)=>{
     if(busy||submittedActions[actor.id])return;setBusy(true);setError("");
@@ -250,10 +256,11 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
           {room.status==="battle"&&myActors.length>0&&<div style={{...card,marginTop:12}}>
             {myActors.map(actor=>{
               const availableBench=playerBench.filter(alive);
+              const actorAlive=alive(actor);
               return <div key={actor.id} style={{marginTop:10}}>
-                <div style={{fontSize:isMobile?12:13,fontWeight:900}}>{displayName(actor)}</div>
+                <div style={{fontSize:isMobile?12:13,fontWeight:900}}>{displayName(actor)}{!actorAlive&&<span style={{color:"#ffaaa0",marginLeft:8}}>KO</span>}</div>
                 {submittedActions[actor.id]?<div style={{color:"#bfe5c0",fontSize:11,marginTop:7}}>MOSSA INVIATA · IN ATTESA DEL GRUPPO</div>:<div style={{display:"flex",flexWrap:"wrap",gap:7,marginTop:8,touchAction:"manipulation"}}>
-                  <button disabled={busy} style={{...button,minHeight:46,width:"100%",fontSize:12,marginBottom:8}} onClick={()=>setAttackTargetByActor(current=>({...current,[actor.id]:current[actor.id]?"":"__choose__"}))}>⚔ ATTACCA</button>{attackTargetByActor[actor.id]&&<div style={{...card,marginBottom:8,borderColor:"#d6b77a88",background:"#080f1c"}}>
+                  {actorAlive&&<><button disabled={busy} style={{...button,minHeight:46,width:"100%",fontSize:12,marginBottom:8}} onClick={()=>setAttackTargetByActor(current=>({...current,[actor.id]:current[actor.id]?"":"__choose__"}))}>⚔ ATTACCA</button>{attackTargetByActor[actor.id]&&<div style={{...card,marginBottom:8,borderColor:"#d6b77a88",background:"#080f1c"}}>
                     <strong style={{color:GOLD,fontSize:11}}>SCEGLI IL BERSAGLIO</strong>
                     <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:6,marginTop:8}}>
                       {activeEnemies.filter(alive).map(target=>{const preview=calcDamage(actor,target);const selected=attackTargetByActor[actor.id]===target.id;return <button key={target.id} type="button" disabled={busy} onClick={()=>setAttackTargetByActor(current=>({...current,[actor.id]:target.id}))} style={{...secondary,minHeight:48,borderColor:selected?GOLD:"#ffffff30",background:selected?"#d6b77a30":"#ffffff0c",fontSize:10}}>{displayName(target)}<span style={{display:"block",color:preview.immune?"#ffb2a1":"#bfe5c0",fontWeight:900,marginTop:3}}>{preview.immune?"0 DANNO":`~${preview.dmg} DANNO`}</span></button>;})}
@@ -269,8 +276,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
                     <button type="button" disabled={busy||!activeEnemies.some(t=>t.id===attackTargetByActor[actor.id]&&alive(t))} onClick={()=>{const targetId=attackTargetByActor[actor.id];sendAction(actor,{type:"attack",targetId});setAttackTargetByActor(current=>({...current,[actor.id]:""}));}} style={{...button,width:"100%",marginTop:8}}>CONFERMA ATTACCO</button>
                     <button type="button" disabled={busy} onClick={()=>setAttackTargetByActor(current=>({...current,[actor.id]:""}))} style={{...secondary,width:"100%",marginTop:6}}>ANNULLA</button>
                   </div>}
-                  <button disabled={busy||actor.protectedLastTurn} style={{...secondary,minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"protect"})}>🛡 PROTEGGI</button>
-                  <button type="button" disabled={busy||availableBench.length===0} style={{...secondary,borderColor:"#9bcf9b88",minHeight:44,flex:"1 1 calc(50% - 7px)"}} onClick={()=>setSwitchActorId(current=>current===actor.id?"":actor.id)}>🔄 SWITCH</button>
+                  <button disabled={busy||actor.protectedLastTurn} style={{...secondary,minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"protect"})}>🛡 PROTEGGI</button></>}
+                  {availableBench.length>0&&<button type="button" disabled={busy} style={{...secondary,borderColor:actorAlive?"#9bcf9b88":"#ffaaa0",minHeight:44,flex:"1 1 calc(50% - 7px)"}} onClick={()=>setSwitchActorId(current=>current===actor.id?"":actor.id)}>{actorAlive?"🔄 SWITCH":"🔄 SCEGLI SOSTITUTO"}</button>}
                   {switchActorId===actor.id&&<div style={{...card,width:"100%",borderColor:"#9bcf9b88"}}>
                     <strong style={{fontSize:11,color:"#bfe5c0"}}>SCEGLI IL PANCHINARO</strong>
                     <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7,marginTop:8}}>
