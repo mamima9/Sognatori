@@ -139,7 +139,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
   const turnEvents=turnFrames.length?turnFrames.map(frame=>frame.text).filter(Boolean):(Array.isArray(battle.last_turn_log)?battle.last_turn_log.filter(Boolean):[]);
   const turnEventKey=turnEvents.length?String(battle.turn||0)+":"+turnEvents.join("\\u241f"):"";
-  const eventHp=turnFrames[turnEventCursor]?.hp||null;
+  const eventHp=playedTurnKey===turnEventKey?(turnFrames[turnEventCursor]?.hp||null):(battle.last_turn_start_hp||null);
   const arenaAllies=eventHp?activeAllies.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp})):activeAllies;
   const arenaEnemies=eventHp?activeEnemies.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp})):activeEnemies;
   const isPlayingTurnEvents=Boolean(turnEventKey)&&playedTurnKey===turnEventKey&&turnEventCursor<turnEvents.length;
