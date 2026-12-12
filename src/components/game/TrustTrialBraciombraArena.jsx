@@ -44,36 +44,7 @@ function makeArena(scene) {
     seam.rotation.y = -angle;
     group.add(seam);
   }
-  // Braciombra's broken basalt walls and ember-lit monoliths.
-  for (let i = 0; i < 10; i++) {
-    const angle = (i / 10) * Math.PI * 2;
-    const radius = 11.1;
-    const height = 2.2 + (i % 3) * 0.7;
-    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.7, height, 5), i % 2 ? basaltEdge : darkRed);
-    pillar.position.set(Math.cos(angle) * radius, height / 2 - 0.05, Math.sin(angle) * radius);
-    pillar.rotation.z = (i % 2 ? 1 : -1) * 0.08;
-    group.add(pillar);
-    const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.32 + (i % 2) * 0.12), ember);
-    flame.position.set(Math.cos(angle) * radius, height + 0.25, Math.sin(angle) * radius);
-    group.add(flame);
-  }
-  // Two faction gates frame the opposite ends of the arena.
-  for (const z of [-8.7, 8.7]) {
-    const gate = new THREE.Group();
-    gate.position.set(0, 0, z);
-    group.add(gate);
-    for (const x of [-2.7, 2.7]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.2, 0.5), basaltEdge);
-      post.position.set(x, 1.6, 0);
-      gate.add(post);
-    }
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.5, 0.55), darkRed);
-    lintel.position.y = 3.2;
-    gate.add(lintel);
-    const sigil = new THREE.Mesh(new THREE.OctahedronGeometry(0.62), ember);
-    sigil.position.set(0, 3.85, 0);
-    gate.add(sigil);
-  }
+  // Arena libera: niente pali o portali che ostacolino la visuale dei combattenti.
   const ambient = new THREE.HemisphereLight("#fff1d8", "#514047", 2.15);
   scene.add(ambient);
   const key = new THREE.DirectionalLight("#fff1d8", 3.4);
@@ -96,7 +67,7 @@ function FighterTag({ fighter, side }) {
   return <div style={{ minWidth: 0, padding: "5px 8px", borderRadius: 9, background: side === "player" ? "#10291ddd" : "#321512dd", border: "1px solid " + color + "77", color: "#fff1df", textAlign: "center", boxShadow: "0 4px 14px #0008" }}>
     <strong style={{ display: "block", fontSize: 11, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{fighter.nome || fighter.name || "Sognatore"}</strong>
     <div style={{ height: 5, marginTop: 5, borderRadius: 9, background: "#ffffff28", overflow: "hidden" }}><div style={{ height: "100%", width: (hp / max * 100) + "%", background: color, transition: "width .25s" }} /></div>
-    <span style={{ display: "block", fontSize: 9, color, marginTop: 2 }}>{hp}/{max} HP</span>
+    <span style={{ display: "block", fontSize: 9, color, marginTop: 2 }}>{hp}/{max}</span>
   </div>;
 }
 
@@ -166,7 +137,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         const isAlly = side === "player";
         const sideIndex = allFighters.slice(0, index).filter((entry) => entry.side === side).length;
         model.position.set(isAlly ? -3.8 + sideIndex * 1.55 : 3.8 - sideIndex * 1.55, 0, isAlly ? 2.35 - sideIndex * 0.75 : -2.35 + sideIndex * 0.75);
-        // Gli alleati sono sul lato vicino e guardano i Custodi; i Custodi guardano gli alleati.\n        model.rotation.y = isAlly ? Math.PI * 0.75 : -Math.PI * 0.25;
+        // Gli alleati sono sul lato vicino e guardano i Custodi; i Custodi guardano gli alleati.\n        model.rotation.y = isAlly ? Math.PI : 0;
         model.userData.baseY = 0;
         fightersGroup.add(model);
         loadedModels.push(model);
@@ -201,13 +172,11 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
 
   return <div style={{ position: "relative", width: "100%", height: mobile ? "min(52vh,410px)" : 450, minHeight: mobile ? 300 : 380, overflow: "hidden", borderRadius: 12, background: "radial-gradient(ellipse at 50% 42%,#9a6549,#49343a 70%,#21191f)", border: "1px solid #f1c58a99" }}>
     <div ref={hostRef} style={{ position: "absolute", inset: 0 }} />
-    <div style={{ position: "absolute", top: 9, left: 10, right: 10, display: "flex", justifyContent: "space-between", pointerEvents: "none", gap: 8 }}>
-      <span style={{ color: "#c5e8c6", fontSize: 9, fontWeight: 950, letterSpacing: 1, textShadow: "0 2px 5px #000" }}>SOGNATORI</span>
-      <span style={{ color: "#ffb8a5", fontSize: 9, fontWeight: 950, letterSpacing: 1, textShadow: "0 2px 5px #000" }}>CUSTODI DI BRACIOMBRA</span>
+    <div style={{ position: "absolute", top: 10, right: 10, width: "min(34%,220px)", display: "grid", gridTemplateColumns: "1fr", gap: 6, pointerEvents: "none" }}>
+      {enemies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="enemy" />)}
     </div>
-    <div style={{ position: "absolute", left: 8, right: 8, bottom: 8, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, pointerEvents: "none" }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5 }}>{allies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="player" />)}</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5 }}>{enemies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="enemy" />)}</div>
+    <div style={{ position: "absolute", left: 8, bottom: 8, width: "min(48%,300px)", display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5, pointerEvents: "none" }}>
+      {allies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="player" />)}
     </div>
     {loading && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#f2c18a", fontSize: 11, fontWeight: 900, letterSpacing: 2, background: "#100b0dcc" }}>PREPARAZIONE ARENA DI BRACIOMBRA…</div>}
     {!loading && failedIds.length > 0 && <div style={{ position: "absolute", top: 35, left: 8, right: 8, textAlign: "center", color: "#ffd1b9", fontSize: 10, background: "#4b1718dd", padding: 6, borderRadius: 7 }}>Alcuni GLB non sono disponibili: controlla il registro modelli.</div>}
