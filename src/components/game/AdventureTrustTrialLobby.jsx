@@ -42,6 +42,9 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const [attackTargetByActor,setAttackTargetByActor]=useState({});
   const [switchActorId,setSwitchActorId]=useState("");
   const [showSognatori,setShowSognatori]=useState(false);
+  const [turnEventCursor,setTurnEventCursor]=useState(0);
+  const [playedTurnKey,setPlayedTurnKey]=useState("");
+  const eventTimerRef=useRef(null);
   const selectionDirtyRef=useRef(false),startingRef=useRef(false),resolvingRef=useRef(false);
 
   const refresh=useCallback(async(id)=>{
@@ -133,6 +136,24 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   // una sostituzione manuale finché resta almeno una riserva viva.
   const myActors=activeAllies.filter(s=>mySelectedIds.has(s.id)&&(alive(s)||hasLivingPlayerBench));
   const submittedActions=battle.actions||{};
+  const turnEvents=Array.isArray(battle.last_turn_log)?battle.last_turn_log.filter(Boolean):[];
+  const turnEventKey=turnEvents.length?String(battle.turn||0)+":"+turnEvents.join("\\u241f"):"";
+  const isPlayingTurnEvents=Boolean(turnEventKey)&&playedTurnKey===turnEventKey&&turnEventCursor<turnEvents.length;
+  useEffect(()=>{
+    if(!turnEventKey)return;
+    if(playedTurnKey!==turnEventKey){
+      if(eventTimerRef.current)window.clearTimeout(eventTimerRef.current);
+      setPlayedTurnKey(turnEventKey);
+      setTurnEventCursor(0);
+      return;
+    }
+    if(turnEventCursor>=turnEvents.length)return;
+    const line=turnEvents[turnEventCursor]||"";
+    const duration=/attacca|attacks|danno|damage|KO|RIBALTATO|ribaltato|entra|lascia il campo/i.test(line)?2300:1750;
+    eventTimerRef.current=window.setTimeout(()=>setTurnEventCursor(index=>index+1),duration);
+    return()=>{if(eventTimerRef.current)window.clearTimeout(eventTimerRef.current);};
+  },[turnEventKey,playedTurnKey,turnEventCursor]);
+  useEffect(()=>()=>{if(eventTimerRef.current)window.clearTimeout(eventTimerRef.current);},[]);
   const sendAction=async(actor,action)=>{
     if(busy||submittedActions[actor.id])return;setBusy(true);setError("");
     try{
@@ -241,19 +262,22 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
         {room.status==="battle_ready"&&<div style={{...card,textAlign:"center",padding:22}}><strong style={{color:"#bfe5c0"}}>2 TITOLARI SCELTI · PREPARAZIONE DEL CAMPO 2 VS 2…</strong></div>}
 
         {(room.status==="battle"||room.status==="resolving"||terminal)&&<>
-          {(battle.last_turn_log||[]).filter(Boolean).length>0&&<div aria-live="polite" style={{marginTop:isMobile?8:14,marginBottom:8,padding:isMobile?"8px 10px":"10px 14px",borderRadius:10,border:"1px solid #8bb9b066",background:"linear-gradient(180deg,#102b34,#0b2028)",boxShadow:"inset 0 1px 0 #ffffff12"}}>
-            {(battle.last_turn_log||[]).filter(Boolean).map((line,i)=><p key={`${battle.turn}-${i}`} style={{fontSize:isMobile?11:12,lineHeight:1.45,margin:"3px 0",color:"#e5f1ed",fontWeight:600}}>{line}</p>)}
-          </div>}
           <div style={{marginTop:isMobile?9:18,border:"2px solid #8bb9b0",borderRadius:isMobile?12:18,overflow:"hidden",background:"linear-gradient(180deg,#172c34,#10242b)",boxShadow:"inset 0 0 35px #0008"}}>
             <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",minHeight:isMobile?280:330}}>
               <main style={{position:"relative",minWidth:0,minHeight:isMobile?280:undefined,padding:isMobile?5:10,display:"flex",alignItems:"stretch",justifyContent:"center",background:"radial-gradient(ellipse at center,#3d1c17,#100b0d 76%)"}}>
                 <TrustTrialBraciombraArena allies={activeAllies} enemies={activeEnemies} mobile={isMobile}/>
+                {isPlayingTurnEvents&&<div key={turnEventKey+":"+turnEventCursor} aria-live="assertive" style={{position:"absolute",left:"5%",right:"5%",top:"42%",transform:"translateY(-50%)",zIndex:8,pointerEvents:"none",display:"grid",placeItems:"center",animation:"trustTrialEventIn .28s ease-out"}}>
+                  <div style={{maxWidth:"min(92%,680px)",padding:isMobile?"10px 15px":"14px 22px",borderRadius:14,border:"1px solid #f4d18c",background:"linear-gradient(180deg,rgba(13,23,31,.96),rgba(8,13,20,.94))",boxShadow:"0 8px 28px #000c, inset 0 1px 0 #ffffff20",textAlign:"center",color:"#fff3d7",fontSize:isMobile?13:17,fontWeight:950,lineHeight:1.35,textShadow:"0 2px 4px #000"}}>
+                    {turnEvents[turnEventCursor]}
+                  </div>
+                </div>}
+                <style>{`@keyframes trustTrialEventIn{from{opacity:0;transform:translateY(calc(-50% + 12px)) scale(.97)}to{opacity:1;transform:translateY(-50%) scale(1)}}`}</style>
               </main>
             </div>
              
             
           </div>
-          {room.status==="battle"&&myActors.length>0&&<div style={{...card,marginTop:12}}>
+          {room.status==="battle"&&!isPlayingTurnEvents&&myActors.length>0&&<div style={{...card,marginTop:12}}>
             {myActors.map(actor=>{
               const availableBench=playerBench.filter(alive);
               const actorAlive=alive(actor);
@@ -289,8 +313,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
               </div>;
             })}
           </div>}
-          {room.status==="battle"&&!isActivePlayer&&<p style={{color:"#d8dfce",fontSize:12}}>Sei spettatore di questa prova: i due titolari scelti dal gruppo stanno combattendo, con gli altri due in panchina.</p>}
-          {room.status==="battle"&&isActivePlayer&&myActors.length===0&&<p style={{color:"#d8dfce",fontSize:12}}>I tuoi Sognatori sono fuori combattimento. Attendi la risoluzione del turno.</p>}
+          {room.status==="battle"&&!isPlayingTurnEvents&&!isActivePlayer&&<p style={{color:"#d8dfce",fontSize:12}}>Sei spettatore di questa prova: i due titolari scelti dal gruppo stanno combattendo, con gli altri due in panchina.</p>}
+          {room.status==="battle"&&!isPlayingTurnEvents&&isActivePlayer&&myActors.length===0&&<p style={{color:"#d8dfce",fontSize:12}}>I tuoi Sognatori sono fuori combattimento. Attendi la risoluzione del turno.</p>}
           {room.status==="resolving"&&<p style={{color:GOLD,textAlign:"center",fontSize:12}}>Il campo Arcade sta risolvendo le mosse del gruppo e dei custodi…</p>}
         </>}
         {room.status==="cancelled"&&<div style={{...card,marginTop:12,textAlign:"center"}}><h3 style={{color:GOLD}}>PROVA ABBANDONATA</h3><p>La prova è terminata senza ricompense.</p><button type="button" onClick={onClose} style={button}>TORNA ALL'OVERWORLD</button></div>}
