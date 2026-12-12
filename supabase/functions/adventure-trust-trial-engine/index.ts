@@ -37,9 +37,25 @@ function resolveBattleTurn(state: any) {
   const turnStartHp = Object.fromEntries([...pActive, ...pBench, ...eActive, ...eBench].filter(Boolean).map((s) => [s.id, Math.max(0, Number(s.hp) || 0)]));
   const logs: string[] = [];
   const frames: any[] = [];
+  const snapshotHp = () => Object.fromEntries([...pActive, ...pBench, ...eActive, ...eBench].filter(Boolean).map((s) => [s.id, Math.max(0, Number(s.hp) || 0)]));
   const recordEvents = (lines: string[]) => {
-    const hp = Object.fromEntries([...pActive, ...pBench, ...eActive, ...eBench].filter(Boolean).map((s) => [s.id, Math.max(0, Number(s.hp) || 0)]));
-    lines.forEach((text) => frames.push({ text, hp }));
+    const hp = snapshotHp();
+    lines.forEach((text) => frames.push({ text, hp, removedIds: [] }));
+  };
+  const recordActionEvents = (lines: string[]) => {
+    const hp = snapshotHp();
+    lines.forEach((line) => {
+      const koMatch = line.match(/(?:\\s+([^.!]+?) è RIBALTATO!)|(?:\\s*\\(([^()]+?) RIBALTATO!\\))/i);
+      if (!koMatch) {
+        frames.push({ text: line, hp, removedIds: [] });
+        return;
+      }
+      const defeatedName = (koMatch[1] || koMatch[2] || "").trim();
+      const actionText = line.replace(koMatch[0], "").trim();
+      if (actionText) frames.push({ text: actionText, hp, removedIds: [] });
+      const defeated = [...pActive, ...eActive].find((fighter) => fighter?.nome === defeatedName);
+      frames.push({ text: defeatedName + " è RIBALTATO!", hp, removedIds: defeated ? [defeated.id] : [] });
+    });
   };
   const mIt = bm("it");
   const mEn = bm("en");
@@ -161,7 +177,7 @@ function resolveBattleTurn(state: any) {
     const result = processActionDual(action, mIt, mEn);
     const actionLogs = result.log_it || [];
     logs.push(...actionLogs);
-    recordEvents(actionLogs);
+    recordActionEvents(actionLogs);
     remainingActions = reorderActions(remainingActions);
   }
   const endTurn = applyEndOfTurnDual([...pActive, ...eActive], mIt, mEn);
