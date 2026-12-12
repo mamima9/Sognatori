@@ -139,9 +139,12 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
   const turnEvents=turnFrames.length?turnFrames.map(frame=>frame.text).filter(Boolean):(Array.isArray(battle.last_turn_log)?battle.last_turn_log.filter(Boolean):[]);
   const turnEventKey=turnEvents.length?String(battle.turn||0)+":"+turnEvents.join("\\u241f"):"";
-  const eventHp=playedTurnKey===turnEventKey?(turnFrames[turnEventCursor]?.hp||null):(battle.last_turn_start_hp||null);
-  const arenaAllies=eventHp?activeAllies.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp})):activeAllies;
-  const arenaEnemies=eventHp?activeEnemies.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp})):activeEnemies;
+  const currentTurnFrame=playedTurnKey===turnEventKey?turnFrames[turnEventCursor]:null;
+  const eventHp=currentTurnFrame?.hp||(playedTurnKey===turnEventKey?turnFrames.at(-1)?.hp:null)||battle.last_turn_start_hp||null;
+  const removedIds=currentTurnFrame?.removedIds||((playedTurnKey===turnEventKey&&turnEventCursor>=turnEvents.length)?(turnFrames.at(-1)?.removedIds||[]):[]);
+  const arenaAllies=eventHp?activeAllies.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp,fainted:removedIds.includes(fighter.id)})):activeAllies;
+  const arenaEnemies=eventHp?activeEnemies.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp,fainted:removedIds.includes(fighter.id)})):activeEnemies;
+  const replacementPhaseReady=!isPlayingTurnEvents&&Boolean(turnEventKey);
   const isPlayingTurnEvents=Boolean(turnEventKey)&&playedTurnKey===turnEventKey&&turnEventCursor<turnEvents.length;
   useEffect(()=>{
     if(!turnEventKey)return;
@@ -315,11 +318,11 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
                     <button type="button" disabled={busy} onClick={()=>setAttackTargetByActor(current=>({...current,[actor.id]:""}))} style={{...secondary,width:"100%",marginTop:6}}>ANNULLA</button>
                   </div>}
                   <button disabled={busy||actor.protectedLastTurn} style={{...secondary,minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"protect"})}>🛡 PROTEGGI</button></>}
-                  {availableBench.length>0&&<button type="button" disabled={busy} style={{...secondary,borderColor:actorAlive?"#9bcf9b88":"#ffaaa0",minHeight:44,flex:"1 1 calc(50% - 7px)"}} onClick={()=>setSwitchActorId(current=>current===actor.id?"":actor.id)}>{actorAlive?"🔄 SWITCH":"🔄 SCEGLI SOSTITUTO"}</button>}
+                  {availableBench.length>0&&(actorAlive||replacementPhaseReady)&&<button type="button" disabled={busy||(!actorAlive&&!replacementPhaseReady)} style={{...secondary,borderColor:actorAlive?"#9bcf9b88":"#ffaaa0",minHeight:44,flex:"1 1 calc(50% - 7px)"}} onClick={()=>setSwitchActorId(current=>current===actor.id?"":actor.id)}>{actorAlive?"🔄 SWITCH":"🔄 SCEGLI SOSTITUTO"}</button>}
                   {switchActorId===actor.id&&<div style={{...card,width:"100%",borderColor:"#9bcf9b88"}}>
                     <strong style={{fontSize:11,color:"#bfe5c0"}}>SCEGLI IL PANCHINARO</strong>
                     <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7,marginTop:8}}>
-                      {availableBench.map(candidate=><button key={candidate.id} type="button" disabled={busy} style={{...secondary,minHeight:48}} onClick={()=>{setSwitchActorId("");if(!actorAlive)replaceFaintedActor(actor,candidate);else sendAction(actor,{type:"switch",targetId:candidate.id});}}>{displayName(candidate)}{mySelectedIds.has(candidate.id)?"":" · COMPAGNO"}</button>)}
+                      {availableBench.map(candidate=><button key={candidate.id} type="button" disabled={busy} style={{...secondary,minHeight:48}} onClick={()=>{setSwitchActorId("");if(!actorAlive){if(replacementPhaseReady)replaceFaintedActor(actor,candidate);}else sendAction(actor,{type:"switch",targetId:candidate.id});}}>{displayName(candidate)}{mySelectedIds.has(candidate.id)?"":" · COMPAGNO"}</button>)}
                     </div>
                     <button type="button" style={{...secondary,width:"100%",marginTop:7}} onClick={()=>setSwitchActorId("")}>ANNULLA</button>
                   </div>}
