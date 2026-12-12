@@ -53,7 +53,7 @@ test("the shared battle engine keeps four Sognatori in the roster but only two a
   assert.match(lobby, /active_sognatori_confirmed/);
   assert.doesNotMatch(lobby, /PANCHINA ALLEATI|PANCHINA CUSTODI/, "reserve sidebars stay removed from the arena");
   assert.doesNotMatch(lobby, /<BattlePokemon /, "the arena no longer renders reserve sidebars");
-  assert.match(lobby, /<TrustTrialBraciombraArena allies=\{activeAllies\} enemies=\{activeEnemies\}/, "the battlefield is rendered by the dedicated Braciombra 3D arena");
+  assert.match(lobby, /<TrustTrialBraciombraArena allies=\{arenaAllies\} enemies=\{arenaEnemies\}/, "the battlefield is rendered by the dedicated Braciombra 3D arena");
   assert.match(arena, /loadAdventureGLBModel\(id/, "the Braciombra arena loads the fighters GLB models only when mounted");
   assert.match(arena, /isAdventureGLBCharacter\(id\)/, "the arena validates each fighter against the adventure GLB registry");
   assert.doesNotMatch(lobby, /useAdventureModel=\{false\}|useAdventureModel=\{!isMobile\}/, "mobile must keep 3D GLB models enabled");
