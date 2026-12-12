@@ -55,6 +55,7 @@ export function getStarterPair(choice) {
 export const ADVENTURE_WILD_AREAS = [
   { id:"wild-demone", name:"Vulcano delle Ceneri", faction:"Demone", biome:"ash", x:900, y:350, radius:430, color:"#c65b4b", sognatore:"Cenere", detail:"Un grande vulcano attivo circondato da un vasto campo di cenere nera, rocce laviche e fumarole." },
   { id:"wild-demone-thermal", name:"Laghetto delle Acque Termali", faction:"Demone", biome:"thermal", x:900, y:350, radius:390, color:"#55c6c2", sognatore:"Shoboshi", detail:"Una sorgente termale naturale tra rocce vulcaniche, acqua turchese, vapori caldi e cascatelle minerali." },
+  { id:"wild-demone-lotus", name:"Prato dei Loti Neri", faction:"Demone", biome:"black-lotus", x:1800, y:350, radius:300, color:"#66517d", sognatore:"Pepe", detail:"Un prato umido e silenzioso, punteggiato da stagni scuri e grandi loti neri dai riflessi violacei: è l’habitat di Pepe." },
   { id:"wild-robot", name:"Selva dei Circuiti", faction:"Robot", biome:"circuit", x:3370, y:690, radius:310, color:"#c4cbd2", sognatore:"Deb", detail:"Alberi metallici, relitti e sentieri luminosi." },
   { id:"wild-natura", name:"Giungla delle Radici", faction:"Natura", biome:"forest", x:420, y:1250, radius:320, color:"#79ad58", sognatore:"Cillymbu", detail:"Radici giganti, felci e sorgenti nascoste." },
   { id:"wild-amaro", name:"Giardino del Retrogusto", faction:"Amaro", biome:"forest", x:520, y:1180, radius:300, color:"#a7c7b5", sognatore:"", detail:"Serre scure, agrumeti e vapori aromatici." },
