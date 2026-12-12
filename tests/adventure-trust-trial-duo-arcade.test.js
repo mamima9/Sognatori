@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../supabase/migrations/202612100009_adventure_trust_trial_party_of_five_4v4.sql", import.meta.url), "utf8");
+const replacementMigration = readFileSync(new URL("../supabase/migrations/202612120003_trust_trial_manual_ko_replacement.sql", import.meta.url), "utf8");
 const engine = readFileSync(new URL("../supabase/functions/adventure-trust-trial-engine/index.ts", import.meta.url), "utf8");
 const lobby = readFileSync(new URL("../src/components/game/AdventureTrustTrialLobby.jsx", import.meta.url), "utf8");
 const arena = readFileSync(new URL("../src/components/game/TrustTrialBraciombraArena.jsx", import.meta.url), "utf8");
@@ -72,4 +73,19 @@ test("the shared battle engine keeps four Sognatori in the roster but only two a
   assert.match(lobby, /background:"linear-gradient\(145deg,#173b2b,#10251d\)"/);
   assert.match(lobby, /background:"linear-gradient\(145deg,#49211f,#2b1415\)"/);
   assert.doesNotMatch(lobby, /L'OVERWORLD È IN PAUSA/, "the removed overworld pause banner must stay hidden");
+});
+
+
+test("a fainted active Sognatore can be manually replaced while a living reserve remains", () => {
+  assert.match(replacementMigration, /v_action_type<>'switch'/);
+  assert.match(replacementMigration, /INVALID_TRUST_TRIAL_SWITCH_TARGET/);
+  assert.match(replacementMigration, /v_required_ids/);
+  assert.match(replacementMigration, /adventure_trust_trial_claim_resolution_internal/);
+  assert.match(engine, /refill\(eActive, eBench, pActive\)/);
+  assert.doesNotMatch(engine, /refill\(pActive, pBench, eActive\)/, "player reserves must not enter automatically");
+  assert.match(lobby, /const inBattle=\["battle","resolving","won","lost"\]\.includes\(room\?\.status\)/);
+  assert.match(lobby, /hasLivingPlayerBench=playerBench\.some\(alive\)/);
+  assert.match(lobby, /alive\(s\)\|\|hasLivingPlayerBench/);
+  assert.match(lobby, /SCEGLI SOSTITUTO/);
+  assert.match(lobby, /actorAlive&&/);
 });
