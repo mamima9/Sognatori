@@ -205,7 +205,7 @@ Deno.serve(async (req) => {
 
   let resolvingRoomId: string | null = null;
   try {
-    const { mode, roomId } = await req.json();
+    const { mode, roomId, actorId: requestActorId, targetId: requestTargetId } = await req.json();
     if (!roomId || typeof roomId !== "string") return json({ error: "ROOM_REQUIRED" }, 400);
     const { data: member } = await userClient.from("adventure_trust_trial_players")
       .select("room_id").eq("room_id", roomId).eq("user_id", authData.user.id).maybeSingle();
@@ -293,7 +293,8 @@ Deno.serve(async (req) => {
       if (roomError) throw roomError;
       if (room.status !== "battle") return json({ error: "TRUST_TRIAL_NOT_ACCEPTING_REPLACEMENTS" }, 409);
       const state = clone(room.battle_state);
-      const { actorId: outgoingId, targetId } = await req.json();
+      const outgoingId = requestActorId;
+      const targetId = requestTargetId;
       const outgoing = (state.player_team || []).find((s: any) => s.id === outgoingId);
       const incoming = (state.player_team || []).find((s: any) => s.id === targetId);
       if (!outgoing || !incoming || outgoing.ownerId !== authData.user.id || incoming.ownerId !== authData.user.id) {
