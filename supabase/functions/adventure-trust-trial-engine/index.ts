@@ -48,20 +48,39 @@ function resolveBattleTurn(state: any) {
   const enemyActions = aiChooseActions(eActive, pActive, eBench);
 
   const switchSide = (active: any[], bench: any[], actions: any[], byId = false) => {
+    // Tutte le sostituzioni del lato vengono risolte sullo stesso snapshot:
+    // chi esce in questo turno non diventa una riserva selezionabile nello
+    // stesso turno da un altro titolare.
+    const originalActive = [...active];
+    const originalBench = [...bench];
+    const planned: Array<{ slot: number; benchIndex: number; outgoing: any; incoming: any }> = [];
+    const usedBenchIndexes = new Set<number>();
+
     actions.forEach((action, index) => {
       if (!action || action.type !== "switch") return;
-      const slot = byId ? active.findIndex((s) => s?.id === action.actorId) : index;
+      const slot = byId ? originalActive.findIndex((s) => s?.id === action.actorId) : index;
       const benchIndex = byId
-        ? bench.findIndex((s) => s?.id === action.targetId && !s.fainted)
-        : (Number.isInteger(action.benchIdx) && bench[action.benchIdx] && !bench[action.benchIdx].fainted ? action.benchIdx : -1);
-      if (slot < 0 || !active[slot] || benchIndex < 0) return;
-      const outgoing = active[slot];
-      const incoming = bench[benchIndex];
+        ? originalBench.findIndex((s) => s?.id === action.targetId && s && !s.fainted && s.hp > 0)
+        : (Number.isInteger(action.benchIdx) && originalBench[action.benchIdx] && !originalBench[action.benchIdx].fainted && originalBench[action.benchIdx].hp > 0 ? action.benchIdx : -1);
+      if (slot < 0 || !originalActive[slot] || benchIndex < 0 || usedBenchIndexes.has(benchIndex)) return;
+      const outgoing = originalActive[slot];
+      const incoming = originalBench[benchIndex];
+      if (!outgoing || outgoing.fainted || !incoming || incoming.fainted || incoming.hp <= 0) return;
+      usedBenchIndexes.add(benchIndex);
+      planned.push({ slot, benchIndex, outgoing, incoming });
+    });
+
+    // Prima aggiorna tutti gli slot e tutte le riserve; solo dopo attiva
+    // le abilità d'ingresso, così ogni ingresso vede la formazione finale.
+    planned.forEach(({ slot, benchIndex, outgoing, incoming }) => {
       resetStatsOnBench(outgoing);
       incoming.protectedLastTurn = false;
       incoming.protectedThisTurn = false;
       active[slot] = incoming;
       bench[benchIndex] = outgoing;
+    });
+
+    planned.forEach(({ outgoing, incoming }) => {
       const switchLogs = [outgoing.nome + " lascia il campo. Entra " + incoming.nome + "."];
       const entry = onEntryDual(incoming, active, active === pActive ? eActive : pActive, mIt, mEn);
       switchLogs.push(...(entry.log_it || []));
