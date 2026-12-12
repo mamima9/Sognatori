@@ -118,8 +118,8 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     scene.background = new THREE.Color("#302126");
     scene.fog = new THREE.Fog("#302126", 29, 58);
     const camera = new THREE.PerspectiveCamera(mobile ? 46 : 43, 1, 0.1, 90);
-    camera.position.set(0, mobile ? 8.6 : 7.4, mobile ? 23 : 21);
-    camera.lookAt(0, 1.25, 0);
+    camera.position.set(1.2, mobile ? 6.4 : 5.8, mobile ? 19.5 : 18.5);
+    camera.lookAt(0, 1.05, 0);
     makeArena(scene);
     const fightersGroup = new THREE.Group();
     scene.add(fightersGroup);
@@ -165,8 +165,8 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         if (cancelled) { disposeObject(model); return; }
         const isAlly = side === "player";
         const sideIndex = allFighters.slice(0, index).filter((entry) => entry.side === side).length;
-        model.position.set(isAlly ? -4.1 + sideIndex * 1.7 : 4.1 - sideIndex * 1.7, 0, isAlly ? 3.0 : -3.0);
-        // Gli alleati sono sul lato vicino e guardano i Custodi; i Custodi guardano gli alleati.\n        model.rotation.y = isAlly ? Math.PI : 0;
+        model.position.set(isAlly ? -3.8 + sideIndex * 1.55 : 3.8 - sideIndex * 1.55, 0, isAlly ? 2.35 - sideIndex * 0.75 : -2.35 + sideIndex * 0.75);
+        // Gli alleati sono sul lato vicino e guardano i Custodi; i Custodi guardano gli alleati.\n        model.rotation.y = isAlly ? Math.PI * 0.75 : -Math.PI * 0.25;
         model.userData.baseY = 0;
         fightersGroup.add(model);
         loadedModels.push(model);
@@ -199,7 +199,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     };
   }, [signature, mobile]);
 
-  return <div style={{ position: "relative", width: "100%", height: mobile ? "min(48vh,390px)" : 430, minHeight: mobile ? 270 : 360, overflow: "hidden", borderRadius: 12, background: "radial-gradient(ellipse at 50% 42%,#9a6549,#49343a 70%,#21191f)", border: "1px solid #f1c58a99" }}>
+  return <div style={{ position: "relative", width: "100%", height: mobile ? "min(52vh,410px)" : 450, minHeight: mobile ? 300 : 380, overflow: "hidden", borderRadius: 12, background: "radial-gradient(ellipse at 50% 42%,#9a6549,#49343a 70%,#21191f)", border: "1px solid #f1c58a99" }}>
     <div ref={hostRef} style={{ position: "absolute", inset: 0 }} />
     <div style={{ position: "absolute", top: 9, left: 10, right: 10, display: "flex", justifyContent: "space-between", pointerEvents: "none", gap: 8 }}>
       <span style={{ color: "#c5e8c6", fontSize: 9, fontWeight: 950, letterSpacing: 1, textShadow: "0 2px 5px #000" }}>SOGNATORI</span>
