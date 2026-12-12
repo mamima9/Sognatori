@@ -108,7 +108,9 @@ function buildMapWildStarts(city) {
       ? { x: 1120, y: 820 }
       : sognatore.id === "cenere"
         ? { x: 2480, y: 820 }
-        : null;
+        : sognatore.id === "pepe"
+          ? { x: 1800, y: 350 }
+          : null;
     const centerX = specialHabitat?.x ?? (anchor.x + directionX * layer * 190);
     const centerY = specialHabitat?.y ?? (anchor.y + directionY * layer * 140);
     const loreSites = FACTION_LORE_SITES[city.faction] || [];
@@ -168,6 +170,7 @@ function drawSognatoreHabitat(ctx, rosterId, faction, x, y, label, cornerIndex =
     "old-watchtower":["#42556e","#8ca9c8","#e4e9ee"],
     "railway-yard":["#263e4b","#568b94","#c1d8d1"],
     "ember-swamp":["#482936","#a64b4e","#f29a58"],
+    "black-lotus-meadow":["#201d30","#51405f","#c4a5e8"],
     "bamboo-grove":["#294a35","#5c9b51","#c4df83"],
     "seedling-hollow":["#34513a","#78a95b","#d4e9a0"],
     "volcanic-crater":["#44252d","#b94d42","#ffb05c"],
@@ -255,6 +258,18 @@ function drawSognatoreHabitat(ctx, rosterId, faction, x, y, label, cornerIndex =
       dot(-30,4,20,12,soil); dot(28,6,20,12,soil); dot(0,-4,18,12,main);
       for(let k=0;k<5;k++){line(-34+k*17,0,-29+k*17,-22-(k%2)*7,glow,3);dot(-29+k*17,-24-(k%2)*7,4,5,main);}
       star(0,-40); break;
+    case "black-lotus-meadow":
+      // Stagno scuro e prato di loti neri: corolle nere con riflessi ametista.
+      dot(0,5,62,22,"#171b2a"); dot(0,1,53,17,"#303044");
+      for(let k=0;k<7;k++){
+        const lx=-48+k*16, ly=-8-(k%3)*7;
+        line(lx,10,lx-2,ly+8,"#526b55",3);
+        dot(lx,ly,10,6,"#080a12");
+        for(let p=0;p<6;p++){const ang=p*Math.PI/3;dot(lx+Math.cos(ang)*7,ly+Math.sin(ang)*5,5,4,p%2?"#342744":"#171321");}
+        dot(lx,ly,3,3,"#b99add");
+      }
+      for(let k=0;k<8;k++){const gx=-58+k*16;line(gx,15,gx-5-(k%2)*3,-4,"#58704e",2);}
+      star(-34,-37); star(39,-34); star(0,-48); break;
     case "bamboo-grove":
       for(let k=0;k<6;k++){r(-44+k*17,-40+(k%2)*5,5,48,soil);r(-42+k*17,-38+(k%2)*5,2,42,glow);line(-45+k*17,-20, -34+k*17,-24,main,3);}
       dot(-25,-5,15,7,main); dot(25,-5,15,7,main); break;
@@ -1533,8 +1548,8 @@ const [message, setMessage] = useState("");
   const activeWildAreaBases = ADVENTURE_WILD_AREAS.filter((area) => area.faction === activeCity.faction);
   const activeWildAreas = activeWildAreaBases.map((area) => ({
     ...area,
-    x: area.id === "wild-demone-thermal" ? 1120 : area.faction === "Demone" ? 2480 : 1800,
-    y: area.faction === "Demone" ? 820 : 760,
+    x: area.id === "wild-demone-thermal" ? 1120 : area.id === "wild-demone-lotus" ? 1800 : area.faction === "Demone" ? 2480 : 1800,
+    y: area.faction === "Demone" ? (area.id === "wild-demone-lotus" ? 350 : 820) : 760,
   }));
   const activeWildArea = activeWildAreas[0] || { ...ADVENTURE_WILD_AREAS[0], x: 1800, y: 760 };
 
@@ -1565,7 +1580,8 @@ const [message, setMessage] = useState("");
       const habitatArea = activeWildAreas.find((area) =>
         nearbyLoreSite.rosterId === "shoboshi" ? area.id === "wild-demone-thermal"
           : nearbyLoreSite.rosterId === "cenere" ? area.id === "wild-demone"
-            : true
+            : nearbyLoreSite.rosterId === "pepe" ? area.id === "wild-demone-lotus"
+              : true
       ) || activeWildArea;
       return { ...habitatArea, name: nearbyLoreSite.loreSite, kind: "wild" };
     }
@@ -4667,6 +4683,18 @@ function drawWildArea(ctx, area) {
     ctx.fillStyle = "rgba(255,255,255,.62)";
     for (const [sx,sy] of [[-45,-48],[25,-62],[56,-34],[-12,-72]]) { ctx.beginPath(); ctx.arc(sx + Math.sin(performance.now()/900+sy)*5, sy, 10, 0, Math.PI*2); ctx.fill(); }
     ctx.fillStyle = "#77716c"; for (const [rx,ry,rw,rh] of [[-104,-10,28,18],[82,-28,32,20],[-75,54,30,18],[104,40,26,17]]) { ctx.beginPath(); ctx.ellipse(rx,ry,rw,rh,0,0,Math.PI*2); ctx.fill(); }
+  } else if (area.biome === "black-lotus") {
+    // Prato umido di loti neri: stagni, foglie scure e corolle violacee.
+    ctx.fillStyle = "#202536"; ctx.beginPath(); ctx.ellipse(0, 12, 104, 72, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#303247"; ctx.beginPath(); ctx.ellipse(0, 8, 88, 57, 0, 0, Math.PI * 2); ctx.fill();
+    for (let i=0;i<11;i++) {
+      const ang=i*2.399, px=Math.cos(ang)*(48+(i%3)*24), py=Math.sin(ang)*(30+(i%2)*18);
+      ctx.strokeStyle="#52694e"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(px,py+27); ctx.lineTo(px,py); ctx.stroke();
+      ctx.fillStyle="#15131f"; ctx.beginPath(); ctx.ellipse(px,py,15,7,ang*.2,0,Math.PI*2); ctx.fill();
+      for(let p=0;p<7;p++){const pa=p*Math.PI*2/7;ctx.fillStyle=p%2?"#292039":"#100e19";ctx.beginPath();ctx.ellipse(px+Math.cos(pa)*9,py+Math.sin(pa)*6,7,4,pa,0,Math.PI*2);ctx.fill();}
+      ctx.fillStyle="#c6a1e8"; ctx.beginPath(); ctx.arc(px,py,3,0,Math.PI*2); ctx.fill();
+    }
+    ctx.fillStyle="rgba(210,178,255,.55)"; for(let i=0;i<9;i++){const fx=Math.sin(i*4.1+performance.now()/1700)*130,fy=Math.cos(i*2.7+performance.now()/2100)*85;ctx.fillRect(fx,fy,3,3);}
   } else if (area.biome === "ash") {
     // Vulcano alto e riconoscibile, circondato da un campo largo di cenere e lapilli.
     ctx.fillStyle = "#51464a"; ctx.beginPath(); ctx.moveTo(-105,52); ctx.lineTo(-70,-18); ctx.lineTo(-42,-4); ctx.lineTo(0,-112); ctx.lineTo(39,-7); ctx.lineTo(73,-28); ctx.lineTo(111,52); ctx.closePath(); ctx.fill();
