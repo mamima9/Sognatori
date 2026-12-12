@@ -150,8 +150,22 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   // prima della risoluzione. Il Custode KO resta visibile fino al frame d'ingresso.
   const eventPlayerIds=Array.isArray(battle.last_turn_start_player_ids)?battle.last_turn_start_player_ids:activeAllies.map(s=>s.id);
   const eventEnemyIds=Array.isArray(battle.last_turn_start_enemy_ids)?battle.last_turn_start_enemy_ids:activeEnemies.map(s=>s.id);
-  const arenaPlayerLineup=isPlayingTurnEvents?eventPlayerIds.map(id=>playerTeam.find(s=>s.id===id)).filter(Boolean).slice(0,2):activeAllies;
-  const arenaEnemyLineup=isPlayingTurnEvents?eventEnemyIds.map(id=>enemyTeam.find(s=>s.id===id)).filter(Boolean).slice(0,2):activeEnemies;
+  const advanceEventLineup=(team,startIds)=>{
+    const ids=[...startIds];
+    turnFrames.slice(0,effectiveTurnCursor+1).forEach(frame=>{
+      const match=String(frame.text||"").match(/^Entra\\s+(.+?)\\s+al posto di\\s+(.+?)\\.$/i);
+      if(!match)return;
+      const incoming=team.find(s=>displayName(s)===match[1].trim());
+      const outgoing=team.find(s=>displayName(s)===match[2].trim());
+      const slot=ids.indexOf(outgoing?.id);
+      if(slot>=0&&incoming)ids[slot]=incoming.id;
+    });
+    return ids;
+  };
+  const arenaPlayerIds=isPlayingTurnEvents?advanceEventLineup(playerTeam,eventPlayerIds):activeAllies.map(s=>s.id);
+  const arenaEnemyIds=isPlayingTurnEvents?advanceEventLineup(enemyTeam,eventEnemyIds):activeEnemies.map(s=>s.id);
+  const arenaPlayerLineup=arenaPlayerIds.map(id=>playerTeam.find(s=>s.id===id)).filter(Boolean).slice(0,2);
+  const arenaEnemyLineup=arenaEnemyIds.map(id=>enemyTeam.find(s=>s.id===id)).filter(Boolean).slice(0,2);
   const arenaAllies=eventHp?arenaPlayerLineup.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp,fainted:removedIds.includes(fighter.id)})):arenaPlayerLineup;
   const arenaEnemies=eventHp?arenaEnemyLineup.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp,fainted:removedIds.includes(fighter.id)})):arenaEnemyLineup;
   const replacementPhaseReady=!isPlayingTurnEvents&&Boolean(turnEventKey);
