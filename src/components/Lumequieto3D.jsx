@@ -541,8 +541,9 @@ const MAPS=[
    const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const residents=(activeCity.npcs||[]).filter((resident)=>{
     if(activeCity.id!=="arabnite")return true;
-    const identity=(String(resident?.id||"")+" "+String(resident?.name||"")).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
-    return !/\\b(pingcake|zibelle|cardinero)\\b/.test(identity);
+    const identity=(String(resident?.id||"")+" "+String(resident?.name||"")).toLowerCase();
+    const excludedResidents=["pingcake","zibelle","cardinero","muccanza","talamos","lattelo"];
+    return !excludedResidents.some(name=>identity.includes(name));
    });
    houseSpots.forEach(([x,z],i)=>{
     building(x,z);
