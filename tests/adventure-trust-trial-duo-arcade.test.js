@@ -98,17 +98,20 @@ test("KO replacement is a free intra-turn action and turn damage is revealed eve
   assert.match(engine, /last_turn_start_hp: turnStartHp/);
   assert.match(lobby, /mode:"replace",roomId,actorId:actor\.id,targetId:target\.id/);
   assert.match(lobby, /if\(!actorAlive\)\{if\(replacementPhaseReady\)replaceFaintedActor\(actor,candidate\);\}/);
-  assert.match(lobby, /const currentTurnFrame=playedTurnKey===turnEventKey\?turnFrames\[turnEventCursor\]:null/);
+  assert.match(lobby, /const effectiveTurnCursor=playedTurnKey===turnEventKey\?turnEventCursor:0/);
+  assert.match(lobby, /const currentTurnFrame=turnEventKey\?turnFrames\[effectiveTurnCursor\]:null/);
+  assert.match(engine, /last_turn_start_enemy_ids: enemyIdsBeforeSwitch/);
 });
 
 test("Trust Trial arena HUD shows Custodian health in the top-right and keeps the arena unobstructed", () => {
-  assert.match(arena, /top: 10, right: 10/);
+  assert.match(arena, /top: 8, right: 8/);
+  assert.match(arena, /gridTemplateColumns: "repeat\(2,minmax\(0,1fr\)\)"/);
   assert.match(arena, /\{hp\}\/\{max\}/);
   assert.doesNotMatch(arena, /\{hp\}\/\{max\} HP/);
   assert.doesNotMatch(arena, /CUSTODI DI BRACIOMBRA/);
   assert.doesNotMatch(arena, /const pillar =/);
   assert.doesNotMatch(arena, /const gate =/);
-  assert.match(arena, /model\.rotation\.y = isAlly \? Math\.PI : 0/);
+  assert.match(arena, /model\.rotation\.y = isAlly \? 0 : Math\.PI/);
 });
 
 
@@ -131,5 +134,6 @@ test("KO events separate the zero-HP hit from the defeated fighter leaving the a
   assert.match(lobby, /const removedIds=currentTurnFrame\?\.removedIds/);
   assert.match(lobby, /replacementPhaseReady=!isPlayingTurnEvents/);
   assert.match(arena, /fighterStateRef\.current/);
-  assert.match(arena, /model\.userData\.exitProgress/);
+  assert.match(arena, /model\.userData\.koProgress/);
+  assert.match(arena, /model\.rotation\.z=/);
 });
