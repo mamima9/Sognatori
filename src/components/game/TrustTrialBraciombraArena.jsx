@@ -18,85 +18,82 @@ const disposeObject = (root) => {
 function makeArena(scene) {
   const group = new THREE.Group();
   scene.add(group);
-  const material = (color, roughness = 0.82, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
-  const blue = material("#1764ee", 0.72);
-  const blueEdge = material("#0e3fae", 0.85);
-  const green = material("#238b43", 0.9);
-  const white = material("#f5fbff", 0.7, { emissive: "#d9efff", emissiveIntensity: 0.12 });
-  const metal = material("#66747b", 0.58, { metalness: 0.42 });
-  const darkMetal = material("#303a43", 0.7, { metalness: 0.25 });
-  const red = material("#f0444c", 0.35, { emissive: "#e51d36", emissiveIntensity: 1.15 });
-  const glass = material("#a9d8e8", 0.22, { metalness: 0.15, transparent: true, opacity: 0.42 });
-
-  // Campo rettangolare blu, con fascia verde e linee bianche in stile stadio Pokémon.
-  const base = new THREE.Mesh(new THREE.BoxGeometry(25, 0.55, 27), green);
-  base.position.set(0, -0.42, -1);
-  group.add(base);
-  const court = new THREE.Mesh(new THREE.BoxGeometry(20, 0.12, 22), blue);
-  court.position.set(0, -0.1, -1);
-  group.add(court);
-  const edge = new THREE.Mesh(new THREE.BoxGeometry(20.35, 0.08, 22.35), blueEdge);
-  edge.position.set(0, -0.18, -1);
-  group.add(edge);
-
-  const line = (x, z, width, depth) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, 0.025, depth), white);
-    mesh.position.set(x, -0.025, z);
-    group.add(mesh);
+  const mat = (color, roughness = 0.72, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
+  const floor = mat("#17132f", 0.58, { metalness: 0.16 });
+  const violet = mat("#38236f", 0.5, { metalness: 0.22 });
+  const violetLight = new THREE.MeshBasicMaterial({ color: "#8d5cff" });
+  const cyanLight = new THREE.MeshBasicMaterial({ color: "#55e9e2" });
+  const gold = new THREE.MeshStandardMaterial({ color: "#d7a94c", metalness: 0.62, roughness: 0.3 });
+  const dark = mat("#100d20", 0.8);
+  const audienceMats = ["#4c367e", "#62489a", "#293b72", "#8057a7"].map((c) => mat(c, 0.88));
+  const addBox = (w,h,d,material,x,y,z,rx=0,ry=0,rz=0) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
+    mesh.position.set(x,y,z); mesh.rotation.set(rx,ry,rz); group.add(mesh); return mesh;
   };
-  line(0, -12, 20, 0.12);
-  line(0, 10, 20, 0.12);
-  line(-10, -1, 0.12, 22);
-  line(10, -1, 0.12, 22);
-  line(0, -1, 20, 0.11);
-  const centerCircle = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.055, 8, 48), white);
-  centerCircle.rotation.x = Math.PI / 2;
-  centerCircle.position.set(0, -0.018, -1);
-  group.add(centerCircle);
 
-  // Parete tecnologica sul fondo: pannelli metallici e portale rosso integrato.
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(25, 8, 0.65), metal);
-  wall.position.set(0, 3.65, -14.5);
-  group.add(wall);
-  const wallInset = new THREE.Mesh(new THREE.BoxGeometry(19.5, 5.7, 0.12), darkMetal);
-  wallInset.position.set(0, 3.65, -14.12);
-  group.add(wallInset);
-  for (let i = 0; i < 13; i++) {
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.32, 4.9, 0.08), material(i % 2 ? "#52616b" : "#74818a", 0.7));
-    panel.position.set(-8.1 + i * 1.35, 3.55, -14.02);
-    group.add(panel);
-    for (let j = 0; j < 3; j++) {
-      const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), glass);
-      bolt.position.set(-8.1 + i * 1.35, 1.65 + j * 1.7, -13.94);
-      group.add(bolt);
+  // Pedana ovale rialzata, con doppio bordo luminoso: silhouette molto diversa
+  // dal vecchio campo rettangolare blu/verde.
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 12.1, 0.9, 96), dark);
+  plinth.scale.z = 0.76; plinth.position.set(0,-0.5,-1); group.add(plinth);
+  const stage = new THREE.Mesh(new THREE.CylinderGeometry(11.15, 11.5, 0.34, 96), floor);
+  stage.scale.z = 0.76; stage.position.set(0,-0.02,-1); group.add(stage);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(11.25,0.16,12,100), cyanLight);
+  rim.rotation.x=Math.PI/2; rim.scale.y=0.76; rim.position.set(0,0.13,-1); group.add(rim);
+  const innerRim = new THREE.Mesh(new THREE.TorusGeometry(10.72,0.075,10,100), violetLight);
+  innerRim.rotation.x=Math.PI/2; innerRim.scale.y=0.76; innerRim.position.set(0,0.16,-1); group.add(innerRim);
+
+  // Incisioni concentriche e sigillo centrale.
+  [7.9,8.05].forEach((r,i)=>{
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(r,i===0?0.035:0.022,8,96),i===0?gold:violetLight);
+    ring.rotation.x=Math.PI/2; ring.scale.y=0.76; ring.position.set(0,0.17,-1); group.add(ring);
+  });
+  const sigil = new THREE.Mesh(new THREE.CircleGeometry(1.05,6), mat("#30205d",0.5,{emissive:"#3e2580",emissiveIntensity:0.45}));
+  sigil.rotation.x=-Math.PI/2; sigil.position.set(0,0.17,-1); group.add(sigil);
+  const sigilRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,0.055,8,48),gold);
+  sigilRing.rotation.x=Math.PI/2; sigilRing.position.set(0,0.19,-1); group.add(sigilRing);
+
+  // Gradinate semicircolari sul fondo, con pubblico stilizzato e illuminato.
+  for(let row=0;row<4;row++){
+    const radius=12.4+row*0.72;
+    const count=34+row*5;
+    for(let i=0;i<count;i++){
+      const angle=Math.PI*0.12+(Math.PI*0.76)*(i/(count-1));
+      const x=Math.cos(angle)*radius;
+      const z=-1-Math.sin(angle)*radius*0.72;
+      const seat=addBox(0.42,0.48,0.42,audienceMats[(i+row)%audienceMats.length],x,0.55+row*0.62,z,0,Math.PI/2-angle,0);
+      seat.scale.y=0.8+((i*7+row*3)%5)*0.08;
     }
   }
-  const portalFrame = new THREE.Mesh(new THREE.BoxGeometry(5.2, 5.8, 0.42), material("#c8d0d5", 0.42, { metalness: 0.55 }));
-  portalFrame.position.set(6.7, 2.85, -13.72);
-  group.add(portalFrame);
-  const portalDark = new THREE.Mesh(new THREE.BoxGeometry(4.35, 4.95, 0.16), darkMetal);
-  portalDark.position.set(6.7, 2.8, -13.46);
-  group.add(portalDark);
-  [-1, 1].forEach(side => {
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.13, 10, 48, Math.PI * 0.82), red);
-    arc.position.set(6.7 + side * 0.7, 2.75, -13.32);
-    arc.rotation.z = side === -1 ? Math.PI / 2 : -Math.PI / 2;
-    group.add(arc);
-  });
-  const portalTop = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.18, 0.16), red);
-  portalTop.position.set(6.7, 5.35, -13.3);
-  group.add(portalTop);
+  for(let row=0;row<3;row++){
+    const arc=new THREE.Mesh(new THREE.TorusGeometry(12.25+row*0.72,0.055,8,96,Math.PI*0.76),row===1?gold:violetLight);
+    arc.rotation.x=Math.PI/2; arc.rotation.z=Math.PI*0.12; arc.scale.y=0.76; arc.position.set(0,0.45+row*0.62,-1); group.add(arc);
+  }
 
-  // Illuminazione neutra e molto più chiara, come un campo indoor televisivo.
-  scene.background = new THREE.Color("#b8cbd0");
-  scene.fog = new THREE.Fog("#b8cbd0", 35, 70);
-  scene.add(new THREE.HemisphereLight("#ffffff", "#8298a6", 2.35));
-  const key = new THREE.DirectionalLight("#fffdf2", 3.15);
-  key.position.set(-6, 14, 8);
-  scene.add(key);
-  const fill = new THREE.DirectionalLight("#d9edff", 1.55);
-  fill.position.set(8, 9, -8);
-  scene.add(fill);
+  // Grande portale scenografico dietro le gradinate.
+  const portalBase=addBox(5.2,0.45,1.1,dark,0,1.15,-11.4);
+  const portalArch=new THREE.Mesh(new THREE.TorusGeometry(2.15,0.22,14,64,Math.PI),violetLight);
+  portalArch.position.set(0,2.25,-11.25); portalArch.rotation.z=Math.PI; group.add(portalArch);
+  addBox(0.28,2.35,0.42,gold,-2.1,1.25,-11.25);
+  addBox(0.28,2.35,0.42,gold,2.1,1.25,-11.25);
+  const portalCore=new THREE.Mesh(new THREE.CircleGeometry(1.85,48),new THREE.MeshBasicMaterial({color:"#4c2b9c",transparent:true,opacity:0.62,side:THREE.DoubleSide}));
+  portalCore.position.set(0,2.2,-11.32); group.add(portalCore);
+  const portalGlow=new THREE.PointLight("#8d5cff",28,16); portalGlow.position.set(0,3,-10); group.add(portalGlow);
+
+  // Fari laterali e colonne luminose per dare profondità all'arena.
+  [-1,1].forEach(side=>{
+    const pillar=addBox(0.48,5.6,0.55,gold,side*10.6,2.45,-6.8);
+    const lamp=addBox(0.22,3.8,0.18,cyanLight,side*10.6,3,-6.45);
+    const light=new THREE.SpotLight(side<0?"#55e9e2":"#a47aff",38,28,Math.PI/5,0.55,1);
+    light.position.set(side*9,8,1); light.target.position.set(side*3,0,-3); group.add(light,light.target);
+  });
+
+  // Sfondo scuro, luce viola/ciano e riflessi caldi sul palco.
+  scene.background=new THREE.Color("#100b20");
+  scene.fog=new THREE.Fog("#100b20",30,58);
+  scene.add(new THREE.HemisphereLight("#b7a5ff","#160d2b",1.65));
+  const key=new THREE.DirectionalLight("#f4eaff",2.5); key.position.set(-5,15,8); scene.add(key);
+  const fill=new THREE.DirectionalLight("#5ddfe4",1.45); fill.position.set(8,8,-5); scene.add(fill);
+  const warm=new THREE.PointLight("#ffbd72",13,24); warm.position.set(0,7,5); scene.add(warm);
   return group;
 }
 const PORTAL_COLORS = {
