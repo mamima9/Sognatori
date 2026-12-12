@@ -104,8 +104,13 @@ function buildMapWildStarts(city) {
     const layer = Math.floor(index / WILD_CORNER_ANCHORS.length);
     const directionX = anchor.x < WORLD.width / 2 ? 1 : -1;
     const directionY = anchor.y < WORLD.height / 2 ? 1 : -1;
-    const centerX = anchor.x + directionX * layer * 190;
-    const centerY = anchor.y + directionY * layer * 140;
+    const specialHabitat = sognatore.id === "shoboshi"
+      ? { x: 1120, y: 820 }
+      : sognatore.id === "cenere"
+        ? { x: 2480, y: 820 }
+        : null;
+    const centerX = specialHabitat?.x ?? (anchor.x + directionX * layer * 190);
+    const centerY = specialHabitat?.y ?? (anchor.y + directionY * layer * 140);
     const loreSites = FACTION_LORE_SITES[city.faction] || [];
     const loreSite = loreSites[index % loreSites.length] || city.faction;
     return offsets.map(([ox, oy], copy) => ({
@@ -123,7 +128,7 @@ function buildMapWildStarts(city) {
       cornerIndex: index % WILD_CORNER_ANCHORS.length,
       siteX: centerX + directionX * 145,
       siteY: centerY,
-      habitatX: centerX + directionX * 145,
+      habitatX: specialHabitat ? centerX : centerX + directionX * 145,
       habitatY: centerY,
       habitatKey: sognatore.id,
       loreSite,
@@ -1525,8 +1530,13 @@ const [message, setMessage] = useState("");
   const cityNpcCharacters = buildOutdoorNPCs(activeCityBase, activeLore, time);
   const cityNpcCharactersRef = useRef(cityNpcCharacters);
   cityNpcCharactersRef.current = cityNpcCharacters;
-  const activeWildAreaBase = ADVENTURE_WILD_AREAS.find((area) => area.faction === activeCity.faction) || ADVENTURE_WILD_AREAS[0];
-  const activeWildArea = { ...activeWildAreaBase, x: 1800, y: 760 };
+  const activeWildAreaBases = ADVENTURE_WILD_AREAS.filter((area) => area.faction === activeCity.faction);
+  const activeWildAreas = activeWildAreaBases.map((area) => ({
+    ...area,
+    x: area.id === "wild-demone-thermal" ? 1120 : area.faction === "Demone" ? 2480 : 1800,
+    y: area.faction === "Demone" ? 820 : 760,
+  }));
+  const activeWildArea = activeWildAreas[0] || { ...ADVENTURE_WILD_AREAS[0], x: 1800, y: 760 };
 
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("sognatori-music-mode", {
@@ -1552,10 +1562,15 @@ const [message, setMessage] = useState("");
       wild.recruitable && Math.hypot(player.x - wild.siteX, player.y - wild.siteY) <= 170
     );
     if (nearbyLoreSite) {
-      return { ...activeWildArea, name: nearbyLoreSite.loreSite, kind: "wild" };
+      const habitatArea = activeWildAreas.find((area) =>
+        nearbyLoreSite.rosterId === "shoboshi" ? area.id === "wild-demone-thermal"
+          : nearbyLoreSite.rosterId === "cenere" ? area.id === "wild-demone"
+            : true
+      ) || activeWildArea;
+      return { ...habitatArea, name: nearbyLoreSite.loreSite, kind: "wild" };
     }
-    const wildArea = activeWildArea;
-    if (Math.hypot(player.x - wildArea.x, player.y - wildArea.y) <= wildArea.radius) {
+    const wildArea = activeWildAreas.find((area) => Math.hypot(player.x - area.x, player.y - area.y) <= area.radius);
+    if (wildArea) {
       return { ...wildArea, name: wildArea.name, kind: "wild" };
     }
     if (Math.hypot(player.x - 1800, player.y - 1200) <= 620) {
@@ -2224,7 +2239,7 @@ const [message, setMessage] = useState("");
         ctx.translate(1800, 1200);
         drawAdventureCitySpecials(ctx, activeCity.faction, expeditionTimeRef.current);
         ctx.restore();
-        drawWildArea(ctx, activeWildArea);
+        activeWildAreas.forEach((area) => drawWildArea(ctx, area));
       }
 
       drawAdventureRunePortal(ctx, RUNE_PORTAL.x, RUNE_PORTAL.y);
@@ -4642,6 +4657,24 @@ function drawWildArea(ctx, area) {
     ctx.fillStyle = "#d45b42"; ctx.beginPath(); ctx.moveTo(-34, 20); ctx.lineTo(-18, -48); ctx.lineTo(-2, 20); ctx.fill();
     ctx.beginPath(); ctx.moveTo(4, 20); ctx.lineTo(23, -58); ctx.lineTo(38, 20); ctx.fill();
     ctx.fillStyle = "#ffbd69"; ctx.fillRect(-7, -5, 14, 35);
+  } else if (area.biome === "thermal") {
+    // Grande laghetto termale: acqua turchese, anelli di pietra e vapori animati.
+    ctx.fillStyle = "#49363b"; ctx.beginPath(); ctx.ellipse(0, 8, 92, 63, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#2b7780"; ctx.beginPath(); ctx.ellipse(0, 2, 82, 54, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#58c7c3"; ctx.beginPath(); ctx.ellipse(0, -3, 70, 43, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#c4fff0"; ctx.lineWidth = 4;
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(0, -3, 22 + i * 19 + Math.sin(performance.now()/700+i)*3, 9 + i * 10, 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = "rgba(255,255,255,.62)";
+    for (const [sx,sy] of [[-45,-48],[25,-62],[56,-34],[-12,-72]]) { ctx.beginPath(); ctx.arc(sx + Math.sin(performance.now()/900+sy)*5, sy, 10, 0, Math.PI*2); ctx.fill(); }
+    ctx.fillStyle = "#77716c"; for (const [rx,ry,rw,rh] of [[-104,-10,28,18],[82,-28,32,20],[-75,54,30,18],[104,40,26,17]]) { ctx.beginPath(); ctx.ellipse(rx,ry,rw,rh,0,0,Math.PI*2); ctx.fill(); }
+  } else if (area.biome === "ash") {
+    // Vulcano alto e riconoscibile, circondato da un campo largo di cenere e lapilli.
+    ctx.fillStyle = "#51464a"; ctx.beginPath(); ctx.moveTo(-105,52); ctx.lineTo(-70,-18); ctx.lineTo(-42,-4); ctx.lineTo(0,-112); ctx.lineTo(39,-7); ctx.lineTo(73,-28); ctx.lineTo(111,52); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#8b5550"; ctx.beginPath(); ctx.moveTo(-64,52); ctx.lineTo(-27,-24); ctx.lineTo(0,-89); ctx.lineTo(31,-19); ctx.lineTo(73,52); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f36b43"; ctx.beginPath(); ctx.moveTo(-19,-55); ctx.lineTo(0,-92); ctx.lineTo(19,-55); ctx.lineTo(8,-38); ctx.lineTo(-8,-38); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#ffb05b"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0,-38); ctx.lineTo(-13,-3); ctx.lineTo(-4,18); ctx.moveTo(20,-16); ctx.lineTo(35,12); ctx.stroke();
+    ctx.fillStyle = "#77777a"; for (let i=0;i<34;i++){const ang=i*2.399,dist=116+(i%4)*15;ctx.beginPath();ctx.ellipse(Math.cos(ang)*dist,Math.sin(ang)*dist*.65,5+(i%3)*3,3+(i%2)*2,ang,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle = "rgba(190,190,190,.34)"; for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(-4+i*8,-104-i*10,12+i*2,0,Math.PI*2);ctx.fill();}
   } else if (area.biome === "circuit") {
     ctx.fillStyle = "#244b5b"; ctx.fillRect(-48, -34, 96, 68);
     ctx.strokeStyle = "#7be0d3"; ctx.lineWidth = 5;
