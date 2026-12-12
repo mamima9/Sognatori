@@ -91,9 +91,9 @@ export function createAdventureWorldCityCatalog(cities = [], lore = {}) {
     const residentEntries = source
       ? (Array.isArray(factionLore.npcs) ? factionLore.npcs : [])
       : (EXTRA_NPCS[option.id] || []);
-    const excludedArabniteResidents = new Set(["pingcake", "zibelle", "cardinero"]);
+    const excludedArabniteResidents = new Set(["pingcake", "zibelle", "cardinero", "muccanza", "talamos", "lattelo"]);
     const npcs = residentEntries
-      .filter(([name]) => option.id !== "arabnite" || !excludedArabniteResidents.has(String(name || "").trim().toLowerCase()))
+      .filter(([name]) => option.id !== "arabnite" || ![...excludedArabniteResidents].some(excluded => String(name || "").toLowerCase().includes(excluded)))
       .map(([name, dialogue], index) => Object.freeze({
         id: option.id + "-resident-" + index,
         name,
