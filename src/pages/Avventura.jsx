@@ -105,11 +105,11 @@ function buildMapWildStarts(city) {
     const directionX = anchor.x < WORLD.width / 2 ? 1 : -1;
     const directionY = anchor.y < WORLD.height / 2 ? 1 : -1;
     const specialHabitat = sognatore.id === "shoboshi"
-      ? { x: 900, y: 1800 }
+      ? { x: 1200, y: 1120 }
       : sognatore.id === "cenere"
-        ? { x: 6200, y: 1800 }
+        ? { x: 2400, y: 1120 }
         : sognatore.id === "pepe"
-          ? { x: 3600, y: 650 }
+          ? { x: 1800, y: 650 }
           : null;
     const centerX = specialHabitat?.x ?? (anchor.x + directionX * layer * 190);
     const centerY = specialHabitat?.y ?? (anchor.y + directionY * layer * 140);
@@ -3048,9 +3048,10 @@ const [message, setMessage] = useState("");
       const nextCity = availableCities[(currentIndex + 1) % availableCities.length];
       setCityEntryDirection("north");
       setActiveMapId(nextCity.id);
-      playerRef.current = { ...MAP_SPAWN };
-      cameraRef.current = { ...MAP_SPAWN };
-      setPlayer({ ...MAP_SPAWN });
+      const destinationSpawn = nextCity.id === "demone" ? BRACIOMBRA_SPAWN : MAP_SPAWN;
+      playerRef.current = { ...destinationSpawn };
+      cameraRef.current = { ...destinationSpawn };
+      setPlayer({ ...destinationSpawn });
       setMessage("Ingresso a " + nextCity.city + " · " + nextCity.faction);
       setTimeout(() => setMessage(""), 2200);
       return;
@@ -3403,7 +3404,8 @@ const [message, setMessage] = useState("");
                   <button key={city.id} type="button" disabled={!unlocked} onClick={() => {
                     if (!unlocked) return;
                     setCityEntryDirection("north"); setActiveMapId(city.id);
-                    playerRef.current = { ...MAP_SPAWN }; cameraRef.current = { ...MAP_SPAWN }; setPlayer({ ...MAP_SPAWN });
+                    const destinationSpawn = city.id === "demone" ? BRACIOMBRA_SPAWN : MAP_SPAWN;
+                    playerRef.current = { ...destinationSpawn }; cameraRef.current = { ...destinationSpawn }; setPlayer({ ...destinationSpawn });
                     keysRef.current = {}; setRunePortalVisibility(false);
                     setMessage("Teletrasporto completato · " + city.city); window.setTimeout(() => setMessage(""), 2400);
                   }} className={"rounded-xl border px-3 py-3 text-left transition " + (selected ? "border-violet-200 bg-violet-300/20 shadow-[0_0_20px_rgba(196,181,253,.12)]" : unlocked ? "border-emerald-200/25 bg-emerald-900/25 hover:bg-emerald-800/45" : "cursor-not-allowed border-white/10 bg-black/20 opacity-45")}>
