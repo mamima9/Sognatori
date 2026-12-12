@@ -326,6 +326,7 @@ Deno.serve(async (req) => {
       state.enemy_team = [...enemy.active, ...enemy.bench];
       const hp = Object.fromEntries([...player.active, ...player.bench, ...enemy.active, ...enemy.bench].filter(Boolean).map((s: any) => [s.id, Math.max(0, Number(s.hp) || 0)]));
       state.last_turn_log = lines;
+      state.last_turn_start_hp = hp;
       state.last_turn_frames = lines.map((text: string) => ({ text, hp }));
       const { data: updated, error: updateError } = await service.from("adventure_trust_trial_rooms")
         .update({ battle_state: state, updated_at: new Date().toISOString() })
