@@ -213,14 +213,15 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         const isAlly = side === "player";
         const sideIndex = allFighters.slice(0, index).filter((entry) => entry.side === side).length;
         // Due coppie leggibili e simmetriche: nessun modello ai margini o sovrapposto.
+        // Coppie più compatte: gli alleati sono ravvicinati tra loro,
+        // mentre i Custodi mantengono un po' più spazio per non sovrapporsi.
         const formations = isAlly
-          ? [[-4.1, 0, 4.1], [4.1, 0, 4.1]]
-          : [[-4.1, 0, -4.7], [4.1, 0, -4.7]];
+          ? [[-2.35, 0, 4.1], [2.35, 0, 4.1]]
+          : [[-3.15, 0, -4.7], [3.15, 0, -4.7]];
         const position = formations[sideIndex] || formations[0];
         model.position.set(...position);
-        // Il fronte dei GLB è orientato verso -Z: gli alleati guardano il fondo,
-        // i Custodi guardano verso la squadra avversaria.
-        model.rotation.y = isAlly ? 0 : Math.PI;
+        // Ruota tutti e quattro i modelli di 180° rispetto all'orientamento attuale.
+        model.rotation.y = isAlly ? Math.PI : 0;
         model.userData.baseY = 0;
         model.userData.baseRotationZ = 0;
         model.userData.isAlly = isAlly;
