@@ -111,7 +111,7 @@ test("Trust Trial arena HUD shows Custodian health in the top-right and keeps th
   assert.doesNotMatch(arena, /CUSTODI DI BRACIOMBRA/);
   assert.doesNotMatch(arena, /const pillar =/);
   assert.doesNotMatch(arena, /const gate =/);
-  assert.match(arena, /model\\.rotation\\.y = isAlly \\? Math\\.PI : 0/);
+  assert.ok(arena.includes("model.rotation.y = isAlly ? Math.PI : 0"));
 });
 
 
