@@ -550,7 +550,44 @@ const MAPS=[
    });
    addCityLandmark(activeCity);
    if(["amargenta","marino"].includes(activeCity.id)){const pond=new THREE.Mesh(new THREE.CircleGeometry(3.8,32),new THREE.MeshStandardMaterial({color:"#4bb6c5",transparent:true,opacity:.82,roughness:.2,metalness:.12}));pond.rotation.x=-Math.PI/2;pond.position.set(14,.08,-15);scene.add(pond);fishingSpots.push({x:14,z:-15,r:5.2});}
-   if(activeCity.id==="arabnite"){const ice=new THREE.Mesh(new THREE.PlaneGeometry(7,12),new THREE.MeshStandardMaterial({color:"#b8e9f2",roughness:.18,metalness:.12,transparent:true,opacity:.8}));ice.rotation.x=-Math.PI/2;ice.position.set(0,.07,-16);scene.add(ice);}
+   if(activeCity.id==="arabnite"){
+    // Grande pista di pattinaggio nel settore nord del distretto.
+    const rink=new THREE.Group();rink.position.set(-17,0,-43);scene.add(rink);
+    const iceMat=new THREE.MeshStandardMaterial({color:"#b9e8f1",roughness:.16,metalness:.12,emissive:"#6baab9",emissiveIntensity:.08});
+    const ice=new THREE.Mesh(new THREE.PlaneGeometry(29,36),iceMat);ice.rotation.x=-Math.PI/2;ice.position.y=.075;rink.add(ice);
+    const base=new THREE.Mesh(new THREE.BoxGeometry(30.2,.42,37.2),mat("#d8c6a5"));base.position.y=-.18;rink.add(base);
+    const railMat=mat("#f7f0dc"),railAccent=mat("#e5a65f"),lineMat=new THREE.MeshBasicMaterial({color:"#f7ffff",transparent:true,opacity:.82});
+    for(const side of [-1,1]){
+     const rail=new THREE.Mesh(new THREE.BoxGeometry(.34,1.05,36.8),railMat);rail.position.set(side*14.55,.55,0);rink.add(rail);
+     const stripe=new THREE.Mesh(new THREE.BoxGeometry(.38,.16,36.8),railAccent);stripe.position.set(side*14.55,.92,0);rink.add(stripe);
+     for(let post=0;post<10;post++){const p=new THREE.Mesh(new THREE.BoxGeometry(.48,1.25,.22),railAccent);p.position.set(side*14.55,.62,-17+post*3.75);rink.add(p);}
+    }
+    for(const side of [-1,1]){
+     for(const half of [-1,1]){
+      const rail=new THREE.Mesh(new THREE.BoxGeometry(13.7,1.05,.34),railMat);rail.position.set(half*7.65,.55,side*18.15);rink.add(rail);
+      const stripe=new THREE.Mesh(new THREE.BoxGeometry(13.7,.16,.38),railAccent);stripe.position.set(half*7.65,.92,side*18.15);rink.add(stripe);
+     }
+    }
+    const rinkLine=(w,h,x,z)=>{const line=new THREE.Mesh(new THREE.PlaneGeometry(w,h),lineMat);line.rotation.x=-Math.PI/2;line.position.set(x,.09,z);rink.add(line);};
+    rinkLine(.16,34,0,0);rinkLine(27,.16,0,0);rinkLine(27,.12,0,-10);rinkLine(27,.12,0,10);
+    for(const side of [-1,1]){const circle=new THREE.Mesh(new THREE.TorusGeometry(3.2,.075,8,48),lineMat);circle.rotation.x=Math.PI/2;circle.position.set(side*7,.1,0);rink.add(circle);}
+    const centerCircle=new THREE.Mesh(new THREE.TorusGeometry(2.4,.09,8,48),lineMat);centerCircle.rotation.x=Math.PI/2;centerCircle.position.y=.1;rink.add(centerCircle);
+    // Tribune, panche e fari attorno alla pista.
+    for(const side of [-1,1]){
+     const stand=new THREE.Mesh(new THREE.BoxGeometry(5.2,.55,13),mat("#b98252"));stand.position.set(side*18.2,.28,-1);scene.add(stand);
+     for(let row=0;row<3;row++){const bench=new THREE.Mesh(new THREE.BoxGeometry(4.7,.22,1.05),row%2?railAccent:railMat);bench.position.set(side*18.2,.72+row*.36,-5+row*2.2);scene.add(bench);}
+     const lamp=new THREE.Group();lamp.position.set(side*17.8,0,-23);scene.add(lamp);
+     const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,6,8),mat("#80563b"));pole.position.y=3;lamp.add(pole);
+     const glow=new THREE.PointLight("#d9f7ff",1.3,16);glow.position.y=6.1;lamp.add(glow);
+     const bulb=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),new THREE.MeshBasicMaterial({color:"#fff5d5"}));bulb.position.y=6.1;lamp.add(bulb);
+    }
+    // Collisioni dei bordi, con varchi di ingresso sui lati corti.
+    colliders.push({type:"rect",x:-31.55,z:-43,hw:.4,hd:18},{type:"rect",x:-2.45,z:-43,hw:.4,hd:18},
+     {type:"rect",x:-24.65,z:-61.15,hw:6.85,hd:.4},{type:"rect",x:-9.35,z:-61.15,hw:6.85,hd:.4},
+     {type:"rect",x:-24.65,z:-24.85,hw:6.85,hd:.4},{type:"rect",x:-9.35,z:-24.85,hw:6.85,hd:.4});
+    addNpc("rullino","Rullino · Pattinatore di Arabnite",-22,-43,"#63c5d8","#f4d56e","Benvenuto sulla pista! Qui il ghiaccio è perfetto per provare curve, salti e pattinate veloci.","npc",{cityId:"arabnite",city:"Arabnite",faction:"Arabnite"});
+    addNpc("cervio","Cervio · Campione della Pista",-12,-43,"#b77a56","#e6d3a5","La pista è grande abbastanza per allenarsi. Segui le linee sul ghiaccio e prova uno scatto lungo il rettilineo.","npc",{cityId:"arabnite",city:"Arabnite",faction:"Arabnite"});
+   }
    const legacySpecials=activeCity.specials||ADVENTURE_CITY_SPECIALS[activeCity.id]||[];
    legacySpecials.forEach((item,index)=>addLegacyCitySpecial(activeCity,item,index));
    addTorsoGraffiti(activeCity);
@@ -693,7 +730,7 @@ const MAPS=[
    interactables.push({type:"frontier-lore",id:activeCity.id+"-frontier-lore",name:"Stele del Confine",dialogue:"La stele racconta le antiche storie della fazione "+activeCity.faction+" e indica i sentieri più remoti del distretto.",position:frontierMarker.position,cityId:activeCity.id,city:activeCity.city,faction:activeCity.faction});
    const scatterMat=mat(activeCity.accent);
    for(let i=0;i<16;i++){
-    const angle=i*2.399,distance=18+(i%3)*2,x=Math.cos(angle)*distance,z=-15+Math.sin(angle)*distance;
+    const angle=i*2.399,distance=18+(i%3)*2,x=Math.cos(angle)*distance,z=-15+Math.sin(angle)*distance;if(activeCity.id==="arabnite"&&x>-34&&x<0&&z>-63&&z<-23)continue;
     if(activeCity.biome==="forest"||activeCity.biome==="coffee"){tree(x,z,.65+(i%3)*.16);}
     else if(activeCity.biome==="lava"){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.8+(i%3)*.3),dark);rock.position.set(x,.5,z);rock.castShadow=true;scene.add(rock);const flame=new THREE.Mesh(new THREE.ConeGeometry(.18,.7,6),glow);flame.position.set(x,.9,z);scene.add(flame);}
     else if(activeCity.biome==="circuit"){const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,3+(i%3),8),scatterMat);p.position.set(x,1.6,z);scene.add(p);}
@@ -707,7 +744,7 @@ const MAPS=[
    }
    // Secondo anello di esplorazione: scenari coerenti con il bioma di ciascun distretto.
    for(let i=0;i<18;i++){
-    const angle=i*2.399963229728653,distance=9+(i%4)*2.1,x=Math.cos(angle)*distance,z=-43+Math.sin(angle)*distance;
+    const angle=i*2.399963229728653,distance=9+(i%4)*2.1,x=Math.cos(angle)*distance,z=-43+Math.sin(angle)*distance;if(activeCity.id==="arabnite"&&x>-34&&x<0&&z>-63&&z<-23)continue;
     if(activeCity.biome==="forest"||activeCity.biome==="coffee"){tree(x,z,.72+(i%3)*.14);}
     else if(activeCity.biome==="lava"){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1+(i%3)*.25),dark);rock.position.set(x,.55,z);rock.castShadow=true;scene.add(rock);const flame=new THREE.Mesh(new THREE.ConeGeometry(.22,.85,6),glow);flame.position.set(x,1.05,z);scene.add(flame);}
     else if(activeCity.biome==="circuit"){const p=new THREE.Mesh(new THREE.CylinderGeometry(.14,.24,3.2+(i%3),8),scatterMat);p.position.set(x,1.7,z);scene.add(p);}
