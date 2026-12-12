@@ -162,7 +162,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
         {(room.status==="battle"||room.status==="resolving"||terminal)&&<div style={{display:"flex",gap:7,justifyContent:"flex-end",flexWrap:"wrap",marginBottom:8}}>
           <button type="button" aria-label="Abbandona la prova" title="Abbandona la prova" disabled={busy||terminal} onClick={()=>setAbandonConfirm(true)} style={secondary}>🏳️</button>
           <button type="button" title="Log completo" onClick={()=>setShowFullLog(true)} style={secondary}>📜 LOG</button>
-          <button type="button" onClick={()=>setShowSognatori(true)} style={secondary}>SOGNATORI</button>
+          <button type="button" onClick={()=>setShowSognatori(true)} style={secondary}>🔎 SOGNATORI</button>
         </div>}
         {abandonConfirm&&<div role="dialog" aria-modal="true" style={{...card,marginBottom:10,borderColor:"#e99a8a",background:"#3d1c1c"}}>
           <strong>Abbandonare la Prova di Fiducia?</strong>
@@ -239,27 +239,12 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
             {(battle.last_turn_log||[]).filter(Boolean).map((line,i)=><p key={`${battle.turn}-${i}`} style={{fontSize:isMobile?11:12,lineHeight:1.45,margin:"3px 0",color:"#e5f1ed",fontWeight:600}}>{line}</p>)}
           </div>}
           <div style={{marginTop:isMobile?9:18,border:"2px solid #8bb9b0",borderRadius:isMobile?12:18,overflow:"hidden",background:"linear-gradient(180deg,#172c34,#10242b)",boxShadow:"inset 0 0 35px #0008"}}>
-            <div style={isMobile?{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gridTemplateRows:"auto minmax(280px,1fr) auto",gridTemplateAreas:'"enemyBench" "field" "allyBench"',minHeight:0}:{display:"grid",gridTemplateColumns:"minmax(92px,130px) minmax(0,1fr) minmax(92px,130px)",minHeight:330}}>
-              <aside style={{gridArea:isMobile?"allyBench":undefined,padding:isMobile?6:9,background:"linear-gradient(180deg,#173b2b,#10251d)",borderRight:isMobile?"none":"2px solid #83b49a",borderTop:isMobile?"2px solid #83b49a":undefined,display:"flex",flexDirection:isMobile?"row":"column",alignItems:isMobile?"center":undefined,gap:8,overflowX:isMobile?"auto":undefined,minWidth:0}}>
-                <div style={{color:"#bfe5c0",fontSize:isMobile?9:10,fontWeight:950,textAlign:"center",letterSpacing:1,minWidth:isMobile?72:undefined}}>PANCHINA ALLEATI</div>
-                {playerBench.map(s=><div key={s.id} style={{padding:5,minWidth:isMobile?68:undefined,flex:isMobile?"0 0 72px":undefined,borderRadius:9,background:"#ffffff12",border:"1px solid #9bcf9b55",textAlign:"center"}}>
-                  <div style={{height:isMobile?48:62,display:"grid",placeItems:"center",overflow:"hidden"}}><BattlePokemon s={s} side="player" mobileCompact={isMobile}/></div>
-                  <div style={{fontSize:9,color:"#d8efda",fontWeight:800}}>{displayName(s)}</div>
-                </div>)}
-                {!playerBench.length&&<div style={{fontSize:10,color:"#aeb9aa",textAlign:"center"}}>Nessuna riserva</div>}
-              </aside>
-              <main style={{gridArea:isMobile?"field":undefined,position:"relative",minWidth:0,minHeight:isMobile?280:undefined,padding:isMobile?5:10,display:"flex",alignItems:"stretch",justifyContent:"center",background:"radial-gradient(ellipse at center,#3d1c17,#100b0d 76%)"}}>
+            <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",minHeight:isMobile?280:330}}>
+              <main style={{position:"relative",minWidth:0,minHeight:isMobile?280:undefined,padding:isMobile?5:10,display:"flex",alignItems:"stretch",justifyContent:"center",background:"radial-gradient(ellipse at center,#3d1c17,#100b0d 76%)"}}>
                 <TrustTrialBraciombraArena allies={activeAllies} enemies={activeEnemies} mobile={isMobile}/>
               </main>
-              <aside style={{gridArea:isMobile?"enemyBench":undefined,padding:isMobile?6:9,background:"linear-gradient(180deg,#43221e,#291613)",borderLeft:isMobile?"none":"2px solid #d98a80",borderBottom:isMobile?"2px solid #d98a80":undefined,display:"flex",flexDirection:isMobile?"row":"column",alignItems:isMobile?"center":undefined,gap:8,overflowX:isMobile?"auto":undefined,minWidth:0}}>
-                <div style={{color:"#ffb2a1",fontSize:isMobile?9:10,fontWeight:950,textAlign:"center",letterSpacing:1,minWidth:isMobile?72:undefined}}>PANCHINA CUSTODI</div>
-                {enemyBench.map(s=><div key={s.id} style={{padding:5,minWidth:isMobile?68:undefined,flex:isMobile?"0 0 72px":undefined,borderRadius:9,background:"#ffffff12",border:"1px solid #d98a8055",textAlign:"center"}}>
-                  <div style={{height:isMobile?48:62,display:"grid",placeItems:"center",overflow:"hidden"}}><BattlePokemon s={s} side="enemy" mobileCompact={isMobile}/></div>
-                  <div style={{fontSize:9,color:"#ffd0c8",fontWeight:800}}>{displayName(s)}</div>
-                </div>)}
-                {!enemyBench.length&&<div style={{fontSize:10,color:"#d8b8b2",textAlign:"center"}}>Nessuna riserva</div>}
-              </aside>
             </div>
+             
             
           </div>
           {room.status==="battle"&&myActors.length>0&&<div style={{...card,marginTop:12}}>
@@ -316,24 +301,44 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
       {showSognatori&&<div role="dialog" aria-modal="true" aria-label="Statistiche Sognatori" style={{position:"fixed",inset:0,zIndex:121,display:"grid",placeItems:"center",padding:10,background:"#000d"}} onClick={()=>setShowSognatori(false)}>
         <section style={{...card,width:"min(96vw,760px)",maxHeight:"90dvh",overflowY:"auto",background:"#101d19",padding:14}} onClick={e=>e.stopPropagation()}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12,gap:8}}><strong style={{color:GOLD}}>SOGNATORI · STATISTICHE E ABILITÀ</strong><button type="button" style={secondary} onClick={()=>setShowSognatori(false)}>CHIUDI ✕</button></div>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:9}}>
-            {[...playerTeam,...enemyTeam].map(fighter=>{
-              const base=ROSTER.find(s=>s.id===(fighter.originalId||fighter.id))||fighter;
-              const stats=[["ATT",base.att,effAtt(fighter)],["DIF",base.dif,effDef(fighter)],["VEL",base.vel,effVel(fighter)]];
-              return <article key={fighter.id} style={{...card,borderColor:playerTeam.includes(fighter)?"#9bcf9b66":"#d98a8066"}}>
-                <strong style={{color:GOLD}}>{displayName(fighter)}</strong><div style={{fontSize:11,color:"#c5d0c2",marginTop:3}}>{fighter.tipo||base.tipo} · HP {fighter.hp}/{fighter.hpMax}</div>
-                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:5,marginTop:9}}>
-                  {stats.map(([label,original,current])=><div key={label} style={{background:"#ffffff0a",padding:6,borderRadius:7,fontSize:11,textAlign:"center"}}>
-                    <strong>{label}</strong><div style={{color:"#aeb9aa",marginTop:4}}>Base: {original??"—"}</div><div style={{color:GOLD}}>Attuale: {current}</div>
-                  </div>)}
-                </div>
-                <div style={{fontSize:11,marginTop:10}}><strong style={{color:GOLD}}>ABILITÀ · {base.abil||fighter.abil||"Non disponibile"}</strong>
-                  <p style={{margin:"5px 0",color:"#d8e6d9",lineHeight:1.45}}>{base.abilDesc||fighter.abilDesc||"Descrizione non disponibile."}</p>
-                  {fighter.abilityNullified&&<span style={{color:"#ffb2a1"}}>Abilità attualmente annullata</span>}
-                </div>
-              </article>;
-            })}
-          </div>
+          {[
+            {title:"ALLEATI",team:playerTeam,starters:activeAllies,color:"#9be2a7",background:"linear-gradient(145deg,#173b2b,#10251d)",border:"#70c88a"},
+            {title:"CUSTODI",team:enemyTeam,starters:activeEnemies,color:"#ffaaa0",background:"linear-gradient(145deg,#49211f,#2b1415)",border:"#e47c72"}
+          ].map(group=>{
+            const starters=new Set(group.starters.map(s=>s.id));
+            const ordered=[...group.team.filter(s=>starters.has(s.id)),...group.team.filter(s=>!starters.has(s.id))];
+            return <div key={group.title} style={{marginBottom:16}}>
+              <h3 style={{color:group.color,letterSpacing:2,fontSize:14,margin:"4px 0 9px"}}>{group.title}</h3>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:9}}>
+                {ordered.map(fighter=>{
+                  const base=ROSTER.find(s=>s.id===(fighter.originalId||fighter.id))||fighter;
+                  const isStarter=starters.has(fighter.id);
+                  const stats=[["ATT",base.att,effAtt(fighter)],["DIF",base.dif,effDef(fighter)],["VEL",base.vel,effVel(fighter)]];
+                  const artwork=base.img||fighter.img||fighter.artwork||fighter.image;
+                  return <article key={fighter.id} style={{...card,borderColor:group.border,background:group.background}}>
+                    <div style={{display:"flex",alignItems:"center",gap:10}}>
+                      {artwork?<img src={artwork} alt={displayName(fighter)} loading="lazy" style={{width:66,height:66,objectFit:"contain",borderRadius:9,background:"#0005",flex:"0 0 66px"}}/>:<div style={{width:66,height:66,display:"grid",placeItems:"center",borderRadius:9,background:"#0005",fontSize:24}}>✨</div>}
+                      <div style={{minWidth:0}}>
+                        <strong style={{color:"#fff4df",display:"block"}}>{displayName(fighter)}</strong>
+                        <span style={{fontSize:10,color:group.color,fontWeight:900}}>{isStarter?"TITOLARE":"PANCHINARO"}</span>
+                        <div style={{fontSize:11,color:"#d7d9d0",marginTop:3}}>{fighter.tipo||base.tipo} · HP {fighter.hp}/{fighter.hpMax}</div>
+                      </div>
+                    </div>
+                    <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:5,marginTop:9}}>
+                      {stats.map(([label,original,current])=><div key={label} style={{background:"#0003",padding:6,borderRadius:7,fontSize:11,textAlign:"center"}}>
+                        <strong>{label}</strong><div style={{color:"#d4d7cf",marginTop:4}}>Base: {original??"—"}</div><div style={{color:group.color,fontWeight:900}}>Attuale: {current}</div>
+                      </div>)}
+                    </div>
+                    <div style={{fontSize:11,marginTop:10}}>
+                      <strong style={{color:group.color}}>ABILITÀ · {base.abil||fighter.abil||"Non disponibile"}</strong>
+                      <p style={{margin:"5px 0",color:"#e3e7df",lineHeight:1.45}}>{base.abilDesc||fighter.abilDesc||"Descrizione non disponibile."}</p>
+                      {fighter.abilityNullified&&<span style={{color:"#ffb2a1"}}>Abilità attualmente annullata</span>}
+                    </div>
+                  </article>;
+                })}
+              </div>
+            </div>;
+          })}
         </section>
       </div>}
       {showFullLog&&<div role="dialog" aria-modal="true" style={{position:"fixed",inset:0,zIndex:120,display:"grid",placeItems:"center",padding:10,background:"#000d"}} onClick={()=>setShowFullLog(false)}>
