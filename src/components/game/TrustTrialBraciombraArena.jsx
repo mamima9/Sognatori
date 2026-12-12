@@ -282,7 +282,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
               const end = targetModel.getWorldPosition(new THREE.Vector3());
               start.y += 1.35;
               end.y += 1.25;
-              const color = factionColor(visualEvent.faction || attackerModel.userData.factionColor);
+              const color = PORTAL_COLORS[visualEvent.faction] || attackerModel.userData.factionColor || "#d6b77a";
               const damage = Math.max(0, Number(visualEvent.dmg) || 0);
               const size = 0.55 + Math.min(damage, 24) * 0.045;
               const orb = new THREE.Group();
