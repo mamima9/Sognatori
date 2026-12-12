@@ -475,6 +475,7 @@ const RUNE_PORTAL = { x: 2180, y: 1200, radius: 190 };
 const AMARGENTA_SPAWN = { x: 320, y: 1200 }; // punto di ritorno sul lato Natura
 const AMARGENTA_CITY_SPAWN = { x: 1190, y: 1200 }; // ingresso ovest della città, dentro la scena
 const MAP_SPAWN = { x: 1800, y: 320 };
+const BRACIOMBRA_SPAWN = { x: 1800, y: 1120 };
 const MAP_SOUTH_SPAWN = { x: 1800, y: 2080 };
 
 // Amargenta resta fuori dagli 11 Capi della campagna: è accessibile soltanto a Bibito.
@@ -1559,8 +1560,8 @@ const [message, setMessage] = useState("");
   const activeWildAreaBases = ADVENTURE_WILD_AREAS.filter((area) => area.faction === activeCity.faction);
   const activeWildAreas = activeWildAreaBases.map((area) => ({
     ...area,
-    x: area.id === "wild-demone-thermal" ? 900 : area.id === "wild-demone-lotus" ? 3600 : area.faction === "Demone" ? 6200 : 1800,
-    y: area.faction === "Demone" ? (area.id === "wild-demone-lotus" ? 650 : 1800) : 760,
+    x: area.id === "wild-demone-thermal" ? 1200 : area.id === "wild-demone-lotus" ? 1800 : area.faction === "Demone" ? 2400 : 1800,
+    y: area.faction === "Demone" ? (area.id === "wild-demone-lotus" ? 650 : 1120) : 760,
   }));
   const activeWildArea = activeWildAreas[0] || { ...ADVENTURE_WILD_AREAS[0], x: 1800, y: 760 };
 
@@ -2116,7 +2117,9 @@ const [message, setMessage] = useState("");
       const cam =
         cameraRef.current;
 
-      const scale = Math.min(w / 1100, h / 825);
+      const scale = activeMapId === "demone"
+        ? Math.min(w / 1550, h / 1050)
+        : Math.min(w / 1100, h / 825);
       // Amargenta adotta una proiezione obliqua dimetrica; le altre mappe
       // mantengono esattamente la camera ortogonale precedente.
       const amaroProjection = activeMapId === "amaro"
@@ -2588,14 +2591,14 @@ const [message, setMessage] = useState("");
       // viene già reclutato o non viene restituito dal filtro dei residenti.
       if (activeMapId === "demone") {
         const braciombraHabitats = [
-          { id: "wild-demone-thermal", x: 900, y: 1800, radius: 720, color: "#55c6c2", biome: "thermal", name: "Laghetto delle Acque Termali" },
-          { id: "wild-demone-lotus", x: 3600, y: 650, radius: 680, color: "#66517d", biome: "black-lotus", name: "Prato dei Loti Neri" },
-          { id: "wild-demone", x: 6200, y: 1800, radius: 820, color: "#c65b4b", biome: "ash", name: "Vulcano delle Ceneri" },
+          { id: "wild-demone-thermal", x: 1200, y: 1120, radius: 300, color: "#55c6c2", biome: "thermal", name: "Laghetto delle Acque Termali" },
+          { id: "wild-demone-lotus", x: 1800, y: 650, radius: 300, color: "#66517d", biome: "black-lotus", name: "Prato dei Loti Neri" },
+          { id: "wild-demone", x: 2400, y: 1120, radius: 340, color: "#c65b4b", biome: "ash", name: "Vulcano delle Ceneri" },
         ];
         braciombraHabitats.forEach((habitat) => drawWildArea(ctx, habitat));
-        drawSognatoreHabitat(ctx, "shoboshi", "Demone", 900, 1800, "Laghetto delle Acque Termali");
-        drawSognatoreHabitat(ctx, "pepe", "Demone", 3600, 650, "Prato dei Loti Neri");
-        drawSognatoreHabitat(ctx, "cenere", "Demone", 6200, 1800, "Vulcano delle Ceneri");
+        drawSognatoreHabitat(ctx, "shoboshi", "Demone", 1200, 1120, "Laghetto delle Acque Termali");
+        drawSognatoreHabitat(ctx, "pepe", "Demone", 1800, 650, "Prato dei Loti Neri");
+        drawSognatoreHabitat(ctx, "cenere", "Demone", 2400, 1120, "Vulcano delle Ceneri");
       }
 
       }
