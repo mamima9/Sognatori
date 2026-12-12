@@ -77,6 +77,8 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
   const [loading, setLoading] = useState(true);
   const allFighters = [...allies.map((fighter) => ({ fighter, side: "player" })), ...enemies.map((fighter) => ({ fighter, side: "enemy" }))].filter((entry) => entry.fighter);
   const signature = allFighters.map(({ fighter, side }) => side + ":" + (fighter.originalId || fighter.id)).join("|");
+  const fighterStateRef = useRef(new Map());
+  fighterStateRef.current = new Map(allFighters.map(({fighter})=>[fighter.id,{hp:Number(fighter.hp)||0,fainted:Boolean(fighter.fainted)}]));
 
   useEffect(() => {
     const host = hostRef.current;
@@ -140,6 +142,8 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         // Gli alleati sono sul lato vicino e guardano i Custodi; i Custodi guardano gli alleati.\n        model.rotation.y = isAlly ? Math.PI : 0;
         model.userData.baseY = 0;
         fightersGroup.add(model);
+        model.userData.fighterId = fighter.id;
+        model.userData.exitProgress = 0;
         loadedModels.push(model);
       } catch (error) {
         failed.push(fighter.id);
@@ -154,8 +158,15 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         if (cancelled || !renderer) return;
         const elapsed = clock.getElapsedTime();
         loadedModels.forEach((model, index) => {
+          const fighterState=fighterStateRef.current.get(model.userData.fighterId);
+          const isDefeated=Boolean(fighterState?.fainted);
+          model.userData.exitProgress=THREE.MathUtils.damp(model.userData.exitProgress,isDefeated?1:0,5,1/60);
+          const exit=model.userData.exitProgress;
+          model.visible=exit<0.995;
+          model.scale.setScalar(Math.max(0.001,1-exit));
+          model.position.y = model.userData.baseY + Math.sin(elapsed * 1.8 + index * 1.2) * 0.025 - exit*0.55;
+          model.traverse(node=>{if(node.isMesh){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(material=>{if(material){material.transparent=exit>0;material.opacity=1-exit;}});}});
           model.userData.updateAnimation?.(elapsed, false);
-          model.position.y = model.userData.baseY + Math.sin(elapsed * 1.8 + index * 1.2) * 0.025;
         });
         renderer.render(scene, camera);
         frame = requestAnimationFrame(animate);
