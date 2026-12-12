@@ -129,8 +129,9 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     let observer = null;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(mobile ? 43 : 40, 1, 0.1, 100);
-    camera.position.set(mobile ? 0.4 : 0.2, mobile ? 6.2 : 5.5, mobile ? 17.8 : 16.8);
-    camera.lookAt(0, 1.25, -1.5);
+    // Inquadra entrambe le coppie anche sugli schermi stretti.
+    camera.position.set(0, mobile ? 7.1 : 6.2, mobile ? 21.2 : 18.8);
+    camera.lookAt(0, 1.15, -1.0);
     makeArena(scene);
     const fightersGroup = new THREE.Group();
     scene.add(fightersGroup);
@@ -172,20 +173,25 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
       try {
         const id = fighter.originalId || fighter.id;
         if (!isAdventureGLBCharacter(id)) throw new Error("GLB non configurato: " + id);
-        const model = await loadAdventureGLBModel(id, { targetHeight: 2.5 });
+        const model = await loadAdventureGLBModel(id, { targetHeight: mobile ? 2.25 : 2.5 });
         if (cancelled) { disposeObject(model); return; }
         const isAlly = side === "player";
         const sideIndex = allFighters.slice(0, index).filter((entry) => entry.side === side).length;
+        // Due coppie leggibili e simmetriche: nessun modello ai margini o sovrapposto.
         const formations = isAlly
-          ? [[-5.0, 0, 4.0], [2.4, 0, 2.0]]
-          : [[-1.6, 0, -5.2], [5.0, 0, -3.3]];
+          ? [[-4.1, 0, 4.1], [4.1, 0, 4.1]]
+          : [[-4.1, 0, -4.7], [4.1, 0, -4.7]];
         const position = formations[sideIndex] || formations[0];
         model.position.set(...position);
-        // Gli alleati sono sul lato vicino e guardano i Custodi; i Custodi guardano gli alleati.\n        model.rotation.y = isAlly ? Math.PI : 0;
+        // Il fronte dei GLB è orientato verso -Z: gli alleati guardano il fondo,
+        // i Custodi guardano verso la squadra avversaria.
+        model.rotation.y = isAlly ? 0 : Math.PI;
         model.userData.baseY = 0;
+        model.userData.baseRotationZ = 0;
+        model.userData.isAlly = isAlly;
         fightersGroup.add(model);
         model.userData.fighterId = fighter.id;
-        model.userData.exitProgress = 0;
+        model.userData.koProgress = 0;
         loadedModels.push(model);
       } catch (error) {
         failed.push(fighter.id);
@@ -202,12 +208,16 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         loadedModels.forEach((model, index) => {
           const fighterState=fighterStateRef.current.get(model.userData.fighterId);
           const isDefeated=Boolean(fighterState?.fainted);
-          model.userData.exitProgress=THREE.MathUtils.damp(model.userData.exitProgress,isDefeated?1:0,5,1/60);
-          const exit=model.userData.exitProgress;
-          model.visible=exit<0.995;
-          model.scale.setScalar(Math.max(0.001,1-exit));
-          model.position.y = model.userData.baseY + Math.sin(elapsed * 1.8 + index * 1.2) * 0.025 - exit*0.55;
-          model.traverse(node=>{if(node.isMesh){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(material=>{if(material){material.transparent=exit>0;material.opacity=1-exit;}});}});
+          // Il KO è una vera caduta: il modello resta in scena per tutta la
+          // battuta "RIBALTATO" e viene rimosso solo quando il frame d'ingresso
+          // del sostituto aggiorna la formazione.
+          model.userData.koProgress=THREE.MathUtils.damp(model.userData.koProgress,isDefeated?1:0,3.8,1/60);
+          const ko=model.userData.koProgress;
+          model.visible=true;
+          model.scale.setScalar(1-ko*0.06);
+          model.rotation.z=(model.userData.isAlly?1:-1)*ko*1.12;
+          model.rotation.x=-ko*0.18;
+          model.position.y = model.userData.baseY + Math.sin(elapsed * 1.8 + index * 1.2) * 0.025 - ko*0.42;
           model.userData.updateAnimation?.(elapsed, false);
         });
         renderer.render(scene, camera);
@@ -223,9 +233,9 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     };
   }, [signature, mobile]);
 
-  return <div style={{ position: "relative", width: "100%", height: mobile ? "min(52vh,410px)" : 450, minHeight: mobile ? 300 : 380, overflow: "hidden", borderRadius: 12, background: "linear-gradient(180deg,#b8cbd0,#4d86c8)", border: "1px solid #d5e9f5" }}>
+  return <div style={{ position: "relative", width: "100%", height: mobile ? "min(58vh,440px)" : 450, minHeight: mobile ? 320 : 380, overflow: "hidden", borderRadius: 12, background: "linear-gradient(180deg,#b8cbd0,#4d86c8)", border: "1px solid #d5e9f5" }}>
     <div ref={hostRef} style={{ position: "absolute", inset: 0 }} />
-    <div style={{ position: "absolute", top: 10, right: 10, width: "min(34%,220px)", display: "grid", gridTemplateColumns: "1fr", gap: 6, pointerEvents: "none" }}>
+    <div style={{ position: "absolute", top: 8, right: 8, width: "min(48%,300px)", display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5, pointerEvents: "none" }}>
       {enemies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="enemy" />)}
     </div>
     <div style={{ position: "absolute", left: 8, bottom: 8, width: "min(48%,300px)", display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5, pointerEvents: "none" }}>
