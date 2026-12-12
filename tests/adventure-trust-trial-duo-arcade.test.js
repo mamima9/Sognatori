@@ -99,7 +99,7 @@ test("KO replacement is a free intra-turn action and turn damage is revealed eve
   assert.match(lobby, /mode:"replace",roomId,actorId:actor\.id,targetId:target\.id/);
   assert.match(lobby, /if\(!actorAlive\)\{if\(replacementPhaseReady\)replaceFaintedActor\(actor,candidate\);\}/);
   assert.match(lobby, /const effectiveTurnCursor=playedTurnKey===turnEventKey\?turnEventCursor:0/);
-  assert.match(lobby, /const currentTurnFrame=turnEventKey\?turnFrames\[effectiveTurnCursor\]:null/);
+  assert.match(lobby, /const currentTurnFrame=turnEventKey\?eventFrames\[effectiveTurnCursor\]:null/);
   assert.match(engine, /last_turn_start_enemy_ids: enemyIdsBeforeSwitch/);
 });
 
