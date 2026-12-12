@@ -148,15 +148,23 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const isPlayingTurnEvents=Boolean(turnEventKey)&&effectiveTurnCursor<turnEvents.length;
   // Durante la sequenza mantieni in arena gli stessi titolari che erano in campo
   // prima della risoluzione. Il Custode KO resta visibile fino al frame d'ingresso.
+  const resolveFrameSwitch=(team,frame)=>{
+    if(frame?.kind==="switch"&&frame.incomingId&&frame.outgoingId){
+      return {incoming:team.find(s=>s.id===frame.incomingId),outgoing:team.find(s=>s.id===frame.outgoingId)};
+    }
+    const match=String(frame?.text||"").match(/^Entra\\s+(.+?)\\s+al posto di\\s+(.+?)\\.$/i);
+    if(match)return {incoming:team.find(s=>displayName(s)===match[1].trim()),outgoing:team.find(s=>displayName(s)===match[2].trim())};
+    const alternate=String(frame?.text||"").match(/^(.+?)\\s+lascia il campo\\.\\s*Entra\\s+(.+?)\\.$/i);
+    if(alternate)return {incoming:team.find(s=>displayName(s)===alternate[2].trim()),outgoing:team.find(s=>displayName(s)===alternate[1].trim())};
+    return null;
+  };
   const inferTurnStartIds=(team,currentIds)=>{
     const ids=[...currentIds];
     [...turnFrames].reverse().forEach(frame=>{
-      const match=String(frame.text||"").match(/^Entra\\s+(.+?)\\s+al posto di\\s+(.+?)\\.$/i);
-      if(!match)return;
-      const incoming=team.find(s=>displayName(s)===match[1].trim());
-      const outgoing=team.find(s=>displayName(s)===match[2].trim());
-      const slot=ids.indexOf(incoming?.id);
-      if(slot>=0&&outgoing)ids[slot]=outgoing.id;
+      const change=resolveFrameSwitch(team,frame);
+      if(!change?.incoming||!change?.outgoing)return;
+      const slot=ids.indexOf(change.incoming.id);
+      if(slot>=0)ids[slot]=change.outgoing.id;
     });
     return ids;
   };
@@ -165,12 +173,10 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const advanceEventLineup=(team,startIds)=>{
     const ids=[...startIds];
     turnFrames.slice(0,effectiveTurnCursor+1).forEach(frame=>{
-      const match=String(frame.text||"").match(/^Entra\\s+(.+?)\\s+al posto di\\s+(.+?)\\.$/i);
-      if(!match)return;
-      const incoming=team.find(s=>displayName(s)===match[1].trim());
-      const outgoing=team.find(s=>displayName(s)===match[2].trim());
-      const slot=ids.indexOf(outgoing?.id);
-      if(slot>=0&&incoming)ids[slot]=incoming.id;
+      const change=resolveFrameSwitch(team,frame);
+      if(!change?.incoming||!change?.outgoing)return;
+      const slot=ids.indexOf(change.outgoing.id);
+      if(slot>=0)ids[slot]=change.incoming.id;
     });
     return ids;
   };
