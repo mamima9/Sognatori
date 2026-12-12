@@ -97,8 +97,8 @@ test("KO replacement is a free intra-turn action and turn damage is revealed eve
   assert.match(engine, /last_turn_frames: frames/);
   assert.match(engine, /last_turn_start_hp: turnStartHp/);
   assert.match(lobby, /mode:"replace",roomId,actorId:actor\.id,targetId:target\.id/);
-  assert.match(lobby, /if\(!actorAlive\)replaceFaintedActor\(actor,candidate\);else sendAction/);
-  assert.match(lobby, /eventHp=playedTurnKey===turnEventKey/);
+  assert.match(lobby, /if\(!actorAlive\)\{if\(replacementPhaseReady\)replaceFaintedActor\(actor,candidate\);\}/);
+  assert.match(lobby, /const currentTurnFrame=playedTurnKey===turnEventKey\?turnFrames\[turnEventCursor\]:null/);
 });
 
 test("Trust Trial arena HUD shows Custodian health in the top-right and keeps the arena unobstructed", () => {
