@@ -18,47 +18,87 @@ const disposeObject = (root) => {
 function makeArena(scene) {
   const group = new THREE.Group();
   scene.add(group);
-  const mat = (color, roughness = 0.86, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
-  const basalt = mat("#51464a");
-  const basaltEdge = mat("#756267");
-  const lava = mat("#ff5a16", 0.35, { emissive: "#ff3b08", emissiveIntensity: 2.2 });
-  const ember = mat("#ffb347", 0.3, { emissive: "#ff6a1a", emissiveIntensity: 1.5 });
-  const darkRed = mat("#743333");
-  const gold = mat("#b77a38", 0.42, { metalness: 0.45 });
-  const floor = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 12.4, 0.65, 12), basalt);
-  floor.position.y = -0.36;
-  group.add(floor);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(9.7, 0.16, 8, 64), gold);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.02;
-  group.add(ring);
-  const inner = new THREE.Mesh(new THREE.CircleGeometry(9.45, 12), mat("#625157", 0.92));
-  inner.rotation.x = -Math.PI / 2;
-  inner.position.y = -0.015;
-  group.add(inner);
-  // Cracked lava seams around the fighting platform.
-  for (let i = 0; i < 12; i++) {
-    const angle = (i / 12) * Math.PI * 2;
-    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 2.0 + (i % 3) * 0.55), lava);
-    seam.position.set(Math.cos(angle) * 7.7, 0.015, Math.sin(angle) * 7.7);
-    seam.rotation.y = -angle;
-    group.add(seam);
+  const material = (color, roughness = 0.82, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
+  const blue = material("#1764ee", 0.72);
+  const blueEdge = material("#0e3fae", 0.85);
+  const green = material("#238b43", 0.9);
+  const white = material("#f5fbff", 0.7, { emissive: "#d9efff", emissiveIntensity: 0.12 });
+  const metal = material("#66747b", 0.58, { metalness: 0.42 });
+  const darkMetal = material("#303a43", 0.7, { metalness: 0.25 });
+  const red = material("#f0444c", 0.35, { emissive: "#e51d36", emissiveIntensity: 1.15 });
+  const glass = material("#a9d8e8", 0.22, { metalness: 0.15, transparent: true, opacity: 0.42 });
+
+  // Campo rettangolare blu, con fascia verde e linee bianche in stile stadio Pokémon.
+  const base = new THREE.Mesh(new THREE.BoxGeometry(25, 0.55, 27), green);
+  base.position.set(0, -0.42, -1);
+  group.add(base);
+  const court = new THREE.Mesh(new THREE.BoxGeometry(20, 0.12, 22), blue);
+  court.position.set(0, -0.1, -1);
+  group.add(court);
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(20.35, 0.08, 22.35), blueEdge);
+  edge.position.set(0, -0.18, -1);
+  group.add(edge);
+
+  const line = (x, z, width, depth) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, 0.025, depth), white);
+    mesh.position.set(x, -0.025, z);
+    group.add(mesh);
+  };
+  line(0, -12, 20, 0.12);
+  line(0, 10, 20, 0.12);
+  line(-10, -1, 0.12, 22);
+  line(10, -1, 0.12, 22);
+  line(0, -1, 20, 0.11);
+  const centerCircle = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.055, 8, 48), white);
+  centerCircle.rotation.x = Math.PI / 2;
+  centerCircle.position.set(0, -0.018, -1);
+  group.add(centerCircle);
+
+  // Parete tecnologica sul fondo: pannelli metallici e portale rosso integrato.
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(25, 8, 0.65), metal);
+  wall.position.set(0, 3.65, -14.5);
+  group.add(wall);
+  const wallInset = new THREE.Mesh(new THREE.BoxGeometry(19.5, 5.7, 0.12), darkMetal);
+  wallInset.position.set(0, 3.65, -14.12);
+  group.add(wallInset);
+  for (let i = 0; i < 13; i++) {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.32, 4.9, 0.08), material(i % 2 ? "#52616b" : "#74818a", 0.7));
+    panel.position.set(-8.1 + i * 1.35, 3.55, -14.02);
+    group.add(panel);
+    for (let j = 0; j < 3; j++) {
+      const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), glass);
+      bolt.position.set(-8.1 + i * 1.35, 1.65 + j * 1.7, -13.94);
+      group.add(bolt);
+    }
   }
-  // Arena libera: niente pali o portali che ostacolino la visuale dei combattenti.
-  const ambient = new THREE.HemisphereLight("#fff1d8", "#514047", 2.15);
-  scene.add(ambient);
-  const key = new THREE.DirectionalLight("#fff1d8", 3.4);
-  key.position.set(-5, 12, 9);
+  const portalFrame = new THREE.Mesh(new THREE.BoxGeometry(5.2, 5.8, 0.42), material("#c8d0d5", 0.42, { metalness: 0.55 }));
+  portalFrame.position.set(6.7, 2.85, -13.72);
+  group.add(portalFrame);
+  const portalDark = new THREE.Mesh(new THREE.BoxGeometry(4.35, 4.95, 0.16), darkMetal);
+  portalDark.position.set(6.7, 2.8, -13.46);
+  group.add(portalDark);
+  [-1, 1].forEach(side => {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.13, 10, 48, Math.PI * 0.82), red);
+    arc.position.set(6.7 + side * 0.7, 2.75, -13.32);
+    arc.rotation.z = side === -1 ? Math.PI / 2 : -Math.PI / 2;
+    group.add(arc);
+  });
+  const portalTop = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.18, 0.16), red);
+  portalTop.position.set(6.7, 5.35, -13.3);
+  group.add(portalTop);
+
+  // Illuminazione neutra e molto più chiara, come un campo indoor televisivo.
+  scene.background = new THREE.Color("#b8cbd0");
+  scene.fog = new THREE.Fog("#b8cbd0", 35, 70);
+  scene.add(new THREE.HemisphereLight("#ffffff", "#8298a6", 2.35));
+  const key = new THREE.DirectionalLight("#fffdf2", 3.15);
+  key.position.set(-6, 14, 8);
   scene.add(key);
-  const red = new THREE.PointLight("#ff6a38", 115, 27, 2);
-  red.position.set(0, 3.4, -5);
-  scene.add(red);
-  const orange = new THREE.PointLight("#ffc16b", 105, 25, 2);
-  orange.position.set(0, 2.5, 5);
-  scene.add(orange);
+  const fill = new THREE.DirectionalLight("#d9edff", 1.55);
+  fill.position.set(8, 9, -8);
+  scene.add(fill);
   return group;
 }
-
 function FighterTag({ fighter, side }) {
   if (!fighter) return null;
   const hp = Math.max(0, Math.min(Number(fighter.hpMax) || 1, Number(fighter.hp) || 0));
@@ -88,11 +128,9 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     let renderer = null;
     let observer = null;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#302126");
-    scene.fog = new THREE.Fog("#302126", 29, 58);
-    const camera = new THREE.PerspectiveCamera(mobile ? 46 : 43, 1, 0.1, 90);
-    camera.position.set(1.2, mobile ? 6.4 : 5.8, mobile ? 19.5 : 18.5);
-    camera.lookAt(0, 1.05, 0);
+    const camera = new THREE.PerspectiveCamera(mobile ? 43 : 40, 1, 0.1, 100);
+    camera.position.set(mobile ? 0.4 : 0.2, mobile ? 6.2 : 5.5, mobile ? 17.8 : 16.8);
+    camera.lookAt(0, 1.25, -1.5);
     makeArena(scene);
     const fightersGroup = new THREE.Group();
     scene.add(fightersGroup);
@@ -138,7 +176,11 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         if (cancelled) { disposeObject(model); return; }
         const isAlly = side === "player";
         const sideIndex = allFighters.slice(0, index).filter((entry) => entry.side === side).length;
-        model.position.set(isAlly ? -3.8 + sideIndex * 1.55 : 3.8 - sideIndex * 1.55, 0, isAlly ? 2.35 - sideIndex * 0.75 : -2.35 + sideIndex * 0.75);
+        const formations = isAlly
+          ? [[-5.0, 0, 4.0], [2.4, 0, 2.0]]
+          : [[-1.6, 0, -5.2], [5.0, 0, -3.3]];
+        const position = formations[sideIndex] || formations[0];
+        model.position.set(...position);
         // Gli alleati sono sul lato vicino e guardano i Custodi; i Custodi guardano gli alleati.\n        model.rotation.y = isAlly ? Math.PI : 0;
         model.userData.baseY = 0;
         fightersGroup.add(model);
@@ -147,7 +189,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         loadedModels.push(model);
       } catch (error) {
         failed.push(fighter.id);
-        console.warn("Braciombra arena: GLB non caricato", fighter.id, error);
+        console.warn("Arena 3D: GLB non caricato", fighter.id, error);
       }
     })).then(() => {
       if (cancelled) return;
@@ -181,7 +223,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     };
   }, [signature, mobile]);
 
-  return <div style={{ position: "relative", width: "100%", height: mobile ? "min(52vh,410px)" : 450, minHeight: mobile ? 300 : 380, overflow: "hidden", borderRadius: 12, background: "radial-gradient(ellipse at 50% 42%,#9a6549,#49343a 70%,#21191f)", border: "1px solid #f1c58a99" }}>
+  return <div style={{ position: "relative", width: "100%", height: mobile ? "min(52vh,410px)" : 450, minHeight: mobile ? 300 : 380, overflow: "hidden", borderRadius: 12, background: "linear-gradient(180deg,#b8cbd0,#4d86c8)", border: "1px solid #d5e9f5" }}>
     <div ref={hostRef} style={{ position: "absolute", inset: 0 }} />
     <div style={{ position: "absolute", top: 10, right: 10, width: "min(34%,220px)", display: "grid", gridTemplateColumns: "1fr", gap: 6, pointerEvents: "none" }}>
       {enemies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="enemy" />)}
@@ -189,7 +231,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     <div style={{ position: "absolute", left: 8, bottom: 8, width: "min(48%,300px)", display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5, pointerEvents: "none" }}>
       {allies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="player" />)}
     </div>
-    {loading && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#f2c18a", fontSize: 11, fontWeight: 900, letterSpacing: 2, background: "#100b0dcc" }}>PREPARAZIONE ARENA DI BRACIOMBRA…</div>}
+    {loading && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#f2c18a", fontSize: 11, fontWeight: 900, letterSpacing: 2, background: "#100b0dcc" }}>PREPARAZIONE ARENA…</div>}
     {!loading && failedIds.length > 0 && <div style={{ position: "absolute", top: 35, left: 8, right: 8, textAlign: "center", color: "#ffd1b9", fontSize: 10, background: "#4b1718dd", padding: 6, borderRadius: 7 }}>Alcuni GLB non sono disponibili: controlla il registro modelli.</div>}
   </div>;
 }
