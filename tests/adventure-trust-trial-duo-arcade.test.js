@@ -110,3 +110,15 @@ test("Trust Trial arena HUD shows Custodian health in the top-right and keeps th
   assert.doesNotMatch(arena, /const gate =/);
   assert.match(arena, /model\.rotation\.y = isAlly \? Math\.PI : 0/);
 });
+
+
+test("simultaneous player switches use one bench snapshot and never recycle a teammate who just left the field", () => {
+  assert.match(engine, /const originalActive = \[\.\.\.active\]/);
+  assert.match(engine, /const originalBench = \[\.\.\.bench\]/);
+  assert.match(engine, /const usedBenchIndexes = new Set<number>\(\)/);
+  assert.match(engine, /usedBenchIndexes\.has\(benchIndex\)/);
+  assert.match(engine, /planned\.forEach\(\(\{ slot, benchIndex, outgoing, incoming \}\) =>/);
+  assert.match(engine, /planned\.forEach\(\(\{ outgoing, incoming \}\) =>/);
+  assert.ok(engine.indexOf("planned.forEach(({ slot, benchIndex, outgoing, incoming }) =>") < engine.indexOf("planned.forEach(({ outgoing, incoming }) =>"),
+    "all active and bench slots must be updated before entry abilities are processed");
+});
