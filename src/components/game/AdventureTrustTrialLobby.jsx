@@ -144,8 +144,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const removedIds=currentTurnFrame?.removedIds||((playedTurnKey===turnEventKey&&turnEventCursor>=turnEvents.length)?(turnFrames.at(-1)?.removedIds||[]):[]);
   const arenaAllies=eventHp?activeAllies.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp,fainted:removedIds.includes(fighter.id)})):activeAllies;
   const arenaEnemies=eventHp?activeEnemies.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp,fainted:removedIds.includes(fighter.id)})):activeEnemies;
-  const replacementPhaseReady=!isPlayingTurnEvents&&Boolean(turnEventKey);
   const isPlayingTurnEvents=Boolean(turnEventKey)&&playedTurnKey===turnEventKey&&turnEventCursor<turnEvents.length;
+  const replacementPhaseReady=!isPlayingTurnEvents&&Boolean(turnEventKey);
   useEffect(()=>{
     if(!turnEventKey)return;
     if(playedTurnKey!==turnEventKey){
