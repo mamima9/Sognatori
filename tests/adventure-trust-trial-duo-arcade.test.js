@@ -45,7 +45,7 @@ test("the shared battle engine keeps four Sognatori in the roster but only two a
   assert.match(engine, /activePlayerTeam\.forEach/);
   assert.match(engine, /activeEnemyTeam\.forEach/);
   assert.doesNotMatch(lobby, /BATTAGLIA 2V2/, "the retired battle header stays hidden during Trust Trial");
-  assert.match(lobby, /SCELTA DEI TITOLARI/);
+  assert.match(lobby, /Scegliete insieme i 2 titolari da schierare/);
   assert.match(lobby, /CONFERMA LA SCELTA CONDIVISA/);
   assert.match(lobby, /active_sognatori_confirmed/);
   assert.match(lobby, /PANCHINA ALLEATI/);
