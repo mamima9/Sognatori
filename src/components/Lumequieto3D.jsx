@@ -89,6 +89,33 @@ const MAPS=[
    const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.78*s,1),leaf2);crown.position.set(x,2.55*s,z);crown.castShadow=true;scene.add(crown);
    colliders.push({x,z,r:1.05*s});
   }
+  // Arabnite ha una flora desertica propria, con silhouette alternate e riconoscibili.
+  function arabniteVegetation(x,z,s=1,variant=0){
+   const greens=["#4f9b58","#65a85d","#3f8750","#79a85b","#568b49"];
+   const cactusGreen=mat(greens[variant%5]),cactusLight=mat("#a8c96d"),flower=mat(variant%2?"#f28a62":"#f5c45d"),bark=mat("#79513a"),fruit=mat("#d94f83");
+   const add=(geometry,material,px,py,pz,rz=0)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x+px*s,py*s,z+pz*s);mesh.rotation.z=rz;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;};
+   if(variant%5===0){
+    add(new THREE.CylinderGeometry(.34,.48,3.1,9),cactusGreen,0,1.55,0);
+    add(new THREE.SphereGeometry(.35,10,8),cactusGreen,0,3.08,0);
+    for(const side of [-1,1]){add(new THREE.CylinderGeometry(.14,.18,1.05,8),cactusGreen,side*.42,1.95,0,side*.58);add(new THREE.CylinderGeometry(.14,.16,.7,8),cactusGreen,side*.68,2.38,0,side*.12);}
+    add(new THREE.SphereGeometry(.13,8,8),flower,0,3.25,0);
+   }else if(variant%5===1){
+    for(const [px,py,rz] of [[0,.85,0],[-.55,1.25,-.22],[.55,1.3,.2],[0,1.7,.08]]){const pad=add(new THREE.SphereGeometry(.52,10,8),cactusGreen,px,py,0,rz);pad.scale.set(.72,1.05,.24);}
+    for(const [px,py] of [[-.58,1.7],[.52,1.75],[.08,2.25]])add(new THREE.SphereGeometry(.11,8,8),fruit,px,py,-.2);
+   }else if(variant%5===2){
+    const barrel=add(new THREE.SphereGeometry(.88,12,10),cactusGreen,0,.88,0);barrel.scale.set(.9,1.12,.9);
+    for(let rib=0;rib<9;rib++){const a=rib*Math.PI*2/9;add(new THREE.CylinderGeometry(.018,.018,1.35,5),cactusLight,Math.cos(a)*.77,.9,Math.sin(a)*.77);}
+    add(new THREE.SphereGeometry(.22,10,8),flower,0,1.83,0);
+   }else if(variant%5===3){
+    for(let blade=0;blade<9;blade++){const a=blade*Math.PI*2/9,leafMesh=add(new THREE.ConeGeometry(.19,1.9,5),blade%2?cactusGreen:cactusLight,Math.cos(a)*.42,.82,Math.sin(a)*.42,Math.cos(a)*.55);leafMesh.rotation.x=Math.sin(a)*.55;}
+    add(new THREE.ConeGeometry(.18,.55,6),flower,0,1.85,0);
+   }else{
+    add(new THREE.CylinderGeometry(.2,.34,2.5,7),bark,0,1.25,0,.08);
+    for(let frond=0;frond<7;frond++){const a=frond*Math.PI*2/7,branch=add(new THREE.ConeGeometry(.22,1.75,5),cactusGreen,Math.cos(a)*.66,2.55,Math.sin(a)*.66,Math.cos(a)*.7);branch.rotation.x=Math.sin(a)*.55;}
+    for(let date=0;date<4;date++)add(new THREE.SphereGeometry(.12,8,8),fruit,Math.cos(date*1.6)*.28,2.15,Math.sin(date*1.6)*.28);
+   }
+   colliders.push({x,z,r:.78*s});
+  }
   function building(x,z){
    const firstHouseObjectIndex=scene.children.length;
    const faction=city?.faction||"Umano";
@@ -671,7 +698,8 @@ const MAPS=[
     else if(activeCity.biome==="lava"){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.8+(i%3)*.3),dark);rock.position.set(x,.5,z);rock.castShadow=true;scene.add(rock);const flame=new THREE.Mesh(new THREE.ConeGeometry(.18,.7,6),glow);flame.position.set(x,.9,z);scene.add(flame);}
     else if(activeCity.biome==="circuit"){const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,3+(i%3),8),scatterMat);p.position.set(x,1.6,z);scene.add(p);}
     else if(activeCity.biome==="cloud"){const cloud=new THREE.Mesh(new THREE.SphereGeometry(1.1+(i%3)*.2,10,8),leaf2);cloud.position.set(x,3+(i%3),z);scene.add(cloud);}
-    else if(activeCity.biome==="sun"||activeCity.biome==="desert"){const cactus=new THREE.Mesh(new THREE.CylinderGeometry(.28,.4,2.5,7),leaf);cactus.position.set(x,1.25,z);scene.add(cactus);for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,1,6),leaf);arm.position.set(x+side*.35,1.5,z);arm.rotation.z=side*.7;scene.add(arm);}}
+    else if(activeCity.id==="arabnite"){arabniteVegetation(x,z,.82+(i%3)*.16,i);}
+     else if(activeCity.biome==="sun"||activeCity.biome==="desert"){const cactus=new THREE.Mesh(new THREE.CylinderGeometry(.28,.4,2.5,7),leaf);cactus.position.set(x,1.25,z);scene.add(cactus);for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,1,6),leaf);arm.position.set(x+side*.35,1.5,z);arm.rotation.z=side*.7;scene.add(arm);}}
     else if(activeCity.biome==="candy"){const sweet=new THREE.Mesh(new THREE.SphereGeometry(.8+(i%2)*.25,10,8),scatterMat);sweet.position.set(x,1.2,z);scene.add(sweet);}
     else if(activeCity.biome==="ocean"){const coral=new THREE.Mesh(new THREE.ConeGeometry(.45,2.3,6),scatterMat);coral.position.set(x,1.15,z);scene.add(coral);}
     else if(activeCity.id==="salato"){const saltShades=["#fff1e9","#f3c6bb","#df9e91","#f8ded3"];for(let shard=0;shard<3;shard++){const mineral=new THREE.MeshStandardMaterial({color:saltShades[(i+shard)%saltShades.length],roughness:.3,metalness:.08});const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.72+shard*.18),mineral);crystal.position.set(x+(shard-1)*.42,.85+shard*.18,z+(shard%2?-.22:.22));crystal.scale.set(.78,1.9+shard*.22,.78);crystal.rotation.y=(i+shard)*.45;crystal.castShadow=true;scene.add(crystal);}}else if(activeCity.biome==="mountain"||activeCity.biome==="crystal"){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.8+(i%3)*.25),scatterMat);crystal.position.set(x,1,z);crystal.scale.y=1.8;scene.add(crystal);}
@@ -684,7 +712,8 @@ const MAPS=[
     else if(activeCity.biome==="lava"){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1+(i%3)*.25),dark);rock.position.set(x,.55,z);rock.castShadow=true;scene.add(rock);const flame=new THREE.Mesh(new THREE.ConeGeometry(.22,.85,6),glow);flame.position.set(x,1.05,z);scene.add(flame);}
     else if(activeCity.biome==="circuit"){const p=new THREE.Mesh(new THREE.CylinderGeometry(.14,.24,3.2+(i%3),8),scatterMat);p.position.set(x,1.7,z);scene.add(p);}
     else if(activeCity.biome==="cloud"){const cloud=new THREE.Mesh(new THREE.SphereGeometry(1.25+(i%3)*.2,10,8),leaf2);cloud.position.set(x,3+(i%3),z);scene.add(cloud);}
-    else if(activeCity.biome==="sun"||activeCity.biome==="desert"){const cactus=new THREE.Mesh(new THREE.CylinderGeometry(.3,.44,2.8,7),leaf);cactus.position.set(x,1.4,z);scene.add(cactus);}
+    else if(activeCity.id==="arabnite"){arabniteVegetation(x,z,.9+(i%4)*.13,i+2);}
+     else if(activeCity.biome==="sun"||activeCity.biome==="desert"){const cactus=new THREE.Mesh(new THREE.CylinderGeometry(.3,.44,2.8,7),leaf);cactus.position.set(x,1.4,z);scene.add(cactus);}
     else if(activeCity.biome==="candy"){const sweet=new THREE.Mesh(new THREE.SphereGeometry(.9+(i%2)*.2,10,8),scatterMat);sweet.position.set(x,1.25,z);scene.add(sweet);}
     else if(activeCity.biome==="ocean"){const coral=new THREE.Mesh(new THREE.ConeGeometry(.52,2.6,6),scatterMat);coral.position.set(x,1.3,z);scene.add(coral);}
     else if(activeCity.id==="salato"){for(let shard=0;shard<3;shard++){const mineral=new THREE.Mesh(new THREE.OctahedronGeometry(.75+shard*.16),new THREE.MeshStandardMaterial({color:["#fff1e9","#f3c6bb","#df9e91"][(i+shard)%3],roughness:.3,metalness:.08}));mineral.position.set(x+(shard-1)*.4,.95+shard*.2,z);mineral.scale.y=1.9;scene.add(mineral);}}
