@@ -265,6 +265,7 @@ Deno.serve(async (req) => {
         entryLogs.push(...(entry.log_it || []));
       });
       state.log.push(...entryLogs);
+      state.last_turn_log = ["La Prova di Fiducia ha inizio.", ...entryLogs];
       const ownerMap = Object.fromEntries(playerTeam.map((s) => [s.id, s.ownerId]));
       const { error } = await service.rpc("adventure_trust_trial_start_battle_internal", {
         p_room_id: roomId, p_battle_state: state, p_owner_map: ownerMap,
