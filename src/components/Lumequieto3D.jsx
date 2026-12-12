@@ -539,7 +539,11 @@ const MAPS=[
    };
    ADVENTURE_CITY_PLANTER_SPOTS.forEach(([x,z])=>addPlanter(x*1.35,z*1.35));
    const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
-   const residents=activeCity.npcs||[];
+   const residents=(activeCity.npcs||[]).filter((resident)=>{
+    if(activeCity.id!=="arabnite")return true;
+    const identity=(String(resident?.id||"")+" "+String(resident?.name||"")).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+    return !/\\b(pingcake|zibelle|cardinero)\\b/.test(identity);
+   });
    houseSpots.forEach(([x,z],i)=>{
     building(x,z);
     const trim=new THREE.Mesh(new THREE.BoxGeometry(4.5,.16,4.5),wallMat);trim.position.set(x,3.15,z);scene.add(trim);
