@@ -148,8 +148,20 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const isPlayingTurnEvents=Boolean(turnEventKey)&&effectiveTurnCursor<turnEvents.length;
   // Durante la sequenza mantieni in arena gli stessi titolari che erano in campo
   // prima della risoluzione. Il Custode KO resta visibile fino al frame d'ingresso.
-  const eventPlayerIds=Array.isArray(battle.last_turn_start_player_ids)?battle.last_turn_start_player_ids:activeAllies.map(s=>s.id);
-  const eventEnemyIds=Array.isArray(battle.last_turn_start_enemy_ids)?battle.last_turn_start_enemy_ids:activeEnemies.map(s=>s.id);
+  const inferTurnStartIds=(team,currentIds)=>{
+    const ids=[...currentIds];
+    [...turnFrames].reverse().forEach(frame=>{
+      const match=String(frame.text||"").match(/^Entra\\s+(.+?)\\s+al posto di\\s+(.+?)\\.$/i);
+      if(!match)return;
+      const incoming=team.find(s=>displayName(s)===match[1].trim());
+      const outgoing=team.find(s=>displayName(s)===match[2].trim());
+      const slot=ids.indexOf(incoming?.id);
+      if(slot>=0&&outgoing)ids[slot]=outgoing.id;
+    });
+    return ids;
+  };
+  const eventPlayerIds=Array.isArray(battle.last_turn_start_player_ids)?battle.last_turn_start_player_ids:inferTurnStartIds(playerTeam,activeAllies.map(s=>s.id));
+  const eventEnemyIds=Array.isArray(battle.last_turn_start_enemy_ids)?battle.last_turn_start_enemy_ids:inferTurnStartIds(enemyTeam,activeEnemies.map(s=>s.id));
   const advanceEventLineup=(team,startIds)=>{
     const ids=[...startIds];
     turnFrames.slice(0,effectiveTurnCursor+1).forEach(frame=>{
