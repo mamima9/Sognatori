@@ -35,6 +35,11 @@ function resolveBattleTurn(state: any) {
   const playerIdsBeforeSwitch = pActive.map((s) => s.id);
   const enemyIdsBeforeSwitch = eActive.map((s) => s.id);
   const logs: string[] = [];
+  const frames: any[] = [];
+  const recordEvents = (lines: string[]) => {
+    const hp = Object.fromEntries([...pActive, ...pBench, ...eActive, ...eBench].filter(Boolean).map((s) => [s.id, Math.max(0, Number(s.hp) || 0)]));
+    lines.forEach((text) => frames.push({ text, hp }));
+  };
   const mIt = bm("it");
   const mEn = bm("en");
 
@@ -56,9 +61,11 @@ function resolveBattleTurn(state: any) {
       incoming.protectedThisTurn = false;
       active[slot] = incoming;
       bench[benchIndex] = outgoing;
-      logs.push(outgoing.nome + " lascia il campo. Entra " + incoming.nome + ".");
+      const switchLogs = [outgoing.nome + " lascia il campo. Entra " + incoming.nome + "."];
       const entry = onEntryDual(incoming, active, active === pActive ? eActive : pActive, mIt, mEn);
-      logs.push(...entry.log_it);
+      switchLogs.push(...(entry.log_it || []));
+      logs.push(...switchLogs);
+      recordEvents(switchLogs);
     });
   };
 
@@ -80,7 +87,7 @@ function resolveBattleTurn(state: any) {
         actor.statMods.dif = (actor.statMods.dif || 0) + 1;
         actor.statMods.vel = (actor.statMods.vel || 0) + 1;
       }
-      logs.push(mIt.protects(actor.nome));
+      const line = mIt.protects(actor.nome); logs.push(line); recordEvents([line]);
     }
   });
   enemyActions.forEach((action, index) => {
@@ -97,7 +104,7 @@ function resolveBattleTurn(state: any) {
         actor.statMods.dif = (actor.statMods.dif || 0) + 1;
         actor.statMods.vel = (actor.statMods.vel || 0) + 1;
       }
-      logs.push(mIt.protects(actor.nome));
+      const line = mIt.protects(actor.nome); logs.push(line); recordEvents([line]);
     }
   });
 
@@ -128,11 +135,14 @@ function resolveBattleTurn(state: any) {
   while (remainingActions.length > 0) {
     const action = remainingActions.shift();
     const result = processActionDual(action, mIt, mEn);
-    logs.push(...(result.log_it || []));
+    const actionLogs = result.log_it || [];
+    logs.push(...actionLogs);
+    recordEvents(actionLogs);
     remainingActions = reorderActions(remainingActions);
   }
   const endTurn = applyEndOfTurnDual([...pActive, ...eActive], mIt, mEn);
   logs.push(...(endTurn.log_it || []));
+  recordEvents(endTurn.log_it || []);
 
   const refill = (active: any[], bench: any[], opponents: any[]) => {
     active.forEach((s, slot) => {
@@ -144,9 +154,11 @@ function resolveBattleTurn(state: any) {
       active[slot] = incoming;
       incoming.protectedLastTurn = false;
       incoming.protectedThisTurn = false;
-      logs.push("Entra " + incoming.nome + " al posto di " + s.nome + ".");
+      const refillLogs = ["Entra " + incoming.nome + " al posto di " + s.nome + "."];
       const entry = onEntryDual(incoming, active, opponents, mIt, mEn);
-      logs.push(...entry.log_it);
+      refillLogs.push(...(entry.log_it || []));
+      logs.push(...refillLogs);
+      recordEvents(refillLogs);
     });
   };
   // I Sognatori del giocatore non vengono sostituiti automaticamente:
@@ -169,6 +181,7 @@ function resolveBattleTurn(state: any) {
     turn: Number(state.turn || 1) + 1,
     log: [...(state.log || []), ...logs].slice(-120),
     last_turn_log: logs,
+    last_turn_frames: frames,
     result,
   };
 }
@@ -272,6 +285,51 @@ Deno.serve(async (req) => {
       });
       if (error && !String(error.message).includes("already")) throw error;
       return json({ ok: true, status: "battle" });
+    }
+
+    if (mode === "replace") {
+      const { data: room, error: roomError } = await service.from("adventure_trust_trial_rooms")
+        .select("id,status,battle_state,updated_at").eq("id", roomId).single();
+      if (roomError) throw roomError;
+      if (room.status !== "battle") return json({ error: "TRUST_TRIAL_NOT_ACCEPTING_REPLACEMENTS" }, 409);
+      const state = clone(room.battle_state);
+      const { actorId: outgoingId, targetId } = await req.json();
+      const outgoing = (state.player_team || []).find((s: any) => s.id === outgoingId);
+      const incoming = (state.player_team || []).find((s: any) => s.id === targetId);
+      if (!outgoing || !incoming || outgoing.ownerId !== authData.user.id || incoming.ownerId !== authData.user.id) {
+        return json({ error: "NOT_YOUR_SOGNATORE" }, 403);
+      }
+      if (!(state.active_player_ids || []).includes(outgoingId) || alive(outgoing)) {
+        return json({ error: "REPLACEMENT_REQUIRES_FAINTED_ACTIVE_SOGNATORE" }, 400);
+      }
+      if (!alive(incoming) || (state.active_player_ids || []).includes(targetId)) {
+        return json({ error: "INVALID_TRUST_TRIAL_SWITCH_TARGET" }, 400);
+      }
+      const player = activeAndBench(state.player_team, state.active_player_ids);
+      const slot = player.active.findIndex((s: any) => s.id === outgoingId);
+      const benchIndex = player.bench.findIndex((s: any) => s.id === targetId);
+      if (slot < 0 || benchIndex < 0) return json({ error: "INVALID_TRUST_TRIAL_REPLACEMENT_SLOT" }, 400);
+      const defeated = player.active[slot];
+      const entrant = player.bench[benchIndex];
+      player.active[slot] = entrant;
+      player.bench[benchIndex] = defeated;
+      entrant.protectedLastTurn = false;
+      entrant.protectedThisTurn = false;
+      const enemy = activeAndBench(state.enemy_team, state.active_enemy_ids || []);
+      const entry = onEntryDual(entrant, player.active, enemy.active, bm("it"), bm("en"));
+      const lines = [entrant.nome + " entra in campo al posto di " + defeated.nome + ".", ...(entry.log_it || [])];
+      state.player_team = [...player.active, ...player.bench];
+      state.active_player_ids = player.active.map((s: any) => s.id);
+      state.enemy_team = [...enemy.active, ...enemy.bench];
+      const hp = Object.fromEntries([...player.active, ...player.bench, ...enemy.active, ...enemy.bench].filter(Boolean).map((s: any) => [s.id, Math.max(0, Number(s.hp) || 0)]));
+      state.last_turn_log = lines;
+      state.last_turn_frames = lines.map((text: string) => ({ text, hp }));
+      const { data: updated, error: updateError } = await service.from("adventure_trust_trial_rooms")
+        .update({ battle_state: state, updated_at: new Date().toISOString() })
+        .eq("id", roomId).eq("status", "battle").eq("updated_at", room.updated_at).select("id").maybeSingle();
+      if (updateError) throw updateError;
+      if (!updated) return json({ error: "TRUST_TRIAL_STATE_CHANGED_RETRY" }, 409);
+      return json({ ok: true, status: "battle", replacement: targetId, log: lines });
     }
 
     if (mode === "resolve") {
