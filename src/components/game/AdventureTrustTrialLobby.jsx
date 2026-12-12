@@ -139,12 +139,21 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
   const turnEvents=turnFrames.length?turnFrames.map(frame=>frame.text).filter(Boolean):(Array.isArray(battle.last_turn_log)?battle.last_turn_log.filter(Boolean):[]);
   const turnEventKey=turnEvents.length?String(battle.turn||0)+":"+turnEvents.join("\\u241f"):"";
-  const currentTurnFrame=playedTurnKey===turnEventKey?turnFrames[turnEventCursor]:null;
-  const eventHp=currentTurnFrame?.hp||(playedTurnKey===turnEventKey?turnFrames.at(-1)?.hp:null)||battle.last_turn_start_hp||null;
-  const removedIds=currentTurnFrame?.removedIds||((playedTurnKey===turnEventKey&&turnEventCursor>=turnEvents.length)?(turnFrames.at(-1)?.removedIds||[]):[]);
-  const arenaAllies=eventHp?activeAllies.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp,fainted:removedIds.includes(fighter.id)})):activeAllies;
-  const arenaEnemies=eventHp?activeEnemies.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp,fainted:removedIds.includes(fighter.id)})):activeEnemies;
-  const isPlayingTurnEvents=Boolean(turnEventKey)&&playedTurnKey===turnEventKey&&turnEventCursor<turnEvents.length;
+  // Avvia la riproduzione dal primo frame già al primo render del nuovo turno:
+  // evita che il nuovo Custode appaia per un istante prima della scena del KO.
+  const effectiveTurnCursor=playedTurnKey===turnEventKey?turnEventCursor:0;
+  const currentTurnFrame=turnEventKey?turnFrames[effectiveTurnCursor]:null;
+  const eventHp=currentTurnFrame?.hp||(turnEventKey?turnFrames.at(-1)?.hp:null)||battle.last_turn_start_hp||null;
+  const removedIds=currentTurnFrame?.removedIds||((turnEventKey&&effectiveTurnCursor>=turnEvents.length)?(turnFrames.at(-1)?.removedIds||[]):[]);
+  const isPlayingTurnEvents=Boolean(turnEventKey)&&effectiveTurnCursor<turnEvents.length;
+  // Durante la sequenza mantieni in arena gli stessi titolari che erano in campo
+  // prima della risoluzione. Il Custode KO resta visibile fino al frame d'ingresso.
+  const eventPlayerIds=Array.isArray(battle.last_turn_start_player_ids)?battle.last_turn_start_player_ids:activeAllies.map(s=>s.id);
+  const eventEnemyIds=Array.isArray(battle.last_turn_start_enemy_ids)?battle.last_turn_start_enemy_ids:activeEnemies.map(s=>s.id);
+  const arenaPlayerLineup=isPlayingTurnEvents?eventPlayerIds.map(id=>playerTeam.find(s=>s.id===id)).filter(Boolean).slice(0,2):activeAllies;
+  const arenaEnemyLineup=isPlayingTurnEvents?eventEnemyIds.map(id=>enemyTeam.find(s=>s.id===id)).filter(Boolean).slice(0,2):activeEnemies;
+  const arenaAllies=eventHp?arenaPlayerLineup.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp,fainted:removedIds.includes(fighter.id)})):arenaPlayerLineup;
+  const arenaEnemies=eventHp?arenaEnemyLineup.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp,fainted:removedIds.includes(fighter.id)})):arenaEnemyLineup;
   const replacementPhaseReady=!isPlayingTurnEvents&&Boolean(turnEventKey);
   useEffect(()=>{
     if(!turnEventKey)return;
