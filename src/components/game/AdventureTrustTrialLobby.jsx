@@ -191,8 +191,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
     }
     if(turnEventCursor>=turnEvents.length)return;
     const line=turnEvents[turnEventCursor]||"";
-    const duration=/attacca|attacks|danno|damage|KO|RIBALTATO|ribaltato|entra|lascia il campo/i.test(line)?2300:1750;
-    eventTimerRef.current=window.setTimeout(()=>setTurnEventCursor(index=>index+1),duration);
+    // Ogni evento della Prova di Fiducia resta leggibile e animato per 4 secondi reali.
+    eventTimerRef.current=window.setTimeout(()=>setTurnEventCursor(index=>index+1),4000);
     return()=>{if(eventTimerRef.current)window.clearTimeout(eventTimerRef.current);};
   },[turnEventKey,playedTurnKey,turnEventCursor]);
   useEffect(()=>()=>{if(eventTimerRef.current)window.clearTimeout(eventTimerRef.current);},[]);
@@ -317,7 +317,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
           <div style={{marginTop:isMobile?9:18,border:"2px solid #8bb9b0",borderRadius:isMobile?12:18,overflow:"hidden",background:"linear-gradient(180deg,#172c34,#10242b)",boxShadow:"inset 0 0 35px #0008"}}>
             <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",minHeight:isMobile?280:330}}>
               <main style={{position:"relative",minWidth:0,minHeight:isMobile?280:undefined,padding:isMobile?5:10,display:"flex",alignItems:"stretch",justifyContent:"center",background:"radial-gradient(ellipse at center,#3d1c17,#100b0d 76%)"}}>
-                <TrustTrialBraciombraArena allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile}/>
+                <TrustTrialBraciombraArena allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} currentEvent={currentTurnFrame} eventKey={turnEventKey+":"+effectiveTurnCursor}/>
                 {isPlayingTurnEvents&&<div key={turnEventKey+":"+turnEventCursor} aria-live="assertive" style={{position:"absolute",left:"5%",right:"5%",top:"42%",transform:"translateY(-50%)",zIndex:8,pointerEvents:"none",display:"grid",placeItems:"center",animation:"trustTrialEventIn .28s ease-out"}}>
                   <div style={{maxWidth:"min(92%,680px)",padding:isMobile?"10px 15px":"14px 22px",borderRadius:14,border:"1px solid #f4d18c",background:"linear-gradient(180deg,rgba(13,23,31,.96),rgba(8,13,20,.94))",boxShadow:"0 8px 28px #000c, inset 0 1px 0 #ffffff20",textAlign:"center",color:"#fff3d7",fontSize:isMobile?13:17,fontWeight:950,lineHeight:1.35,textShadow:"0 2px 4px #000"}}>
                     {turnEvents[turnEventCursor]}
