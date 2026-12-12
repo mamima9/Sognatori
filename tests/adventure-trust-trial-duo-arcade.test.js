@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const migration = readFileSync(new URL("../supabase/migrations/202612100009_adventure_trust_trial_party_of_five_4v4.sql", import.meta.url), "utf8");
 const engine = readFileSync(new URL("../supabase/functions/adventure-trust-trial-engine/index.ts", import.meta.url), "utf8");
 const lobby = readFileSync(new URL("../src/components/game/AdventureTrustTrialLobby.jsx", import.meta.url), "utf8");
+const arena = readFileSync(new URL("../src/components/game/TrustTrialBraciombraArena.jsx", import.meta.url), "utf8");
 
 test("Trust Trial supports teams of up to five and waits for every player to speak to the boss", () => {
   assert.match(migration, /'waiting_for_players'/);
@@ -43,7 +44,7 @@ test("the shared battle engine keeps four Sognatori in the roster but only two a
   assert.match(engine, /active_enemy_ids: activeEnemyTeam\.map/);
   assert.match(engine, /activePlayerTeam\.forEach/);
   assert.match(engine, /activeEnemyTeam\.forEach/);
-  assert.match(lobby, /BATTAGLIA 2V2/);
+  assert.doesNotMatch(lobby, /BATTAGLIA 2V2/, "the retired battle header stays hidden during Trust Trial");
   assert.match(lobby, /SCELTA DEI TITOLARI/);
   assert.match(lobby, /CONFERMA LA SCELTA CONDIVISA/);
   assert.match(lobby, /active_sognatori_confirmed/);
