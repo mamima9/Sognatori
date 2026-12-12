@@ -3,7 +3,8 @@ import { supabase } from "@/lib/supabase";
 import { openTrustTrial, submitTrustTrialTeam, voteTrustTrialExclusion } from "@/lib/adventureTrustTrial";
 import BattlePokemon from "./BattlePokemon";
 import TrustTrialBraciombraArena from "./TrustTrialBraciombraArena";
-import { calcDamage } from "@/lib/battleEngine";
+import { calcDamage, effAtt, effDef, effVel } from "@/lib/battleEngine";
+import { ROSTER } from "@/lib/sognatoriData";
 import TypeChartTable from "./TypeChartTable";
 
 const GOLD = "#f2cb83";
@@ -39,6 +40,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const [showAffinityTable,setShowAffinityTable]=useState(false),[showFullLog,setShowFullLog]=useState(false);
   const [attackTargetByActor,setAttackTargetByActor]=useState({});
+  const [switchActorId,setSwitchActorId]=useState("");
+  const [showSognatori,setShowSognatori]=useState(false);
   const selectionDirtyRef=useRef(false),startingRef=useRef(false),resolvingRef=useRef(false);
 
   const refresh=useCallback(async(id)=>{
@@ -140,12 +143,35 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const sendActionRef=useRef(null);
   sendActionRef.current=sendAction;
 
+  const [abandonConfirm,setAbandonConfirm]=useState(false);
+  const abandonTrial=async()=>{
+    setBusy(true);setError("");
+    try{
+      const {error:cancelError}=await supabase.rpc("adventure_trust_trial_cancel",{p_room_id:roomId});
+      if(cancelError)throw cancelError;
+      onClose();
+    }catch(e){setError(e?.message||"Impossibile abbandonare la prova.");}
+    finally{setBusy(false);setAbandonConfirm(false);}
+  };
   const terminal=room?.status==="won"||room?.status==="lost";
   return <div role="dialog" aria-modal="true" aria-label="Prova di Fiducia" style={{position:"absolute",inset:0,zIndex:90,display:"grid",placeItems:"center",padding:isMobile?3:10,background:"rgba(2,7,5,.96)",pointerEvents:"auto"}}>
     <section style={panelStyle}>
       {loading&&<p>Connessione alla prova…</p>}
       {error&&<div role="alert" style={{background:"#7a342d",padding:10,borderRadius:9,fontSize:12,margin:"10px 0"}}>{error}</div>}
       {room&&<>
+        {(room.status==="battle"||room.status==="resolving"||terminal)&&<div style={{display:"flex",gap:7,justifyContent:"flex-end",flexWrap:"wrap",marginBottom:8}}>
+          <button type="button" aria-label="Abbandona la prova" title="Abbandona la prova" disabled={busy||terminal} onClick={()=>setAbandonConfirm(true)} style={secondary}>🏳️</button>
+          <button type="button" title="Log completo" onClick={()=>setShowFullLog(true)} style={secondary}>📜 LOG</button>
+          <button type="button" onClick={()=>setShowSognatori(true)} style={secondary}>SOGNATORI</button>
+        </div>}
+        {abandonConfirm&&<div role="dialog" aria-modal="true" style={{...card,marginBottom:10,borderColor:"#e99a8a",background:"#3d1c1c"}}>
+          <strong>Abbandonare la Prova di Fiducia?</strong>
+          <p style={{fontSize:12}}>La prova condivisa terminerà per tutto il gruppo. Non riceverete la Gemma di Fiducia.</p>
+          <div style={{display:"flex",gap:8}}>
+            <button type="button" disabled={busy} onClick={abandonTrial} style={button}>🏳️ CONFERMA ABBANDONO</button>
+            <button type="button" disabled={busy} onClick={()=>setAbandonConfirm(false)} style={secondary}>ANNULLA</button>
+          </div>
+        </div>}
         {room.status!=="battle"&&room.status!=="resolving"&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:8,margin:"16px 0"}}>
           {members.map(member=><div key={member.user_id} style={{...card,borderColor:member.interacted_at?"#9bcf9b66":"#ffffff20"}}>
             <div style={{fontSize:10,color:"#aeb9aa",letterSpacing:1}}>GIOCATORE {member.user_id===userId?"· TU":""}</div><strong>{playerName(member.user_id)}</strong>
@@ -249,8 +275,6 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
                     </div>
                     <div style={{marginTop:9,padding:8,borderRadius:9,background:"#ffffff08"}}>
                       <div style={{fontSize:10,color:"#c5d0c2",fontWeight:900,marginBottom:6}}>ANTEPRIMA DANNO · SE CAMBIA IL BERSAGLIO</div>
-                      <div style={{fontSize:10,color:"#ffd0c8",fontWeight:900}}>TITOLARI AVVERSARI</div>
-                      {activeEnemies.filter(alive).map(target=>{const p=calcDamage(actor,target);return <div key={target.id} style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:11,marginTop:4}}><span>{displayName(target)}</span><strong style={{color:p.immune?"#ffb2a1":"#bfe5c0"}}>{p.immune?"0":`~${p.dmg}`} HP</strong></div>;})}
                       {enemyBench.filter(alive).length>0&&<>
                         <div style={{fontSize:10,color:"#bfe5c0",fontWeight:900,marginTop:9}}>PANCHINARI · IPOTESI DI SWITCH</div>
                         {enemyBench.filter(alive).map(target=>{const p=calcDamage(actor,target);return <div key={target.id} style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:11,marginTop:4}}><span>{displayName(target)}</span><strong style={{color:p.immune?"#ffb2a1":"#bfe5c0"}}>{p.immune?"0":`~${p.dmg}`} HP</strong></div>;})}
@@ -261,7 +285,14 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
                     <button type="button" disabled={busy} onClick={()=>setAttackTargetByActor(current=>({...current,[actor.id]:""}))} style={{...secondary,width:"100%",marginTop:6}}>ANNULLA</button>
                   </div>}
                   <button disabled={busy||actor.protectedLastTurn} style={{...secondary,minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"protect"})}>🛡 PROTEGGI</button>
-                  {availableBench.map(candidate=><button key={candidate.id} disabled={busy} style={{...secondary,borderColor:"#9bcf9b88",minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"switch",targetId:candidate.id})}>🔄 DAI IL CAMBIO · {displayName(candidate)}{mySelectedIds.has(candidate.id)?"":" · COMPAGNO"}</button>)}
+                  <button type="button" disabled={busy||availableBench.length===0} style={{...secondary,borderColor:"#9bcf9b88",minHeight:44,flex:"1 1 calc(50% - 7px)"}} onClick={()=>setSwitchActorId(current=>current===actor.id?"":actor.id)}>🔄 SWITCH</button>
+                  {switchActorId===actor.id&&<div style={{...card,width:"100%",borderColor:"#9bcf9b88"}}>
+                    <strong style={{fontSize:11,color:"#bfe5c0"}}>SCEGLI IL PANCHINARO</strong>
+                    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7,marginTop:8}}>
+                      {availableBench.map(candidate=><button key={candidate.id} type="button" disabled={busy} style={{...secondary,minHeight:48}} onClick={()=>{setSwitchActorId("");sendAction(actor,{type:"switch",targetId:candidate.id});}}>{displayName(candidate)}{mySelectedIds.has(candidate.id)?"":" · COMPAGNO"}</button>)}
+                    </div>
+                    <button type="button" style={{...secondary,width:"100%",marginTop:7}} onClick={()=>setSwitchActorId("")}>ANNULLA</button>
+                  </div>}
                 </div>}
               </div>;
             })}
@@ -279,6 +310,29 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:12}}><strong style={{color:GOLD}}>TABELLA AFFINITÀ</strong><button type="button" onClick={()=>setShowAffinityTable(false)} style={secondary}>CHIUDI ✕</button></div>
           <TypeChartTable />
           <div style={{display:"flex",flexWrap:"wrap",gap:10,justifyContent:"center",fontSize:10,color:"#d6dfd1",marginTop:12}}><span>🟩 +5 vantaggio</span><span>🟧 −3 svantaggio</span><span>✕ inefficace</span><span>· neutro</span></div>
+        </section>
+      </div>}
+      {showSognatori&&<div role="dialog" aria-modal="true" aria-label="Statistiche Sognatori" style={{position:"fixed",inset:0,zIndex:121,display:"grid",placeItems:"center",padding:10,background:"#000d"}} onClick={()=>setShowSognatori(false)}>
+        <section style={{...card,width:"min(96vw,760px)",maxHeight:"90dvh",overflowY:"auto",background:"#101d19",padding:14}} onClick={e=>e.stopPropagation()}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12,gap:8}}><strong style={{color:GOLD}}>SOGNATORI · STATISTICHE E ABILITÀ</strong><button type="button" style={secondary} onClick={()=>setShowSognatori(false)}>CHIUDI ✕</button></div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:9}}>
+            {[...playerTeam,...enemyTeam].map(fighter=>{
+              const base=ROSTER.find(s=>s.id===(fighter.originalId||fighter.id))||fighter;
+              const stats=[["ATT",base.att,effAtt(fighter)],["DIF",base.dif,effDef(fighter)],["VEL",base.vel,effVel(fighter)]];
+              return <article key={fighter.id} style={{...card,borderColor:playerTeam.includes(fighter)?"#9bcf9b66":"#d98a8066"}}>
+                <strong style={{color:GOLD}}>{displayName(fighter)}</strong><div style={{fontSize:11,color:"#c5d0c2",marginTop:3}}>{fighter.tipo||base.tipo} · HP {fighter.hp}/{fighter.hpMax}</div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:5,marginTop:9}}>
+                  {stats.map(([label,original,current])=><div key={label} style={{background:"#ffffff0a",padding:6,borderRadius:7,fontSize:11,textAlign:"center"}}>
+                    <strong>{label}</strong><div style={{color:"#aeb9aa",marginTop:4}}>Base: {original??"—"}</div><div style={{color:GOLD}}>Attuale: {current}</div>
+                  </div>)}
+                </div>
+                <div style={{fontSize:11,marginTop:10}}><strong style={{color:GOLD}}>ABILITÀ · {base.abil||fighter.abil||"Non disponibile"}</strong>
+                  <p style={{margin:"5px 0",color:"#d8e6d9",lineHeight:1.45}}>{base.abilDesc||fighter.abilDesc||"Descrizione non disponibile."}</p>
+                  {fighter.abilityNullified&&<span style={{color:"#ffb2a1"}}>Abilità attualmente annullata</span>}
+                </div>
+              </article>;
+            })}
+          </div>
         </section>
       </div>}
       {showFullLog&&<div role="dialog" aria-modal="true" style={{position:"fixed",inset:0,zIndex:120,display:"grid",placeItems:"center",padding:10,background:"#000d"}} onClick={()=>setShowFullLog(false)}>
