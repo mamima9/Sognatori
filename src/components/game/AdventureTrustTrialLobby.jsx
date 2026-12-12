@@ -259,7 +259,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
               const actorAlive=alive(actor);
               return <div key={actor.id} style={{marginTop:10}}>
                 <div style={{fontSize:isMobile?12:13,fontWeight:900}}>{displayName(actor)}{!actorAlive&&<span style={{color:"#ffaaa0",marginLeft:8}}>KO</span>}</div>
-                {submittedActions[actor.id]?<div style={{color:"#bfe5c0",fontSize:11,marginTop:7}}>MOSSA INVIATA · IN ATTESA DEL GRUPPO</div>:<div style={{display:"flex",flexWrap:"wrap",gap:7,marginTop:8,touchAction:"manipulation"}}>
+                {submittedActions[actor.id]?<div style={{color:"#bfe5c0",fontSize:11,marginTop:7}}>{`MOSSA INVIATA · ${activeIds.length===1?"RISOLUZIONE DEL TURNO…":"IN ATTESA DEL GRUPPO"}`}</div>:<div style={{display:"flex",flexWrap:"wrap",gap:7,marginTop:8,touchAction:"manipulation"}}>
                   {actorAlive&&<><button disabled={busy} style={{...button,minHeight:46,width:"100%",fontSize:12,marginBottom:8}} onClick={()=>setAttackTargetByActor(current=>({...current,[actor.id]:current[actor.id]?"":"__choose__"}))}>⚔ ATTACCA</button>{attackTargetByActor[actor.id]&&<div style={{...card,marginBottom:8,borderColor:"#d6b77a88",background:"#080f1c"}}>
                     <strong style={{color:GOLD,fontSize:11}}>SCEGLI IL BERSAGLIO</strong>
                     <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:6,marginTop:8}}>
