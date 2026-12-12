@@ -122,3 +122,14 @@ test("simultaneous switch choices resolve in order and recycle the outgoing star
   assert.match(engine, /displacedByIncomingId\.set\(incoming\.id, outgoing\)/);
   assert.match(engine, /resolved\.forEach\(\(\{ outgoing, incoming \}\) =>/);
 });
+
+
+test("KO events separate the zero-HP hit from the defeated fighter leaving the arena", () => {
+  assert.match(engine, /const recordActionEvents =/);
+  assert.match(engine, /removedIds:\s*\[\]/);
+  assert.match(engine, /text: defeatedName \+ " è RIBALTATO!"/);
+  assert.match(lobby, /const removedIds=currentTurnFrame\?\.removedIds/);
+  assert.match(lobby, /replacementPhaseReady=!isPlayingTurnEvents/);
+  assert.match(arena, /fighterStateRef\.current/);
+  assert.match(arena, /model\.userData\.exitProgress/);
+});
