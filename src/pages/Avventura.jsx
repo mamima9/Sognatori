@@ -143,9 +143,9 @@ const SOGNATORE_HABITATS = {
   scroccospell:"cursed-library", deb:"delivery-workshop", aragostino:"tidal-rockpool", sparkly:"market-square",
   nina:"sun-orchard", taomarco:"swap-crossroads", riwupido:"purification-shrine", fourmori:"ant-hill",
   ginza:"guardian-courtyard", dragociocco:"cocoa-grove", tinia:"pink-cloud-garden", uesditti:"rune-library",
-  fierononno:"old-watchtower", long:"railway-yard", pepe:"ember-swamp", cillymbu:"bamboo-grove",
-  pequeno:"seedling-hollow", cenere:"volcanic-crater", icepadel:"frozen-arena", pirimar:"coral-current",
-  spinoff:"expansion-grove", toasty:"salt-kiln", crunchypat:"salt-kiln", talamos:"salt-kiln", shoboshi:"shadow-altar", elmas:"crystal-plateau",
+  fierononno:"old-watchtower", long:"railway-yard", pepe:"black-lotus-meadow", cillymbu:"bamboo-grove",
+  pequeno:"seedling-hollow", cenere:"ash-volcano", icepadel:"frozen-arena", pirimar:"coral-current",
+  spinoff:"expansion-grove", toasty:"salt-kiln", crunchypat:"salt-kiln", talamos:"salt-kiln", shoboshi:"thermal-spring", elmas:"crystal-plateau",
   "ring-ape":"ancient-ring", slurpo:"ancient-ring"
 };
 
@@ -171,6 +171,8 @@ function drawSognatoreHabitat(ctx, rosterId, faction, x, y, label, cornerIndex =
     "railway-yard":["#263e4b","#568b94","#c1d8d1"],
     "ember-swamp":["#482936","#a64b4e","#f29a58"],
     "black-lotus-meadow":["#201d30","#51405f","#c4a5e8"],
+    "thermal-spring":["#263e43","#328c91","#b9fff0"],
+    "ash-volcano":["#393237","#76504e","#ff9b59"],
     "bamboo-grove":["#294a35","#5c9b51","#c4df83"],
     "seedling-hollow":["#34513a","#78a95b","#d4e9a0"],
     "volcanic-crater":["#44252d","#b94d42","#ffb05c"],
@@ -199,6 +201,15 @@ function drawSognatoreHabitat(ctx, rosterId, faction, x, y, label, cornerIndex =
       r(-29,-31,58,37,soil); r(-25,-27,50,29,main); r(-20,-23,40,3,glow);
       for(let k=0;k<3;k++){r(-18+k*15,-18,9,17,soil);r(-16+k*15,-16,5,13,glow);}
       star(0,-38); line(-42,0,-30,-18,glow,3); line(42,0,30,-18,glow,3); break;
+    case "thermal-spring":
+      dot(0,5,72,27,"#453c3c"); dot(0,0,62,21,"#176a75"); dot(0,-3,52,15,"#48c4bd");
+      for(let k=0;k<4;k++){dot(-38+k*25,-26-(k%2)*8,9,13,"rgba(240,255,255,.55)");}
+      rock(-63,-8); rock(62,8); line(-35,3,35,3,glow,2); break;
+    case "ash-volcano":
+      dot(0,12,83,27,"#343033"); dot(-5,0,56,22,"#554348");
+      line(-50,16,-14,-39,soil,15); line(-14,-39,3,-15,main,17); line(3,-15,24,-47,soil,17); line(24,-47,52,16,main,15);
+      line(-5,-28,3,-12,glow,5); line(3,-12,18,8,"#f36b43",5);
+      for(let k=0;k<12;k++)dot(-62+(k*29)%124,12-(k%3)*13,3,2,k%2?main:glow); break;
     case "bakery-garden":
       dot(0,-13,25,20,soil); dot(0,-17,21,16,main); dot(-5,-21,5,4,glow); dot(8,-12,5,4,glow);
       r(-36,0,72,7,soil); r(-30,-5,60,5,glow); dot(-43,-10,9,7,main); dot(43,-10,9,7,main); break;
