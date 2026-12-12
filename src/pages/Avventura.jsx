@@ -2583,6 +2583,20 @@ const [message, setMessage] = useState("");
         drawAdventureAmaroOccluders(ctx, activeCity, playerRef.current.y);
       }
 
+      // Braciombra: passaggio di rendering indipendente dal roster selvatico.
+      // Garantisce che i tre habitat restino visibili anche se un Sognatore
+      // viene già reclutato o non viene restituito dal filtro dei residenti.
+      if (activeMapId === "demone") {
+        const braciombraHabitats = [
+          { id: "wild-demone-thermal", x: 1120, y: 820, radius: 390, color: "#55c6c2", biome: "thermal", name: "Laghetto delle Acque Termali" },
+          { id: "wild-demone-lotus", x: 1800, y: 350, radius: 300, color: "#66517d", biome: "black-lotus", name: "Prato dei Loti Neri" },
+          { id: "wild-demone", x: 2480, y: 820, radius: 430, color: "#c65b4b", biome: "ash", name: "Vulcano delle Ceneri" },
+        ];
+        braciombraHabitats.forEach((habitat) => drawWildArea(ctx, habitat));
+        drawSognatoreHabitat(ctx, "shoboshi", "Demone", 1120, 820, "Laghetto delle Acque Termali");
+        drawSognatoreHabitat(ctx, "pepe", "Demone", 1800, 350, "Prato dei Loti Neri");
+        drawSognatoreHabitat(ctx, "cenere", "Demone", 2480, 820, "Vulcano delle Ceneri");
+      }
 
       }
 
