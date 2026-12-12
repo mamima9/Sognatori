@@ -137,14 +137,15 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const myActors=activeAllies.filter(s=>mySelectedIds.has(s.id)&&(alive(s)||hasLivingPlayerBench));
   const submittedActions=battle.actions||{};
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
-  const turnEvents=turnFrames.length?turnFrames.map(frame=>frame.text).filter(Boolean):(Array.isArray(battle.last_turn_log)?battle.last_turn_log.filter(Boolean):[]);
+  const eventFrames=turnFrames.filter(frame=>Boolean(frame?.text));
+  const turnEvents=eventFrames.length?eventFrames.map(frame=>frame.text):(Array.isArray(battle.last_turn_log)?battle.last_turn_log.filter(Boolean):[]);
   const turnEventKey=turnEvents.length?String(battle.turn||0)+":"+turnEvents.join("\\u241f"):"";
   // Avvia la riproduzione dal primo frame già al primo render del nuovo turno:
   // evita che il nuovo Custode appaia per un istante prima della scena del KO.
   const effectiveTurnCursor=playedTurnKey===turnEventKey?turnEventCursor:0;
-  const currentTurnFrame=turnEventKey?turnFrames[effectiveTurnCursor]:null;
-  const eventHp=currentTurnFrame?.hp||(turnEventKey?turnFrames.at(-1)?.hp:null)||battle.last_turn_start_hp||null;
-  const removedIds=currentTurnFrame?.removedIds||((turnEventKey&&effectiveTurnCursor>=turnEvents.length)?(turnFrames.at(-1)?.removedIds||[]):[]);
+  const currentTurnFrame=turnEventKey?eventFrames[effectiveTurnCursor]:null;
+  const eventHp=currentTurnFrame?.hp||(turnEventKey?eventFrames.at(-1)?.hp:null)||battle.last_turn_start_hp||null;
+  const removedIds=currentTurnFrame?.removedIds||((turnEventKey&&effectiveTurnCursor>=turnEvents.length)?(eventFrames.at(-1)?.removedIds||[]):[]);
   const isPlayingTurnEvents=Boolean(turnEventKey)&&effectiveTurnCursor<turnEvents.length;
   // Durante la sequenza mantieni in arena gli stessi titolari che erano in campo
   // prima della risoluzione. Il Custode KO resta visibile fino al frame d'ingresso.
@@ -152,9 +153,9 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
     if(frame?.kind==="switch"&&frame.incomingId&&frame.outgoingId){
       return {incoming:team.find(s=>s.id===frame.incomingId),outgoing:team.find(s=>s.id===frame.outgoingId)};
     }
-    const match=String(frame?.text||"").match(/^Entra\\s+(.+?)\\s+al posto di\\s+(.+?)\\.$/i);
+    const match=String(frame?.text||"").match(/^Entra\s+(.+?)\s+al posto di\s+(.+?)\.$/i);
     if(match)return {incoming:team.find(s=>displayName(s)===match[1].trim()),outgoing:team.find(s=>displayName(s)===match[2].trim())};
-    const alternate=String(frame?.text||"").match(/^(.+?)\\s+lascia il campo\\.\\s*Entra\\s+(.+?)\\.$/i);
+    const alternate=String(frame?.text||"").match(/^(.+?)\s+lascia il campo\.\s*Entra\s+(.+?)\.$/i);
     if(alternate)return {incoming:team.find(s=>displayName(s)===alternate[2].trim()),outgoing:team.find(s=>displayName(s)===alternate[1].trim())};
     return null;
   };
@@ -172,7 +173,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const eventEnemyIds=Array.isArray(battle.last_turn_start_enemy_ids)?battle.last_turn_start_enemy_ids:inferTurnStartIds(enemyTeam,activeEnemies.map(s=>s.id));
   const advanceEventLineup=(team,startIds)=>{
     const ids=[...startIds];
-    turnFrames.slice(0,effectiveTurnCursor+1).forEach(frame=>{
+    eventFrames.slice(0,effectiveTurnCursor+1).forEach(frame=>{
       const change=resolveFrameSwitch(team,frame);
       if(!change?.incoming||!change?.outgoing)return;
       const slot=ids.indexOf(change.outgoing.id);
