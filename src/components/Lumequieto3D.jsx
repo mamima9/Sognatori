@@ -234,7 +234,14 @@ const MAPS=[
    colliders.push(...getAdventureHouseCollisionFootprints(x,z));
    houseReservations.push({x,z,r:3.8});
   }
+  const ARABNITE_EXCLUDED_RESIDENTS=new Set(["pingcake","zibelle","cardinero","muccanza","talamos","lattelo"]);
+  function isExcludedArabniteSognatore(character){
+   if(city?.id!=="arabnite")return false;
+   const identity=[character?.id,character?.nome,character?.name,character?.sognatoreName].map(value=>String(value||"").toLowerCase()).join(" ");
+   return [...ARABNITE_EXCLUDED_RESIDENTS].some(name=>identity.includes(name));
+  }
   function addNpc(id,name,x,z,bodyColor,hatColor,dialogue,type="npc",metadata={}){
+   if(metadata.cityId==="arabnite"&&isExcludedArabniteSognatore({id,name,nome:name}))return null;
    // Gli NPC sono Sognatori reali: scegli una piazzola libera prima di creare mesh e interazioni.
    const normalizedId=String(id||"").toLowerCase();
    const namedMatch=ROSTER.find(character=>{
@@ -328,6 +335,7 @@ const MAPS=[
    if(stage<3)interactables.push({type:"portal",id:"runeGate-"+stage,name:"Porta delle Rune",dialogue:"Questa Porta delle Rune collega le aree dell’Avventura. Per spostarti liberamente tra i 13 distretti usa i portali di teletrasporto dedicati.",targetStage:stage+1,position:new THREE.Vector3(x,0,z)});
   }
   function addWildSognatore(sognatore,index,total){
+   if(isExcludedArabniteSognatore(sognatore))return;
    const angle=index*2.399,ring=24+(index%4)*3.2;
    const preferred={x:Math.cos(angle)*ring,z:-29+Math.sin(angle)*ring};
    const spawn=findSafeAdventureSognatoreSpawn(preferred,colliders.concat(houseReservations,sognatoreReservations),{radius:3.1,minX:-31,maxX:31,minZ:-70,maxZ:15,maxSearchRadius:34});
@@ -541,9 +549,7 @@ const MAPS=[
    const wallMat=mat(activeCity.biome==="lava"?"#594047":activeCity.biome==="ocean"?"#b6d2cf":"#d9c6a4");
    const residents=(activeCity.npcs||[]).filter((resident)=>{
     if(activeCity.id!=="arabnite")return true;
-    const identity=(String(resident?.id||"")+" "+String(resident?.name||"")).toLowerCase();
-    const excludedResidents=["pingcake","zibelle","cardinero","muccanza","talamos","lattelo"];
-    return !excludedResidents.some(name=>identity.includes(name));
+    return !isExcludedArabniteSognatore(resident);
    });
    houseSpots.forEach(([x,z],i)=>{
     building(x,z);
@@ -724,7 +730,7 @@ const MAPS=[
     for(let pillarIndex=0;pillarIndex<4;pillarIndex++){const angle=pillarIndex*Math.PI/2+Math.PI/4,px=18+Math.cos(angle)*6.1,pz=-43+Math.sin(angle)*6.1;const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.42,.62,2.8,8),new THREE.MeshStandardMaterial({color:activeCity.accent,roughness:.58,metalness:.16}));pillar.position.set(px,1.4,pz);pillar.castShadow=true;scene.add(pillar);const crown=new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshStandardMaterial({color:cityDungeonBoss.color,emissive:cityDungeonBoss.color,emissiveIntensity:.5}));crown.position.set(px,3.05,pz);scene.add(crown);colliders.push({x:px,z:pz,r:.7});}
     addNpc("dungeon-"+cityDungeonBoss.id,cityDungeonBoss.name,18,-43,cityDungeonBoss.color,activeCity.accent,cityDungeonBoss.lore,"dungeon-boss",{dungeonBossId:cityDungeonBoss.id,cityId:activeCity.id,city:activeCity.city,faction:cityDungeonBoss.faction,traveler:cityDungeonBoss.name,title:cityDungeonBoss.title,lore:cityDungeonBoss.lore,district:cityDungeonBoss.district,color:cityDungeonBoss.color});
    }
-   pendingWildSognatori=(activeCity.wildRoster||[]).filter(character=>character.id!==districtGuideRosterId);
+   pendingWildSognatori=(activeCity.wildRoster||[]).filter(character=>character.id!==districtGuideRosterId&&!isExcludedArabniteSognatore(character));
    addChest(activeCity.id+"-city-chest","Scrigno di "+activeCity.city,0,-3,"Un dono custodito dai Sognatori di "+activeCity.city+".",{cityId:activeCity.id});
    addGate(0,-72);
    const frontierMarker=new THREE.Group();
