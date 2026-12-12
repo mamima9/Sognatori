@@ -101,11 +101,19 @@ function resolveBattleTurn(state: any) {
 
     // Le abilità d'ingresso vengono attivate dopo aver risolto tutti gli switch.
     resolved.forEach(({ outgoing, incoming }) => {
-      const switchLogs = [outgoing.nome + " lascia il campo. Entra " + incoming.nome + "."];
+      const switchLine = outgoing.nome + " lascia il campo. Entra " + incoming.nome + ".";
+      const switchVisual = {
+        kind: "switch",
+        outgoingId: outgoing.id,
+        incomingId: incoming.id,
+        faction: incoming.tipo || incoming.fazione || "",
+      };
+      logs.push(switchLine);
+      recordEvents([switchLine], switchVisual);
       const entry = onEntryDual(incoming, active, active === pActive ? eActive : pActive, mIt, mEn);
-      switchLogs.push(...(entry.log_it || []));
-      logs.push(...switchLogs);
-      recordEvents(switchLogs);
+      const entryLogs = entry.log_it || [];
+      logs.push(...entryLogs);
+      if (entryLogs.length) recordEvents(entryLogs);
     });
   };
 
