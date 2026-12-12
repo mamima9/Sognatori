@@ -89,3 +89,24 @@ test("a fainted active Sognatore can be manually replaced while a living reserve
   assert.match(lobby, /SCEGLI SOSTITUTO/);
   assert.match(lobby, /actorAlive&&/);
 });
+
+test("KO replacement is a free intra-turn action and turn damage is revealed event by event", () => {
+  assert.match(engine, /mode === "replace"/);
+  assert.match(engine, /REPLACEMENT_REQUIRES_FAINTED_ACTIVE_SOGNATORE/);
+  assert.match(engine, /state\.active_player_ids = player\.active\.map/);
+  assert.match(engine, /last_turn_frames: frames/);
+  assert.match(engine, /last_turn_start_hp: turnStartHp/);
+  assert.match(lobby, /mode:"replace",roomId,actorId:actor\.id,targetId:target\.id/);
+  assert.match(lobby, /if\(!actorAlive\)replaceFaintedActor\(actor,candidate\);else sendAction/);
+  assert.match(lobby, /eventHp=playedTurnKey===turnEventKey/);
+});
+
+test("Trust Trial arena HUD shows Custodian health in the top-right and keeps the arena unobstructed", () => {
+  assert.match(arena, /top: 10, right: 10/);
+  assert.match(arena, /\{hp\}\/\{max\}/);
+  assert.doesNotMatch(arena, /\{hp\}\/\{max\} HP/);
+  assert.doesNotMatch(arena, /CUSTODI DI BRACIOMBRA/);
+  assert.doesNotMatch(arena, /const pillar =/);
+  assert.doesNotMatch(arena, /const gate =/);
+  assert.match(arena, /model\.rotation\.y = isAlly \? Math\.PI : 0/);
+});
