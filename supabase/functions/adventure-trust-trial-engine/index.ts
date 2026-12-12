@@ -34,6 +34,7 @@ function resolveBattleTurn(state: any) {
   const eBench = enemy.bench;
   const playerIdsBeforeSwitch = pActive.map((s) => s.id);
   const enemyIdsBeforeSwitch = eActive.map((s) => s.id);
+  const turnStartHp = Object.fromEntries([...pActive, ...pBench, ...eActive, ...eBench].filter(Boolean).map((s) => [s.id, Math.max(0, Number(s.hp) || 0)]));
   const logs: string[] = [];
   const frames: any[] = [];
   const recordEvents = (lines: string[]) => {
@@ -182,6 +183,7 @@ function resolveBattleTurn(state: any) {
     log: [...(state.log || []), ...logs].slice(-120),
     last_turn_log: logs,
     last_turn_frames: frames,
+    last_turn_start_hp: turnStartHp,
     result,
   };
 }
