@@ -136,8 +136,12 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   // una sostituzione manuale finché resta almeno una riserva viva.
   const myActors=activeAllies.filter(s=>mySelectedIds.has(s.id)&&(alive(s)||hasLivingPlayerBench));
   const submittedActions=battle.actions||{};
-  const turnEvents=Array.isArray(battle.last_turn_log)?battle.last_turn_log.filter(Boolean):[];
+  const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
+  const turnEvents=turnFrames.length?turnFrames.map(frame=>frame.text).filter(Boolean):(Array.isArray(battle.last_turn_log)?battle.last_turn_log.filter(Boolean):[]);
   const turnEventKey=turnEvents.length?String(battle.turn||0)+":"+turnEvents.join("\\u241f"):"";
+  const eventHp=turnFrames[turnEventCursor]?.hp||null;
+  const arenaAllies=eventHp?activeAllies.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp})):activeAllies;
+  const arenaEnemies=eventHp?activeEnemies.map(fighter=>({...fighter,hp:eventHp[fighter.id]??fighter.hp})):activeEnemies;
   const isPlayingTurnEvents=Boolean(turnEventKey)&&playedTurnKey===turnEventKey&&turnEventCursor<turnEvents.length;
   useEffect(()=>{
     if(!turnEventKey)return;
@@ -166,6 +170,16 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
       }
     }catch(e){setError(e?.message||"Mossa non registrata.");}
     finally{resolvingRef.current=false;setBusy(false);}
+  };
+  const replaceFaintedActor=async(actor,target)=>{
+    if(busy)return;setBusy(true);setError("");
+    try{
+      const {data,error:invokeError}=await supabase.functions.invoke("adventure-trust-trial-engine",{body:{mode:"replace",roomId,actorId:actor.id,targetId:target.id}});
+      if(invokeError)throw new Error(await functionErrorMessage(invokeError));
+      if(data?.error)throw new Error(data.error);
+      await refresh(roomId);
+    }catch(e){setError(e?.message||"Sostituzione non riuscita.");}
+    finally{setBusy(false);}
   };
   const sendActionRef=useRef(null);
   sendActionRef.current=sendAction;
@@ -265,7 +279,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
           <div style={{marginTop:isMobile?9:18,border:"2px solid #8bb9b0",borderRadius:isMobile?12:18,overflow:"hidden",background:"linear-gradient(180deg,#172c34,#10242b)",boxShadow:"inset 0 0 35px #0008"}}>
             <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",minHeight:isMobile?280:330}}>
               <main style={{position:"relative",minWidth:0,minHeight:isMobile?280:undefined,padding:isMobile?5:10,display:"flex",alignItems:"stretch",justifyContent:"center",background:"radial-gradient(ellipse at center,#3d1c17,#100b0d 76%)"}}>
-                <TrustTrialBraciombraArena allies={activeAllies} enemies={activeEnemies} mobile={isMobile}/>
+                <TrustTrialBraciombraArena allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile}/>
                 {isPlayingTurnEvents&&<div key={turnEventKey+":"+turnEventCursor} aria-live="assertive" style={{position:"absolute",left:"5%",right:"5%",top:"42%",transform:"translateY(-50%)",zIndex:8,pointerEvents:"none",display:"grid",placeItems:"center",animation:"trustTrialEventIn .28s ease-out"}}>
                   <div style={{maxWidth:"min(92%,680px)",padding:isMobile?"10px 15px":"14px 22px",borderRadius:14,border:"1px solid #f4d18c",background:"linear-gradient(180deg,rgba(13,23,31,.96),rgba(8,13,20,.94))",boxShadow:"0 8px 28px #000c, inset 0 1px 0 #ffffff20",textAlign:"center",color:"#fff3d7",fontSize:isMobile?13:17,fontWeight:950,lineHeight:1.35,textShadow:"0 2px 4px #000"}}>
                     {turnEvents[turnEventCursor]}
@@ -305,7 +319,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
                   {switchActorId===actor.id&&<div style={{...card,width:"100%",borderColor:"#9bcf9b88"}}>
                     <strong style={{fontSize:11,color:"#bfe5c0"}}>SCEGLI IL PANCHINARO</strong>
                     <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:7,marginTop:8}}>
-                      {availableBench.map(candidate=><button key={candidate.id} type="button" disabled={busy} style={{...secondary,minHeight:48}} onClick={()=>{setSwitchActorId("");sendAction(actor,{type:"switch",targetId:candidate.id});}}>{displayName(candidate)}{mySelectedIds.has(candidate.id)?"":" · COMPAGNO"}</button>)}
+                      {availableBench.map(candidate=><button key={candidate.id} type="button" disabled={busy} style={{...secondary,minHeight:48}} onClick={()=>{setSwitchActorId("");if(!actorAlive)replaceFaintedActor(actor,candidate);else sendAction(actor,{type:"switch",targetId:candidate.id});}}>{displayName(candidate)}{mySelectedIds.has(candidate.id)?"":" · COMPAGNO"}</button>)}
                     </div>
                     <button type="button" style={{...secondary,width:"100%",marginTop:7}} onClick={()=>setSwitchActorId("")}>ANNULLA</button>
                   </div>}
