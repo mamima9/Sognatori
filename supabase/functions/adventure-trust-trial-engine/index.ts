@@ -219,8 +219,12 @@ Deno.serve(async (req) => {
       const activeOwners = chosenActiveIds.map((id) =>
         assignments.find((p) => (p.selected_sognatori || []).includes(id))?.user_id
       );
-      if (activeOwners.some((id) => !id) || new Set(activeOwners).size !== 2) {
-        throw new Error("TRUST_TRIAL_STARTERS_MUST_BELONG_TO_TWO_DIFFERENT_PLAYERS");
+      if (
+        activeOwners.some((id) => !id) ||
+        (activeCount > 1 && new Set(activeOwners).size !== 2) ||
+        (activeCount === 1 && activeOwners.some((id) => id !== assignments[0]?.user_id))
+      ) {
+        throw new Error("TRUST_TRIAL_STARTERS_MUST_BELONG_TO_VALID_PLAYERS");
       }
       const playerTeam = ids.map((id) => {
         const character = id === TORSO_65.id ? TORSO_65 : ROSTER.find((s) => s.id === id);
