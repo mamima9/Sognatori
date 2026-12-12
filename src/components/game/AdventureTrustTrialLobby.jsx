@@ -162,7 +162,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   },[turnEventKey,playedTurnKey,turnEventCursor]);
   useEffect(()=>()=>{if(eventTimerRef.current)window.clearTimeout(eventTimerRef.current);},[]);
   const sendAction=async(actor,action)=>{
-    if(busy||submittedActions[actor.id])return;setBusy(true);setError("");
+    if(busy||isPlayingTurnEvents||submittedActions[actor.id])return;setBusy(true);setError("");
     try{
       const {data,error:rpcError}=await supabase.rpc("adventure_trust_trial_submit_action",{p_room_id:roomId,p_actor_id:actor.id,p_action:action});
       if(rpcError)throw rpcError;await refresh(roomId);
@@ -314,10 +314,10 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
                       </>}
                       <div style={{fontSize:9,color:"#91a092",marginTop:7}}>Stima basata su ATT, DIF, affinità e abilità difensive attuali. Le abilità attivate durante la risoluzione possono modificare il risultato.</div>
                     </div>
-                    <button type="button" disabled={busy||!activeEnemies.some(t=>t.id===attackTargetByActor[actor.id]&&alive(t))} onClick={()=>{const targetId=attackTargetByActor[actor.id];sendAction(actor,{type:"attack",targetId});setAttackTargetByActor(current=>({...current,[actor.id]:""}));}} style={{...button,width:"100%",marginTop:8}}>CONFERMA ATTACCO</button>
+                    <button type="button" disabled={busy||isPlayingTurnEvents||!activeEnemies.some(t=>t.id===attackTargetByActor[actor.id]&&alive(t))} onClick={()=>{const targetId=attackTargetByActor[actor.id];sendAction(actor,{type:"attack",targetId});setAttackTargetByActor(current=>({...current,[actor.id]:""}));}} style={{...button,width:"100%",marginTop:8}}>CONFERMA ATTACCO</button>
                     <button type="button" disabled={busy} onClick={()=>setAttackTargetByActor(current=>({...current,[actor.id]:""}))} style={{...secondary,width:"100%",marginTop:6}}>ANNULLA</button>
                   </div>}
-                  <button disabled={busy||actor.protectedLastTurn} style={{...secondary,minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"protect"})}>🛡 PROTEGGI</button></>}
+                  <button disabled={busy||isPlayingTurnEvents||actor.protectedLastTurn} style={{...secondary,minHeight:isMobile?44:undefined,flex:isMobile?"1 1 calc(50% - 7px)":undefined,padding:isMobile?"9px 7px":undefined,fontSize:isMobile?10:undefined}} onClick={()=>sendAction(actor,{type:"protect"})}>🛡 PROTEGGI</button></>}
                   {availableBench.length>0&&(actorAlive||replacementPhaseReady)&&<button type="button" disabled={busy||(!actorAlive&&!replacementPhaseReady)} style={{...secondary,borderColor:actorAlive?"#9bcf9b88":"#ffaaa0",minHeight:44,flex:"1 1 calc(50% - 7px)"}} onClick={()=>setSwitchActorId(current=>current===actor.id?"":actor.id)}>{actorAlive?"🔄 SWITCH":"🔄 SCEGLI SOSTITUTO"}</button>}
                   {switchActorId===actor.id&&<div style={{...card,width:"100%",borderColor:"#9bcf9b88"}}>
                     <strong style={{fontSize:11,color:"#bfe5c0"}}>SCEGLI IL PANCHINARO</strong>
