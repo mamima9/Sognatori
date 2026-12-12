@@ -38,23 +38,23 @@ function resolveBattleTurn(state: any) {
   const logs: string[] = [];
   const frames: any[] = [];
   const snapshotHp = () => Object.fromEntries([...pActive, ...pBench, ...eActive, ...eBench].filter(Boolean).map((s) => [s.id, Math.max(0, Number(s.hp) || 0)]));
-  const recordEvents = (lines: string[]) => {
+  const recordEvents = (lines: string[], visual: any = {}) => {
     const hp = snapshotHp();
-    lines.forEach((text) => frames.push({ text, hp, removedIds: [] }));
+    lines.forEach((text) => frames.push({ text, hp, removedIds: [], ...visual }));
   };
-  const recordActionEvents = (lines: string[]) => {
+  const recordActionEvents = (lines: string[], visual: any = {}) => {
     const hp = snapshotHp();
     lines.forEach((line) => {
       const koMatch = line.match(/(?:\\s+([^.!]+?) è RIBALTATO!)|(?:\\s*\\(([^()]+?) RIBALTATO!\\))/i);
       if (!koMatch) {
-        frames.push({ text: line, hp, removedIds: [] });
+        frames.push({ text: line, hp, removedIds: [], ...visual });
         return;
       }
       const defeatedName = (koMatch[1] || koMatch[2] || "").trim();
       const actionText = line.replace(koMatch[0], "").trim();
-      if (actionText) frames.push({ text: actionText, hp, removedIds: [] });
+      if (actionText) frames.push({ text: actionText, hp, removedIds: [], ...visual });
       const defeated = [...pActive, ...eActive].find((fighter) => fighter?.nome === defeatedName);
-      frames.push({ text: defeatedName + " è RIBALTATO!", hp, removedIds: defeated ? [defeated.id] : [] });
+      frames.push({ text: defeatedName + " è RIBALTATO!", hp, removedIds: defeated ? [defeated.id] : [], kind: "ko", targetId: defeated?.id || null });
     });
   };
   const mIt = bm("it");
@@ -127,7 +127,7 @@ function resolveBattleTurn(state: any) {
         actor.statMods.dif = (actor.statMods.dif || 0) + 1;
         actor.statMods.vel = (actor.statMods.vel || 0) + 1;
       }
-      const line = mIt.protects(actor.nome); logs.push(line); recordEvents([line]);
+      const line = mIt.protects(actor.nome); logs.push(line); recordEvents([line], { kind: "protect", actorId: actor.id, faction: actor.tipo || actor.fazione || "" });
     }
   });
   enemyActions.forEach((action, index) => {
@@ -144,7 +144,7 @@ function resolveBattleTurn(state: any) {
         actor.statMods.dif = (actor.statMods.dif || 0) + 1;
         actor.statMods.vel = (actor.statMods.vel || 0) + 1;
       }
-      const line = mIt.protects(actor.nome); logs.push(line); recordEvents([line]);
+      const line = mIt.protects(actor.nome); logs.push(line); recordEvents([line], { kind: "protect", actorId: actor.id, faction: actor.tipo || actor.fazione || "" });
     }
   });
 
@@ -177,7 +177,15 @@ function resolveBattleTurn(state: any) {
     const result = processActionDual(action, mIt, mEn);
     const actionLogs = result.log_it || [];
     logs.push(...actionLogs);
-    recordActionEvents(actionLogs);
+    const hitEvent = (result.events || []).find((event: any) => event?.targetId) || null;
+    recordActionEvents(actionLogs, {
+      kind: "attack",
+      attackerId: action.attacker?.id || null,
+      targetId: hitEvent?.targetId || action.target?.id || null,
+      dmg: Math.max(0, Number(hitEvent?.dmg) || 0),
+      efficacy: hitEvent?.efficacy || "normal",
+      faction: action.attacker?.tipo || action.attacker?.fazione || "",
+    });
     remainingActions = reorderActions(remainingActions);
   }
   const endTurn = applyEndOfTurnDual([...pActive, ...eActive], mIt, mEn);
