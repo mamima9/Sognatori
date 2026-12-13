@@ -336,8 +336,11 @@ const MAPS=[
   }
   function addWildSognatore(sognatore,index,total){
    if(isExcludedArabniteSognatore(sognatore))return;
+   const braciombraHabitatSpawns={shoboshi:{x:-20,z:-49},pepe:{x:20,z:-49},cenere:{x:0,z:-66}};
    const angle=index*2.399,ring=24+(index%4)*3.2;
-   const preferred={x:Math.cos(angle)*ring,z:-29+Math.sin(angle)*ring};
+   const preferred=city?.id==="demone"&&braciombraHabitatSpawns[sognatore.id]
+    ? braciombraHabitatSpawns[sognatore.id]
+    : {x:Math.cos(angle)*ring,z:-29+Math.sin(angle)*ring};
    const spawn=findSafeAdventureSognatoreSpawn(preferred,colliders.concat(houseReservations,sognatoreReservations),{radius:3.1,minX:-31,maxX:31,minZ:-70,maxZ:15,maxSearchRadius:34});
    if(!spawn){console.warn("[Sognatori Avventura 3D] Nessuna piazzola libera per",sognatore.id);return;}
    const {x,z}=spawn;
@@ -769,6 +772,42 @@ const MAPS=[
    }
    // Distinctive, unmistakable environmental silhouettes for the four elemental districts.
    if(activeCity.id==="demone"){
+    // Tre habitat 3D permanenti, collocati dentro l'anello montuoso.
+    const habitatLabel=(title,x,z,color)=>{
+     const canvas=document.createElement("canvas");canvas.width=512;canvas.height=96;
+     const c=canvas.getContext("2d");c.fillStyle="rgba(22,14,18,.9)";c.beginPath();c.roundRect(8,8,496,80,22);c.fill();
+     c.strokeStyle=color;c.lineWidth=5;c.stroke();c.font="bold 34px system-ui";c.textAlign="center";c.textBaseline="middle";c.fillStyle="#fff4df";c.fillText(title,256,49);
+     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+     const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));sprite.position.set(x,5,z);sprite.scale.set(10,1.9,1);scene.add(sprite);
+    };
+    // Laghetto termale: acqua turchese, bordo in pietra e vapori.
+    {
+     const x=-20,z=-49,stoneMat=mat("#55434a"),waterMat=new THREE.MeshStandardMaterial({color:"#45c6c2",emissive:"#167c83",emissiveIntensity:.42,roughness:.2,metalness:.12});
+     const basin=new THREE.Mesh(new THREE.CylinderGeometry(5.2,5.6,.55,32),stoneMat);basin.position.set(x,.22,z);scene.add(basin);
+     const water=new THREE.Mesh(new THREE.CircleGeometry(4.75,40),waterMat);water.rotation.x=-Math.PI/2;water.position.set(x,.53,z);scene.add(water);
+     const rim=new THREE.Mesh(new THREE.TorusGeometry(5,.18,10,48),new THREE.MeshStandardMaterial({color:"#b9fff0",emissive:"#48c9c4",emissiveIntensity:.55}));rim.rotation.x=Math.PI/2;rim.position.set(x,.58,z);scene.add(rim);
+     for(let i=0;i<5;i++){const steam=new THREE.Mesh(new THREE.SphereGeometry(.38+(i%2)*.12,10,8),new THREE.MeshBasicMaterial({color:"#e5ffff",transparent:true,opacity:.58}));steam.position.set(x-2+i,1.35+(i%3)*.35,z-1+(i%2)*1.5);scene.add(steam);}
+     habitatLabel("LAGHETTO DELLE ACQUE TERMALI",x,z-6,"#65e3dc");
+    }
+    // Prato dei loti neri: specchio d'acqua scuro e corolle violacee.
+    {
+     const x=20,z=-49,soil=mat("#252435"),waterMat=new THREE.MeshStandardMaterial({color:"#343047",roughness:.24,metalness:.08});
+     const pond=new THREE.Mesh(new THREE.CylinderGeometry(5.1,5.35,.32,32),soil);pond.position.set(x,.16,z);scene.add(pond);
+     const water=new THREE.Mesh(new THREE.CircleGeometry(4.7,36),waterMat);water.rotation.x=-Math.PI/2;water.position.set(x,.34,z);scene.add(water);
+     const stemMat=mat("#50664c"),petalMat=new THREE.MeshStandardMaterial({color:"#171321",emissive:"#4b3265",emissiveIntensity:.35,roughness:.4});
+     for(let i=0;i<9;i++){const a=i*2.399,radius=1.2+(i%3)*1.05,px=x+Math.cos(a)*radius,pz=z+Math.sin(a)*radius;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,.8,6),stemMat);stem.position.set(px,.72,pz);scene.add(stem);for(let p=0;p<7;p++){const angle=p*Math.PI*2/7,petal=new THREE.Mesh(new THREE.SphereGeometry(.32,8,7),petalMat);petal.scale.set(.7,.35,1.25);petal.position.set(px+Math.cos(angle)*.32,.98,pz+Math.sin(angle)*.32);scene.add(petal);}const core=new THREE.Mesh(new THREE.SphereGeometry(.12,8,8),new THREE.MeshBasicMaterial({color:"#d5b5ff"}));core.position.set(px,1.02,pz);scene.add(core);}
+     habitatLabel("PRATO DEI LOTI NERI",x,z-6,"#b99be8");
+    }
+    // Vulcano delle ceneri: cono basaltico, cratere lavico e braci.
+    {
+     const x=0,z=-66,baseMat=mat("#4b3b40"),lavaMat=new THREE.MeshStandardMaterial({color:"#ff6538",emissive:"#f0441d",emissiveIntensity:1.6,roughness:.35});
+     const base=new THREE.Mesh(new THREE.CylinderGeometry(6.1,7,.8,9),baseMat);base.position.set(x,.4,z);scene.add(base);
+     const cone=new THREE.Mesh(new THREE.ConeGeometry(5.4,7.8,9),new THREE.MeshStandardMaterial({color:"#765052",roughness:.94}));cone.position.set(x,4.1,z);cone.castShadow=true;scene.add(cone);
+     const crater=new THREE.Mesh(new THREE.CylinderGeometry(1.7,2.1,.22,16),lavaMat);crater.position.set(x,7.45,z);scene.add(crater);
+     const glow=new THREE.PointLight("#ff6334",2.4,18);glow.position.set(x,5.3,z);scene.add(glow);
+     for(let i=0;i<12;i++){const a=i*2.399,ember=new THREE.Mesh(new THREE.OctahedronGeometry(.16+(i%3)*.06),new THREE.MeshBasicMaterial({color:i%2?"#ffb05b":"#f45a32"}));ember.position.set(x+Math.cos(a)*(3.4+(i%2)),1.1+(i%4)*.35,z+Math.sin(a)*(3.4+(i%2)));scene.add(ember);}
+     habitatLabel("VULCANO DELLE CENERI",x,z-8,"#ff9b67");
+    }
     const flameCore=new THREE.MeshStandardMaterial({color:"#fff2a1",emissive:"#ff9a32",emissiveIntensity:2.4,roughness:.25});
     const flameOuter=new THREE.MeshStandardMaterial({color:"#ff542b",emissive:"#d92713",emissiveIntensity:1.6,transparent:true,opacity:.9,roughness:.3});
     const emberMat=new THREE.MeshBasicMaterial({color:"#ffb347"});
