@@ -10,10 +10,11 @@ test("signature cities keep residents and landmarks",()=>{for(const id of ["arab
 test("district exploration is expanded and bounded by solid faction mountains, not invisible walls",()=>{
   assert.deepEqual(ADVENTURE_WORLD_CITY_BOUNDS,{minX:-38,maxX:38,minZ:-82,maxZ:28,legacyMaxZ:2});
   const scene=readFileSync(new URL("../src/components/Lumequieto3D.jsx",import.meta.url),"utf8");
-  assert.match(scene,/for\(let z=-78;z<=25;z\+=5\.2\)/);
-  assert.match(scene,/for\(let x=-36;x<=36;x\+=5\.2\)/);
-  assert.match(scene,/colliders\.push\(\{type:"rect",x:-36,z,hw:3\.7,hd:3\.15\}/);
-  assert.match(scene,/minX:cityMode\?-44:-18,maxX:cityMode\?44:18,minZ:cityMode\?-90:ADVENTURE_WORLD_CITY_BOUNDS\.minZ/);
+  assert.match(scene,/const ridgeHalfWidth=braciombraMode\?72:36,ridgeMinZ=braciombraMode\?-156:-78,ridgeMaxZ=braciombraMode\?50:25,ridgeStep=braciombraMode\?10\.4:5\.2/);
+  assert.match(scene,/for\(let z=ridgeMinZ;z<=ridgeMaxZ;z\+=ridgeStep\)/);
+  assert.match(scene,/for\(let x=-ridgeHalfWidth;x<=ridgeHalfWidth;x\+=ridgeStep\)/);
+  assert.match(scene,/colliders\.push\(\{type:"rect",x:-ridgeHalfWidth,z,hw:braciombraMode\?7\.4:3\.7,hd:braciombraMode\?6\.3:3\.15\}/);
+  assert.match(scene,/minX:cityMode\?\(braciombraMode\?-80:-44\):-18,maxX:cityMode\?\(braciombraMode\?80:44\):18/);
   assert.match(scene,/ring=24\+\(index%4\)\*3\.2/);
   assert.match(scene,/radius=18\+\(index%3\)\*5\.5/);
 });
