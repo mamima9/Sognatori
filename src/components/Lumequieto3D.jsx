@@ -58,6 +58,7 @@ const MAPS=[
   const map=city ? { ...city, name: city.city, wildArea, areaB: wildArea?.name || city.areaB } : MAPS[Math.max(0,Math.min(3,stage))];
   const cityMode=Boolean(city);
   const maxCityZ=cityMode?ADVENTURE_WORLD_CITY_BOUNDS.maxZ:ADVENTURE_WORLD_CITY_BOUNDS.legacyMaxZ;
+  const braciombraMode=city?.id==="demone";
   const scene=new THREE.Scene();scene.background=new THREE.Color(map.sky);scene.fog=new THREE.Fog(map.fog,42,128);
   const underwaterSkyStars=[];
   const underwaterWaterClouds=[];
@@ -67,7 +68,7 @@ const MAPS=[
   scene.add(new THREE.HemisphereLight("#e6f4ff","#38583b",1.85));
   const sun=new THREE.DirectionalLight(stage===3?"#e2d4ff":"#fff0d6",2.65);sun.position.set(-12,20,8);sun.castShadow=!renderProfile.constrained;sun.shadow.mapSize.set(renderProfile.shadowMapSize,renderProfile.shadowMapSize);sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;sun.shadow.bias=-.00035;scene.add(sun);
   const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),groundMat=mat(map.ground),pathMat=mat(map.path);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(cityMode?190:130,cityMode?220:130),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(cityMode?(braciombraMode?380:190):130,cityMode?(braciombraMode?440:220):130),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
   // Terreno continuo: niente nastri/strisce 2D sovrapposti al suolo.
   const groundRaycaster=new THREE.Raycaster();
   const walkableSurfaces=[ground];
@@ -336,12 +337,12 @@ const MAPS=[
   }
   function addWildSognatore(sognatore,index,total){
    if(isExcludedArabniteSognatore(sognatore))return;
-   const braciombraHabitatSpawns={shoboshi:{x:-20,z:-49},pepe:{x:20,z:-49},cenere:{x:0,z:-66}};
+   const braciombraHabitatSpawns={shoboshi:{x:-47,z:-112},pepe:{x:47,z:-112},cenere:{x:0,z:-137}};
    const angle=index*2.399,ring=24+(index%4)*3.2;
    const preferred=city?.id==="demone"&&braciombraHabitatSpawns[sognatore.id]
     ? braciombraHabitatSpawns[sognatore.id]
     : {x:Math.cos(angle)*ring,z:-29+Math.sin(angle)*ring};
-   const spawn=findSafeAdventureSognatoreSpawn(preferred,colliders.concat(houseReservations,sognatoreReservations),{radius:3.1,minX:-31,maxX:31,minZ:-70,maxZ:15,maxSearchRadius:34});
+   const spawn=findSafeAdventureSognatoreSpawn(preferred,colliders.concat(houseReservations,sognatoreReservations),{radius:3.1,minX:city?.id==="demone"?-68:-31,maxX:city?.id==="demone"?68:31,minZ:city?.id==="demone"?-154:-70,maxZ:city?.id==="demone"?35:15,maxSearchRadius:city?.id==="demone"?48:34});
    if(!spawn){console.warn("[Sognatori Avventura 3D] Nessuna piazzola libera per",sognatore.id);return;}
    const {x,z}=spawn;
    const wildCollider={x,z,r:1.25};
@@ -773,40 +774,40 @@ const MAPS=[
    // Distinctive, unmistakable environmental silhouettes for the four elemental districts.
    if(activeCity.id==="demone"){
     // Tre habitat 3D permanenti, collocati dentro l'anello montuoso.
-    const habitatLabel=(title,x,z,color)=>{
-     const canvas=document.createElement("canvas");canvas.width=512;canvas.height=96;
-     const c=canvas.getContext("2d");c.fillStyle="rgba(22,14,18,.9)";c.beginPath();c.roundRect(8,8,496,80,22);c.fill();
-     c.strokeStyle=color;c.lineWidth=5;c.stroke();c.font="bold 34px system-ui";c.textAlign="center";c.textBaseline="middle";c.fillStyle="#fff4df";c.fillText(title,256,49);
-     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-     const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));sprite.position.set(x,5,z);sprite.scale.set(10,1.9,1);scene.add(sprite);
+    const addHabitatSign=(id,title,x,z,color)=>{
+     const post=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,2.4,8),mat("#684632"));post.position.set(x,1.2,z);post.castShadow=true;scene.add(post);
+     const trim=new THREE.Mesh(new THREE.BoxGeometry(4.95,1.18,.12),new THREE.MeshStandardMaterial({color,metalness:.18,roughness:.5}));trim.position.set(x,2.25,z-.12);scene.add(trim);
+     const board=new THREE.Mesh(new THREE.BoxGeometry(4.65,.9,.16),mat("#3a2528"));board.position.set(x,2.25,z+.04);scene.add(board);
+     for(const side of [-1,1]){const nail=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),new THREE.MeshStandardMaterial({color:"#f3d18c",metalness:.7,roughness:.25}));nail.position.set(x+side*2.15,2.25,z+.15);scene.add(nail);}
+     interactables.push({type:"city-special",id:"braciombra-habitat-sign-"+id,name:"Cartello dell’habitat",dialogue:"Questo è "+title+". Qui puoi incontrare "+({shoboshi:"Shoboshi",pepe:"Pepe",cenere:"Cenere"}[id])+" nel suo ambiente naturale.",cityId:"demone",city:"Braciombra",position:new THREE.Vector3(x,0,z+1.5)});
     };
     // Laghetto termale: acqua turchese, bordo in pietra e vapori.
     {
-     const x=-20,z=-49,stoneMat=mat("#55434a"),waterMat=new THREE.MeshStandardMaterial({color:"#45c6c2",emissive:"#167c83",emissiveIntensity:.42,roughness:.2,metalness:.12});
+     const x=-47,z=-112,stoneMat=mat("#55434a"),waterMat=new THREE.MeshStandardMaterial({color:"#45c6c2",emissive:"#167c83",emissiveIntensity:.42,roughness:.2,metalness:.12});
      const basin=new THREE.Mesh(new THREE.CylinderGeometry(5.2,5.6,.55,32),stoneMat);basin.position.set(x,.22,z);scene.add(basin);
      const water=new THREE.Mesh(new THREE.CircleGeometry(4.75,40),waterMat);water.rotation.x=-Math.PI/2;water.position.set(x,.53,z);scene.add(water);
      const rim=new THREE.Mesh(new THREE.TorusGeometry(5,.18,10,48),new THREE.MeshStandardMaterial({color:"#b9fff0",emissive:"#48c9c4",emissiveIntensity:.55}));rim.rotation.x=Math.PI/2;rim.position.set(x,.58,z);scene.add(rim);
      for(let i=0;i<5;i++){const steam=new THREE.Mesh(new THREE.SphereGeometry(.38+(i%2)*.12,10,8),new THREE.MeshBasicMaterial({color:"#e5ffff",transparent:true,opacity:.58}));steam.position.set(x-2+i,1.35+(i%3)*.35,z-1+(i%2)*1.5);scene.add(steam);}
-     habitatLabel("LAGHETTO DELLE ACQUE TERMALI",x,z-6,"#65e3dc");
+     addHabitatSign("shoboshi","Laghetto delle Acque Termali",x,z-8,"#65e3dc");
     }
     // Prato dei loti neri: specchio d'acqua scuro e corolle violacee.
     {
-     const x=20,z=-49,soil=mat("#252435"),waterMat=new THREE.MeshStandardMaterial({color:"#343047",roughness:.24,metalness:.08});
+     const x=47,z=-112,soil=mat("#252435"),waterMat=new THREE.MeshStandardMaterial({color:"#343047",roughness:.24,metalness:.08});
      const pond=new THREE.Mesh(new THREE.CylinderGeometry(5.1,5.35,.32,32),soil);pond.position.set(x,.16,z);scene.add(pond);
      const water=new THREE.Mesh(new THREE.CircleGeometry(4.7,36),waterMat);water.rotation.x=-Math.PI/2;water.position.set(x,.34,z);scene.add(water);
      const stemMat=mat("#50664c"),petalMat=new THREE.MeshStandardMaterial({color:"#171321",emissive:"#4b3265",emissiveIntensity:.35,roughness:.4});
      for(let i=0;i<9;i++){const a=i*2.399,radius=1.2+(i%3)*1.05,px=x+Math.cos(a)*radius,pz=z+Math.sin(a)*radius;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,.8,6),stemMat);stem.position.set(px,.72,pz);scene.add(stem);for(let p=0;p<7;p++){const angle=p*Math.PI*2/7,petal=new THREE.Mesh(new THREE.SphereGeometry(.32,8,7),petalMat);petal.scale.set(.7,.35,1.25);petal.position.set(px+Math.cos(angle)*.32,.98,pz+Math.sin(angle)*.32);scene.add(petal);}const core=new THREE.Mesh(new THREE.SphereGeometry(.12,8,8),new THREE.MeshBasicMaterial({color:"#d5b5ff"}));core.position.set(px,1.02,pz);scene.add(core);}
-     habitatLabel("PRATO DEI LOTI NERI",x,z-6,"#b99be8");
+     addHabitatSign("pepe","Prato dei Loti Neri",x,z-8,"#b99be8");
     }
     // Vulcano delle ceneri: cono basaltico, cratere lavico e braci.
     {
-     const x=0,z=-66,baseMat=mat("#4b3b40"),lavaMat=new THREE.MeshStandardMaterial({color:"#ff6538",emissive:"#f0441d",emissiveIntensity:1.6,roughness:.35});
+     const x=0,z=-137,baseMat=mat("#4b3b40"),lavaMat=new THREE.MeshStandardMaterial({color:"#ff6538",emissive:"#f0441d",emissiveIntensity:1.6,roughness:.35});
      const base=new THREE.Mesh(new THREE.CylinderGeometry(6.1,7,.8,9),baseMat);base.position.set(x,.4,z);scene.add(base);
      const cone=new THREE.Mesh(new THREE.ConeGeometry(5.4,7.8,9),new THREE.MeshStandardMaterial({color:"#765052",roughness:.94}));cone.position.set(x,4.1,z);cone.castShadow=true;scene.add(cone);
      const crater=new THREE.Mesh(new THREE.CylinderGeometry(1.7,2.1,.22,16),lavaMat);crater.position.set(x,7.45,z);scene.add(crater);
      const glow=new THREE.PointLight("#ff6334",2.4,18);glow.position.set(x,5.3,z);scene.add(glow);
      for(let i=0;i<12;i++){const a=i*2.399,ember=new THREE.Mesh(new THREE.OctahedronGeometry(.16+(i%3)*.06),new THREE.MeshBasicMaterial({color:i%2?"#ffb05b":"#f45a32"}));ember.position.set(x+Math.cos(a)*(3.4+(i%2)),1.1+(i%4)*.35,z+Math.sin(a)*(3.4+(i%2)));scene.add(ember);}
-     habitatLabel("VULCANO DELLE CENERI",x,z-8,"#ff9b67");
+     addHabitatSign("cenere","Vulcano delle Ceneri",x,z-10,"#ff9b67");
     }
     const flameCore=new THREE.MeshStandardMaterial({color:"#fff2a1",emissive:"#ff9a32",emissiveIntensity:2.4,roughness:.25});
     const flameOuter=new THREE.MeshStandardMaterial({color:"#ff542b",emissive:"#d92713",emissiveIntensity:1.6,transparent:true,opacity:.9,roughness:.3});
@@ -939,24 +940,21 @@ const MAPS=[
    // Catena montuosa colorata dalla fazione: confine fisico continuo, senza pareti invisibili.
    const borderMountainMaterial=new THREE.MeshStandardMaterial({color:city.accent||"#9aa8a0",emissive:city.accent||"#9aa8a0",emissiveIntensity:.08,roughness:.96});
    const ridgePoints=[];
-   for(let z=-78;z<=25;z+=5.2){ridgePoints.push([-36,z],[36,z]);}
-   for(let x=-36;x<=36;x+=5.2){ridgePoints.push([x,-78],[x,25]);}
+   const ridgeHalfWidth=braciombraMode?72:36,ridgeMinZ=braciombraMode?-156:-78,ridgeMaxZ=braciombraMode?50:25,ridgeStep=braciombraMode?10.4:5.2;
+   for(let z=ridgeMinZ;z<=ridgeMaxZ;z+=ridgeStep){ridgePoints.push([-ridgeHalfWidth,z],[ridgeHalfWidth,z]);}
+   for(let x=-ridgeHalfWidth;x<=ridgeHalfWidth;x+=ridgeStep){ridgePoints.push([x,ridgeMinZ],[x,ridgeMaxZ]);}
    // Broad overlapping hill forms create a continuous rounded skyline instead
    // of the old alternating, jagged/zig-zag mountain silhouette.
    ridgePoints.forEach(([x,z])=>{
-    const alongX=Math.abs(z+78)<.1||Math.abs(z-25)<.1;
+    const alongX=Math.abs(z-ridgeMinZ)<.1||Math.abs(z-ridgeMaxZ)<.1;
     const peak=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),borderMountainMaterial);
     peak.position.set(x,3.35,z);
-    peak.scale.set(alongX?6.1:4.9,6.6,alongX?4.9:6.1);
+    peak.scale.set((alongX?6.1:4.9)*(braciombraMode?2:1),6.6,(alongX?4.9:6.1)*(braciombraMode?2:1));
     peak.castShadow=true;peak.receiveShadow=true;scene.add(peak);
    });
    // Collider rettangolari sovrapposti: nessun varco tra i massi e nessuna barriera invisibile lontana dal paesaggio.
-   for(let z=-78;z<=25;z+=5.2){
-    colliders.push({type:"rect",x:-36,z,hw:3.7,hd:3.15},{type:"rect",x:36,z,hw:3.7,hd:3.15});
-   }
-   for(let x=-36;x<=36;x+=5.2){
-    colliders.push({type:"rect",x,z:-78,hw:3.15,hd:3.7},{type:"rect",x,z:25,hw:3.15,hd:3.7});
-   }
+   for(let z=ridgeMinZ;z<=ridgeMaxZ;z+=ridgeStep){colliders.push({type:"rect",x:-ridgeHalfWidth,z,hw:braciombraMode?7.4:3.7,hd:braciombraMode?6.3:3.15},{type:"rect",x:ridgeHalfWidth,z,hw:braciombraMode?7.4:3.7,hd:braciombraMode?6.3:3.15});}
+   for(let x=-ridgeHalfWidth;x<=ridgeHalfWidth;x+=ridgeStep){colliders.push({type:"rect",x,z:ridgeMinZ,hw:braciombraMode?6.3:3.15,hd:braciombraMode?7.4:3.7},{type:"rect",x,z:ridgeMaxZ,hw:braciombraMode?6.3:3.15,hd:braciombraMode?7.4:3.7});}
   }
   else   if(stage===0){
    for(let i=0;i<10;i++){
