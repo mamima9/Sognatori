@@ -49,7 +49,8 @@ test("every district has at least double the former walkable area and a connecte
   assert.match(renderer, /frontierMarker\.position\.set\(0,0,-58\)/);
   assert.match(renderer, /Stele del Confine/);
   assert.match(renderer, /Radura del Confine/);
-  assert.match(renderer, /ridgePoints\.push\(\[-36,z\],\[36,z\]\)/);
+  assert.match(renderer, /const ridgeHalfWidth=braciombraMode\?72:36,ridgeMinZ=braciombraMode\?-156:-78,ridgeMaxZ=braciombraMode\?50:25,ridgeStep=braciombraMode\?10\.4:5\.2/);
+  assert.match(renderer, /ridgePoints\.push\(\[-ridgeHalfWidth,z\],\[ridgeHalfWidth,z\]\)/);
 });
 
 test("every city has its own 3D theme, landmark, palette and two exploration areas", () => {
