@@ -367,6 +367,19 @@ export default function UnifiedAvventura3D() {
         <p style={{margin:"0 14px 12px",fontSize:10,lineHeight:1.5,color:MUTED}}>Il salvataggio include il mondo condiviso, i progressi della squadra e le posizioni di tutti i giocatori.</p>
       </details>
       <details style={{border:"1px solid #d6b77a55",borderRadius:13,background:"#ffffff08",overflow:"hidden"}}>
+        <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>↻ CARICA PARTITA SALVATA</summary>
+        <div style={{padding:"0 14px 14px",display:"grid",gap:7}}>
+          {[1,2,3,4,5].map((slotNumber) => {
+            const saved = savedSlots.find((slot) => slot.slot_number === slotNumber);
+            return <button key={slotNumber} type="button" onClick={() => handleLoadGame(slotNumber)} disabled={!saved || busy}
+              style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"10px 11px",borderRadius:9,border:"1px solid "+(saved?"#d6b77a66":"#ffffff18"),background:saved?"#d6b77a12":"#ffffff05",color:TEXT,textAlign:"left",opacity:saved&&!busy?1:.45,cursor:saved&&!busy?"pointer":"not-allowed"}}>
+              <span style={{fontSize:11,fontWeight:900}}>SLOT {slotNumber} · {saved?.title || "VUOTO"}</span>
+              <span style={{fontSize:10,color:MUTED}}>{saved?"CARICA →":"—"}</span>
+            </button>;
+          })}
+        </div>
+      </details>
+      <details style={{border:"1px solid #d6b77a55",borderRadius:13,background:"#ffffff08",overflow:"hidden"}}>
         <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>🎨 GRAFFITI DI TORSO · {torsoGraffitiProgress.count}/13{torsoGraffitiProgress.torsoUnlocked?" · #65 SBLOCCATO":""}</summary>
         <div style={{padding:"0 14px 14px",display:"grid",gap:9}}>
           <div style={{fontSize:11,color:"#b7c5b5",lineHeight:1.5}}>Trova il simbolo nascosto in ciascuno dei 13 distretti. Quando li avrai raccolti tutti, sbloccherai permanentemente Torso #65.</div>
@@ -524,10 +537,27 @@ export default function UnifiedAvventura3D() {
     setError("");
     try {
       const restoredSessionId = await worldSession.loadSaveGame(slotNumber);
-      hydratedSessionRef.current = null;
-      setSession(null);
-      setPlayers([]);
+      const [sessionResult, playersResult] = await Promise.all([
+        supabase.from("adventure_world_sessions").select("*").eq("id", restoredSessionId).single(),
+        supabase.from("adventure_world_players").select("*").eq("session_id", restoredSessionId).order("joined_at"),
+      ]);
+      if (sessionResult.error || playersResult.error) {
+        throw sessionResult.error || playersResult.error;
+      }
+      const restoredPlayers = playersResult.data || [];
+      const mine = restoredPlayers.find((player) => player.user_id === user?.id);
+      setSession(sessionResult.data);
+      setPlayers(restoredPlayers);
       setSessionId(restoredSessionId);
+      if (mine) {
+        setSelectedCharacter(mine.character_id);
+        const savedPosition = mine.position || {};
+        if (Number.isFinite(savedPosition.x) && Number.isFinite(savedPosition.z)) {
+          setPosition({ x: savedPosition.x, z: savedPosition.z });
+        }
+      }
+      hydratedSessionRef.current = restoredSessionId;
+      setRestoreKey((key) => key + 1);
     } catch (loadError) {
       setError(loadError?.message || "Non è stato possibile caricare la partita.");
     } finally {
