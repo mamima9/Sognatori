@@ -329,7 +329,7 @@ begin
  end if;
  if v_room.created_by=v_user then
    update public.dream_clash_rooms set status='cancelled',updated_at=now() where id=p_room_id;
-   delete from public.dream_clash_players where room_id=p_room_id;
+   -- Keep membership rows so the other participants can read the cancelled status through RLS.
    return jsonb_build_object('ok',true,'cancelled',true);
  end if;
  delete from public.dream_clash_players where room_id=p_room_id and user_id=v_user;
