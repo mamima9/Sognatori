@@ -21,7 +21,7 @@ function makeArena(scene) {
   const marble=new THREE.MeshStandardMaterial({color:"#e8dfce",roughness:.34,metalness:.18});
   const marbleDark=new THREE.MeshStandardMaterial({color:"#9f927e",roughness:.48,metalness:.25});
   const gold=new THREE.MeshStandardMaterial({color:"#e5b95c",roughness:.28,metalness:.72});
-  const cloudMats=["#fff0f5","#f5d6ff","#d8f4ff","#d9ffe9","#ffe4cc","#fff4b8","#dce2ff"].map(color=>new THREE.MeshStandardMaterial({color,roughness:1,transparent:true,opacity:.58}));
+  const cloudMats=["#ffb8d2","#d7a8ff","#8edcff","#9df2c7","#ffc18f","#fff08a","#aebdff"].map(color=>new THREE.MeshStandardMaterial({color,roughness:1,transparent:true,opacity:.82}));
   const skyGlow=new THREE.MeshBasicMaterial({color:"#fff0c9"});
   const addPedestal=(x,z,y,scale=1)=>{
     const pedestal=new THREE.Group();pedestal.position.set(x,y,z);pedestal.scale.setScalar(scale);group.add(pedestal);
@@ -42,24 +42,16 @@ function makeArena(scene) {
   // Piedistalli riallineati alla formazione spostata a sinistra e allargati per i modelli maggiori.
   addPedestal(-4.45,5.25,0,1.12);addPedestal(.25,5.25,0,1.12);
   addPedestal(-4.45,-5.15,2.25,1.12);addPedestal(.25,-5.15,2.25,1.12);
-  // Colonne ioniche semplificate e architravi ai lati, come un tempio sospeso.
-  [-1,1].forEach(side=>{
-    for(let i=0;i<3;i++){
-      const x=side*(8.1+i*.35),z=-6.5+i*4.8;
-      const column=new THREE.Mesh(new THREE.CylinderGeometry(.32,.43,7.2,12),marble);column.position.set(x,3.35,z);group.add(column);
-      const capital=new THREE.Mesh(new THREE.BoxGeometry(1.05,.34,1.05),gold);capital.position.set(x,7.05,z);group.add(capital);
-      const baseTrim=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.22,12),gold);baseTrim.position.set(x,-.15,z);group.add(baseTrim);
-    }
-    const beam=new THREE.Mesh(new THREE.BoxGeometry(.48,.5,16),gold);beam.position.set(side*8.15,7.45,-1);group.add(beam);
-  });
-  // Nuvole volumetriche colorate su un gruppo autonomo, così orbitano sullo sfondo.
-  const cloudOrbit=new THREE.Group();group.add(cloudOrbit);
+  // Cielo aperto: nuvole pastello sospese dietro l'arena, non attorno al pavimento.
+  const cloudOrbit=new THREE.Group();
+  cloudOrbit.position.set(0,8.5,-17);
+  group.add(cloudOrbit);
   for(let i=0;i<126;i++){
     const angle=i*2.399;
-    const ring=8.2+(i%9)*.82;
-    const cloud=new THREE.Mesh(new THREE.SphereGeometry(.95+(i%5)*.28,12,9),cloudMats[i%cloudMats.length]);
-    cloud.scale.set(1.45+(i%3)*.22,.58+(i%4)*.08,1.05+(i%2)*.18);
-    cloud.position.set(Math.cos(angle)*ring,-.42+(i%7)*.24,Math.sin(angle)*ring*.76);
+    const radius=5.5+(i%9)*1.65;
+    const cloud=new THREE.Mesh(new THREE.SphereGeometry(1.25+(i%5)*.34,14,10),cloudMats[i%cloudMats.length]);
+    cloud.scale.set(1.9+(i%3)*.32,.72+(i%4)*.12,1.0+(i%2)*.22);
+    cloud.position.set(Math.cos(angle)*radius,Math.sin(angle)*4.1+((i%5)-2)*.42,((i%7)-3)*1.35);
     cloudOrbit.add(cloud);
   }
   scene.background=new THREE.Color("#9ab8e9");
@@ -105,7 +97,7 @@ function FighterTag({ fighter, side }) {
   </div>;
 }
 
-export default function TrustTrialBraciombraArena({ allies = [], enemies = [], mobile = false, fullscreen = false, currentEvent = null, eventKey = "" }) {
+export default function TrustTrialBraciombraArena({ allies = [], enemies = [], mobile = false, fullscreen = false, currentEvent = null, eventKey = "", turnNumber = 1 }) {
   const hostRef = useRef(null);
   const visualEventRef = useRef({ event: currentEvent, key: eventKey });
   visualEventRef.current = { event: currentEvent, key: eventKey };
@@ -137,11 +129,50 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     let lastVisualEventKey = "";
     let projectileEffect = null;
     let impactEffect = null;
+    const teleportEffects = [];
+    let animationElapsed = 0;
+    const createTeleportEffect = (position, color = "#c8a7ff") => {
+      const portal = new THREE.Group();
+      portal.position.set(position.x, 0.08, position.z);
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.05, 0.075, 10, 48),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      portal.add(ring);
+      const innerRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.68, 0.035, 8, 40),
+        new THREE.MeshBasicMaterial({ color: "#fff3d4", transparent: true, opacity: 0.85 })
+      );
+      innerRing.rotation.x = Math.PI / 2;
+      portal.add(innerRing);
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.48, 0.95, 4.8, 20, 1, true),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
+      );
+      beam.position.y = 2.35;
+      portal.add(beam);
+      const sparks = new THREE.Group();
+      for (let i=0;i<18;i++) {
+        const angle=i*Math.PI*2/18;
+        const spark=new THREE.Mesh(
+          new THREE.SphereGeometry(0.055+(i%3)*0.018,8,6),
+          new THREE.MeshBasicMaterial({color:i%3===0?"#fff1c8":color,transparent:true,opacity:.95})
+        );
+        spark.position.set(Math.cos(angle)*(.72+(i%2)*.3),.25+(i%6)*.52,Math.sin(angle)*(.72+(i%2)*.3));
+        sparks.add(spark);
+      }
+      portal.add(sparks);
+      effectsGroup.add(portal);
+      teleportEffects.push({portal,ring,innerRing,beam,sparks,startedAt:animationElapsed});
+      return portal;
+    };
     const clearCombatEffects = () => {
-      [projectileEffect, impactEffect].filter(Boolean).forEach((object) => {
+      [projectileEffect, impactEffect, ...teleportEffects.map(effect=>effect.portal)].filter(Boolean).forEach((object) => {
         effectsGroup.remove(object);
         disposeObject(object);
       });
+      teleportEffects.length=0;
       projectileEffect = null;
       impactEffect = null;
     };
@@ -284,7 +315,8 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
       const animate = () => {
         if (cancelled || !renderer) return;
         const elapsed = clock.getElapsedTime();
-        // Le nuvole colorate orbitano continuamente sullo sfondo, senza ruotare l’arena.
+        animationElapsed = elapsed;
+        // Le nuvole colorate attraversano lentamente tutto il cielo dietro l'arena.
         if (cloudOrbit) cloudOrbit.rotation.y = elapsed * 0.035;
         const visual = visualEventRef.current || {};
         const visualEvent = visual.event;
@@ -296,8 +328,9 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
             const incomingModel = loadedModels.find((model) => model.userData.fighterId === visualEvent.incomingId);
             if (incomingModel) {
               incomingModel.userData.switchStartedAt = elapsed;
-              incomingModel.scale.setScalar(0.08);
-              incomingModel.position.y = incomingModel.userData.baseY - 1.15;
+              incomingModel.scale.setScalar(0.001);
+              incomingModel.position.y = incomingModel.userData.baseY + 2.7;
+              createTeleportEffect(incomingModel.position, incomingModel.userData.factionColor);
             }
           }
           if (visualEvent?.kind === "attack") {
@@ -345,15 +378,23 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
           // Il KO è una vera caduta: il modello resta in scena per tutta la
           // battuta "RIBALTATO" e viene rimosso solo quando il frame d'ingresso
           // del sostituto aggiorna la formazione.
+          const wasDefeated=model.userData.wasDefeated||false;
+          if(isDefeated&&!wasDefeated){
+            createTeleportEffect(model.position,model.userData.factionColor);
+            model.userData.wasDefeated=true;
+          }
+          if(!isDefeated)model.userData.wasDefeated=false;
           model.userData.koProgress=THREE.MathUtils.damp(model.userData.koProgress,isDefeated?1:0,3.8,1/60);
           const ko=model.userData.koProgress;
-          model.visible=true;
-          const switchAge = model.userData.switchStartedAt == null ? 1 : Math.max(0, Math.min(1, (elapsed - model.userData.switchStartedAt) / 0.72));
+          model.visible=ko<0.995;
+          const switchAge = model.userData.switchStartedAt == null ? 1 : Math.max(0, Math.min(1, (elapsed - model.userData.switchStartedAt) / 0.95));
           const switchEase = switchAge * switchAge * (3 - 2 * switchAge);
-          model.scale.setScalar((0.08 + 0.92 * switchEase) * (1-ko*0.06));
+          const switchScale = model.userData.switchStartedAt != null ? switchEase : 1;
+          const koShrink = 1 - THREE.MathUtils.smoothstep(ko,0.68,1)*0.99;
+          model.scale.setScalar(Math.max(0.001,switchScale*koShrink));
           const idleBob = Math.sin(elapsed * 1.8 + index * 1.2) * 0.025;
           const switchOffset = model.userData.switchStartedAt != null && switchAge < 1
-            ? -1.15 * (1 - switchEase) + Math.sin(switchAge * Math.PI) * 0.22
+            ? 2.7 * (1 - switchEase) + Math.sin(switchAge * Math.PI) * 0.35
             : 0;
           model.rotation.z=(model.userData.isAlly?1:-1)*ko*1.12;
           model.rotation.x=-ko*0.18;
@@ -374,6 +415,24 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
           }
           model.userData.updateAnimation?.(elapsed, false);
         });
+
+        for(let i=teleportEffects.length-1;i>=0;i--){
+          const effect=teleportEffects[i];
+          const age=elapsed-effect.startedAt;
+          const progress=Math.min(1,age/0.95);
+          effect.ring.scale.setScalar(0.65+progress*0.9);
+          effect.innerRing.scale.setScalar(0.55+progress*1.1);
+          effect.ring.material.opacity=Math.max(0,1-progress);
+          effect.innerRing.material.opacity=Math.max(0,.9-progress);
+          effect.beam.material.opacity=Math.max(0,.24*(1-progress));
+          effect.sparks.rotation.y=elapsed*1.8;
+          effect.sparks.scale.setScalar(1+Math.sin(elapsed*13)*.08);
+          if(age>1.05){
+            effectsGroup.remove(effect.portal);
+            disposeObject(effect.portal);
+            teleportEffects.splice(i,1);
+          }
+        }
 
         if (projectileEffect) {
           const age = elapsed - projectileEffect.userData.startedAt;
@@ -416,11 +475,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
       {allies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="player" />)}
     </div>
 
-    {currentEvent && (() => {
-      const eventText = currentEvent.message || currentEvent.text || currentEvent.description || currentEvent.label || currentEvent.title ||
-        (currentEvent.kind === "attack" ? "ATTACCO IN CORSO" : currentEvent.kind === "switch" ? "CAMBIO IN CORSO" : currentEvent.kind === "protect" ? "PROTEZIONE ATTIVA" : "");
-      return eventText ? <div key={eventKey || eventText} style={{ position: "absolute", top: "calc(max(12px, env(safe-area-inset-top)) + 58px)", left: "50%", transform: "translateX(-50%)", width: "min(72%,440px)", padding: "7px 12px", borderRadius: 10, background: "linear-gradient(135deg,rgba(37,34,65,.94),rgba(92,54,112,.92))", border: "1px solid rgba(255,224,166,.9)", boxShadow: "0 4px 16px #18213c88", color: "#fff8e9", textAlign: "center", fontSize: mobile ? 11 : 13, lineHeight: 1.3, fontWeight: 800, letterSpacing: ".02em", pointerEvents: "none", zIndex: 3 }}>{eventText}</div> : null;
-    })()}
+    <div style={{ position: "absolute", top: "calc(max(12px, env(safe-area-inset-top)) + 58px)", left: "50%", transform: "translateX(-50%)", minWidth: 112, padding: "5px 16px", borderRadius: 999, background: "linear-gradient(135deg,rgba(29,43,66,.94),rgba(72,79,119,.94))", border: "1px solid rgba(255,224,166,.82)", boxShadow: "0 4px 16px #18213c88", color: "#fff8e9", textAlign: "center", fontSize: mobile ? 11 : 13, lineHeight: 1.25, fontWeight: 900, letterSpacing: ".08em", pointerEvents: "none", zIndex: 3 }}>TURNO {Math.max(1,Number(turnNumber)||1)}</div>
     {loading && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#f2c18a", fontSize: 11, fontWeight: 900, letterSpacing: 2, background: "#100b0dcc" }}>PREPARAZIONE ARENA…</div>}
     {!loading && failedIds.length > 0 && <div style={{ position: "absolute", top: 35, left: 8, right: 8, textAlign: "center", color: "#ffd1b9", fontSize: 10, background: "#4b1718dd", padding: 6, borderRadius: 7 }}>Alcuni GLB non sono disponibili: controlla il registro modelli.</div>}
   </div>;
