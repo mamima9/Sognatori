@@ -137,8 +137,9 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const myActors=activeAllies.filter(s=>mySelectedIds.has(s.id)&&(alive(s)||hasLivingPlayerBench));
   const submittedActions=battle.actions||{};
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
-  const eventFrames=turnFrames.filter(frame=>Boolean(frame?.text));
-  const turnEvents=eventFrames.length?eventFrames.map(frame=>frame.text):(Array.isArray(battle.last_turn_log)?battle.last_turn_log.filter(Boolean):[]);
+  const isTurnBanner=(value)=>/^(?:—\s*)?(?:turno|turn)\s+\d+\s*(?:—|!|:)?$/i.test(String(value||"").trim());
+  const eventFrames=turnFrames.filter(frame=>Boolean(frame?.text)&&!isTurnBanner(frame.text));
+  const turnEvents=eventFrames.length?eventFrames.map(frame=>frame.text):(Array.isArray(battle.last_turn_log)?battle.last_turn_log.filter(Boolean).filter(line=>!isTurnBanner(line)):[]);
   const turnEventKey=turnEvents.length?String(battle.turn||0)+":"+turnEvents.join("\\u241f"):"";
   // Avvia la riproduzione dal primo frame già al primo render del nuovo turno:
   // evita che il nuovo Custode appaia per un istante prima della scena del KO.
@@ -198,8 +199,8 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
     }
     if(turnEventCursor>=turnEvents.length)return;
     const line=turnEvents[turnEventCursor]||"";
-    // Ogni evento della Prova di Fiducia resta leggibile e animato per 4 secondi reali.
-    eventTimerRef.current=window.setTimeout(()=>setTurnEventCursor(index=>index+1),4000);
+    // Notifiche brevi: mezzo secondo, poi il messaggio scompare.
+    eventTimerRef.current=window.setTimeout(()=>setTurnEventCursor(index=>index+1),500);
     return()=>{if(eventTimerRef.current)window.clearTimeout(eventTimerRef.current);};
   },[turnEventKey,playedTurnKey,turnEventCursor]);
   useEffect(()=>()=>{if(eventTimerRef.current)window.clearTimeout(eventTimerRef.current);},[]);
@@ -325,12 +326,6 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
             <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",minHeight:isMobile?280:330}}>
               <main style={{position:"relative",minWidth:0,minHeight:isMobile?280:undefined,padding:isMobile?5:10,display:"flex",alignItems:"stretch",justifyContent:"center",background:"radial-gradient(ellipse at center,#3d1c17,#100b0d 76%)"}}>
                 <TrustTrialBraciombraArena allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} currentEvent={currentTurnFrame} eventKey={turnEventKey+":"+effectiveTurnCursor}/>
-                {isPlayingTurnEvents&&<div key={turnEventKey+":"+turnEventCursor} aria-live="assertive" style={{position:"absolute",left:"5%",right:"5%",top:"42%",transform:"translateY(-50%)",zIndex:8,pointerEvents:"none",display:"grid",placeItems:"center",animation:"trustTrialEventIn .28s ease-out"}}>
-                  <div style={{maxWidth:"min(92%,680px)",padding:isMobile?"10px 15px":"14px 22px",borderRadius:14,border:"1px solid #f4d18c",background:"linear-gradient(180deg,rgba(13,23,31,.96),rgba(8,13,20,.94))",boxShadow:"0 8px 28px #000c, inset 0 1px 0 #ffffff20",textAlign:"center",color:"#fff3d7",fontSize:isMobile?13:17,fontWeight:950,lineHeight:1.35,textShadow:"0 2px 4px #000"}}>
-                    {turnEvents[turnEventCursor]}
-                  </div>
-                </div>}
-                <style>{`@keyframes trustTrialEventIn{from{opacity:0;transform:translateY(calc(-50% + 12px)) scale(.97)}to{opacity:1;transform:translateY(-50%) scale(1)}}`}</style>
               </main>
             </div>
              
