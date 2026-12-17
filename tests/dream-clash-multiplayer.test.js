@@ -6,6 +6,10 @@ const migration = readFileSync(new URL("../supabase/migrations/202612170002_drea
 const page = readFileSync(new URL("../src/pages/DreamClash.jsx", import.meta.url), "utf8");
 const engine = readFileSync(new URL("../supabase/functions/dream-clash-engine/index.ts", import.meta.url), "utf8");
 
+test("Dream Clash migration has balanced PostgreSQL function delimiters", () => {
+  assert.equal((migration.match(/as \\$\\$/g) || []).length, (migration.match(/\\$\\$;/g) || []).length);
+});
+
 test("Dream Clash is isolated from Adventure Trust Trial", () => {
   assert.match(migration, /create table if not exists public\.dream_clash_rooms/);
   assert.match(migration, /create table if not exists public\.dream_clash_players/);
