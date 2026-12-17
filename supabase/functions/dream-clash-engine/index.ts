@@ -3,7 +3,7 @@ import {
   initBattleSognatore, onEntryDual, aiChooseActions, orderActions, reorderActions,
   processActionDual, applyEndOfTurnDual, resetStatsOnBench,
 } from "../../../src/lib/battleEngine.js";
-import { ROSTER, ROSTER_AVVENTURA, ROSTER_AMARGENTA, ROSTER_ARABNITE, TORSO_65 } from "../../../src/lib/sognatoriData.js";
+import { ROSTER, ROSTER_AVVENTURA, TORSO_65 } from "../../../src/lib/sognatoriData.js";
 import { bm } from "../../../src/lib/battleMessages.js";
 
 const cors = {
@@ -418,12 +418,6 @@ Deno.serve(async (req) => {
       });
       if (commitError) throw commitError;
       resolvingRoomId = null;
-      let reward = null;
-      if (next.result === "won") {
-        const { data, error } = await userClient.rpc("adventure_trust_trial_claim_reward", { p_room_id: roomId });
-        if (error) throw error;
-        reward = data;
-      }
       return json({ ok: true, status: next.result === "continue" ? "battle" : next.result, turn: next.turn, log: next.log, reward });
     }
     return json({ error: "UNKNOWN_MODE" }, 400);
@@ -432,6 +426,6 @@ Deno.serve(async (req) => {
       await service.rpc("dream_clash_release_resolution", { p_room_id: resolvingRoomId }).catch(() => undefined);
     }
     console.error("dream-clash-engine", error);
-    return json({ error: error?.message || "TRUST_TRIAL_ENGINE_FAILED" }, 400);
+    return json({ error: error?.message || "DREAM_CLASH_ENGINE_FAILED" }, 400);
   }
 });
