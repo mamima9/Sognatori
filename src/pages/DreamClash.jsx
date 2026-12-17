@@ -100,6 +100,9 @@ export default function DreamClash() {
   const mySubmitted=battle[actionKey]||{};
   const isBattle=["battle","resolving","won","lost"].includes(room?.status);
   const allLog=battle.log||[];
+  const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
+  const turnAnimating=room?.status==="battle"&&visibleFrame<turnFrames.length;
+  const currentTurnMessage=turnFrames[visibleFrame]?.text||"";
 
   const refresh=useCallback(async(id=roomId)=>{
     if(!id||!user)return;
@@ -129,6 +132,11 @@ export default function DreamClash() {
     else window.localStorage.removeItem("dream-clash-room-id");
   },[roomId]);
   useEffect(()=>{setVisibleFrame(0);},[battle.turn]);
+  useEffect(()=>{
+    if(!turnAnimating)return;
+    const timer=window.setTimeout(()=>setVisibleFrame(index=>Math.min(index+1,turnFrames.length)),4000);
+    return()=>window.clearTimeout(timer);
+  },[turnAnimating,visibleFrame,turnFrames.length]);
   useEffect(()=>{
     if(!roomId)return;
     let active=true;
