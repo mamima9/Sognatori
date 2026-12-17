@@ -81,7 +81,7 @@ function resolveBattleTurn(state: any) {
       const outgoing = active[slot];
       if (!outgoing || outgoing.fainted || !alive(outgoing)) return;
 
-      const selectedId = byId ? action.targetId : originalBench[action.benchIdx]?.id;
+      const selectedId = action.targetId || originalBench[action.benchIdx]?.id;
       if (!selectedId) return;
       let benchIndex = bench.findIndex((s) => s?.id === selectedId && alive(s));
       if (benchIndex < 0) {
