@@ -52,14 +52,15 @@ function makeArena(scene) {
     }
     const beam=new THREE.Mesh(new THREE.BoxGeometry(.48,.5,16),gold);beam.position.set(side*8.15,7.45,-1);group.add(beam);
   });
-  // Nuvole volumetriche fitte, stratificate e colorate in tutte le tonalità pastello.
+  // Nuvole volumetriche colorate su un gruppo autonomo, così orbitano sullo sfondo.
+  const cloudOrbit=new THREE.Group();group.add(cloudOrbit);
   for(let i=0;i<126;i++){
     const angle=i*2.399;
     const ring=8.2+(i%9)*.82;
     const cloud=new THREE.Mesh(new THREE.SphereGeometry(.95+(i%5)*.28,12,9),cloudMats[i%cloudMats.length]);
     cloud.scale.set(1.45+(i%3)*.22,.58+(i%4)*.08,1.05+(i%2)*.18);
     cloud.position.set(Math.cos(angle)*ring,-.42+(i%7)*.24,Math.sin(angle)*ring*.76);
-    group.add(cloud);
+    cloudOrbit.add(cloud);
   }
   scene.background=new THREE.Color("#9ab8e9");
   scene.fog=new THREE.Fog("#d4e2ff",25,55);
@@ -67,7 +68,7 @@ function makeArena(scene) {
   const sun=new THREE.DirectionalLight("#fff0cf",1.8);sun.position.set(-7,16,8);scene.add(sun);
   const fill=new THREE.DirectionalLight("#b5d7ff",1.05);fill.position.set(8,10,-8);scene.add(fill);
   // Rimosso il faretto frontale concentrato per evitare la luce eccessiva sui volti.
-  return group;
+  return cloudOrbit;
 }
 const PORTAL_COLORS = {
   Demone: "#e34b4b",
@@ -127,7 +128,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     // Inquadra entrambe le coppie anche sugli schermi stretti.
     camera.position.set(0, mobile ? 15.5 : 12.5, mobile ? 27 : 23);
     camera.lookAt(0, 2.2, 0);
-    makeArena(scene);
+    const cloudOrbit = makeArena(scene);
     const fightersGroup = new THREE.Group();
     scene.add(fightersGroup);
     const effectsGroup = new THREE.Group();
@@ -283,6 +284,8 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
       const animate = () => {
         if (cancelled || !renderer) return;
         const elapsed = clock.getElapsedTime();
+        // Le nuvole colorate orbitano continuamente sullo sfondo, senza ruotare l’arena.
+        if (cloudOrbit) cloudOrbit.rotation.y = elapsed * 0.035;
         const visual = visualEventRef.current || {};
         const visualEvent = visual.event;
         const visualKey = visual.key || "";
