@@ -509,7 +509,7 @@ export default function UnifiedAvventura3D() {
     setBusy(true);
     setError("");
     try {
-      await worldSession.saveGame(slotNumber);
+      await worldSession.saveGame(sessionId, slotNumber);
       await refreshSaveSlots();
       setAbilityToast("Partita salvata nello slot " + slotNumber + "!");
     } catch (saveError) {
