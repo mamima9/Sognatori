@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { ROSTER_AVVENTURA } from "@/lib/sognatoriData";
 import BattlePokemon from "@/components/game/BattlePokemon";
 import TypeChartTable from "@/components/game/TypeChartTable";
+import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
 
 const MODES = [
   { id: "2vcpu", title: "2 vs CPU", subtitle: "Due giocatori contro una squadra controllata dall'IA", players: "2 giocatori" },
@@ -145,6 +146,10 @@ export default function DreamClash() {
   },[roomId,user]);
 
   useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false;};},[]);
+  useEffect(()=>{
+    setMusicMode(screen==="battle"?"battle":"main");
+    return()=>setMusicMode("main");
+  },[screen]);
   useEffect(()=>{
     if(!user)return;
     const saved=window.localStorage.getItem("dream-clash-room-id");
