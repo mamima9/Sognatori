@@ -6,6 +6,7 @@ import { ROSTER_AVVENTURA } from "@/lib/sognatoriData";
 import TrustTrialBraciombraArena from "@/components/game/TrustTrialBraciombraArena";
 import TypeChartTable from "@/components/game/TypeChartTable";
 import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
+import { calcDamage } from "@/lib/battleEngine";
 
 const MODES = [
   { id: "1vcpu", title: "Solo vs CPU", subtitle: "Un giocatore controlla tutti e quattro i Sognatori contro l'IA", players: "1 giocatore" },
@@ -75,6 +76,7 @@ export default function DreamClash() {
   const [selectedIds,setSelectedIds] = useState([]);
   const [activeChoiceIds,setActiveChoiceIds] = useState([]);
   const [pendingTarget,setPendingTarget] = useState({});
+  const [attackTargetByActor,setAttackTargetByActor] = useState({});
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [showLog,setShowLog] = useState(false);
@@ -104,6 +106,8 @@ export default function DreamClash() {
   const ownActiveIds=mySide==="alpha"?alphaActive:betaActive;
   const otherTeam=mySide==="alpha"?betaTeam:alphaTeam;
   const otherActiveIds=mySide==="alpha"?betaActive:alphaActive;
+  const otherActiveFighters=otherActiveIds.map(id=>otherTeam.find(s=>s.id===id)).filter(alive);
+  const otherBench=otherTeam.filter(s=>!otherActiveIds.includes(s.id));
   const myFighters=ownTeam.filter(s=>s.ownerId===user?.id);
   const myActors=ownActiveIds.map(id=>ownTeam.find(s=>s.id===id)).filter(s=>s&&s.ownerId===user?.id);
   const myBench=myFighters.filter(s=>!ownActiveIds.includes(s.id)&&alive(s));
@@ -335,7 +339,45 @@ export default function DreamClash() {
             if(!alive(actor))return <div key={actor.id} className="rounded-xl border border-rose-400/30 bg-rose-950/30 p-3"><div className="font-bold">{nameOf(actor)} è KO</div><p className="my-2 text-xs text-slate-300">Scegli un sostituto dalla tua panchina.</p><div className="flex flex-wrap gap-2">{bench.map(s=><button key={s.id} disabled={busy||turnAnimating} onClick={()=>replaceFainted(actor,s)} className="rounded-lg bg-violet-500/20 px-3 py-2 text-xs">{nameOf(s)}</button>)}</div></div>;
             return <div key={actor.id} className="rounded-xl border border-white/10 bg-white/5 p-3"><div className="mb-2 flex items-center gap-2"><img src={actor.img} alt="" className="h-9 w-9 object-contain"/><div><div className="text-sm font-bold">{nameOf(actor)}</div><div className="text-[10px] text-slate-400">{actor.hp}/{actor.maxHp||20} HP</div></div></div>
               {submitted?<div className="rounded-lg bg-emerald-500/10 p-2 text-xs text-emerald-200">✓ Mossa inviata · in attesa degli altri giocatori</div>:<div className="space-y-2"><div className="flex gap-2"><button disabled={busy||turnAnimating} onClick={()=>setPendingTarget(p=>({...p,[actor.id]:"attack"}))} className="flex-1 rounded-lg bg-rose-500/20 py-2 text-xs font-bold">⚔️ ATTACCA</button><button disabled={busy||turnAnimating||actor.protectedLastTurn} onClick={()=>sendAction(actor,{type:"protect"})} className="flex-1 rounded-lg bg-sky-500/20 py-2 text-xs font-bold disabled:opacity-30">🛡️ PROTEGGI</button><button disabled={busy||turnAnimating||!bench.length||actor.cannotSwitch} onClick={()=>setPendingTarget(p=>({...p,[actor.id]:"switch"}))} className="flex-1 rounded-lg bg-violet-500/20 py-2 text-xs font-bold">🔄 CAMBIA</button></div>
-                {pendingTarget[actor.id]==="attack"&&<div className="flex flex-wrap gap-2">{otherActiveIds.map(id=>otherTeam.find(s=>s.id===id)).filter(alive).map(target=><button key={target.id} disabled={busy||turnAnimating} onClick={()=>{setPendingTarget(p=>({...p,[actor.id]:null}));sendAction(actor,{type:"attack",targetId:target.id});}} className="rounded-lg border border-rose-300/20 bg-rose-500/10 px-3 py-2 text-xs">{nameOf(target)}</button>)}</div>}
+                {pendingTarget[actor.id]==="attack"&&<div className="mt-2 rounded-xl border border-rose-300/25 bg-slate-950/80 p-3">
+                  <strong className="text-[11px] font-black text-rose-200">SCEGLI IL BERSAGLIO</strong>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {otherActiveFighters.map(target=>{
+                      const preview=calcDamage(actor,target);
+                      const selected=attackTargetByActor[actor.id]===target.id;
+                      return <button key={target.id} type="button" disabled={busy||turnAnimating}
+                        onClick={()=>setAttackTargetByActor(current=>({...current,[actor.id]:target.id}))}
+                        className={`min-h-12 rounded-lg border px-2 py-2 text-[10px] font-bold transition ${selected?"border-amber-300 bg-amber-300/15":"border-white/15 bg-white/5 hover:bg-white/10"}`}>
+                        {nameOf(target)}
+                        <span className={`mt-1 block font-black ${preview.immune?"text-rose-300":"text-emerald-200"}`}>{preview.immune?"0 DANNO":`~${preview.dmg} DANNO`}</span>
+                      </button>;
+                    })}
+                  </div>
+                  <div className="mt-3 rounded-lg bg-white/5 p-2">
+                    <div className="mb-2 text-[10px] font-black text-slate-300">ANTEPRIMA DANNO · SE CAMBIA IL BERSAGLIO</div>
+                    {otherBench.filter(alive).length>0&&<>
+                      <div className="mt-2 text-[10px] font-black text-emerald-200">PANCHINARI · IPOTESI DI SWITCH</div>
+                      {otherBench.filter(alive).map(target=>{
+                        const preview=calcDamage(actor,target);
+                        return <div key={target.id} className="mt-1 flex justify-between gap-2 text-[11px]">
+                          <span>{nameOf(target)}</span>
+                          <strong className={preview.immune?"text-rose-300":"text-emerald-200"}>{preview.immune?"0":`~${preview.dmg}`} HP</strong>
+                        </div>;
+                      })}
+                    </>}
+                    <p className="mt-2 text-[9px] leading-4 text-slate-400">Stima basata su ATT, DIF, affinità e abilità difensive attuali. Le abilità attivate durante la risoluzione possono modificare il risultato.</p>
+                  </div>
+                  <button type="button" disabled={busy||turnAnimating||!otherActiveFighters.some(target=>target.id===attackTargetByActor[actor.id])}
+                    onClick={()=>{
+                      const targetId=attackTargetByActor[actor.id];
+                      setPendingTarget(current=>({...current,[actor.id]:null}));
+                      setAttackTargetByActor(current=>({...current,[actor.id]:""}));
+                      sendAction(actor,{type:"attack",targetId});
+                    }}
+                    className="mt-2 w-full rounded-lg bg-gradient-to-r from-rose-600 to-orange-500 px-3 py-3 text-xs font-black text-white disabled:opacity-40">CONFERMA ATTACCO</button>
+                  <button type="button" disabled={busy} onClick={()=>{setPendingTarget(current=>({...current,[actor.id]:null}));setAttackTargetByActor(current=>({...current,[actor.id]:""}));}}
+                    className="mt-2 w-full rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-slate-200">ANNULLA</button>
+                </div>}
                 {pendingTarget[actor.id]==="switch"&&<div className="flex flex-wrap gap-2">{bench.map(target=><button key={target.id} disabled={busy||turnAnimating} onClick={()=>{setPendingTarget(p=>({...p,[actor.id]:null}));sendAction(actor,{type:"switch",targetId:target.id});}} className="rounded-lg border border-violet-300/20 bg-violet-500/10 px-3 py-2 text-xs">{nameOf(target)}</button>)}</div>}
               </div>}
             </div>;
