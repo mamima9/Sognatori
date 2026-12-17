@@ -283,7 +283,7 @@ Deno.serve(async (req) => {
       const activeAlpha = alphaMembers.flatMap((p) => p.active_sognatore_ids || []);
       const activeBeta = betaMembers.flatMap((p) => p.active_sognatore_ids || []);
       if (alphaIds.length !== 4 || activeAlpha.length !== 2) throw new Error("ALPHA_TEAM_NOT_READY");
-      const enemyIsCpu = room.mode === "2vcpu";
+      const enemyIsCpu = room.mode === "2vcpu" || room.mode === "1vcpu";
       if (!enemyIsCpu && (betaIds.length !== 4 || activeBeta.length !== 2)) throw new Error("BETA_TEAM_NOT_READY");
 
       const rosterById = new Map([...ROSTER, ...ROSTER_AVVENTURA, TORSO_65].filter(Boolean).map((s) => [s.id, s]));
