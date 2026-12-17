@@ -105,7 +105,7 @@ begin
  if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
  select * into v_room from public.dream_clash_rooms where id=p_room_id for update;
  if not found then raise exception 'ROOM_NOT_FOUND'; end if;
- if v_room.status not in ('waiting','team_selection') then raise exception 'TEAM_SELECTION_CLOSED'; end if;
+ if v_room.status<>'team_selection' then raise exception 'TEAM_SELECTION_CLOSED'; end if;
  select side into v_side from public.dream_clash_players where room_id=p_room_id and user_id=v_user;
  if v_side is null then raise exception 'NOT_A_ROOM_MEMBER'; end if;
  select count(*) into v_side_players from public.dream_clash_players where room_id=p_room_id and side=v_side;
