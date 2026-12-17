@@ -82,7 +82,7 @@ begin
  select r.* into v_room from public.dream_clash_rooms r
  where r.mode=p_mode and r.status='waiting' and r.created_by<>v_user
  and not exists(select 1 from public.dream_clash_players p where p.room_id=r.id and p.user_id=v_user)
- order by r.created_at for update skip locked limit 1;
+ order by r.created_at limit 1 for update skip locked;
  if not found then
    insert into public.dream_clash_rooms(mode,created_by) values(p_mode,v_user) returning * into v_room;
    insert into public.dream_clash_players(room_id,user_id,side) values(v_room.id,v_user,'alpha');
@@ -170,7 +170,7 @@ begin
  if not exists(select 1 from public.dream_clash_players p where p.room_id=p_room_id and p.user_id=v_user and p_sognatore_id_any(p.selected_sognatori,p_actor_id)) then raise exception 'NOT_YOUR_SOGNATORE'; end if;
  if not exists(select 1 from jsonb_array_elements_text(v_state->v_active_key) a where a.value=p_actor_id) then raise exception 'ACTOR_NOT_ACTIVE'; end if;
  v_type:=p_action->>'type';
- if v_type not in ('attack','protect','switch') then raise exception 'INVALID_ACTION_TYPE'; end if;
+ if v_type is null or v_type not in ('attack','protect','switch') then raise exception 'INVALID_ACTION_TYPE'; end if;
  if v_type='attack' then
    v_target:=p_action->>'targetId';
    if not exists(select 1 from jsonb_array_elements(v_opp) e where e->>'id'=v_target and not coalesce((e->>'fainted')::boolean,false) and coalesce((e->>'hp')::integer,0)>0) then raise exception 'INVALID_TARGET'; end if;
@@ -269,6 +269,7 @@ begin
  if not found then return jsonb_build_object('ok',true,'already_closed',true); end if;
  select side into v_side from public.dream_clash_players where room_id=p_room_id and user_id=v_user;
  if v_side is null then raise exception 'NOT_A_ROOM_MEMBER'; end if;
+ if v_room.status in ('won','lost','cancelled') then return jsonb_build_object('ok',true,'already_finished',true,'status',v_room.status); end if;
  if v_room.status in ('battle','resolving') then
    -- Leaving during a match forfeits the leaver's side; the opponent wins.
    v_status:=case when v_side='alpha' then 'lost' else 'won' end;
