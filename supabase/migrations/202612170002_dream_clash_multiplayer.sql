@@ -19,6 +19,7 @@ create table if not exists public.dream_clash_players (
   user_id uuid not null references auth.users(id) on delete cascade,
   side text not null check (side in ('alpha','beta')),
   selected_sognatori text[] not null default '{}',
+  active_sognatore_ids text[] not null default '{}',
   joined_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   primary key(room_id,user_id)
@@ -117,10 +118,34 @@ begin
  select count(*) into v_total from public.dream_clash_players where room_id=p_room_id;
  v_cpu:=v_room.mode='2vcpu';
  if v_submitted=v_total then
-   update public.dream_clash_rooms set status='battle_ready',updated_at=now() where id=p_room_id;
+   update public.dream_clash_rooms set status='active_selection',updated_at=now() where id=p_room_id;
  end if;
  return jsonb_build_object('ok',true,'ready',v_submitted=v_total,'submitted',v_submitted,'required',v_total);
 end; $$;
+
+create or replace function public.dream_clash_submit_active(p_room_id uuid,p_sognatore_ids text[])
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $
+declare v_user uuid:=auth.uid(); v_room public.dream_clash_rooms; v_side text; v_side_players integer; v_required integer; v_total_players integer; v_confirmed integer; v_team text[];
+begin
+ if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
+ select * into v_room from public.dream_clash_rooms where id=p_room_id for update;
+ if not found or v_room.status<>'active_selection' then raise exception 'NOT_SELECTING_STARTERS'; end if;
+ select side,selected_sognatori into v_side,v_team from public.dream_clash_players where room_id=p_room_id and user_id=v_user;
+ if v_side is null then raise exception 'NOT_A_ROOM_MEMBER'; end if;
+ select count(*) into v_side_players from public.dream_clash_players where room_id=p_room_id and side=v_side;
+ v_required:=case when v_side_players=1 then 2 else 1 end;
+ if p_sognatore_ids is null or cardinality(p_sognatore_ids)<>v_required then raise exception 'INVALID_STARTER_COUNT'; end if;
+ if exists(select 1 from unnest(p_sognatore_ids) x where not (x=any(v_team))) then raise exception 'STARTER_NOT_IN_YOUR_TEAM'; end if;
+ if cardinality(p_sognatore_ids)<>(select count(distinct x) from unnest(p_sognatore_ids) x) then raise exception 'DUPLICATE_STARTER'; end if;
+ if exists(select 1 from public.dream_clash_players p where p.room_id=p_room_id and p.side=v_side and p.user_id<>v_user and p.active_sognatore_ids && p_sognatore_ids) then raise exception 'STARTER_ALREADY_CHOSEN'; end if;
+ update public.dream_clash_players set active_sognatore_ids=p_sognatore_ids,updated_at=now() where room_id=p_room_id and user_id=v_user;
+ select count(*) into v_total_players from public.dream_clash_players where room_id=p_room_id;
+ select count(*) into v_confirmed from public.dream_clash_players where room_id=p_room_id and cardinality(active_sognatore_ids)>0;
+ if v_confirmed=v_total_players then
+   update public.dream_clash_rooms set status='battle_ready',updated_at=now() where id=p_room_id;
+ end if;
+ return jsonb_build_object('ok',true,'ready',v_confirmed=v_total_players,'confirmed',v_confirmed,'required',v_total_players);
+end; $;
 
 create or replace function public.p_sognatore_id_any(p_ids text[],p_id text)
 returns boolean language sql immutable as $ select coalesce(p_id=any(p_ids),false); $;
@@ -165,6 +190,23 @@ begin
  update public.dream_clash_rooms set battle_state=v_state,updated_at=clock_timestamp() where id=p_room_id;
  return jsonb_build_object('ok',true,'ready',v_ready,'submitted',v_have,'required',v_needed);
 end; $$;
+
+create or replace function public.dream_clash_start_battle_internal(p_room_id uuid,p_battle_state jsonb)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $
+declare v_room public.dream_clash_rooms;
+begin
+ if coalesce(auth.jwt()->>'role',current_setting('request.jwt.claim.role',true),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+ select * into v_room from public.dream_clash_rooms where id=p_room_id for update;
+ if not found then raise exception 'ROOM_NOT_FOUND'; end if;
+ if v_room.status='battle' then return jsonb_build_object('ok',true,'already_started',true); end if;
+ if v_room.status<>'battle_ready' then raise exception 'DREAM_CLASH_NOT_READY'; end if;
+ if jsonb_array_length(p_battle_state->'player_team')<>4 or jsonb_array_length(p_battle_state->'enemy_team')<>4
+   or jsonb_array_length(p_battle_state->'active_player_ids')<>2 or jsonb_array_length(p_battle_state->'active_enemy_ids')<>2 then
+   raise exception 'INVALID_DREAM_CLASH_BATTLE_STATE';
+ end if;
+ update public.dream_clash_rooms set status='battle',battle_state=p_battle_state||jsonb_build_object('revision',1,'turn',1,'actions','{}'::jsonb,'enemy_actions','{}'::jsonb),turn_number=1,updated_at=now() where id=p_room_id;
+ return jsonb_build_object('ok',true,'already_started',false);
+end; $;
 
 create or replace function public.dream_clash_claim_resolution(p_room_id uuid)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
@@ -218,8 +260,8 @@ begin
  return true;
 end; $$;
 
-revoke all on function public.dream_clash_create_room(text,text),public.dream_clash_join_room(text),public.dream_clash_find_public_match(text),public.dream_clash_submit_team(uuid,text[]),public.dream_clash_submit_action(uuid,text,jsonb),public.dream_clash_cancel(uuid) from public,anon;
-grant execute on function public.dream_clash_create_room(text,text),public.dream_clash_join_room(text),public.dream_clash_find_public_match(text),public.dream_clash_submit_team(uuid,text[]),public.dream_clash_submit_action(uuid,text,jsonb),public.dream_clash_cancel(uuid) to authenticated;
-revoke all on function public.dream_clash_claim_resolution(uuid),public.dream_clash_commit_resolution(uuid,integer,jsonb,text),public.dream_clash_release_resolution(uuid) from public,anon,authenticated;
+revoke all on function public.dream_clash_create_room(text,text),public.dream_clash_join_room(text),public.dream_clash_find_public_match(text),public.dream_clash_submit_team(uuid,text[]),public.dream_clash_submit_active(uuid,text[]),public.dream_clash_submit_action(uuid,text,jsonb),public.dream_clash_cancel(uuid) from public,anon;
+grant execute on function public.dream_clash_create_room(text,text),public.dream_clash_join_room(text),public.dream_clash_find_public_match(text),public.dream_clash_submit_team(uuid,text[]),public.dream_clash_submit_active(uuid,text[]),public.dream_clash_submit_action(uuid,text,jsonb),public.dream_clash_cancel(uuid) to authenticated;
+revoke all on function public.dream_clash_start_battle_internal(uuid,jsonb),public.dream_clash_start_battle_internal(uuid,jsonb),public.dream_clash_claim_resolution(uuid),public.dream_clash_commit_resolution(uuid,integer,jsonb,text),public.dream_clash_release_resolution(uuid) from public,anon,authenticated;
 grant execute on function public.dream_clash_claim_resolution(uuid),public.dream_clash_commit_resolution(uuid,integer,jsonb,text),public.dream_clash_release_resolution(uuid) to service_role;
 notify pgrst,'reload schema';
