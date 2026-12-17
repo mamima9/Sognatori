@@ -15,7 +15,7 @@ Each side confirms two starters. In a two-player side, each player chooses one s
 
 The frontend is served by Vercel from the `feature/dream-clash` branch. The database and Edge Function are separate Supabase deployments.
 
-1. Apply `supabase/migrations/202612170002_dream_clash_multiplayer.sql` to the intended Supabase project.
+1. From the linked project root, run `npx supabase db push`. This applies pending migrations, including `202612170002_dream_clash_multiplayer.sql`; migrations already recorded as applied are not rerun. Alternatively, apply that one SQL file in the Supabase SQL Editor.
 2. Deploy the Edge Function:
    ```bash
    npx supabase functions deploy dream-clash-engine
