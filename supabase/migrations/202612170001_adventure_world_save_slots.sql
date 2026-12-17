@@ -239,3 +239,39 @@ revoke all on function public.adventure_world_load_slot(integer) from public, an
 grant execute on function public.adventure_world_save_slot(integer) to authenticated;
 grant execute on function public.adventure_world_list_save_slots() to authenticated;
 grant execute on function public.adventure_world_load_slot(integer) to authenticated;
+
+-- Recover a recently played world even if its old 24-hour lease elapsed.
+-- This is intentionally limited to the last 30 days and never revives closed worlds.
+create or replace function public.adventure_world_resume_session()
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_session_id uuid;
+begin
+  if auth.uid() is null then return null; end if;
+
+  select p.session_id into v_session_id
+  from public.adventure_world_players p
+  join public.adventure_world_sessions s on s.id = p.session_id
+  where p.user_id = auth.uid()
+    and s.status in ('waiting','playing')
+    and p.last_seen > now() - interval '30 days'
+  order by p.last_seen desc
+  limit 1;
+
+  if v_session_id is not null then
+    update public.adventure_world_sessions
+    set expires_at = now() + interval '24 hours',
+        updated_at = now()
+    where id = v_session_id;
+  end if;
+
+  return v_session_id;
+end
+$$;
+
+revoke all on function public.adventure_world_resume_session() from public, anon;
+grant execute on function public.adventure_world_resume_session() to authenticated;
