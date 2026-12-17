@@ -117,7 +117,7 @@ export default function DreamClash() {
   };
   const alphaActionsComplete=activeActionsComplete(alphaTeam,alphaActive,battle.actions||{});
   const betaActionsComplete=activeActionsComplete(betaTeam,betaActive,battle.enemy_actions||{});
-  const canResolveTurn=room?.status==="battle"&&alphaActionsComplete
+  const canResolveTurn=room?.status==="battle"&&!turnAnimating&&alphaActionsComplete
     &&!sideHasUnfilledKo(alphaTeam,alphaActive)
     &&(battle.enemy_is_cpu||(betaActionsComplete&&!sideHasUnfilledKo(betaTeam,betaActive)))
     &&!turnAnimating;
