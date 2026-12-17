@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   initBattleSognatore, onEntryDual, aiChooseActions, orderActions, reorderActions,
-  processActionDual, applyEndOfTurnDual, resetStatsOnBench,
+  processActionDual, applyEndOfTurnDual, resetStatsOnBench, calcDamage,
 } from "../../../src/lib/battleEngine.js";
 import { ROSTER, ROSTER_AVVENTURA, TORSO_65 } from "../../../src/lib/sognatoriData.js";
 import { bm } from "../../../src/lib/battleMessages.js";
@@ -267,7 +267,7 @@ Deno.serve(async (req) => {
 
     if (mode === "start") {
       const { data: room, error: roomError } = await userClient.from("dream_clash_rooms")
-        .select("id,status,mode").eq("id", roomId).single();
+        .select("id,status,mode,cpu_difficulty").eq("id", roomId).single();
       if (roomError) throw roomError;
       if (room.status === "battle") return json({ ok: true, status: "battle" });
       if (room.status !== "battle_ready") return json({ error: "DREAM_CLASH_NOT_READY" }, 409);
@@ -302,12 +302,39 @@ Deno.serve(async (req) => {
           s && !excluded.has(s.id) && !s.preferNonCombat && !s.dataPending &&
           all.findIndex((candidate) => candidate?.id === s.id) === i
         );
-        const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 4);
-        if (shuffled.length !== 4) throw new Error("CPU_ROSTER_UNAVAILABLE");
-        enemyTeam = shuffled.map((character, index) => initBattleSognatore({
+        const difficultyLevel = Math.max(1, Math.min(10, Number(room.cpu_difficulty) || 5));
+        const evaluated = pool.map((character) => {
+          const fighter = initBattleSognatore({
+            ...character, id: character.id + "-dream-cpu-eval-" + roomId.slice(0,8),
+            originalId: character.id, ownerId: null,
+          });
+          const outgoing = playerTeam.reduce((sum, ally) => sum + Math.max(0, Number(calcDamage(fighter, ally)?.dmg) || 0), 0);
+          const incoming = playerTeam.reduce((sum, ally) => sum + Math.max(0, Number(calcDamage(ally, fighter)?.dmg) || 0), 0);
+          const pressure = playerTeam.reduce((sum, ally) => {
+            const damage = Math.max(0, Number(calcDamage(fighter, ally)?.dmg) || 0);
+            return sum + (damage >= 8 ? 2 : damage >= 5 ? 1 : 0);
+          }, 0);
+          return { character, fighter, score: outgoing * 1.15 - incoming * 0.35 + pressure * 2 };
+        }).sort((a, b) => b.score - a.score || String(a.character.id).localeCompare(String(b.character.id)));
+        if (evaluated.length < 4) throw new Error("CPU_ROSTER_UNAVAILABLE");
+        // Il livello sceglie una fascia di qualità dei counter: 1 usa una fascia
+        // meno efficace, 10 prende i quattro candidati con il miglior matchup.
+        const windowStart = Math.round(((10 - difficultyLevel) / 9) * (evaluated.length - 4));
+        const chosen = evaluated.slice(windowStart, windowStart + 4);
+        enemyTeam = chosen.map(({ character }, index) => initBattleSognatore({
           ...character, id: character.id + "-dream-cpu-" + roomId.slice(0,8) + "-" + index,
           originalId: character.id, ownerId: null,
         }));
+        // I due Custodi titolari sono i due counter con il punteggio più alto
+        // all'interno della fascia scelta; gli altri restano in panchina.
+        enemyTeam.sort((a, b) => {
+          const score = (fighter: any) => {
+            const outgoing = playerTeam.reduce((sum, ally) => sum + Math.max(0, Number(calcDamage(fighter, ally)?.dmg) || 0), 0);
+            const incoming = playerTeam.reduce((sum, ally) => sum + Math.max(0, Number(calcDamage(ally, fighter)?.dmg) || 0), 0);
+            return outgoing * 1.15 - incoming * 0.35;
+          };
+          return score(b) - score(a);
+        });
       } else {
         enemyOwners = new Map(betaMembers.flatMap((p) => (p.selected_sognatori || []).map((id) => [id, p.user_id] as [string,string])));
         enemyTeam = buildOwned(betaIds, enemyOwners);
@@ -318,7 +345,7 @@ Deno.serve(async (req) => {
       if (activePlayerTeam.length !== 2 || activeEnemyTeam.length !== 2) throw new Error("DREAM_CLASH_REQUIRES_TWO_ACTIVE_PER_SIDE");
 
       const state: any = {
-        version: 1, mode: room.mode, enemy_is_cpu: enemyIsCpu,
+        version: 1, mode: room.mode, enemy_is_cpu: enemyIsCpu, difficulty_level: enemyIsCpu ? Math.max(1, Math.min(10, Number(room.cpu_difficulty) || 5)) : null,
         turn: 1, revision: 1,
         player_team: playerTeam, enemy_team: enemyTeam,
         active_player_ids: activeAlpha, active_enemy_ids: activeEnemyIds,
