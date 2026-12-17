@@ -8,7 +8,8 @@ import TypeChartTable from "@/components/game/TypeChartTable";
 import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
 
 const MODES = [
-  { id: "2vcpu", title: "2 vs CPU", subtitle: "Due giocatori contro una squadra controllata dall'IA", players: "2 giocatori" },
+  { id: "1vcpu", title: "Solo vs CPU", subtitle: "Un giocatore controlla tutti e quattro i Sognatori contro l'IA", players: "1 giocatore" },
+  { id: "2vcpu", title: "Co-op vs CPU", subtitle: "Due amici controllano due Sognatori ciascuno contro l'IA", players: "2 giocatori" },
   { id: "2v1", title: "2 vs 1", subtitle: "Due giocatori contro un avversario singolo", players: "3 giocatori" },
   { id: "2v2", title: "2 vs 2", subtitle: "Due squadre, due giocatori per lato", players: "4 giocatori" },
 ];
@@ -59,7 +60,7 @@ function TeamLineup({ title, team, activeIds, color = "violet" }) {
 export default function DreamClash() {
   const { user } = useAuth();
   const [screen,setScreen] = useState("menu");
-  const [mode,setMode] = useState("2vcpu");
+  const [mode,setMode] = useState("1vcpu");
   const [roomId,setRoomId] = useState(null);
   const [visibleFrame,setVisibleFrame] = useState(0);
   const [roomCode,setRoomCode] = useState("");
@@ -259,15 +260,15 @@ export default function DreamClash() {
 
       {screen==="menu"&&<div className="mx-auto max-w-4xl">
         <header className="mb-8 text-center"><div className="text-5xl">⚡</div><h1 className="mt-2 text-4xl sm:text-6xl font-black tracking-tight bg-gradient-to-r from-fuchsia-300 via-violet-200 to-cyan-200 bg-clip-text text-transparent">DREAM CLASH</h1><p className="mx-auto mt-3 max-w-xl text-sm text-slate-300">Forma la tua squadra, invita gli amici o trova avversari online. Le battaglie sono sincronizzate dal server.</p></header>
-        <div className="grid gap-3 md:grid-cols-3">{MODES.map(m=><section key={m.id} className={`rounded-2xl border p-4 ${mode===m.id?"border-violet-300/60 bg-violet-500/10":"border-white/10 bg-slate-950/60"}`}><div className="flex items-center justify-between"><h2 className="text-xl font-black">{m.title}</h2><span className="text-[10px] text-violet-200">{m.players}</span></div><p className="my-3 min-h-10 text-xs leading-5 text-slate-400">{m.subtitle}</p><div className="grid gap-2"><button disabled={busy} onClick={()=>findPublic(m.id)} className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-3 py-3 text-xs font-black disabled:opacity-40">TROVA PARTITA PUBBLICA</button><button disabled={busy} onClick={()=>createPrivate(m.id)} className="rounded-xl border border-white/15 bg-white/5 px-3 py-3 text-xs font-bold disabled:opacity-40">CREA STANZA PRIVATA</button></div></section>)}</div>
+        <div className="grid gap-3 md:grid-cols-3">{MODES.map(m=><section key={m.id} className={`rounded-2xl border p-4 ${mode===m.id?"border-violet-300/60 bg-violet-500/10":"border-white/10 bg-slate-950/60"}`}><div className="flex items-center justify-between"><h2 className="text-xl font-black">{m.title}</h2><span className="text-[10px] text-violet-200">{m.players}</span></div><p className="my-3 min-h-10 text-xs leading-5 text-slate-400">{m.subtitle}</p><div className="grid gap-2">{m.id==="1vcpu"?<button disabled={busy} onClick={()=>createPrivate(m.id)} className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-3 py-3 text-xs font-black disabled:opacity-40">GIOCA DA SOLO</button>:<><button disabled={busy} onClick={()=>findPublic(m.id)} className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-3 py-3 text-xs font-black disabled:opacity-40">TROVA PARTITA PUBBLICA</button><button disabled={busy} onClick={()=>createPrivate(m.id)} className="rounded-xl border border-white/15 bg-white/5 px-3 py-3 text-xs font-bold disabled:opacity-40">CREA STANZA PRIVATA</button></>}</div></section>)}</div>
         <section className="mx-auto mt-4 max-w-xl rounded-2xl border border-white/10 bg-slate-950/70 p-4"><h3 className="mb-2 text-sm font-bold">Hai un codice invito?</h3><div className="flex gap-2"><input value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g,"").slice(0,6))} maxLength={6} placeholder="CODICE" className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/30 px-3 py-3 text-center font-black tracking-[.25em] outline-none focus:border-violet-400"/><button disabled={busy||joinCode.length!==6} onClick={joinPrivate} className="rounded-xl bg-fuchsia-600 px-5 text-xs font-black disabled:opacity-40">ENTRA</button></div></section>
       </div>}
 
       {screen==="lobby"&&room&&<section className="mx-auto max-w-2xl rounded-3xl border border-violet-300/20 bg-slate-950/75 p-5 text-center sm:p-8">
         <div className="text-4xl">🛡️</div><h1 className="mt-2 text-2xl font-black">STANZA IN ATTESA</h1><p className="mt-2 text-sm text-slate-400">{MODES.find(m=>m.id===room.mode)?.subtitle}</p>
         {room.room_code&&<div className="my-5"><div className="text-[10px] font-bold tracking-widest text-slate-400">CODICE INVITO</div><div className="mt-1 text-4xl font-black tracking-[.3em] text-violet-200">{room.room_code}</div><button onClick={()=>navigator.clipboard?.writeText(room.room_code)} className="mt-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs">Copia codice</button></div>}
-        <div className="my-6 grid grid-cols-2 gap-3 text-left"><div className="rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-emerald-300">SQUADRA ALPHA</div>{sideA.map(p=><div key={p.user_id} className="py-1 text-sm">{playerName(p)} {p.user_id===user.id?"· Tu":""}</div>)}</div><div className="rounded-xl border border-rose-400/20 bg-rose-500/5 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-rose-300">SQUADRA BETA</div>{room.mode==="2vcpu"?<div className="py-1 text-sm text-slate-400">CPU</div>:sideB.map(p=><div key={p.user_id} className="py-1 text-sm">{playerName(p)} {p.user_id===user.id?"· Tu":""}</div>)}</div></div>
-        <p className="mb-5 text-xs text-slate-400">Giocatori connessi: {members.length}/{room.mode==="2vcpu"?2:room.mode==="2v1"?3:4}. La selezione squadra si aprirà quando tutti i posti saranno occupati.</p>
+        <div className="my-6 grid grid-cols-2 gap-3 text-left"><div className="rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-emerald-300">SQUADRA ALPHA</div>{sideA.map(p=><div key={p.user_id} className="py-1 text-sm">{playerName(p)} {p.user_id===user.id?"· Tu":""}</div>)}</div><div className="rounded-xl border border-rose-400/20 bg-rose-500/5 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-rose-300">SQUADRA BETA</div>{room.mode==="2vcpu"||room.mode==="1vcpu"?<div className="py-1 text-sm text-slate-400">CPU</div>:sideB.map(p=><div key={p.user_id} className="py-1 text-sm">{playerName(p)} {p.user_id===user.id?"· Tu":""}</div>)}</div></div>
+        <p className="mb-5 text-xs text-slate-400">Giocatori connessi: {members.length}/{room.mode==="1vcpu"?1:room.mode==="2vcpu"?2:room.mode==="2v1"?3:4}. La selezione squadra si aprirà quando tutti i posti saranno occupati.</p>
         <button onClick={leaveRoom} disabled={busy} className="rounded-xl border border-white/15 px-5 py-3 text-xs font-bold">ESCI DALLA STANZA</button>
       </section>}
 
