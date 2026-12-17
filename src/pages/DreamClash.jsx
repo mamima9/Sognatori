@@ -119,7 +119,8 @@ export default function DreamClash() {
   const betaActionsComplete=activeActionsComplete(betaTeam,betaActive,battle.enemy_actions||{});
   const canResolveTurn=room?.status==="battle"&&alphaActionsComplete
     &&!sideHasUnfilledKo(alphaTeam,alphaActive)
-    &&(battle.enemy_is_cpu||(betaActionsComplete&&!sideHasUnfilledKo(betaTeam,betaActive)));
+    &&(battle.enemy_is_cpu||(betaActionsComplete&&!sideHasUnfilledKo(betaTeam,betaActive)))
+    &&!turnAnimating;
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
   const turnAnimating=room?.status==="battle"&&visibleFrame<turnFrames.length;
   const currentTurnMessage=turnFrames[visibleFrame]?.text||"";
