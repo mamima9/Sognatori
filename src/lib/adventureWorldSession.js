@@ -343,6 +343,25 @@ export function createAdventureWorldSessionClient(supabase) {
       return rpc("adventure_world_claim_city_treasure",{p_session_id:sessionId,p_city_id:cityId,p_treasure_id:treasureId});
     },
 
+    listSaveGames() {
+      return rpc("adventure_world_list_save_slots");
+    },
+
+    saveGame(sessionId, slotNumber) {
+      assertSessionId(sessionId);
+      if (!Number.isInteger(slotNumber) || slotNumber < 1 || slotNumber > 5) {
+        throw new RangeError("Scegli uno slot di salvataggio da 1 a 5.");
+      }
+      return rpc("adventure_world_save_slot", { p_session_id: sessionId, p_slot_number: slotNumber });
+    },
+
+    loadSaveGame(slotNumber) {
+      if (!Number.isInteger(slotNumber) || slotNumber < 1 || slotNumber > 5) {
+        throw new RangeError("Scegli uno slot di salvataggio da 1 a 5.");
+      }
+      return rpc("adventure_world_load_slot", { p_slot_number: slotNumber });
+    },
+
     subscribe(sessionId,{
       onSessionChange = () => {},
       onPlayersChange = () => {},
