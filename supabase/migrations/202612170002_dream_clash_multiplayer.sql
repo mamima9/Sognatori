@@ -51,7 +51,6 @@ begin
  if v_code is not null and (length(v_code)<>6 or v_code !~ '^[A-HJ-NP-Z2-9]{6}$') then raise exception 'INVALID_ROOM_CODE'; end if;
  insert into public.dream_clash_rooms(mode,room_code,created_by) values(p_mode,v_code,v_user) returning * into v_room;
  insert into public.dream_clash_players(room_id,user_id,side) values(v_room.id,v_user,'alpha');
- if p_mode='1vcpu' then update public.dream_clash_rooms set status='team_selection',updated_at=now() where id=v_room.id; v_room.status:='team_selection'; end if;
  return jsonb_build_object('ok',true,'room_id',v_room.id,'room_code',v_room.room_code,'side','alpha','status',v_room.status);
 end; $$;
 
