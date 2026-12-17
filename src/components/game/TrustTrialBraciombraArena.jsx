@@ -16,84 +16,70 @@ const disposeObject = (root) => {
 };
 
 function makeArena(scene) {
+  // DREAM NEXUS: arena verticale a due fronti, pensata prima per smartphone.
   const group = new THREE.Group();
   scene.add(group);
-  const mat = (color, roughness = 0.72, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
-  const floor = mat("#17132f", 0.58, { metalness: 0.16 });
-  const violet = mat("#38236f", 0.5, { metalness: 0.22 });
-  const violetLight = new THREE.MeshBasicMaterial({ color: "#8d5cff" });
-  const cyanLight = new THREE.MeshBasicMaterial({ color: "#55e9e2" });
-  const gold = new THREE.MeshStandardMaterial({ color: "#d7a94c", metalness: 0.62, roughness: 0.3 });
-  const dark = mat("#100d20", 0.8);
-  const audienceMats = ["#4c367e", "#62489a", "#293b72", "#8057a7"].map((c) => mat(c, 0.88));
-  const addBox = (w,h,d,material,x,y,z,rx=0,ry=0,rz=0) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
-    mesh.position.set(x,y,z); mesh.rotation.set(rx,ry,rz); group.add(mesh); return mesh;
+  const standard=(color,roughness=.55,metalness=.25,emissive=null)=>{
+    const m=new THREE.MeshStandardMaterial({color,roughness,metalness});
+    if(emissive){m.emissive=new THREE.Color(emissive);m.emissiveIntensity=.35;}
+    return m;
   };
-
-  // Pedana ovale rialzata, con doppio bordo luminoso: silhouette molto diversa
-  // dal vecchio campo rettangolare blu/verde.
-  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 12.1, 0.9, 96), dark);
-  plinth.scale.z = 0.76; plinth.position.set(0,-0.5,-1); group.add(plinth);
-  const stage = new THREE.Mesh(new THREE.CylinderGeometry(11.15, 11.5, 0.34, 96), floor);
-  stage.scale.z = 0.76; stage.position.set(0,-0.02,-1); group.add(stage);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(11.25,0.16,12,100), cyanLight);
-  rim.rotation.x=Math.PI/2; rim.scale.y=0.76; rim.position.set(0,0.13,-1); group.add(rim);
-  const innerRim = new THREE.Mesh(new THREE.TorusGeometry(10.72,0.075,10,100), violetLight);
-  innerRim.rotation.x=Math.PI/2; innerRim.scale.y=0.76; innerRim.position.set(0,0.16,-1); group.add(innerRim);
-
-  // Incisioni concentriche e sigillo centrale.
-  [7.9,8.05].forEach((r,i)=>{
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(r,i===0?0.035:0.022,8,96),i===0?gold:violetLight);
-    ring.rotation.x=Math.PI/2; ring.scale.y=0.76; ring.position.set(0,0.17,-1); group.add(ring);
-  });
-  const sigil = new THREE.Mesh(new THREE.CircleGeometry(1.05,6), mat("#30205d",0.5,{emissive:"#3e2580",emissiveIntensity:0.45}));
-  sigil.rotation.x=-Math.PI/2; sigil.position.set(0,0.17,-1); group.add(sigil);
-  const sigilRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,0.055,8,48),gold);
-  sigilRing.rotation.x=Math.PI/2; sigilRing.position.set(0,0.19,-1); group.add(sigilRing);
-
-  // Gradinate semicircolari sul fondo, con pubblico stilizzato e illuminato.
-  for(let row=0;row<4;row++){
-    const radius=12.4+row*0.72;
-    const count=34+row*5;
-    for(let i=0;i<count;i++){
-      const angle=Math.PI*0.12+(Math.PI*0.76)*(i/(count-1));
-      const x=Math.cos(angle)*radius;
-      const z=-1-Math.sin(angle)*radius*0.72;
-      const seat=addBox(0.42,0.48,0.42,audienceMats[(i+row)%audienceMats.length],x,0.55+row*0.62,z,0,Math.PI/2-angle,0);
-      seat.scale.y=0.8+((i*7+row*3)%5)*0.08;
+  const dark=standard("#090d22",.42,.65);
+  const floor=standard("#17254a",.38,.55,"#182c70");
+  const cyan=new THREE.MeshBasicMaterial({color:"#35e9df"});
+  const violet=new THREE.MeshBasicMaterial({color:"#9c62ff"});
+  const gold=new THREE.MeshBasicMaterial({color:"#ffd36b"});
+  const addRing=(radius,tube,y,material,z=0)=>{
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,10,120),material);
+    ring.rotation.x=Math.PI/2;ring.position.set(0,y,z);group.add(ring);return ring;
+  };
+  // Piattaforma sospesa, senza spalti o cubi: due metà collegate dal nucleo.
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(10.8,11.4,.72,96),dark);
+  base.scale.z=1.28;base.position.y=-.55;group.add(base);
+  const deck=new THREE.Mesh(new THREE.CylinderGeometry(10.45,10.7,.22,96),floor);
+  deck.scale.z=1.28;deck.position.y=-.08;group.add(deck);
+  addRing(10.42,.16,.06,cyan);
+  addRing(9.92,.055,.09,violet);
+  // Due piattaforme di ingresso, una per squadra.
+  [-1,1].forEach((side)=>{
+    const z=side*6.25;
+    const pad=new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.7,.16,8),standard(side<0?"#25184b":"#123d43",.32,.62));
+    pad.position.set(0,.08,z);pad.scale.set(1.05,.55,1.12);group.add(pad);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(4.15,.075,8,64),side<0?violet:cyan);
+    rim.rotation.x=Math.PI/2;rim.position.set(0,.2,z);rim.scale.z=1.12;group.add(rim);
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      const node=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),side<0?violet:cyan);
+      node.position.set(Math.cos(a)*4.35,.24,z+Math.sin(a)*4.6);group.add(node);
     }
-  }
-  for(let row=0;row<3;row++){
-    const arc=new THREE.Mesh(new THREE.TorusGeometry(12.25+row*0.72,0.055,8,96,Math.PI*0.76),row===1?gold:violetLight);
-    arc.rotation.x=Math.PI/2; arc.rotation.z=Math.PI*0.12; arc.scale.y=0.76; arc.position.set(0,0.45+row*0.62,-1); group.add(arc);
-  }
-
-  // Grande portale scenografico dietro le gradinate.
-  const portalBase=addBox(5.2,0.45,1.1,dark,0,1.15,-11.4);
-  const portalArch=new THREE.Mesh(new THREE.TorusGeometry(2.15,0.22,14,64,Math.PI),violetLight);
-  portalArch.position.set(0,2.25,-11.25); portalArch.rotation.z=Math.PI; group.add(portalArch);
-  addBox(0.28,2.35,0.42,gold,-2.1,1.25,-11.25);
-  addBox(0.28,2.35,0.42,gold,2.1,1.25,-11.25);
-  const portalCore=new THREE.Mesh(new THREE.CircleGeometry(1.85,48),new THREE.MeshBasicMaterial({color:"#4c2b9c",transparent:true,opacity:0.62,side:THREE.DoubleSide}));
-  portalCore.position.set(0,2.2,-11.32); group.add(portalCore);
-  const portalGlow=new THREE.PointLight("#8d5cff",28,16); portalGlow.position.set(0,3,-10); group.add(portalGlow);
-
-  // Fari laterali e colonne luminose per dare profondità all'arena.
-  [-1,1].forEach(side=>{
-    const pillar=addBox(0.48,5.6,0.55,gold,side*10.6,2.45,-6.8);
-    const lamp=addBox(0.22,3.8,0.18,cyanLight,side*10.6,3,-6.45);
-    const light=new THREE.SpotLight(side<0?"#55e9e2":"#a47aff",38,28,Math.PI/5,0.55,1);
-    light.position.set(side*9,8,1); light.target.position.set(side*3,0,-3); group.add(light,light.target);
   });
-
-  // Sfondo scuro, luce viola/ciano e riflessi caldi sul palco.
-  scene.background=new THREE.Color("#100b20");
-  scene.fog=new THREE.Fog("#100b20",30,58);
-  scene.add(new THREE.HemisphereLight("#b7a5ff","#160d2b",1.65));
-  const key=new THREE.DirectionalLight("#f4eaff",2.5); key.position.set(-5,15,8); scene.add(key);
-  const fill=new THREE.DirectionalLight("#5ddfe4",1.45); fill.position.set(8,8,-5); scene.add(fill);
-  const warm=new THREE.PointLight("#ffbd72",13,24); warm.position.set(0,7,5); scene.add(warm);
+  // Nucleo energetico centrale, basso e trasparente per non coprire i combattenti.
+  const core=new THREE.Mesh(new THREE.OctahedronGeometry(1.15,1),new THREE.MeshBasicMaterial({color:"#8c55ff",wireframe:true,transparent:true,opacity:.62}));
+  core.position.set(0,1.15,0);group.add(core);
+  const coreGlow=new THREE.PointLight("#8255ff",18,16);coreGlow.position.set(0,2,0);group.add(coreGlow);
+  // Portali verticali ai due estremi: viola per i Custodi, turchese per gli alleati.
+  [-1,1].forEach(side=>{
+    const z=side*10.15;
+    const arch=new THREE.Mesh(new THREE.TorusGeometry(2.6,.12,12,64),side<0?violet:cyan);
+    arch.position.set(0,2.4,z);group.add(arch);
+    const glow=new THREE.PointLight(side<0?"#9b62ff":"#35e9df",12,13);
+    glow.position.set(0,3,z);group.add(glow);
+  });
+  // Fondo cosmico con linee di prospettiva e particelle luminose.
+  const stars=[];
+  for(let i=0;i<90;i++){
+    const a=i*2.399;
+    const radius=7+(i%13)*.72;
+    const star=new THREE.Mesh(new THREE.SphereGeometry(.035+(i%3)*.018,6,6),i%2?cyan:violet);
+    star.position.set(Math.cos(a)*radius,1.5+(i%7)*.55,Math.sin(a)*radius*.72);
+    group.add(star);stars.push(star);
+  }
+  scene.background=new THREE.Color("#070b1c");
+  scene.fog=new THREE.Fog("#070b1c",24,52);
+  scene.add(new THREE.HemisphereLight("#b9c9ff","#080d22",1.75));
+  const key=new THREE.DirectionalLight("#f4f2ff",2.7);key.position.set(-5,15,9);scene.add(key);
+  const fill=new THREE.DirectionalLight("#55e9df",1.5);fill.position.set(8,9,-7);scene.add(fill);
+  const warm=new THREE.PointLight("#b66cff",12,25);warm.position.set(0,7,0);scene.add(warm);
   return group;
 }
 const PORTAL_COLORS = {
@@ -389,10 +375,10 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
 
   return <div style={{ position: "relative", width: "100%", height: fullscreen ? "100%" : mobile ? "min(58vh,440px)" : 450, minHeight: fullscreen ? 0 : mobile ? 320 : 380, overflow: "hidden", borderRadius: fullscreen ? 0 : 12, background: "linear-gradient(180deg,#b8cbd0,#4d86c8)", border: fullscreen ? "none" : "1px solid #d5e9f5" }}>
     <div ref={hostRef} style={{ position: "absolute", inset: 0 }} />
-    <div style={{ position: "absolute", top: 8, right: 8, width: "min(48%,300px)", display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5, pointerEvents: "none" }}>
+    <div style={{ position: "absolute", top: "max(12px, env(safe-area-inset-top))", left: "50%", transform: "translateX(-50%)", width: "min(48%,340px)", display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5, pointerEvents: "none" }}>
       {enemies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="enemy" />)}
     </div>
-    <div style={{ position: "absolute", left: 8, bottom: 8, width: "min(48%,300px)", display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5, pointerEvents: "none" }}>
+    <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", bottom: "max(12px, env(safe-area-inset-bottom))", width: "min(48%,300px)", display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5, pointerEvents: "none" }}>
       {allies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="player" />)}
     </div>
     {loading && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#f2c18a", fontSize: 11, fontWeight: 900, letterSpacing: 2, background: "#100b0dcc" }}>PREPARAZIONE ARENA…</div>}
