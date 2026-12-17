@@ -152,7 +152,7 @@ returns boolean language sql immutable as $ select coalesce(p_id=any(p_ids),fals
 
 create or replace function public.dream_clash_submit_action(p_room_id uuid,p_actor_id text,p_action jsonb)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
-declare v_user uuid:=auth.uid(); v_room public.dream_clash_rooms; v_side text; v_state jsonb; v_team jsonb; v_opp jsonb; v_actor jsonb; v_target text; v_type text; v_actions_key text; v_active_key text; v_active_ids text[]; v_needed integer; v_have integer; v_enemy_needed integer; v_enemy_have integer; v_ready boolean;
+declare v_user uuid:=auth.uid(); v_room public.dream_clash_rooms; v_side text; v_state jsonb; v_team jsonb; v_opp jsonb; v_actor jsonb; v_target text; v_type text; v_actions_key text; v_active_key text; v_other_actions_key text; v_other_active_key text; v_active_ids text[]; v_needed integer; v_have integer; v_enemy_needed integer; v_enemy_have integer; v_ready boolean;
 begin
  if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
  select * into v_room from public.dream_clash_rooms where id=p_room_id for update;
@@ -165,6 +165,8 @@ begin
  v_opp:=case when v_side='alpha' then v_state->'enemy_team' else v_state->'player_team' end;
  v_active_key:=case when v_side='alpha' then 'active_player_ids' else 'active_enemy_ids' end;
  v_actions_key:=case when v_side='alpha' then 'actions' else 'enemy_actions' end;
+ v_other_active_key:=case when v_side='alpha' then 'active_enemy_ids' else 'active_player_ids' end;
+ v_other_actions_key:=case when v_side='alpha' then 'enemy_actions' else 'actions' end;
  select value into v_actor from jsonb_array_elements(v_team) where value->>'id'=p_actor_id;
  if v_actor is null or coalesce((v_actor->>'fainted')::boolean,false) or coalesce((v_actor->>'hp')::integer,0)<=0 then raise exception 'ACTOR_NOT_AVAILABLE'; end if;
  if not exists(select 1 from public.dream_clash_players p where p.room_id=p_room_id and p.user_id=v_user and p_sognatore_id_any(p.selected_sognatori,p_actor_id)) then raise exception 'NOT_YOUR_SOGNATORE'; end if;
@@ -188,13 +190,13 @@ begin
  select count(*) into v_have from unnest(coalesce(v_active_ids,'{}'::text[])) a(id) where (v_state->v_actions_key) ? a.id;
  v_ready:=v_needed>0 and v_have=v_needed;
  if v_ready and not coalesce((v_state->>'enemy_is_cpu')::boolean,false) then
-   select count(*) into v_enemy_needed from jsonb_array_elements(v_state->'enemy_team') t
-     where t->>'id' in(select value from jsonb_array_elements_text(v_state->'active_enemy_ids'))
+   select count(*) into v_enemy_needed from jsonb_array_elements(v_opp) t
+     where t->>'id' in(select value from jsonb_array_elements_text(v_state->v_other_active_key))
        and not coalesce((t->>'fainted')::boolean,false) and coalesce((t->>'hp')::integer,0)>0;
-   select count(*) into v_enemy_have from jsonb_array_elements_text(v_state->'active_enemy_ids') a
-     where exists(select 1 from jsonb_array_elements(v_state->'enemy_team') t
+   select count(*) into v_enemy_have from jsonb_array_elements_text(v_state->v_other_active_key) a
+     where exists(select 1 from jsonb_array_elements(v_opp) t
        where t->>'id'=a.value and not coalesce((t->>'fainted')::boolean,false)
-         and coalesce((t->>'hp')::integer,0)>0 and (v_state->'enemy_actions') ? a.value);
+         and coalesce((t->>'hp')::integer,0)>0 and (v_state->v_other_actions_key) ? a.value);
    v_ready:=v_enemy_needed>0 and v_enemy_have=v_enemy_needed;
  end if;
  update public.dream_clash_rooms set battle_state=v_state,updated_at=clock_timestamp() where id=p_room_id;
