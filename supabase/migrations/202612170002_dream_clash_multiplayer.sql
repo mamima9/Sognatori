@@ -262,6 +262,6 @@ end; $$;
 
 revoke all on function public.dream_clash_create_room(text,text),public.dream_clash_join_room(text),public.dream_clash_find_public_match(text),public.dream_clash_submit_team(uuid,text[]),public.dream_clash_submit_active(uuid,text[]),public.dream_clash_submit_action(uuid,text,jsonb),public.dream_clash_cancel(uuid) from public,anon;
 grant execute on function public.dream_clash_create_room(text,text),public.dream_clash_join_room(text),public.dream_clash_find_public_match(text),public.dream_clash_submit_team(uuid,text[]),public.dream_clash_submit_active(uuid,text[]),public.dream_clash_submit_action(uuid,text,jsonb),public.dream_clash_cancel(uuid) to authenticated;
-revoke all on function public.dream_clash_start_battle_internal(uuid,jsonb),public.dream_clash_start_battle_internal(uuid,jsonb),public.dream_clash_claim_resolution(uuid),public.dream_clash_commit_resolution(uuid,integer,jsonb,text),public.dream_clash_release_resolution(uuid) from public,anon,authenticated;
-grant execute on function public.dream_clash_claim_resolution(uuid),public.dream_clash_commit_resolution(uuid,integer,jsonb,text),public.dream_clash_release_resolution(uuid) to service_role;
+revoke all on function public.dream_clash_start_battle_internal(uuid,jsonb),public.dream_clash_claim_resolution(uuid),public.dream_clash_commit_resolution(uuid,integer,jsonb,text),public.dream_clash_release_resolution(uuid) from public,anon,authenticated;
+grant execute on function public.dream_clash_start_battle_internal(uuid,jsonb),public.dream_clash_claim_resolution(uuid),public.dream_clash_commit_resolution(uuid,integer,jsonb,text),public.dream_clash_release_resolution(uuid) to service_role;
 notify pgrst,'reload schema';
