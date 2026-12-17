@@ -418,7 +418,7 @@ Deno.serve(async (req) => {
       });
       if (commitError) throw commitError;
       resolvingRoomId = null;
-      return json({ ok: true, status: next.result === "continue" ? "battle" : next.result, turn: next.turn, log: next.log, reward });
+      return json({ ok: true, status: next.result === "continue" ? "battle" : next.result, turn: next.turn, log: next.log });
     }
     return json({ error: "UNKNOWN_MODE" }, 400);
   } catch (error: any) {
