@@ -327,7 +327,7 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
           <div style={{marginTop:isMobile?9:18,border:"2px solid #8bb9b0",borderRadius:isMobile?12:18,overflow:"hidden",background:"linear-gradient(180deg,#172c34,#10242b)",boxShadow:"inset 0 0 35px #0008"}}>
             <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",minHeight:isMobile?280:330}}>
               <main style={{position:"relative",minWidth:0,minHeight:isMobile?280:undefined,padding:isMobile?5:10,display:"flex",alignItems:"stretch",justifyContent:"center",background:"radial-gradient(ellipse at center,#3d1c17,#100b0d 76%)"}}>
-                <TrustTrialBraciombraArena allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} currentEvent={currentTurnFrame} eventKey={turnEventKey+":"+effectiveTurnCursor} turnNumber={battle.turn||1}/>
+                <TrustTrialBraciombraArena allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} currentEvent={currentTurnFrame} eventKey={turnEventKey+":"+effectiveTurnCursor} turnNumber={battle.turn||1} isPlayingEvents={isPlayingTurnEvents} eventText={currentTurnFrame?.text||turnEvents[effectiveTurnCursor]||""}/>
               </main>
             </div>
              
