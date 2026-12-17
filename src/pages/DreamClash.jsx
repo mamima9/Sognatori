@@ -59,6 +59,7 @@ export default function DreamClash() {
   const [screen,setScreen] = useState("menu");
   const [mode,setMode] = useState("2vcpu");
   const [roomId,setRoomId] = useState(null);
+  const [visibleFrame,setVisibleFrame] = useState(0);
   const [roomCode,setRoomCode] = useState("");
   const [joinCode,setJoinCode] = useState("");
   const [room,setRoom] = useState(null);
@@ -119,6 +120,16 @@ export default function DreamClash() {
 
   useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false;};},[]);
   useEffect(()=>{
+    if(!user)return;
+    const saved=window.localStorage.getItem("dream-clash-room-id");
+    if(saved&&!roomId)setRoomId(saved);
+  },[user,roomId]);
+  useEffect(()=>{
+    if(roomId)window.localStorage.setItem("dream-clash-room-id",roomId);
+    else window.localStorage.removeItem("dream-clash-room-id");
+  },[roomId]);
+  useEffect(()=>{setVisibleFrame(0);},[battle.turn]);
+  useEffect(()=>{
     if(!roomId)return;
     let active=true;
     const tick=async()=>{try{if(active)await refresh(roomId);}catch(e){if(active)setError(errorText(e));}};
@@ -159,7 +170,7 @@ export default function DreamClash() {
     setBusy(true);
     try{const {error:e}=await supabase.rpc("dream_clash_leave_room",{p_room_id:roomId});if(e)throw e;}
     catch(e){setError(errorText(e));}
-    finally{setRoomId(null);setRoom(null);setMembers([]);setScreen("menu");setBusy(false);}
+    finally{window.localStorage.removeItem("dream-clash-room-id");setRoomId(null);setRoom(null);setMembers([]);setScreen("menu");setBusy(false);}
   };
   const submitTeam=async()=>{
     if(selectedIds.length!==teamRequired)return;
@@ -174,7 +185,7 @@ export default function DreamClash() {
     catch(e){setError(errorText(e));}finally{setBusy(false);}
   };
   const sendAction=async(actor,action)=>{
-    if(busy||mySubmitted[actor.id])return;
+    if(busy||turnAnimating||mySubmitted[actor.id])return;
     setBusy(true);setError("");
     try{
       const {data,error:e}=await supabase.rpc("dream_clash_submit_action",{p_room_id:roomId,p_actor_id:actor.id,p_action:action});
@@ -243,10 +254,10 @@ export default function DreamClash() {
           <div className="grid gap-3 md:grid-cols-2">{myActors.map(actor=>{
             const submitted=mySubmitted[actor.id];
             const bench=myBench.filter(alive);
-            if(!alive(actor))return <div key={actor.id} className="rounded-xl border border-rose-400/30 bg-rose-950/30 p-3"><div className="font-bold">{nameOf(actor)} è KO</div><p className="my-2 text-xs text-slate-300">Scegli un sostituto dalla tua panchina.</p><div className="flex flex-wrap gap-2">{bench.map(s=><button key={s.id} disabled={busy} onClick={()=>replaceFainted(actor,s)} className="rounded-lg bg-violet-500/20 px-3 py-2 text-xs">{nameOf(s)}</button>)}</div></div>;
+            if(!alive(actor))return <div key={actor.id} className="rounded-xl border border-rose-400/30 bg-rose-950/30 p-3"><div className="font-bold">{nameOf(actor)} è KO</div><p className="my-2 text-xs text-slate-300">Scegli un sostituto dalla tua panchina.</p><div className="flex flex-wrap gap-2">{bench.map(s=><button key={s.id} disabled={busy||turnAnimating} onClick={()=>replaceFainted(actor,s)} className="rounded-lg bg-violet-500/20 px-3 py-2 text-xs">{nameOf(s)}</button>)}</div></div>;
             return <div key={actor.id} className="rounded-xl border border-white/10 bg-white/5 p-3"><div className="mb-2 flex items-center gap-2"><img src={actor.img} alt="" className="h-9 w-9 object-contain"/><div><div className="text-sm font-bold">{nameOf(actor)}</div><div className="text-[10px] text-slate-400">{actor.hp}/{actor.maxHp||20} HP</div></div></div>
-              {submitted?<div className="rounded-lg bg-emerald-500/10 p-2 text-xs text-emerald-200">✓ Mossa inviata · in attesa degli altri giocatori</div>:<div className="space-y-2"><div className="flex gap-2"><button disabled={busy} onClick={()=>setPendingTarget(p=>({...p,[actor.id]:"attack"}))} className="flex-1 rounded-lg bg-rose-500/20 py-2 text-xs font-bold">⚔️ ATTACCA</button><button disabled={busy} onClick={()=>sendAction(actor,{type:"protect"})} className="flex-1 rounded-lg bg-sky-500/20 py-2 text-xs font-bold">🛡️ PROTEGGI</button><button disabled={busy||!bench.length} onClick={()=>setPendingTarget(p=>({...p,[actor.id]:"switch"}))} className="flex-1 rounded-lg bg-violet-500/20 py-2 text-xs font-bold">🔄 CAMBIA</button></div>
-                {pendingTarget[actor.id]==="attack"&&<div className="flex flex-wrap gap-2">{otherActiveIds.map(id=>otherTeam.find(s=>s.id===id)).filter(alive).map(target=><button key={target.id} disabled={busy} onClick={()=>{setPendingTarget(p=>({...p,[actor.id]:null}));sendAction(actor,{type:"attack",targetId:target.id});}} className="rounded-lg border border-rose-300/20 bg-rose-500/10 px-3 py-2 text-xs">{nameOf(target)}</button>)}</div>}
+              {submitted?<div className="rounded-lg bg-emerald-500/10 p-2 text-xs text-emerald-200">✓ Mossa inviata · in attesa degli altri giocatori</div>:<div className="space-y-2"><div className="flex gap-2"><button disabled={busy||turnAnimating} onClick={()=>setPendingTarget(p=>({...p,[actor.id]:"attack"}))} className="flex-1 rounded-lg bg-rose-500/20 py-2 text-xs font-bold">⚔️ ATTACCA</button><button disabled={busy||turnAnimating} onClick={()=>sendAction(actor,{type:"protect"})} className="flex-1 rounded-lg bg-sky-500/20 py-2 text-xs font-bold">🛡️ PROTEGGI</button><button disabled={busy||turnAnimating||!bench.length} onClick={()=>setPendingTarget(p=>({...p,[actor.id]:"switch"}))} className="flex-1 rounded-lg bg-violet-500/20 py-2 text-xs font-bold">🔄 CAMBIA</button></div>
+                {pendingTarget[actor.id]==="attack"&&<div className="flex flex-wrap gap-2">{otherActiveIds.map(id=>otherTeam.find(s=>s.id===id)).filter(alive).map(target=><button key={target.id} disabled={busy||turnAnimating} onClick={()=>{setPendingTarget(p=>({...p,[actor.id]:null}));sendAction(actor,{type:"attack",targetId:target.id});}} className="rounded-lg border border-rose-300/20 bg-rose-500/10 px-3 py-2 text-xs">{nameOf(target)}</button>)}</div>}
                 {pendingTarget[actor.id]==="switch"&&<div className="flex flex-wrap gap-2">{bench.map(target=><button key={target.id} disabled={busy} onClick={()=>{setPendingTarget(p=>({...p,[actor.id]:null}));sendAction(actor,{type:"switch",targetId:target.id});}} className="rounded-lg border border-violet-300/20 bg-violet-500/10 px-3 py-2 text-xs">{nameOf(target)}</button>)}</div>}
               </div>}
             </div>;
