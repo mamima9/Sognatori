@@ -148,7 +148,7 @@ begin
 end; $$;
 
 create or replace function public.p_sognatore_id_any(p_ids text[],p_id text)
-returns boolean language sql immutable as $$ select coalesce(p_id=any(p_ids),false); $;
+returns boolean language sql immutable as $$ select coalesce(p_id=any(p_ids),false); $$;
 
 create or replace function public.dream_clash_submit_action(p_room_id uuid,p_actor_id text,p_action jsonb)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
