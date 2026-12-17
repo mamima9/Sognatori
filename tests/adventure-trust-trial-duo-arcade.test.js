@@ -149,15 +149,19 @@ test("KO events separate the zero-HP hit from the defeated fighter leaving the a
 });
 
 
-test("Trust Trial arena shows a multicolor sky, removes the central event caption and teleports Sognatori on pedestal changes", () => {
-  assert.match(arena, /cloudOrbit\.position\.set\(0,8\.5,-17\)/);
-  assert.match(arena, /#ffb8d2.*#d7a8ff.*#8edcff.*#9df2c7/);
+test("Trust Trial arena shows distant faction clouds, a day-night cycle, one turn-event banner and pedestal teleport effects", () => {
+  assert.match(arena, /cloudOrbit\.position\.set\(0,10,-27\)/);
+  assert.match(arena, /#e34b4b.*#287fe8.*#237a45.*#f2d34f/);
+  assert.match(arena, /makeCloud\(cloudOrbit,factionCloudColors\[i\]/);
+  assert.match(arena, /moonMesh\.material\.opacity/);
+  assert.match(arena, /const hour = \(\(7 \+ Math\.max\(1, Number\(timeTurnRef\.current\) \|\| 1\)\) % 24\)/);
   assert.doesNotMatch(arena, /Colonne ioniche semplificate/);
-  assert.doesNotMatch(arena, /eventText/);
-  assert.match(arena, />TURNO \{Math\.max\(1,Number\(turnNumber\)\|\|1\)\}</);
+  assert.match(arena, /eventDisplayRef\.current\.isPlayingEvents \? \(eventDisplayRef\.current\.eventText \|\| ""\) : "TURNO "/);
   assert.match(arena, /createTeleportEffect\(incomingModel\.position/);
   assert.match(arena, /createTeleportEffect\(model\.position/);
   assert.match(arena, /koShrink/);
   assert.match(lobby, /turnNumber=\{battle\.turn\|\|1\}/);
+  assert.match(lobby, /isPlayingEvents=\{isPlayingTurnEvents\}/);
+  assert.match(lobby, /eventText=\{currentTurnFrame\?\.text/);
   assert.match(lobby, /setTurnEventCursor\(index=>index\+1\),1050\)/);
 });
