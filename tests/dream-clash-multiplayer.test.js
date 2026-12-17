@@ -20,7 +20,9 @@ test("Dream Clash is isolated from Adventure Trust Trial", () => {
 test("Dream Clash supports all requested team formats and matchmaking", () => {
   for (const mode of ["1vcpu", "2vcpu", "2v1", "2v2"]) assert.ok(migration.includes(mode));
   assert.match(page, /GIOCA DA SOLO/);
-  assert.match(migration, /p_mode not in \\(\x272vcpu\x27,\x272v1\x27,\x272v2\x27\\)/);
+  const publicMatchFn = migration.slice(migration.indexOf("create or replace function public.dream_clash_find_public_match"), migration.indexOf("create or replace function public.dream_clash_submit_team"));
+  assert.match(publicMatchFn, /p_mode not in \\(\x272vcpu\x27,\x272v1\x27,\x272v2\x27\\)/);
+  assert.doesNotMatch(publicMatchFn, /1vcpu/);
   assert.match(migration, /dream_clash_find_public_match/);
   assert.match(migration, /dream_clash_create_room/);
   assert.match(migration, /dream_clash_join_room/);
