@@ -65,13 +65,21 @@ begin
     'players', v_players
   );
 
-  insert into public.adventure_world_save_slots(owner_id, slot_number, session_id, title, snapshot, saved_at)
-  values (v_user, p_slot_number, v_session.id, v_title, v_snapshot, now())
-  on conflict (owner_id, slot_number) do update
-    set session_id = excluded.session_id,
-        title = excluded.title,
-        snapshot = excluded.snapshot,
-        saved_at = excluded.saved_at;
+  -- Mirror the same shared world save into the same slot for every player.
+  -- Each participant therefore sees one consistent set of five slots.
+  for v_player in
+    select value from jsonb_array_elements(v_players)
+  loop
+    if exists (select 1 from auth.users where id = (v_player->>'user_id')::uuid) then
+      insert into public.adventure_world_save_slots(owner_id, slot_number, session_id, title, snapshot, saved_at)
+      values ((v_player->>'user_id')::uuid, p_slot_number, v_session.id, v_title, v_snapshot, now())
+      on conflict (owner_id, slot_number) do update
+        set session_id = excluded.session_id,
+            title = excluded.title,
+            snapshot = excluded.snapshot,
+            saved_at = excluded.saved_at;
+    end if;
+  end loop;
 
   -- Saved worlds do not expire after the normal 24-hour session lease.
   update public.adventure_world_sessions
@@ -111,11 +119,6 @@ as $$
   )
   from public.adventure_world_save_slots s
   where s.owner_id = auth.uid()
-     or exists (
-       select 1
-       from jsonb_array_elements(coalesce(s.snapshot->'players','[]'::jsonb)) p
-       where p->>'user_id' = auth.uid()::text
-     )
 $$;
 
 create or replace function public.adventure_world_load_slot(p_slot_number integer)
@@ -142,14 +145,7 @@ begin
   select * into v_save
   from public.adventure_world_save_slots s
   where s.slot_number = p_slot_number
-    and (
-      s.owner_id = v_user
-      or exists (
-        select 1
-        from jsonb_array_elements(coalesce(s.snapshot->'players','[]'::jsonb)) p
-        where p->>'user_id' = v_user::text
-      )
-    )
+    and s.owner_id = v_user
   order by s.saved_at desc
   limit 1;
 
