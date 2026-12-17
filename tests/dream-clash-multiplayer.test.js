@@ -7,7 +7,7 @@ const page = readFileSync(new URL("../src/pages/DreamClash.jsx", import.meta.url
 const engine = readFileSync(new URL("../supabase/functions/dream-clash-engine/index.ts", import.meta.url), "utf8");
 
 test("Dream Clash migration has balanced PostgreSQL function delimiters", () => {
-  assert.equal((migration.match(/as \\$\\$/g) || []).length, (migration.match(/\\$\\$;/g) || []).length);
+  assert.equal((migration.match(/as \$\$/g) || []).length, (migration.match(/\$\$;/g) || []).length);
 });
 
 test("Dream Clash is isolated from Adventure Trust Trial", () => {
