@@ -47,7 +47,7 @@ returns jsonb language plpgsql security definer set search_path=public,pg_temp a
 declare v_user uuid:=auth.uid(); v_room public.dream_clash_rooms; v_code text:=nullif(upper(trim(coalesce(p_room_code,''))),'');
 begin
  if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
- if p_mode not in ('1vcpu','2vcpu','2v1','2v2') then raise exception 'INVALID_DREAM_CLASH_MODE'; end if;
+ if p_mode not in ('2vcpu','2v1','2v2') then raise exception 'INVALID_DREAM_CLASH_MODE'; end if;
  if v_code is not null and (length(v_code)<>6 or v_code !~ '^[A-HJ-NP-Z2-9]{6}$') then raise exception 'INVALID_ROOM_CODE'; end if;
  insert into public.dream_clash_rooms(mode,room_code,created_by) values(p_mode,v_code,v_user) returning * into v_room;
  insert into public.dream_clash_players(room_id,user_id,side) values(v_room.id,v_user,'alpha');
