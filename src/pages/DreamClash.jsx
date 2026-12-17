@@ -4,7 +4,6 @@ import { supabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER_AVVENTURA } from "@/lib/sognatoriData";
 import BattlePokemon from "@/components/game/BattlePokemon";
-import { SognatoreImage } from "@/components/game/HealthBar";
 
 const MODES = [
   { id: "2vcpu", title: "2 vs CPU", subtitle: "Due giocatori contro una squadra controllata dall'IA", players: "2 giocatori" },
@@ -158,7 +157,8 @@ export default function DreamClash() {
   const leaveRoom=async()=>{
     if(!roomId)return;
     setBusy(true);
-    try{if(room?.created_by===user?.id&&["waiting","team_selection","active_selection","battle_ready"].includes(room.status))await supabase.rpc("dream_clash_cancel",{p_room_id:roomId});}
+    try{const {error:e}=await supabase.rpc("dream_clash_leave_room",{p_room_id:roomId});if(e)throw e;}
+    catch(e){setError(errorText(e));}
     finally{setRoomId(null);setRoom(null);setMembers([]);setScreen("menu");setBusy(false);}
   };
   const submitTeam=async()=>{
@@ -231,6 +231,11 @@ export default function DreamClash() {
 
       {screen==="battle"&&room&&isBattle&&<div className="mx-auto max-w-6xl">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><div className="text-[10px] font-black tracking-[.3em] text-fuchsia-300">DREAM CLASH · TURNO {battle.turn||1}</div><h1 className="text-2xl font-black">{room.status==="won"||room.status==="lost"?(mySide==="alpha"?(room.status==="won"?"VITTORIA!":"SCONFITTA"):(room.status==="won"?"SCONFITTA":"VITTORIA!")):"BATTAGLIA IN CORSO"}</h1></div><div className="flex gap-2"><button onClick={()=>setShowLog(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">📜 LOG</button><button onClick={leaveRoom} className="rounded-lg border border-white/15 px-3 py-2 text-xs">ESCI</button></div></div>
+        <div className="relative my-4 grid min-h-[240px] grid-cols-2 items-center gap-2 overflow-hidden rounded-3xl border border-violet-300/15 bg-[radial-gradient(ellipse_at_50%_50%,#312e81_0%,#0f172a_68%)] px-2 py-4 sm:min-h-[340px] sm:px-8">
+          <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"/>
+          <div className="relative z-10 flex justify-around">{betaActive.map(id=>betaTeam.find(s=>s.id===id)).filter(Boolean).map(s=><BattlePokemon key={s.id} s={s} side="enemy" cinematic useAdventureModel faceOpponent/>)}</div>
+          <div className="relative z-10 flex justify-around">{alphaActive.map(id=>alphaTeam.find(s=>s.id===id)).filter(Boolean).map(s=><BattlePokemon key={s.id} s={s} side="player" cinematic useAdventureModel faceOpponent/>)}</div>
+        </div>
         <div className="grid gap-3 md:grid-cols-2"><TeamLineup title="ALPHA" team={alphaTeam} activeIds={alphaActive} color="violet"/><TeamLineup title="BETA" team={betaTeam} activeIds={betaActive} color="rose"/></div>
         {room.status==="battle"&&<section className="mt-4 rounded-2xl border border-white/10 bg-slate-950/70 p-4">
           <h2 className="mb-3 text-sm font-black">LE TUE MOSSE</h2>
