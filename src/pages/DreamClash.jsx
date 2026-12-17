@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
-import TrustTrialBraciombraArena from "@/components/game/TrustTrialBraciombraArena";
+import DreamClashArena from "@/components/game/DreamClashArena";
 import TypeChartTable from "@/components/game/TypeChartTable";
 import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
 import { calcDamage, effAtt, effDef, effVel } from "@/lib/battleEngine";
@@ -357,7 +357,7 @@ export default function DreamClash() {
 
       {screen==="battle"&&room&&isBattle&&<div className="fixed inset-0 h-[100dvh] w-full overflow-hidden bg-[#100b20]">
         <div className="absolute inset-0">
-          <TrustTrialBraciombraArena fullscreen allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} currentEvent={currentTurnFrame} eventKey={turnAnimating?`${battle.turn||1}:${visibleFrame}:${lastTurnLogKey}`:""}/>
+          <DreamClashArena fullscreen allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} currentEvent={currentTurnFrame} eventKey={turnAnimating?`${battle.turn||1}:${visibleFrame}:${lastTurnLogKey}`:""}/>
           {turnAnnouncement&&<div key={`turn-${turnAnnouncement}`} className="pointer-events-none absolute inset-0 z-20 grid place-items-center"><div className="rounded-2xl border-2 border-amber-200/80 bg-slate-950/95 px-8 py-5 text-center text-2xl font-black uppercase tracking-widest text-amber-100 shadow-[0_0_45px_rgba(251,191,36,.35)] sm:text-4xl">TURNO {turnAnnouncement}!</div></div>}
           {turnAnimating&&currentTurnMessage&&<div key={`${battle.turn||1}:${visibleFrame}`} aria-live="assertive" className="pointer-events-none absolute inset-x-[5%] top-[43%] z-10 grid -translate-y-1/2 place-items-center">
             <div className="max-w-[92%] rounded-xl border border-amber-200/80 bg-slate-950/90 px-4 py-3 text-center text-sm font-black text-amber-50 shadow-2xl sm:text-base">{currentTurnMessage}</div>
