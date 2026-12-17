@@ -259,6 +259,15 @@ export default function DreamClash() {
       setConfirmAbandon(false);setBusy(false);
     }
   };
+  const setCpuDifficulty=async(level)=>{
+    if(!roomId||busy||!["1vcpu","2vcpu"].includes(room?.mode))return;
+    setBusy(true);setError("");
+    try{
+      const {error:e}=await supabase.rpc("dream_clash_set_cpu_difficulty",{p_room_id:roomId,p_level:level});
+      if(e)throw e;
+      await refresh(roomId);
+    }catch(e){setError(errorText(e));}finally{setBusy(false);}
+  };
   const submitTeam=async()=>{
     if(selectedIds.length!==teamRequired)return;
     setBusy(true);setError("");
@@ -311,6 +320,11 @@ export default function DreamClash() {
 
       {screen==="team"&&room&&<section className="rounded-3xl border border-violet-300/20 bg-slate-950/75 p-4 sm:p-6">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><div className="text-[10px] font-black tracking-[.3em] text-fuchsia-300">FASE 1 · COMPOSIZIONE</div><h1 className="mt-1 text-2xl font-black">Scegli i tuoi Sognatori</h1><p className="mt-1 text-xs text-slate-400">La tua squadra: {teamRequired} carte. Seleziona in ordine: i titolari verranno scelti nella fase successiva.</p></div><div className="rounded-xl bg-violet-500/15 px-4 py-2 text-sm font-black text-violet-200">{selectedIds.length}/{teamRequired}</div></div>
+        {["1vcpu","2vcpu"].includes(room.mode)&&<div className="mb-5 rounded-2xl border border-amber-300/20 bg-amber-500/5 p-3 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><div className="text-xs font-black tracking-widest text-amber-200">DIFFICOLTÀ CPU</div><p className="mt-1 text-[11px] text-slate-400">La CPU sceglierà quattro Custodi in base ai counter della vostra squadra.</p></div><div className="rounded-lg bg-amber-300/10 px-3 py-1.5 text-sm font-black text-amber-100">LIVELLO {room.cpu_difficulty||5}/10</div></div>
+          <div className="mt-3 grid grid-cols-5 gap-2 sm:grid-cols-10">{Array.from({length:10},(_,i)=>i+1).map(level=><button key={level} type="button" disabled={busy||Boolean(members.some(p=>p.selected_sognatori?.length))} onClick={()=>setCpuDifficulty(level)} className={`rounded-lg border py-2 text-sm font-black transition ${Number(room.cpu_difficulty||5)===level?"border-amber-200 bg-amber-300 text-slate-950":"border-white/15 bg-white/5 text-slate-200 hover:bg-white/10"} disabled:opacity-40`}>{level}</button>)}</div>
+          <p className="mt-2 text-[10px] text-slate-400">{Number(room.cpu_difficulty||5)===10?"Incubo: i quattro Custodi con il matchup migliore contro il vostro team.":Number(room.cpu_difficulty||5)>=7?"Difficoltà alta: Custodi scelti per sfruttare le vostre debolezze.":"La difficoltà viene condivisa da tutta la squadra e applicata all'avvio della battaglia."}</p>
+        </div>}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{roster.map(s=><FighterCard key={s.id} fighter={s} active={selectedIds.includes(s.id)} badge={selectedIds.includes(s.id)?String(selectedIds.indexOf(s.id)+1):null} disabled={busy||(!selectedIds.includes(s.id)&&selectedIds.length>=teamRequired)} onClick={()=>togglePick(s.id,setSelectedIds,selectedIds,teamRequired)}/>)}</div>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><div className="text-xs text-slate-400">{members.filter(p=>p.selected_sognatori?.length).length}/{members.length} giocatori hanno confermato la squadra</div><button onClick={submitTeam} disabled={busy||selectedIds.length!==teamRequired} className="rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-6 py-3 text-xs font-black disabled:opacity-40">CONFERMA SQUADRA</button></div>
       </section>}
