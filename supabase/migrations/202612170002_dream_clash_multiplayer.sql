@@ -101,7 +101,7 @@ end; $$;
 
 create or replace function public.dream_clash_submit_team(p_room_id uuid,p_sognatore_ids text[])
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
-declare v_user uuid:=auth.uid(); v_room public.dream_clash_rooms; v_side text; v_side_players integer; v_required integer; v_submitted integer; v_total integer; v_cpu boolean;
+declare v_user uuid:=auth.uid(); v_room public.dream_clash_rooms; v_side text; v_side_players integer; v_required integer; v_submitted integer; v_total integer;
 begin
  if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
  select * into v_room from public.dream_clash_rooms where id=p_room_id for update;
@@ -118,7 +118,6 @@ begin
  update public.dream_clash_players set selected_sognatori=p_sognatore_ids,updated_at=now() where room_id=p_room_id and user_id=v_user;
  select count(*) into v_submitted from public.dream_clash_players where room_id=p_room_id and cardinality(selected_sognatori)>0;
  select count(*) into v_total from public.dream_clash_players where room_id=p_room_id;
- v_cpu:=v_room.mode in ('1vcpu','2vcpu');
  if v_submitted=v_total then
    update public.dream_clash_rooms set status='active_selection',updated_at=now() where id=p_room_id;
  end if;
