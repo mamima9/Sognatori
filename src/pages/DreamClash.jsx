@@ -180,9 +180,13 @@ export default function DreamClash() {
   const leaveRoom=async()=>{
     if(!roomId)return;
     setBusy(true);
-    try{const {error:e}=await supabase.rpc("dream_clash_leave_room",{p_room_id:roomId});if(e)throw e;}
+    let succeeded=false;
+    try{const {error:e}=await supabase.rpc("dream_clash_leave_room",{p_room_id:roomId});if(e)throw e;succeeded=true;}
     catch(e){setError(errorText(e));}
-    finally{window.localStorage.removeItem("dream-clash-room-id");setRoomId(null);setRoom(null);setMembers([]);setScreen("menu");setBusy(false);}
+    finally{
+      if(succeeded){window.localStorage.removeItem("dream-clash-room-id");setRoomId(null);setRoom(null);setMembers([]);setScreen("menu");}
+      setConfirmAbandon(false);setBusy(false);
+    }
   };
   const submitTeam=async()=>{
     if(selectedIds.length!==teamRequired)return;
