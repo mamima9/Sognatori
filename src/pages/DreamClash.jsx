@@ -135,7 +135,7 @@ export default function DreamClash() {
     if(roomId)window.localStorage.setItem("dream-clash-room-id",roomId);
     else window.localStorage.removeItem("dream-clash-room-id");
   },[roomId]);
-  useEffect(()=>{setVisibleFrame(0);},[battle.turn]);
+  useEffect(()=>{setVisibleFrame(0);},[battle.turn,lastTurnLogKey]);
   useEffect(()=>{
     if(!turnAnimating)return;
     const timer=window.setTimeout(()=>setVisibleFrame(index=>Math.min(index+1,turnFrames.length)),4000);
