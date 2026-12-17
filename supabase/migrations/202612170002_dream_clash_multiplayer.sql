@@ -174,9 +174,14 @@ begin
  if not exists(select 1 from jsonb_array_elements_text(v_state->v_active_key) a where a.value=p_actor_id) then raise exception 'ACTOR_NOT_ACTIVE'; end if;
  v_type:=p_action->>'type';
  if v_type is null or v_type not in ('attack','protect','switch') then raise exception 'INVALID_ACTION_TYPE'; end if;
+ if (v_state->v_actions_key) ? p_actor_id then raise exception 'ACTION_ALREADY_SUBMITTED'; end if;
  if v_type='attack' then
    v_target:=p_action->>'targetId';
-   if not exists(select 1 from jsonb_array_elements(v_opp) e where e->>'id'=v_target and not coalesce((e->>'fainted')::boolean,false) and coalesce((e->>'hp')::integer,0)>0) then raise exception 'INVALID_TARGET'; end if;
+   if not exists(
+     select 1 from jsonb_array_elements_text(v_state->v_other_active_key) active
+     join jsonb_array_elements(v_opp) e on e->>'id'=active.value
+     where active.value=v_target and not coalesce((e->>'fainted')::boolean,false) and coalesce((e->>'hp')::integer,0)>0
+   ) then raise exception 'INVALID_TARGET'; end if;
  elsif v_type='switch' then
    v_target:=p_action->>'targetId';
    if not exists(select 1 from jsonb_array_elements(v_team) e where e->>'id'=v_target and not coalesce((e->>'fainted')::boolean,false) and coalesce((e->>'hp')::integer,0)>0) then raise exception 'INVALID_SWITCH_TARGET'; end if;
