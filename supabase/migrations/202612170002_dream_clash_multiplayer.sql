@@ -185,8 +185,18 @@ begin
  join jsonb_array_elements(v_team) t on t->>'id'=a.value
  where not coalesce((t->>'fainted')::boolean,false) and coalesce((t->>'hp')::integer,0)>0;
  v_needed:=coalesce(cardinality(v_active_ids),0);
- select count(*) into v_have from unnest(coalesce(v_active_ids,'{}'::text[])) a(id) where v_state->v_actions_key ? a.id;
+ select count(*) into v_have from unnest(coalesce(v_active_ids,'{}'::text[])) a(id) where (v_state->v_actions_key) ? a.id;
  v_ready:=v_needed>0 and v_have=v_needed;
+ if v_ready and not coalesce((v_state->>'enemy_is_cpu')::boolean,false) then
+   select count(*) into v_enemy_needed from jsonb_array_elements(v_state->'enemy_team') t
+     where t->>'id' in(select value from jsonb_array_elements_text(v_state->'active_enemy_ids'))
+       and not coalesce((t->>'fainted')::boolean,false) and coalesce((t->>'hp')::integer,0)>0;
+   select count(*) into v_enemy_have from jsonb_array_elements_text(v_state->'active_enemy_ids') a
+     where exists(select 1 from jsonb_array_elements(v_state->'enemy_team') t
+       where t->>'id'=a.value and not coalesce((t->>'fainted')::boolean,false)
+         and coalesce((t->>'hp')::integer,0)>0 and (v_state->'enemy_actions') ? a.value);
+   v_ready:=v_enemy_needed>0 and v_enemy_have=v_enemy_needed;
+ end if;
  update public.dream_clash_rooms set battle_state=v_state,updated_at=clock_timestamp() where id=p_room_id;
  return jsonb_build_object('ok',true,'ready',v_ready,'submitted',v_have,'required',v_needed);
 end; $$;
