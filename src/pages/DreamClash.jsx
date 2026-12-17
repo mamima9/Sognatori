@@ -363,16 +363,16 @@ export default function DreamClash() {
             <div className="max-w-[92%] rounded-xl border border-amber-200/80 bg-slate-950/90 px-4 py-3 text-center text-sm font-black text-amber-50 shadow-2xl sm:text-base">{currentTurnMessage}</div>
           </div>}
         </div>
-        <div className="absolute left-0 right-0 top-1/2 z-30 flex -translate-y-1/2 items-center justify-center gap-3 px-4">
-          <button type="button" onClick={()=>setShowMoves(v=>!v)} className="min-w-24 rounded-2xl border border-violet-200/50 bg-violet-700/95 px-5 py-3 text-sm font-black shadow-[0_8px_32px_rgba(0,0,0,.55)] backdrop-blur-md">⚔️ LOTTA</button>
-          <div className="relative"><button type="button" onClick={()=>setShowInfoMenu(v=>!v)} className="h-12 w-12 rounded-2xl border border-cyan-100/50 bg-slate-900/95 text-xl shadow-[0_8px_32px_rgba(0,0,0,.55)] backdrop-blur-md" aria-label="Informazioni">ℹ️</button>
-            {showInfoMenu&&<div className="absolute bottom-14 left-1/2 z-50 w-48 -translate-x-1/2 rounded-2xl border border-white/15 bg-slate-950/95 p-2 shadow-2xl">
+        <div className="absolute bottom-[max(14px,env(safe-area-inset-bottom))] right-2 z-30 flex items-center gap-1.5">
+          <button type="button" onClick={()=>setShowMoves(v=>!v)} className="h-10 w-10 rounded-xl border border-violet-200/50 bg-violet-700/95 text-lg shadow-lg backdrop-blur-md" aria-label="Lotta">⚔️</button>
+          <div className="relative"><button type="button" onClick={()=>setShowInfoMenu(v=>!v)} className="h-10 w-10 rounded-xl border border-cyan-100/50 bg-slate-900/95 text-lg shadow-lg backdrop-blur-md" aria-label="Informazioni">ℹ️</button>
+            {showInfoMenu&&<div className="absolute bottom-12 right-0 z-50 w-48 rounded-2xl border border-white/15 bg-slate-950/95 p-2 shadow-2xl">
               <button onClick={()=>{setShowInfoMenu(false);setShowAffinity(true);}} className="w-full rounded-xl px-3 py-3 text-left text-sm font-bold hover:bg-white/10">📊 Affinità</button>
               <button onClick={()=>{setShowInfoMenu(false);setShowLog(true);}} className="w-full rounded-xl px-3 py-3 text-left text-sm font-bold hover:bg-white/10">📜 Log</button>
               <button onClick={()=>{setShowInfoMenu(false);setShowRoster(true);}} className="w-full rounded-xl px-3 py-3 text-left text-sm font-bold hover:bg-white/10">🔎 Sognatori</button>
             </div>}
           </div>
-          <button type="button" onClick={()=>setConfirmAbandon(true)} className="h-12 w-12 rounded-2xl border border-rose-200/50 bg-rose-700/95 text-xl shadow-[0_8px_32px_rgba(0,0,0,.55)] backdrop-blur-md" aria-label="Abbandona">🏳️</button>
+          <button type="button" onClick={()=>setConfirmAbandon(true)} className="h-10 w-10 rounded-xl border border-rose-200/50 bg-rose-700/95 text-lg shadow-lg backdrop-blur-md" aria-label="Abbandona">🏳️</button>
         </div>
         {showMoves&&room.status==="battle"&&!turnAnnouncement&&<section className="absolute inset-x-0 bottom-0 z-40 max-h-[78dvh] overflow-y-auto rounded-t-3xl border-t border-violet-200/30 bg-slate-950/95 p-4 pb-24 shadow-2xl">
           <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-black tracking-wider">LOTTA · LE TUE MOSSE</h2><button onClick={()=>setShowMoves(false)} className="rounded-lg bg-white/10 px-3 py-2 text-xs font-bold">CHIUDI ✕</button></div>
