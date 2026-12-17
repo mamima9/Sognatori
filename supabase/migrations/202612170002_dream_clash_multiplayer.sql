@@ -260,6 +260,38 @@ begin
  return found;
 end; $$;
 
+create or replace function public.dream_clash_leave_room(p_room_id uuid)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $
+declare v_user uuid:=auth.uid(); v_room public.dream_clash_rooms; v_side text; v_remaining integer; v_status text;
+begin
+ if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
+ select * into v_room from public.dream_clash_rooms where id=p_room_id for update;
+ if not found then return jsonb_build_object('ok',true,'already_closed',true); end if;
+ select side into v_side from public.dream_clash_players where room_id=p_room_id and user_id=v_user;
+ if v_side is null then raise exception 'NOT_A_ROOM_MEMBER'; end if;
+ if v_room.status in ('battle','resolving') then
+   -- Leaving during a match forfeits the leaver's side; the opponent wins.
+   v_status:=case when v_side='alpha' then 'lost' else 'won' end;
+   update public.dream_clash_rooms set status=v_status,updated_at=now(),
+     battle_state=jsonb_set(coalesce(battle_state,'{}'::jsonb),'{forfeit}',jsonb_build_object('user_id',v_user,'side',v_side),true)
+     where id=p_room_id;
+   return jsonb_build_object('ok',true,'forfeit',true,'status',v_status);
+ end if;
+ if v_room.created_by=v_user then
+   update public.dream_clash_rooms set status='cancelled',updated_at=now() where id=p_room_id;
+   delete from public.dream_clash_players where room_id=p_room_id;
+   return jsonb_build_object('ok',true,'cancelled',true);
+ end if;
+ delete from public.dream_clash_players where room_id=p_room_id and user_id=v_user;
+ select count(*) into v_remaining from public.dream_clash_players where room_id=p_room_id;
+ if v_remaining=0 then
+   update public.dream_clash_rooms set status='cancelled',updated_at=now() where id=p_room_id;
+ else
+   update public.dream_clash_rooms set status='waiting',updated_at=now() where id=p_room_id;
+ end if;
+ return jsonb_build_object('ok',true,'left',true);
+end; $;
+
 create or replace function public.dream_clash_cancel(p_room_id uuid)
 returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_user uuid:=auth.uid();
@@ -270,7 +302,7 @@ begin
  return true;
 end; $$;
 
-revoke all on function public.dream_clash_create_room(text,text),public.dream_clash_join_room(text),public.dream_clash_find_public_match(text),public.dream_clash_submit_team(uuid,text[]),public.dream_clash_submit_active(uuid,text[]),public.dream_clash_submit_action(uuid,text,jsonb),public.dream_clash_cancel(uuid) from public,anon;
+revoke all on function public.dream_clash_create_room(text,text),public.dream_clash_join_room(text),public.dream_clash_find_public_match(text),public.dream_clash_submit_team(uuid,text[]),public.dream_clash_submit_active(uuid,text[]),public.dream_clash_submit_action(uuid,text,jsonb),public.dream_clash_leave_room(uuid),public.dream_clash_cancel(uuid) from public,anon;
 grant execute on function public.dream_clash_create_room(text,text),public.dream_clash_join_room(text),public.dream_clash_find_public_match(text),public.dream_clash_submit_team(uuid,text[]),public.dream_clash_submit_active(uuid,text[]),public.dream_clash_submit_action(uuid,text,jsonb),public.dream_clash_cancel(uuid) to authenticated;
 revoke all on function public.dream_clash_start_battle_internal(uuid,jsonb),public.dream_clash_claim_resolution(uuid),public.dream_clash_commit_resolution(uuid,integer,jsonb,text),public.dream_clash_release_resolution(uuid) from public,anon,authenticated;
 grant execute on function public.dream_clash_start_battle_internal(uuid,jsonb),public.dream_clash_claim_resolution(uuid),public.dream_clash_commit_resolution(uuid,integer,jsonb,text),public.dream_clash_release_resolution(uuid) to service_role;
