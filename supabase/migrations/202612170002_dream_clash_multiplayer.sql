@@ -124,7 +124,7 @@ begin
 end; $$;
 
 create or replace function public.dream_clash_submit_active(p_room_id uuid,p_sognatore_ids text[])
-returns jsonb language plpgsql security definer set search_path=public,pg_temp as $
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_user uuid:=auth.uid(); v_room public.dream_clash_rooms; v_side text; v_side_players integer; v_required integer; v_total_players integer; v_confirmed integer; v_team text[];
 begin
  if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
@@ -145,10 +145,10 @@ begin
    update public.dream_clash_rooms set status='battle_ready',updated_at=now() where id=p_room_id;
  end if;
  return jsonb_build_object('ok',true,'ready',v_confirmed=v_total_players,'confirmed',v_confirmed,'required',v_total_players);
-end; $;
+end; $$;
 
 create or replace function public.p_sognatore_id_any(p_ids text[],p_id text)
-returns boolean language sql immutable as $ select coalesce(p_id=any(p_ids),false); $;
+returns boolean language sql immutable as $$ select coalesce(p_id=any(p_ids),false); $;
 
 create or replace function public.dream_clash_submit_action(p_room_id uuid,p_actor_id text,p_action jsonb)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
@@ -204,7 +204,7 @@ begin
 end; $$;
 
 create or replace function public.dream_clash_start_battle_internal(p_room_id uuid,p_battle_state jsonb)
-returns jsonb language plpgsql security definer set search_path=public,pg_temp as $
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_room public.dream_clash_rooms;
 begin
  if coalesce(auth.jwt()->>'role',current_setting('request.jwt.claim.role',true),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
@@ -218,7 +218,7 @@ begin
  end if;
  update public.dream_clash_rooms set status='battle',battle_state=p_battle_state||jsonb_build_object('revision',1,'turn',1,'actions','{}'::jsonb,'enemy_actions','{}'::jsonb),turn_number=1,updated_at=now() where id=p_room_id;
  return jsonb_build_object('ok',true,'already_started',false);
-end; $;
+end; $$;
 
 create or replace function public.dream_clash_claim_resolution(p_room_id uuid)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
@@ -269,7 +269,7 @@ begin
 end; $$;
 
 create or replace function public.dream_clash_leave_room(p_room_id uuid)
-returns jsonb language plpgsql security definer set search_path=public,pg_temp as $
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_user uuid:=auth.uid(); v_room public.dream_clash_rooms; v_side text; v_remaining integer; v_status text;
 begin
  if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
@@ -299,7 +299,7 @@ begin
    update public.dream_clash_rooms set status='waiting',updated_at=now() where id=p_room_id;
  end if;
  return jsonb_build_object('ok',true,'left',true);
-end; $;
+end; $$;
 
 create or replace function public.dream_clash_cancel(p_room_id uuid)
 returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
