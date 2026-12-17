@@ -300,6 +300,17 @@ export default function Home() {
                 </Link>
               </div>
 
+              {/* DREAM CLASH — battaglia indipendente 4v4 */}
+              <Link to="/dream-clash">
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.96 }}
+                  className="px-8 py-3.5 rounded-full bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 font-black text-base shadow-lg shadow-violet-500/30 hover:brightness-110 transition border border-violet-200/30"
+                >
+                  ⚡ DREAM CLASH
+                </motion.button>
+              </Link>
+
               {/* MULTIPLAYER */}
               <Link to="/multiplayer">
                 <motion.button
