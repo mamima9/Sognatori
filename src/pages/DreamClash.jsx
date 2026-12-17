@@ -301,7 +301,7 @@ export default function DreamClash() {
 
   return <main className="min-h-[100dvh] bg-[radial-gradient(ellipse_at_50%_0%,#4c1d95_0%,transparent_45%),linear-gradient(160deg,#090b1d,#111827_55%,#090b1d)] text-white px-3 py-5 sm:px-6 sm:py-8">
     <div className="mx-auto max-w-6xl">
-      <div className="mb-6 flex items-center justify-between gap-3"><Link to="/" className="text-sm text-violet-200 hover:text-white">← Home</Link><div className="text-[10px] font-black tracking-[.3em] text-fuchsia-300">SOGNATORI · ONLINE BATTLE</div></div>
+      <div className="mb-6 flex items-center justify-start"><Link to="/" className="text-sm text-violet-200 hover:text-white">← Home</Link></div>
       {error&&<div role="alert" className="mb-4 rounded-xl border border-rose-400/30 bg-rose-950/60 p-3 text-sm text-rose-100">{error}<button onClick={()=>setError("")} className="float-right">✕</button></div>}
 
       {screen==="menu"&&<div className="mx-auto max-w-4xl">
@@ -336,15 +336,14 @@ export default function DreamClash() {
       </section>}
 
       {screen==="battle"&&room&&isBattle&&<div className="mx-auto max-w-6xl">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><div className="text-[10px] font-black tracking-[.3em] text-fuchsia-300">DREAM CLASH · TURNO {battle.turn||1}</div><h1 className="text-2xl font-black">{room.status==="won"||room.status==="lost"?(mySide==="alpha"?(room.status==="won"?"VITTORIA!":"SCONFITTA"):(room.status==="won"?"SCONFITTA":"VITTORIA!")):"BATTAGLIA IN CORSO"}</h1></div><div className="flex flex-wrap gap-2"><button onClick={()=>setShowAffinity(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">📊 AFFINITÀ</button><button onClick={()=>setShowLog(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">📜 LOG</button><button onClick={()=>setShowRoster(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">🔎 SOGNATORI</button><button onClick={()=>setConfirmAbandon(true)} className="rounded-lg border border-rose-300/30 bg-rose-500/10 px-3 py-2 text-xs">🏳️ ABBANDONA</button></div></div>
+        <div className="mb-4 flex flex-wrap items-center justify-end gap-3"><div className="flex flex-wrap gap-2"><button onClick={()=>setShowAffinity(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">📊 AFFINITÀ</button><button onClick={()=>setShowLog(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">📜 LOG</button><button onClick={()=>setShowRoster(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">🔎 SOGNATORI</button><button onClick={()=>setConfirmAbandon(true)} className="rounded-lg border border-rose-300/30 bg-rose-500/10 px-3 py-2 text-xs">🏳️ ABBANDONA</button></div></div>
         <div className="relative my-4 overflow-hidden rounded-3xl border border-violet-300/20 bg-[#100b20] shadow-[0_20px_65px_#0009]">
           <TrustTrialBraciombraArena allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} currentEvent={currentTurnFrame} eventKey={turnAnimating?`${battle.turn||1}:${visibleFrame}:${lastTurnLogKey}`:""}/>
           {turnAnimating&&currentTurnMessage&&<div key={`${battle.turn||1}:${visibleFrame}`} aria-live="assertive" className="pointer-events-none absolute inset-x-[5%] top-[43%] z-10 grid -translate-y-1/2 place-items-center">
             <div className="max-w-[92%] rounded-xl border border-amber-200/80 bg-slate-950/90 px-4 py-3 text-center text-sm font-black text-amber-50 shadow-2xl sm:text-base">{currentTurnMessage}</div>
           </div>}
         </div>
-        <div className="grid gap-3 md:grid-cols-2"><TeamLineup title="ALPHA" team={alphaTeam} activeIds={alphaActive} color="violet" displayHp={displayHp}/><TeamLineup title="BETA" team={betaTeam} activeIds={betaActive} color="rose" displayHp={displayHp}/></div>
-        {room.status==="battle"&&<section className="mt-4 rounded-2xl border border-white/10 bg-slate-950/70 p-4">
+                {room.status==="battle"&&<section className="mt-4 rounded-2xl border border-white/10 bg-slate-950/70 p-4">
           <h2 className="mb-3 text-sm font-black">LE TUE MOSSE</h2>
           {myActors.length===0&&<p className="text-xs text-slate-400">In attesa della prossima azione o di una sostituzione.</p>}
           <div className="grid gap-3 md:grid-cols-2">{myActors.map(actor=>{
