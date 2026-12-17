@@ -227,11 +227,17 @@ begin
  if not found or v_room.status<>'battle' then raise exception 'BATTLE_NOT_RESOLVABLE'; end if;
  v_state:=v_room.battle_state;
  select count(*) into v_needed from jsonb_array_elements(v_state->'player_team') p where p->>'id' in(select value from jsonb_array_elements_text(v_state->'active_player_ids')) and not coalesce((p->>'fainted')::boolean,false) and coalesce((p->>'hp')::integer,0)>0;
- select count(*) into v_have from jsonb_object_keys(coalesce(v_state->'actions','{}'::jsonb));
+ select count(*) into v_have from jsonb_array_elements_text(v_state->'active_player_ids') a
+ join jsonb_array_elements(v_state->'player_team') p on p->>'id'=a.value
+ where not coalesce((p->>'fainted')::boolean,false) and coalesce((p->>'hp')::integer,0)>0
+   and (v_state->'actions') ? a.value;
  if v_have<v_needed then raise exception 'ACTIONS_INCOMPLETE'; end if;
  if not coalesce((v_state->>'enemy_is_cpu')::boolean,false) then
   select count(*) into v_enemy_needed from jsonb_array_elements(v_state->'enemy_team') p where p->>'id' in(select value from jsonb_array_elements_text(v_state->'active_enemy_ids')) and not coalesce((p->>'fainted')::boolean,false) and coalesce((p->>'hp')::integer,0)>0;
-  select count(*) into v_enemy_have from jsonb_object_keys(coalesce(v_state->'enemy_actions','{}'::jsonb));
+  select count(*) into v_enemy_have from jsonb_array_elements_text(v_state->'active_enemy_ids') a
+   join jsonb_array_elements(v_state->'enemy_team') p on p->>'id'=a.value
+   where not coalesce((p->>'fainted')::boolean,false) and coalesce((p->>'hp')::integer,0)>0
+     and (v_state->'enemy_actions') ? a.value;
   if v_enemy_have<v_enemy_needed then raise exception 'ACTIONS_INCOMPLETE'; end if;
  end if;
  update public.dream_clash_rooms set status='resolving',updated_at=clock_timestamp() where id=p_room_id;
@@ -304,7 +310,7 @@ begin
 end; $$;
 
 revoke all on function public.dream_clash_create_room(text,text),public.dream_clash_join_room(text),public.dream_clash_find_public_match(text),public.dream_clash_submit_team(uuid,text[]),public.dream_clash_submit_active(uuid,text[]),public.dream_clash_submit_action(uuid,text,jsonb),public.dream_clash_leave_room(uuid),public.dream_clash_cancel(uuid) from public,anon;
-grant execute on function public.dream_clash_create_room(text,text),public.dream_clash_join_room(text),public.dream_clash_find_public_match(text),public.dream_clash_submit_team(uuid,text[]),public.dream_clash_submit_active(uuid,text[]),public.dream_clash_submit_action(uuid,text,jsonb),public.dream_clash_cancel(uuid) to authenticated;
+grant execute on function public.dream_clash_create_room(text,text),public.dream_clash_join_room(text),public.dream_clash_find_public_match(text),public.dream_clash_submit_team(uuid,text[]),public.dream_clash_submit_active(uuid,text[]),public.dream_clash_submit_action(uuid,text,jsonb),public.dream_clash_leave_room(uuid),public.dream_clash_cancel(uuid) to authenticated;
 revoke all on function public.dream_clash_start_battle_internal(uuid,jsonb),public.dream_clash_claim_resolution(uuid),public.dream_clash_commit_resolution(uuid,integer,jsonb,text),public.dream_clash_release_resolution(uuid) from public,anon,authenticated;
 grant execute on function public.dream_clash_start_battle_internal(uuid,jsonb),public.dream_clash_claim_resolution(uuid),public.dream_clash_commit_resolution(uuid,integer,jsonb,text),public.dream_clash_release_resolution(uuid) to service_role;
 notify pgrst,'reload schema';
