@@ -129,7 +129,7 @@ test("simultaneous switch choices resolve in order and recycle the outgoing star
 
 
 test("textual switch events replace the active GLB on the exact event frame", () => {
-  assert.ok(lobby.includes("const eventFrames=turnFrames.filter(frame=>Boolean(frame?.text));"));
+  assert.ok(lobby.includes("const eventFrames=turnFrames.filter(frame=>Boolean(frame?.text)&&!isTurnBanner(frame.text)&&!isMoveSelectionMessage(frame.text));"));
   assert.ok(lobby.includes('String(frame?.text||"").match(/^(.+?)\\s+lascia il campo\\.\\s*Entra\\s+(.+?)\\.$/i)'));
   assert.ok(lobby.includes("const currentTurnFrame=turnEventKey?eventFrames[effectiveTurnCursor]:null;"));
   assert.ok(lobby.includes("eventFrames.slice(0,effectiveTurnCursor+1).forEach(frame=>{"));
