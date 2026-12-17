@@ -131,7 +131,7 @@ function FighterTag({ fighter, side }) {
   </div>;
 }
 
-export default function TrustTrialBraciombraArena({ allies = [], enemies = [], mobile = false, currentEvent = null, eventKey = "" }) {
+export default function TrustTrialBraciombraArena({ allies = [], enemies = [], mobile = false, fullscreen = false, currentEvent = null, eventKey = "" }) {
   const hostRef = useRef(null);
   const visualEventRef = useRef({ event: currentEvent, key: eventKey });
   visualEventRef.current = { event: currentEvent, key: eventKey };
@@ -387,7 +387,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     };
   }, [signature, mobile]);
 
-  return <div style={{ position: "relative", width: "100%", height: mobile ? "min(58vh,440px)" : 450, minHeight: mobile ? 320 : 380, overflow: "hidden", borderRadius: 12, background: "linear-gradient(180deg,#b8cbd0,#4d86c8)", border: "1px solid #d5e9f5" }}>
+  return <div style={{ position: "relative", width: "100%", height: fullscreen ? "100%" : mobile ? "min(58vh,440px)" : 450, minHeight: fullscreen ? 0 : mobile ? 320 : 380, overflow: "hidden", borderRadius: fullscreen ? 0 : 12, background: "linear-gradient(180deg,#b8cbd0,#4d86c8)", border: fullscreen ? "none" : "1px solid #d5e9f5" }}>
     <div ref={hostRef} style={{ position: "absolute", inset: 0 }} />
     <div style={{ position: "absolute", top: 8, right: 8, width: "min(48%,300px)", display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5, pointerEvents: "none" }}>
       {enemies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="enemy" />)}
