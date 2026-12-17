@@ -104,8 +104,8 @@ test("KO replacement is a free intra-turn action and turn damage is revealed eve
 });
 
 test("Trust Trial arena HUD shows Custodian health in the top-right and keeps the arena unobstructed", () => {
-  assert.match(arena, /top: 8, right: 8/);
-  assert.match(arena, /gridTemplateColumns: "repeat\(2,minmax\(0,1fr\)\)"/);
+  assert.match(arena, /top: "max\(12px, env\(safe-area-inset-top\)\)", left: "50%"/);
+  assert.match(arena, /gridTemplateColumns: "repeat\(2,minmax\(0,1fr\)\)"/);\n  assert.match(arena, /bottom: "max\(12px, env\(safe-area-inset-bottom\)\)", width: "min\(48%,300px\)"/);
   assert.match(arena, /\{hp\}\/\{max\}/);
   assert.doesNotMatch(arena, /\{hp\}\/\{max\} HP/);
   assert.doesNotMatch(arena, /CUSTODI DI BRACIOMBRA/);
