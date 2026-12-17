@@ -221,7 +221,7 @@ function resolveBattleTurn(state: any) {
   // I Sognatori del giocatore non vengono sostituiti automaticamente:
   // il titolare KO resta nello slot e il giocatore sceglie manualmente
   // quale riserva far entrare con SWITCH. I Custodi mantengono l'auto-refill.
-  refill(eActive, eBench, pActive);
+  if (state.enemy_is_cpu) refill(eActive, eBench, pActive);
 
   const nextPlayerTeam = [...pActive, ...pBench];
   const nextEnemyTeam = [...eActive, ...eBench];
