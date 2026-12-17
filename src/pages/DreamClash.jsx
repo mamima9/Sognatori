@@ -117,6 +117,11 @@ export default function DreamClash() {
     if(rr.error)throw rr.error;if(pp.error)throw pp.error;
     if(!mountedRef.current)return;
     setRoom(rr.data);setMembers(pp.data||[]);
+    if(rr.data.status==="cancelled"){
+      setError("La stanza è stata annullata.");
+      window.localStorage.removeItem("dream-clash-room-id");
+      setRoomId(null);setScreen("menu");return;
+    }
     const mine=(pp.data||[]).find(p=>p.user_id===user.id);
     if(mine){if(mine.selected_sognatori?.length)setSelectedIds(mine.selected_sognatori);if(mine.active_sognatore_ids?.length)setActiveChoiceIds(mine.active_sognatore_ids);}
     if(["battle","resolving","won","lost"].includes(rr.data.status))setScreen("battle");
