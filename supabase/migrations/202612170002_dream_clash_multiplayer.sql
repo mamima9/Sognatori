@@ -254,6 +254,22 @@ begin
  select * into v_room from public.dream_clash_rooms where id=p_room_id for update;
  if not found or v_room.status<>'battle' then raise exception 'BATTLE_NOT_RESOLVABLE'; end if;
  v_state:=v_room.battle_state;
+ if exists(
+   select 1 from jsonb_array_elements_text(v_state->'active_player_ids') a
+   join jsonb_array_elements(v_state->'player_team') knocked on knocked->>'id'=a.value
+   where (coalesce((knocked->>'fainted')::boolean,false) or coalesce((knocked->>'hp')::integer,0)<=0)
+     and exists(select 1 from jsonb_array_elements(v_state->'player_team') reserve
+       where not coalesce((reserve->>'fainted')::boolean,false) and coalesce((reserve->>'hp')::integer,0)>0
+         and not exists(select 1 from jsonb_array_elements_text(v_state->'active_player_ids') active where active.value=reserve->>'id'))
+ ) then raise exception 'KO_REPLACEMENT_REQUIRED'; end if;
+ if not coalesce((v_state->>'enemy_is_cpu')::boolean,false) and exists(
+   select 1 from jsonb_array_elements_text(v_state->'active_enemy_ids') a
+   join jsonb_array_elements(v_state->'enemy_team') knocked on knocked->>'id'=a.value
+   where (coalesce((knocked->>'fainted')::boolean,false) or coalesce((knocked->>'hp')::integer,0)<=0)
+     and exists(select 1 from jsonb_array_elements(v_state->'enemy_team') reserve
+       where not coalesce((reserve->>'fainted')::boolean,false) and coalesce((reserve->>'hp')::integer,0)>0
+         and not exists(select 1 from jsonb_array_elements_text(v_state->'active_enemy_ids') active where active.value=reserve->>'id'))
+ ) then raise exception 'KO_REPLACEMENT_REQUIRED'; end if;
  select count(*) into v_needed from jsonb_array_elements(v_state->'player_team') p where p->>'id' in(select value from jsonb_array_elements_text(v_state->'active_player_ids')) and not coalesce((p->>'fainted')::boolean,false) and coalesce((p->>'hp')::integer,0)>0;
  select count(*) into v_have from jsonb_array_elements_text(v_state->'active_player_ids') a
  join jsonb_array_elements(v_state->'player_team') p on p->>'id'=a.value
