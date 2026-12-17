@@ -16,70 +16,58 @@ const disposeObject = (root) => {
 };
 
 function makeArena(scene) {
-  // DREAM NEXUS: arena verticale a due fronti, pensata prima per smartphone.
-  const group = new THREE.Group();
-  scene.add(group);
-  const standard=(color,roughness=.55,metalness=.25,emissive=null)=>{
-    const m=new THREE.MeshStandardMaterial({color,roughness,metalness});
-    if(emissive){m.emissive=new THREE.Color(emissive);m.emissiveIntensity=.35;}
-    return m;
+  // OLYMPUS IN THE CLOUDS: quattro piedistalli individuali su due livelli.
+  const group=new THREE.Group();scene.add(group);
+  const marble=new THREE.MeshStandardMaterial({color:"#e8dfce",roughness:.34,metalness:.18});
+  const marbleDark=new THREE.MeshStandardMaterial({color:"#9f927e",roughness:.48,metalness:.25});
+  const gold=new THREE.MeshStandardMaterial({color:"#e5b95c",roughness:.28,metalness:.72});
+  const cloudMat=new THREE.MeshStandardMaterial({color:"#e9edff",roughness:1,transparent:true,opacity:.36});
+  const skyGlow=new THREE.MeshBasicMaterial({color:"#fff0c9"});
+  const addPedestal=(x,z,y,scale=1)=>{
+    const pedestal=new THREE.Group();pedestal.position.set(x,y,z);pedestal.scale.setScalar(scale);group.add(pedestal);
+    const foot=new THREE.Mesh(new THREE.CylinderGeometry(1.48,1.62,.28,12),marbleDark);foot.position.y=.14;pedestal.add(foot);
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.32,.82,12),marble);shaft.position.y=.67;pedestal.add(shaft);
+    const capital=new THREE.Mesh(new THREE.CylinderGeometry(1.48,1.12,.24,12),gold);capital.position.y=1.2;pedestal.add(capital);
+    const top=new THREE.Mesh(new THREE.CylinderGeometry(1.62,1.48,.2,12),marble);top.position.y=1.42;pedestal.add(top);
+    const trim=new THREE.Mesh(new THREE.TorusGeometry(1.52,.045,8,48),gold);trim.rotation.x=Math.PI/2;trim.position.y=1.54;pedestal.add(trim);
+    for(let i=0;i<8;i++){const angle=i*Math.PI/4;const column=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.66,8),gold);column.position.set(Math.cos(angle)*1.12,.72,Math.sin(angle)*1.12);pedestal.add(column);}
+    return pedestal;
   };
-  const dark=standard("#090d22",.42,.65);
-  const floor=standard("#17254a",.38,.55,"#182c70");
-  const cyan=new THREE.MeshBasicMaterial({color:"#35e9df"});
-  const violet=new THREE.MeshBasicMaterial({color:"#9c62ff"});
-  const gold=new THREE.MeshBasicMaterial({color:"#ffd36b"});
-  const addRing=(radius,tube,y,material,z=0)=>{
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,10,120),material);
-    ring.rotation.x=Math.PI/2;ring.position.set(0,y,z);group.add(ring);return ring;
-  };
-  // Piattaforma sospesa, senza spalti o cubi: due metà collegate dal nucleo.
-  const base=new THREE.Mesh(new THREE.CylinderGeometry(10.8,11.4,.72,96),dark);
-  base.scale.z=1.28;base.position.y=-.55;group.add(base);
-  const deck=new THREE.Mesh(new THREE.CylinderGeometry(10.45,10.7,.22,96),floor);
-  deck.scale.z=1.28;deck.position.y=-.08;group.add(deck);
-  addRing(10.42,.16,.06,cyan);
-  addRing(9.92,.055,.09,violet);
-  // Due piattaforme di ingresso, una per squadra.
-  [-1,1].forEach((side)=>{
-    const z=side*6.25;
-    const pad=new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.7,.16,8),standard(side<0?"#25184b":"#123d43",.32,.62));
-    pad.position.set(0,.08,z);pad.scale.set(1.05,.55,1.12);group.add(pad);
-    const rim=new THREE.Mesh(new THREE.TorusGeometry(4.15,.075,8,64),side<0?violet:cyan);
-    rim.rotation.x=Math.PI/2;rim.position.set(0,.2,z);rim.scale.z=1.12;group.add(rim);
-    for(let i=0;i<8;i++){
-      const a=i*Math.PI/4;
-      const node=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),side<0?violet:cyan);
-      node.position.set(Math.cos(a)*4.35,.24,z+Math.sin(a)*4.6);group.add(node);
-    }
-  });
-  // Nucleo energetico centrale, basso e trasparente per non coprire i combattenti.
-  const core=new THREE.Mesh(new THREE.OctahedronGeometry(1.15,1),new THREE.MeshBasicMaterial({color:"#8c55ff",wireframe:true,transparent:true,opacity:.62}));
-  core.position.set(0,1.15,0);group.add(core);
-  const coreGlow=new THREE.PointLight("#8255ff",18,16);coreGlow.position.set(0,2,0);group.add(coreGlow);
-  // Portali verticali ai due estremi: viola per i Custodi, turchese per gli alleati.
+  // Piattaforma celeste centrale con nuvole volumetriche ai bordi.
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(10.5,11,.48,96),marbleDark);base.scale.z=1.18;base.position.y=-.6;group.add(base);
+  const deck=new THREE.Mesh(new THREE.CylinderGeometry(10.25,10.5,.22,96),marble);deck.scale.z=1.18;deck.position.y=-.27;group.add(deck);
+  const outer=new THREE.Mesh(new THREE.TorusGeometry(10.2,.13,10,120),gold);outer.rotation.x=Math.PI/2;outer.scale.y=1.18;outer.position.y=-.12;group.add(outer);
+  const inner=new THREE.Mesh(new THREE.TorusGeometry(8.7,.045,8,120),marbleDark);inner.rotation.x=Math.PI/2;inner.scale.y=1.18;inner.position.y=-.1;group.add(inner);
+  // Piedistalli alleati bassi in primo piano e Custodi rialzati sullo sfondo.
+  addPedestal(-2.35,5.25,.0,.88);addPedestal(2.35,5.25,.0,.88);
+  addPedestal(-2.35,-5.15,2.25,.88);addPedestal(2.35,-5.15,2.25,.88);
+  // Colonne ioniche semplificate e architravi ai lati, come un tempio sospeso.
   [-1,1].forEach(side=>{
-    const z=side*10.15;
-    const arch=new THREE.Mesh(new THREE.TorusGeometry(2.6,.12,12,64),side<0?violet:cyan);
-    arch.position.set(0,2.4,z);group.add(arch);
-    const glow=new THREE.PointLight(side<0?"#9b62ff":"#35e9df",12,13);
-    glow.position.set(0,3,z);group.add(glow);
+    for(let i=0;i<3;i++){
+      const x=side*(8.1+i*.35),z=-6.5+i*4.8;
+      const column=new THREE.Mesh(new THREE.CylinderGeometry(.32,.43,7.2,12),marble);column.position.set(x,3.35,z);group.add(column);
+      const capital=new THREE.Mesh(new THREE.BoxGeometry(1.05,.34,1.05),gold);capital.position.set(x,7.05,z);group.add(capital);
+      const baseTrim=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.22,12),gold);baseTrim.position.set(x,-.15,z);group.add(baseTrim);
+    }
+    const beam=new THREE.Mesh(new THREE.BoxGeometry(.48,.5,16),gold);beam.position.set(side*8.15,7.45,-1);group.add(beam);
   });
-  // Fondo cosmico con linee di prospettiva e particelle luminose.
-  const stars=[];
-  for(let i=0;i<90;i++){
-    const a=i*2.399;
-    const radius=7+(i%13)*.72;
-    const star=new THREE.Mesh(new THREE.SphereGeometry(.035+(i%3)*.018,6,6),i%2?cyan:violet);
-    star.position.set(Math.cos(a)*radius,1.5+(i%7)*.55,Math.sin(a)*radius*.72);
-    group.add(star);stars.push(star);
+  // Tempio lontano oltre le nuvole.
+  const temple=new THREE.Group();temple.position.set(0,5.1,-13);group.add(temple);
+  const templeBase=new THREE.Mesh(new THREE.BoxGeometry(7,.5,2.5),marble);templeBase.position.y=0;temple.add(templeBase);
+  for(let i=0;i<6;i++){const col=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,2.5,10),gold);col.position.set(-2.7+i*1.08,1.45,.65);temple.add(col);}
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(4.2,1.45,3),marble);roof.rotation.y=Math.PI/2;roof.position.set(0,3.35,.5);temple.add(roof);
+  // Nuvole stratificate e ciuffi volumetrici.
+  for(let i=0;i<42;i++){
+    const angle=i*2.399,r=9+(i%7)*1.15;
+    const cloud=new THREE.Mesh(new THREE.SphereGeometry(.8+(i%4)*.24,10,8),cloudMat);
+    cloud.scale.set(1.5,.55,1);cloud.position.set(Math.cos(angle)*r,-.15+(i%3)*.2,Math.sin(angle)*r*.72);group.add(cloud);
   }
-  scene.background=new THREE.Color("#070b1c");
-  scene.fog=new THREE.Fog("#070b1c",24,52);
-  scene.add(new THREE.HemisphereLight("#b9c9ff","#080d22",1.75));
-  const key=new THREE.DirectionalLight("#f4f2ff",2.7);key.position.set(-5,15,9);scene.add(key);
-  const fill=new THREE.DirectionalLight("#55e9df",1.5);fill.position.set(8,9,-7);scene.add(fill);
-  const warm=new THREE.PointLight("#b66cff",12,25);warm.position.set(0,7,0);scene.add(warm);
+  scene.background=new THREE.Color("#9ab8e9");
+  scene.fog=new THREE.Fog("#d4e2ff",25,55);
+  scene.add(new THREE.HemisphereLight("#fff5df","#7886b5",2.0));
+  const sun=new THREE.DirectionalLight("#fff0cf",3.1);sun.position.set(-7,16,8);scene.add(sun);
+  const fill=new THREE.DirectionalLight("#b5d7ff",1.65);fill.position.set(8,10,-8);scene.add(fill);
+  const glow=new THREE.PointLight("#ffd98b",16,30);glow.position.set(0,8,-8);scene.add(glow);
   return group;
 }
 const PORTAL_COLORS = {
@@ -138,8 +126,8 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(mobile ? 43 : 40, 1, 0.1, 100);
     // Inquadra entrambe le coppie anche sugli schermi stretti.
-    camera.position.set(0, mobile ? 7.1 : 6.2, mobile ? 21.2 : 18.8);
-    camera.lookAt(0, 1.15, -1.0);
+    camera.position.set(0, mobile ? 15.5 : 12.5, mobile ? 27 : 23);
+    camera.lookAt(0, 2.2, 0);
     makeArena(scene);
     const fightersGroup = new THREE.Group();
     scene.add(fightersGroup);
@@ -202,13 +190,13 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         // Coppie più compatte: gli alleati sono ravvicinati tra loro,
         // mentre i Custodi mantengono un po' più spazio per non sovrapporsi.
         const formations = isAlly
-          ? [[-2.35, 0, 4.1], [2.35, 0, 4.1]]
-          : [[-3.15, 0, -4.7], [3.15, 0, -4.7]];
+          ? [[-2.35, 1.42, 5.25], [2.35, 1.42, 5.25]]
+          : [[-2.35, 3.67, -5.15], [2.35, 3.67, -5.15]];
         const position = formations[sideIndex] || formations[0];
         model.position.set(...position);
         // Ruota tutti e quattro i modelli di 180° rispetto all'orientamento attuale.
         model.rotation.y = isAlly ? Math.PI : 0;
-        model.userData.baseY = 0;
+        model.userData.baseY = position[1];
         model.userData.baseRotationZ = 0;
         model.userData.isAlly = isAlly;
         fightersGroup.add(model);
@@ -375,10 +363,10 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
 
   return <div style={{ position: "relative", width: "100%", height: fullscreen ? "100%" : mobile ? "min(58vh,440px)" : 450, minHeight: fullscreen ? 0 : mobile ? 320 : 380, overflow: "hidden", borderRadius: fullscreen ? 0 : 12, background: "linear-gradient(180deg,#b8cbd0,#4d86c8)", border: fullscreen ? "none" : "1px solid #d5e9f5" }}>
     <div ref={hostRef} style={{ position: "absolute", inset: 0 }} />
-    <div style={{ position: "absolute", top: "max(12px, env(safe-area-inset-top))", left: "50%", transform: "translateX(-50%)", width: "min(48%,340px)", display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5, pointerEvents: "none" }}>
+    <div style={{ position: "absolute", top: "max(12px, env(safe-area-inset-top))", left: "50%", transform: "translateX(-50%)", width: "min(54%,360px)", display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5, pointerEvents: "none" }}>
       {enemies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="enemy" />)}
     </div>
-    <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", bottom: "max(12px, env(safe-area-inset-bottom))", width: "min(48%,300px)", display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5, pointerEvents: "none" }}>
+    <div style={{ position: "absolute", left: 8, bottom: "max(12px, env(safe-area-inset-bottom))", width: "min(49%,320px)", display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 5, pointerEvents: "none" }}>
       {allies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="player" />)}
     </div>
     {loading && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#f2c18a", fontSize: 11, fontWeight: 900, letterSpacing: 2, background: "#100b0dcc" }}>PREPARAZIONE ARENA…</div>}
