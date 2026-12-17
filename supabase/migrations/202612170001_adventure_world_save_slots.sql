@@ -15,7 +15,7 @@ create table if not exists public.adventure_world_save_slots (
 alter table public.adventure_world_save_slots enable row level security;
 revoke all on table public.adventure_world_save_slots from anon, authenticated;
 
-create or replace function public.adventure_world_save_slot(p_slot_number integer)
+create or replace function public.adventure_world_save_slot(p_session_id uuid, p_slot_number integer)
 returns jsonb
 language plpgsql
 security definer
@@ -25,6 +25,7 @@ declare
   v_user uuid := auth.uid();
   v_session public.adventure_world_sessions;
   v_players jsonb;
+  v_player jsonb;
   v_snapshot jsonb;
   v_title text;
   v_player_count integer;
@@ -36,17 +37,12 @@ begin
 
   select * into v_session
   from public.adventure_world_sessions
-  where id = (
-    select p.session_id
-    from public.adventure_world_players p
-    join public.adventure_world_sessions s on s.id = p.session_id
-    where p.user_id = v_user and s.status = 'playing'
-    order by p.last_seen desc
-    limit 1
-  )
+  where id = p_session_id
   for update;
 
-  if not found then raise exception 'No active Adventure world to save'; end if;
+  if not found or v_session.status <> 'playing' then
+    raise exception 'No active Adventure world to save';
+  end if;
   if not exists (
     select 1 from public.adventure_world_players
     where session_id = v_session.id and user_id = v_user
@@ -229,7 +225,7 @@ begin
 end
 $$;
 
-revoke all on function public.adventure_world_save_slot(integer) from public, anon;
+revoke all on function public.adventure_world_save_slot(uuid, integer) from public, anon;
 revoke all on function public.adventure_world_list_save_slots() from public, anon;
 revoke all on function public.adventure_world_load_slot(integer) from public, anon;
 grant execute on function public.adventure_world_save_slot(integer) to authenticated;
