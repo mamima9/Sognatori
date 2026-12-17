@@ -142,8 +142,9 @@ export default function DreamClash() {
     :betaActive;
   const visualHp=currentTurnFrame?.hp||displayHp||null;
   const visualRemovedIds=currentTurnFrame?.removedIds||[];
-  const arenaAllies=arenaAlphaIds.map(id=>alphaTeam.find(s=>s.id===id)).filter(Boolean).map(s=>({...s,hp:visualHp?.[s.id]??s.hp,fainted:visualRemovedIds.includes(s.id)||!alive({...s,hp:visualHp?.[s.id]??s.hp})}));
-  const arenaEnemies=arenaBetaIds.map(id=>betaTeam.find(s=>s.id===id)).filter(Boolean).map(s=>({...s,hp:visualHp?.[s.id]??s.hp,fainted:visualRemovedIds.includes(s.id)||!alive({...s,hp:visualHp?.[s.id]??s.hp})}));
+  const arenaAllies=arenaAlphaIds.map(id=>alphaTeam.find(s=>s.id===id)).filter(Boolean).map(s=>({...s,hp:visualHp?.[s.id]??s.hp,fainted:visualRemovedIds.includes(s.id)||!alive({...s,hp:visualHp?.[s.id]??s.hp})})).filter(alive);
+  const arenaEnemies=arenaBetaIds.map(id=>betaTeam.find(s=>s.id===id)).filter(Boolean).map(s=>({...s,hp:visualHp?.[s.id]??s.hp,fainted:visualRemovedIds.includes(s.id)||!alive({...s,hp:visualHp?.[s.id]??s.hp})})).filter(alive);
+  const myKoActors=ownActiveIds.map(id=>ownTeam.find(s=>s.id===id)).filter(s=>s&&s.ownerId===user?.id&&!alive(s));
   const sideHasUnfilledKo=(team,activeIds)=>activeIds.some(id=>{
     const actor=team.find(s=>s.id===id);
     return actor&&!alive(actor)&&team.some(s=>alive(s)&&!activeIds.includes(s.id));
@@ -375,8 +376,9 @@ export default function DreamClash() {
         </div>
         {showMoves&&room.status==="battle"&&!turnAnnouncement&&<section className="absolute inset-x-0 bottom-0 z-40 max-h-[78dvh] overflow-y-auto rounded-t-3xl border-t border-violet-200/30 bg-slate-950/95 p-4 pb-24 shadow-2xl">
           <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-black tracking-wider">LOTTA · LE TUE MOSSE</h2><button onClick={()=>setShowMoves(false)} className="rounded-lg bg-white/10 px-3 py-2 text-xs font-bold">CHIUDI ✕</button></div>
-          {myActors.length===0&&<p className="text-xs text-slate-400">In attesa della prossima azione o di una sostituzione.</p>}
-          <div className="grid gap-3 md:grid-cols-2">{myActors.map(actor=>{
+          {myActors.filter(alive).length===0&&myKoActors.length===0&&<p className="text-xs text-slate-400">In attesa della prossima azione.</p>}
+          {myKoActors.length>0&&<div className="mb-3 rounded-xl border border-rose-400/30 bg-rose-950/25 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-rose-200">SOSTITUZIONE · SOGNATORE KO</div>{myKoActors.map(actor=><div key={actor.id} className="mb-2 last:mb-0"><div className="mb-2 text-xs font-bold text-rose-100">{nameOf(actor)} è RIBALTATO</div><div className="flex flex-wrap gap-2">{myBench.filter(alive).map(s=><button key={s.id} disabled={busy||turnAnimating} onClick={()=>replaceFainted(actor,s)} className="rounded-lg bg-violet-500/20 px-3 py-2 text-xs font-bold">{nameOf(s)}</button>)}</div></div>)}</div>}
+          <div className="grid gap-3 md:grid-cols-2">{myActors.filter(alive).map(actor=>{
             const submitted=mySubmitted[actor.id];
             const bench=myBench.filter(alive);
             if(!alive(actor))return <div key={actor.id} className="rounded-xl border border-rose-400/30 bg-rose-950/30 p-3"><div className="font-bold">{nameOf(actor)} è KO</div><p className="my-2 text-xs text-slate-300">Scegli un sostituto dalla tua panchina.</p><div className="flex flex-wrap gap-2">{bench.map(s=><button key={s.id} disabled={busy||turnAnimating} onClick={()=>replaceFainted(actor,s)} className="rounded-lg bg-violet-500/20 px-3 py-2 text-xs">{nameOf(s)}</button>)}</div></div>;
@@ -450,7 +452,9 @@ export default function DreamClash() {
                 const stats=[["ATT",base.att,effAtt(fighter)],["DIF",base.dif,effDef(fighter)],["VEL",base.vel,effVel(fighter)]];
                 const artwork=base.img||fighter.img||fighter.artwork||fighter.image;
                 const maxHp=Number(fighter.hpMax||fighter.maxHp)||20;
-                return <article key={fighter.id} className={`rounded-2xl border p-3 shadow-lg ${group.border} ${group.background}`}>
+                const isKo=!alive(fighter);
+                return <article key={fighter.id} className={`relative rounded-2xl border p-3 shadow-lg ${isKo?"border-rose-400/80 bg-gradient-to-br from-rose-950 to-slate-950 opacity-90":`${group.border} ${group.background}`}`}>
+                  {isKo&&<span className="absolute right-2 top-2 rounded-full border border-rose-300/70 bg-rose-600 px-2 py-1 text-[9px] font-black tracking-wider text-white">KO · RIBALTATO</span>}
                   <div className="flex items-center gap-3">
                     {artwork?<img src={artwork} alt={nameOf(fighter)} loading="lazy" className="h-[68px] w-[68px] shrink-0 rounded-xl bg-black/30 object-contain"/>:<div className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-xl bg-black/30 text-2xl">✨</div>}
                     <div className="min-w-0 flex-1"><strong className="block truncate text-base">{nameOf(fighter)}</strong><span className={`text-[10px] font-black ${group.accent}`}>{isStarter?"TITOLARE":"PANCHINARO"}</span><div className="mt-1 text-[11px] text-slate-200">{fighter.tipo||base.tipo||fighter.fazione||"Sognatore"} · HP {Math.max(0,Number(fighter.hp)||0)}/{maxHp}</div></div>
