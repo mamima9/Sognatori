@@ -147,3 +147,17 @@ test("KO events separate the zero-HP hit from the defeated fighter leaving the a
   assert.match(arena, /model\.userData\.koProgress/);
   assert.match(arena, /model\.rotation\.z=/);
 });
+
+
+test("Trust Trial arena shows a multicolor sky, removes the central event caption and teleports Sognatori on pedestal changes", () => {
+  assert.match(arena, /cloudOrbit\.position\.set\(0,8\.5,-17\)/);
+  assert.match(arena, /#ffb8d2.*#d7a8ff.*#8edcff.*#9df2c7/);
+  assert.doesNotMatch(arena, /Colonne ioniche semplificate/);
+  assert.doesNotMatch(arena, /eventText/);
+  assert.match(arena, />TURNO \{Math\.max\(1,Number\(turnNumber\)\|\|1\)\}</);
+  assert.match(arena, /createTeleportEffect\(incomingModel\.position/);
+  assert.match(arena, /createTeleportEffect\(model\.position/);
+  assert.match(arena, /koShrink/);
+  assert.match(lobby, /turnNumber=\{battle\.turn\|\|1\}/);
+  assert.match(lobby, /setTurnEventCursor\(index=>index\+1\),1050\)/);
+});
