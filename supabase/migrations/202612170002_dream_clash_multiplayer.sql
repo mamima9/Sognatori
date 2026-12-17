@@ -5,7 +5,7 @@ create table if not exists public.dream_clash_rooms (
   id uuid primary key default gen_random_uuid(),
   mode text not null check (mode in ('2vcpu','2v1','2v2')),
   room_code text unique,
-  status text not null default 'waiting' check (status in ('waiting','team_selection','battle_ready','battle','resolving','won','lost','cancelled')),
+  status text not null default 'waiting' check (status in ('waiting','team_selection','active_selection','battle_ready','battle','resolving','won','lost','cancelled')),
   created_by uuid not null references auth.users(id),
   battle_state jsonb not null default '{}'::jsonb,
   turn_number integer not null default 1,
