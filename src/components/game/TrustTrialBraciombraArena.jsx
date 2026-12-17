@@ -153,10 +153,48 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
     };
+    const orbitTarget = new THREE.Vector3(0, 2.2, 0);
+    const orbitOffset = camera.position.clone().sub(orbitTarget);
+    const orbitSpherical = new THREE.Spherical().setFromVector3(orbitOffset);
+    let dragging = false;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+    const updateOrbit = (deltaX, deltaY) => {
+      orbitSpherical.theta -= deltaX * 0.008;
+      orbitSpherical.phi = THREE.MathUtils.clamp(orbitSpherical.phi + deltaY * 0.005, 0.72, 1.42);
+      camera.position.copy(orbitTarget).add(new THREE.Vector3().setFromSpherical(orbitSpherical));
+      camera.lookAt(orbitTarget);
+    };
+    const onPointerDown = (event) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      dragging = true;
+      lastPointerX = event.clientX;
+      lastPointerY = event.clientY;
+      renderer?.domElement.setPointerCapture?.(event.pointerId);
+      if (renderer?.domElement) renderer.domElement.style.cursor = "grabbing";
+    };
+    const onPointerMove = (event) => {
+      if (!dragging) return;
+      const deltaX = event.clientX - lastPointerX;
+      const deltaY = event.clientY - lastPointerY;
+      lastPointerX = event.clientX;
+      lastPointerY = event.clientY;
+      updateOrbit(deltaX, deltaY);
+    };
+    const onPointerUp = (event) => {
+      dragging = false;
+      if (renderer?.domElement?.hasPointerCapture?.(event.pointerId)) renderer.domElement.releasePointerCapture(event.pointerId);
+      if (renderer?.domElement) renderer.domElement.style.cursor = "grab";
+    };
     const cleanup = () => {
+      if (renderer) {
+        renderer.domElement.removeEventListener("pointerdown", onPointerDown);
+        renderer.domElement.removeEventListener("pointermove", onPointerMove);
+        renderer.domElement.removeEventListener("pointerup", onPointerUp);
+        renderer.domElement.removeEventListener("pointercancel", onPointerUp);
+      }
       disposeObject(scene);
       if (renderer) {
-        renderer.dispose();
         renderer.domElement.parentNode === host && host.removeChild(renderer.domElement);
         renderer = null;
       }
@@ -168,6 +206,12 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.38;
       host.appendChild(renderer.domElement);
+      renderer.domElement.style.touchAction = "none";
+      renderer.domElement.style.cursor = "grab";
+      renderer.domElement.addEventListener("pointerdown", onPointerDown);
+      renderer.domElement.addEventListener("pointermove", onPointerMove);
+      renderer.domElement.addEventListener("pointerup", onPointerUp);
+      renderer.domElement.addEventListener("pointercancel", onPointerUp);
       resize();
       observer = new ResizeObserver(resize);
       observer.observe(host);
