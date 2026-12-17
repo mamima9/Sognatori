@@ -137,9 +137,11 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
   const myActors=activeAllies.filter(s=>mySelectedIds.has(s.id)&&(alive(s)||hasLivingPlayerBench));
   const submittedActions=battle.actions||{};
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
-  const isTurnBanner=(value)=>/^(?:—\s*)?(?:turno|turn)\s+\d+\s*(?:—|!|:)?$/i.test(String(value||"").trim());
-  const eventFrames=turnFrames.filter(frame=>Boolean(frame?.text)&&!isTurnBanner(frame.text));
-  const turnEvents=eventFrames.length?eventFrames.map(frame=>frame.text):(Array.isArray(battle.last_turn_log)?battle.last_turn_log.filter(Boolean).filter(line=>!isTurnBanner(line)):[]);
+  // Escludi qualsiasi etichetta numerica del turno e i messaggi relativi alla selezione delle mosse.
+  const isTurnBanner=(value)=>/\b(?:turno|turn)\s*#?\s*\d+\b/i.test(String(value||"").trim());
+  const isMoveSelectionMessage=(value)=>/\b(?:seleziona|selezionato|selezionate|scegli|scelto|scelta delle mosse|mosse selezionate|in attesa delle mosse)\b/i.test(String(value||""));
+  const eventFrames=turnFrames.filter(frame=>Boolean(frame?.text)&&!isTurnBanner(frame.text)&&!isMoveSelectionMessage(frame.text));
+  const turnEvents=eventFrames.length?eventFrames.map(frame=>frame.text):(Array.isArray(battle.last_turn_log)?battle.last_turn_log.filter(Boolean).filter(line=>!isTurnBanner(line)&&!isMoveSelectionMessage(line)):[]);
   const turnEventKey=turnEvents.length?String(battle.turn||0)+":"+turnEvents.join("\\u241f"):"";
   // Avvia la riproduzione dal primo frame già al primo render del nuovo turno:
   // evita che il nuovo Custode appaia per un istante prima della scena del KO.
