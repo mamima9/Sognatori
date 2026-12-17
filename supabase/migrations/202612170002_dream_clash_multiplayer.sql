@@ -152,7 +152,7 @@ returns boolean language sql immutable as $ select coalesce(p_id=any(p_ids),fals
 
 create or replace function public.dream_clash_submit_action(p_room_id uuid,p_actor_id text,p_action jsonb)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
-declare v_user uuid:=auth.uid(); v_room public.dream_clash_rooms; v_side text; v_state jsonb; v_team jsonb; v_opp jsonb; v_actor jsonb; v_target text; v_type text; v_actions_key text; v_active_key text; v_active_ids text[]; v_needed integer; v_have integer; v_ready boolean;
+declare v_user uuid:=auth.uid(); v_room public.dream_clash_rooms; v_side text; v_state jsonb; v_team jsonb; v_opp jsonb; v_actor jsonb; v_target text; v_type text; v_actions_key text; v_active_key text; v_active_ids text[]; v_needed integer; v_have integer; v_enemy_needed integer; v_enemy_have integer; v_ready boolean;
 begin
  if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
  select * into v_room from public.dream_clash_rooms where id=p_room_id for update;
