@@ -131,11 +131,6 @@ function resolveBattleTurn(state: any) {
         actor.statMods.dif = (actor.statMods.dif || 0) + 1;
         actor.statMods.vel = (actor.statMods.vel || 0) + 1;
       }
-      if (actor.abilKey === "crunchypat_avalanche" && !actor.abilityNullified) {
-        actor.statMods.att = (actor.statMods.att || 0) + 1;
-        actor.statMods.dif = (actor.statMods.dif || 0) + 1;
-        actor.statMods.vel = (actor.statMods.vel || 0) + 1;
-      }
       const line = mIt.protects(actor.nome); logs.push(line); recordEvents([line], { kind: "protect", actorId: actor.id, faction: actor.tipo || actor.fazione || "" });
     }
   });
@@ -143,11 +138,6 @@ function resolveBattleTurn(state: any) {
     const actor = eActive[index];
     if (action?.type === "protect" && actor && !actor.protectedLastTurn && !actor.fainted) {
       actor.protectedThisTurn = true;
-      if (actor.abilKey === "crunchypat_avalanche" && !actor.abilityNullified) {
-        actor.statMods.att = (actor.statMods.att || 0) + 1;
-        actor.statMods.dif = (actor.statMods.dif || 0) + 1;
-        actor.statMods.vel = (actor.statMods.vel || 0) + 1;
-      }
       if (actor.abilKey === "crunchypat_avalanche" && !actor.abilityNullified) {
         actor.statMods.att = (actor.statMods.att || 0) + 1;
         actor.statMods.dif = (actor.statMods.dif || 0) + 1;
