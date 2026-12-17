@@ -1,117 +1,256 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import BattleArena from "@/components/game/BattleArena";
+import { supabase } from "@/lib/supabase/client";
+import { useAuth } from "@/lib/AuthContext";
 import { ROSTER_AVVENTURA } from "@/lib/sognatoriData";
+import BattlePokemon from "@/components/game/BattlePokemon";
+import { SognatoreImage } from "@/components/game/HealthBar";
 
-const pickCpuTeam = (pool, excluded = []) => {
-  const available = pool.filter((s) => !excluded.includes(s.id));
-  const shuffled = [...available].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, 4);
-};
+const MODES = [
+  { id: "2vcpu", title: "2 vs CPU", subtitle: "Due giocatori contro una squadra controllata dall'IA", players: "2 giocatori" },
+  { id: "2v1", title: "2 vs 1", subtitle: "Due giocatori contro un avversario singolo", players: "3 giocatori" },
+  { id: "2v2", title: "2 vs 2", subtitle: "Due squadre, due giocatori per lato", players: "4 giocatori" },
+];
+const ROOM_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const makeCode = () => Array.from({ length: 6 }, () => ROOM_CHARS[Math.floor(Math.random() * ROOM_CHARS.length)]).join("");
+const alive = (s) => Boolean(s && !s.fainted && Number(s.hp) > 0);
+const nameOf = (s) => s?.nome || s?.name || "Sognatore";
+const errorText = (e) => e?.message || "Operazione non riuscita. Riprova.";
+
+function FighterCard({ fighter, active = false, side = "alpha", onClick, disabled = false, badge }) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick}
+      className={`relative min-w-0 rounded-xl border p-2 text-left transition ${active ? "border-violet-300 bg-violet-500/15" : "border-white/10 bg-white/5 hover:bg-white/10"} disabled:opacity-40 disabled:cursor-not-allowed`}>
+      <div className="aspect-square rounded-lg bg-black/25 overflow-hidden mb-2 flex items-center justify-center">
+        <img src={fighter?.img} alt={nameOf(fighter)} className="w-full h-full object-contain" loading="lazy" />
+      </div>
+      <div className="text-xs font-bold truncate">{nameOf(fighter)}</div>
+      <div className="text-[10px] text-slate-400 truncate">{fighter?.tipo || fighter?.fazione || "Sognatore"}</div>
+      {badge && <span className="absolute right-2 top-2 rounded-full bg-violet-200 px-2 py-0.5 text-[9px] font-black text-slate-950">{badge}</span>}
+    </button>
+  );
+}
+
+function TeamLineup({ title, team, activeIds, color = "violet" }) {
+  const active = (activeIds || []).map((id) => team.find((s) => s.id === id)).filter(Boolean);
+  const bench = team.filter((s) => !activeIds?.includes(s.id));
+  const border = color === "rose" ? "border-rose-400/30" : "border-emerald-400/30";
+  return (
+    <section className={`rounded-2xl border ${border} bg-slate-950/60 p-3`}>
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="text-xs font-black uppercase tracking-widest">{title}</h3>
+        <span className="text-[10px] text-slate-400">Titolari {active.length}/2</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {active.map((s) => <div key={s.id} className="rounded-xl bg-white/5 p-2">
+          <div className="flex items-center gap-2">
+            <img src={s.img} alt="" className="h-10 w-10 object-contain" />
+            <div className="min-w-0 flex-1"><div className="truncate text-xs font-bold">{nameOf(s)}</div><div className="text-[10px] text-slate-400">{Math.max(0,Number(s.hp)||0)}/{s.maxHp||20} HP</div></div>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/40"><div className="h-full rounded-full bg-emerald-400" style={{width:`${Math.max(0,Math.min(100,(Number(s.hp)||0)/(Number(s.maxHp)||20)*100))}%`}}/></div>
+        </div>)}
+      </div>
+      {bench.length>0&&<div className="mt-2 flex flex-wrap gap-1">{bench.map(s=><span key={s.id} className="rounded-md bg-white/5 px-2 py-1 text-[10px] text-slate-400">{nameOf(s)} · panchina</span>)}</div>}
+    </section>
+  );
+}
 
 export default function DreamClash() {
-  const [selectedIds, setSelectedIds] = useState([]);
-  const [battleTeams, setBattleTeams] = useState(null);
-  const [result, setResult] = useState(null);
+  const { user } = useAuth();
+  const [screen,setScreen] = useState("menu");
+  const [mode,setMode] = useState("2vcpu");
+  const [roomId,setRoomId] = useState(null);
+  const [roomCode,setRoomCode] = useState("");
+  const [joinCode,setJoinCode] = useState("");
+  const [room,setRoom] = useState(null);
+  const [members,setMembers] = useState([]);
+  const [selectedIds,setSelectedIds] = useState([]);
+  const [activeChoiceIds,setActiveChoiceIds] = useState([]);
+  const [pendingTarget,setPendingTarget] = useState({});
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const [showLog,setShowLog] = useState(false);
+  const startRef=useRef(false),resolveRef=useRef(false),mountedRef=useRef(true);
 
-  const roster = useMemo(() => ROSTER_AVVENTURA || [], []);
-  const selected = selectedIds.map((id) => roster.find((s) => s.id === id)).filter(Boolean);
+  const roster=useMemo(()=>[...(ROSTER_AVVENTURA||[])].filter((s)=>s?.id&&!s.preferNonCombat&&!s.dataPending),[]);
+  const me=members.find((p)=>p.user_id===user?.id);
+  const mySide=me?.side||"alpha";
+  const mySideMembers=members.filter((p)=>p.side===mySide);
+  const sidePlayers=members.filter((p)=>p.side===mySide).length;
+  const teamRequired=sidePlayers===1?4:2;
+  const activeRequired=sidePlayers===1?2:1;
+  const myTeam=me?.selected_sognatori||selectedIds;
+  const myActive=me?.active_sognatore_ids||activeChoiceIds;
+  const sideA=members.filter(p=>p.side==="alpha");
+  const sideB=members.filter(p=>p.side==="beta");
+  const playerName=(p)=>p?.user_id===user?.id?"Tu":p?.user_name||("Giocatore "+String(p?.user_id||"").slice(0,5));
+  const battle=room?.battle_state||{};
+  const alphaTeam=battle.player_team||[];
+  const betaTeam=battle.enemy_team||[];
+  const alphaActive=battle.active_player_ids||[];
+  const betaActive=battle.active_enemy_ids||[];
+  const ownTeam=mySide==="alpha"?alphaTeam:betaTeam;
+  const ownActiveIds=mySide==="alpha"?alphaActive:betaActive;
+  const otherTeam=mySide==="alpha"?betaTeam:alphaTeam;
+  const otherActiveIds=mySide==="alpha"?betaActive:alphaActive;
+  const myFighters=ownTeam.filter(s=>s.ownerId===user?.id);
+  const myActors=ownActiveIds.map(id=>ownTeam.find(s=>s.id===id)).filter(s=>s&&s.ownerId===user?.id);
+  const myBench=myFighters.filter(s=>!ownActiveIds.includes(s.id)&&alive(s));
+  const actionKey=mySide==="alpha"?"actions":"enemy_actions";
+  const mySubmitted=battle[actionKey]||{};
+  const isBattle=["battle","resolving","won","lost"].includes(room?.status);
+  const allLog=battle.log||[];
 
-  const toggle = (id) => {
-    setSelectedIds((current) => current.includes(id)
-      ? current.filter((value) => value !== id)
-      : current.length < 4 ? [...current, id] : current);
+  const refresh=useCallback(async(id=roomId)=>{
+    if(!id||!user)return;
+    const [rr,pp]=await Promise.all([
+      supabase.from("dream_clash_rooms").select("*").eq("id",id).single(),
+      supabase.from("dream_clash_players").select("*").eq("room_id",id).order("joined_at")
+    ]);
+    if(rr.error)throw rr.error;if(pp.error)throw pp.error;
+    if(!mountedRef.current)return;
+    setRoom(rr.data);setMembers(pp.data||[]);
+    const mine=(pp.data||[]).find(p=>p.user_id===user.id);
+    if(mine){if(mine.selected_sognatori?.length)setSelectedIds(mine.selected_sognatori);if(mine.active_sognatore_ids?.length)setActiveChoiceIds(mine.active_sognatore_ids);}
+    if(["battle","resolving","won","lost"].includes(rr.data.status))setScreen("battle");
+    else if(rr.data.status==="active_selection")setScreen("starters");
+    else if(rr.data.status==="team_selection")setScreen("team");
+    else setScreen("lobby");
+  },[roomId,user]);
+
+  useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false;};},[]);
+  useEffect(()=>{
+    if(!roomId)return;
+    let active=true;
+    const tick=async()=>{try{if(active)await refresh(roomId);}catch(e){if(active)setError(errorText(e));}};
+    tick();const timer=window.setInterval(tick,1200);
+    return()=>{active=false;window.clearInterval(timer);};
+  },[roomId,refresh]);
+
+  useEffect(()=>{
+    if(room?.status!=="battle_ready"||!roomId||startRef.current)return;
+    startRef.current=true;setBusy(true);
+    supabase.functions.invoke("dream-clash-engine",{body:{mode:"start",roomId}})
+      .then(({data,error:e})=>{if(e)throw e;if(data?.error)throw new Error(data.error);return refresh(roomId);})
+      .catch(e=>setError(errorText(e)))
+      .finally(()=>{startRef.current=false;setBusy(false);});
+  },[room?.status,roomId,refresh]);
+
+  const enterRoom=(id,code="")=>{setRoomId(id);setRoomCode(code);setError("");setSelectedIds([]);setActiveChoiceIds([]);setScreen("lobby");};
+  const findPublic=async(selectedMode)=>{
+    if(!user)return setError("Accedi per giocare online.");
+    setBusy(true);setError("");setMode(selectedMode);
+    try{const {data,error:e}=await supabase.rpc("dream_clash_find_public_match",{p_mode:selectedMode});if(e)throw e;enterRoom(data.room_id,"");}
+    catch(e){setError(errorText(e));}finally{setBusy(false);}
   };
-
-  const startBattle = () => {
-    if (selected.length !== 4) return;
-    const cpu = pickCpuTeam(roster, selectedIds);
-    if (cpu.length !== 4) return;
-    setResult(null);
-    setBattleTeams({ player: selected, enemy: cpu });
+  const createPrivate=async(selectedMode)=>{
+    if(!user)return setError("Accedi per giocare online.");
+    setBusy(true);setError("");setMode(selectedMode);
+    try{const code=makeCode();const {data,error:e}=await supabase.rpc("dream_clash_create_room",{p_mode:selectedMode,p_room_code:code});if(e)throw e;enterRoom(data.room_id,code);}
+    catch(e){setError(errorText(e));}finally{setBusy(false);}
   };
+  const joinPrivate=async()=>{
+    if(!user)return setError("Accedi per giocare online.");
+    setBusy(true);setError("");
+    try{const {data,error:e}=await supabase.rpc("dream_clash_join_room",{p_room_code:joinCode.trim().toUpperCase()});if(e)throw e;enterRoom(data.room_id,joinCode.trim().toUpperCase());}
+    catch(e){setError(errorText(e));}finally{setBusy(false);}
+  };
+  const leaveRoom=async()=>{
+    if(!roomId)return;
+    setBusy(true);
+    try{if(room?.created_by===user?.id&&["waiting","team_selection","active_selection","battle_ready"].includes(room.status))await supabase.rpc("dream_clash_cancel",{p_room_id:roomId});}
+    finally{setRoomId(null);setRoom(null);setMembers([]);setScreen("menu");setBusy(false);}
+  };
+  const submitTeam=async()=>{
+    if(selectedIds.length!==teamRequired)return;
+    setBusy(true);setError("");
+    try{const {error:e}=await supabase.rpc("dream_clash_submit_team",{p_room_id:roomId,p_sognatore_ids:selectedIds});if(e)throw e;await refresh(roomId);}
+    catch(e){setError(errorText(e));}finally{setBusy(false);}
+  };
+  const submitStarters=async()=>{
+    if(activeChoiceIds.length!==activeRequired)return;
+    setBusy(true);setError("");
+    try{const {error:e}=await supabase.rpc("dream_clash_submit_active",{p_room_id:roomId,p_sognatore_ids:activeChoiceIds});if(e)throw e;await refresh(roomId);}
+    catch(e){setError(errorText(e));}finally{setBusy(false);}
+  };
+  const sendAction=async(actor,action)=>{
+    if(busy||mySubmitted[actor.id])return;
+    setBusy(true);setError("");
+    try{
+      const {data,error:e}=await supabase.rpc("dream_clash_submit_action",{p_room_id:roomId,p_actor_id:actor.id,p_action:action});
+      if(e)throw e;
+      await refresh(roomId);
+      if(data?.ready&&!resolveRef.current){
+        resolveRef.current=true;
+        const {data:resolved,error:resolveError}=await supabase.functions.invoke("dream-clash-engine",{body:{mode:"resolve",roomId}});
+        if(resolveError)throw resolveError;if(resolved?.error)throw new Error(resolved.error);
+        await refresh(roomId);
+      }
+    }catch(e){setError(errorText(e));}
+    finally{resolveRef.current=false;setBusy(false);}
+  };
+  const replaceFainted=async(actor,target)=>{
+    if(busy)return;setBusy(true);setError("");
+    try{const {data,error:e}=await supabase.functions.invoke("dream-clash-engine",{body:{mode:"replace",roomId,side:mySide,actorId:actor.id,targetId:target.id}});if(e)throw e;if(data?.error)throw new Error(data.error);await refresh(roomId);}
+    catch(e){setError(errorText(e));}finally{setBusy(false);}
+  };
+  const togglePick=(id,setter,current,max)=>setter(current.includes(id)?current.filter(x=>x!==id):current.length<max?[...current,id]:current);
 
-  if (battleTeams) {
-    return (
-      <div className="min-h-screen bg-slate-950">
-        <BattleArena
-          key={battleTeams.player.map((s) => s.id).join(":") + "-" + battleTeams.enemy.map((s) => s.id).join(":")}
-          stage={0}
-          playerTeam={battleTeams.player}
-          enemyTeam={battleTeams.enemy}
-          adventureMode
-          opponentName="DREAM CLASH · CPU"
-          onEnd={(outcome) => { setResult(outcome); setBattleTeams(null); }}
-        />
-      </div>
-    );
-  }
+  if(!user)return <main className="min-h-screen bg-slate-950 text-white grid place-items-center p-6"><div className="max-w-sm text-center"><div className="text-5xl mb-4">⚡</div><h1 className="text-3xl font-black">DREAM CLASH</h1><p className="my-4 text-sm text-slate-400">Accedi al tuo account per creare stanze e giocare online.</p><Link to="/login" className="inline-block rounded-xl bg-violet-600 px-6 py-3 font-bold">Accedi</Link><Link to="/" className="block mt-4 text-xs text-slate-400">Torna alla Home</Link></div></main>;
 
-  return (
-    <main className="min-h-[100dvh] bg-[radial-gradient(ellipse_at_50%_0%,#4c1d95_0%,transparent_45%),linear-gradient(160deg,#090b1d,#111827_55%,#090b1d)] text-white px-4 py-7">
-      <div className="max-w-5xl mx-auto">
-        <Link to="/" className="inline-flex items-center gap-2 text-sm text-violet-200 hover:text-white mb-8">← Torna alla Home</Link>
-        <header className="text-center mb-8">
-          <div className="text-xs tracking-[.35em] font-black text-fuchsia-300">SOGNATORI · BATTLE MODE</div>
-          <h1 className="mt-3 text-4xl sm:text-6xl font-black tracking-tight bg-gradient-to-r from-fuchsia-300 via-violet-200 to-cyan-200 bg-clip-text text-transparent">DREAM CLASH</h1>
-          <p className="mt-3 text-sm sm:text-base text-slate-300 max-w-xl mx-auto">Forma la tua squadra di quattro Sognatori. I primi due saranno titolari, gli altri due resteranno in panchina.</p>
-        </header>
+  return <main className="min-h-[100dvh] bg-[radial-gradient(ellipse_at_50%_0%,#4c1d95_0%,transparent_45%),linear-gradient(160deg,#090b1d,#111827_55%,#090b1d)] text-white px-3 py-5 sm:px-6 sm:py-8">
+    <div className="mx-auto max-w-6xl">
+      <div className="mb-6 flex items-center justify-between gap-3"><Link to="/" className="text-sm text-violet-200 hover:text-white">← Home</Link><div className="text-[10px] font-black tracking-[.3em] text-fuchsia-300">SOGNATORI · ONLINE BATTLE</div></div>
+      {error&&<div role="alert" className="mb-4 rounded-xl border border-rose-400/30 bg-rose-950/60 p-3 text-sm text-rose-100">{error}<button onClick={()=>setError("")} className="float-right">✕</button></div>}
 
-        {result && (
-          <div role="status" className="mb-6 rounded-2xl border border-violet-300/30 bg-violet-950/60 p-4 text-center">
-            <div className="text-2xl mb-1">{result === "win" ? "🏆" : "⚔️"}</div>
-            <strong className="text-lg">{result === "win" ? "VITTORIA!" : "LA PROSSIMA SARÀ TUA"}</strong>
-            <p className="text-xs text-slate-300 mt-1">La battaglia Dream Clash è terminata.</p>
-          </div>
-        )}
+      {screen==="menu"&&<div className="mx-auto max-w-4xl">
+        <header className="mb-8 text-center"><div className="text-5xl">⚡</div><h1 className="mt-2 text-4xl sm:text-6xl font-black tracking-tight bg-gradient-to-r from-fuchsia-300 via-violet-200 to-cyan-200 bg-clip-text text-transparent">DREAM CLASH</h1><p className="mx-auto mt-3 max-w-xl text-sm text-slate-300">Forma la tua squadra, invita gli amici o trova avversari online. Le battaglie sono sincronizzate dal server.</p></header>
+        <div className="grid gap-3 md:grid-cols-3">{MODES.map(m=><section key={m.id} className={`rounded-2xl border p-4 ${mode===m.id?"border-violet-300/60 bg-violet-500/10":"border-white/10 bg-slate-950/60"}`}><div className="flex items-center justify-between"><h2 className="text-xl font-black">{m.title}</h2><span className="text-[10px] text-violet-200">{m.players}</span></div><p className="my-3 min-h-10 text-xs leading-5 text-slate-400">{m.subtitle}</p><div className="grid gap-2"><button disabled={busy} onClick={()=>findPublic(m.id)} className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-3 py-3 text-xs font-black disabled:opacity-40">TROVA PARTITA PUBBLICA</button><button disabled={busy} onClick={()=>createPrivate(m.id)} className="rounded-xl border border-white/15 bg-white/5 px-3 py-3 text-xs font-bold disabled:opacity-40">CREA STANZA PRIVATA</button></div></section>)}</div>
+        <section className="mx-auto mt-4 max-w-xl rounded-2xl border border-white/10 bg-slate-950/70 p-4"><h3 className="mb-2 text-sm font-bold">Hai un codice invito?</h3><div className="flex gap-2"><input value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g,"").slice(0,6))} maxLength={6} placeholder="CODICE" className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/30 px-3 py-3 text-center font-black tracking-[.25em] outline-none focus:border-violet-400"/><button disabled={busy||joinCode.length!==6} onClick={joinPrivate} className="rounded-xl bg-fuchsia-600 px-5 text-xs font-black disabled:opacity-40">ENTRA</button></div></section>
+      </div>}
 
-        <section className="rounded-3xl border border-violet-300/20 bg-slate-950/65 shadow-2xl p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 className="font-black text-xl">Scegli i tuoi 4 Sognatori</h2>
-              <p className="text-xs text-slate-400 mt-1">Selezionati: {selected.length}/4 · I primi 2 saranno titolari</p>
-            </div>
-            <div className="rounded-full bg-violet-400/15 border border-violet-300/30 px-3 py-1.5 text-xs font-bold text-violet-200">2 TITOLARI · 2 RISERVE</div>
-          </div>
+      {screen==="lobby"&&room&&<section className="mx-auto max-w-2xl rounded-3xl border border-violet-300/20 bg-slate-950/75 p-5 text-center sm:p-8">
+        <div className="text-4xl">🛡️</div><h1 className="mt-2 text-2xl font-black">STANZA IN ATTESA</h1><p className="mt-2 text-sm text-slate-400">{MODES.find(m=>m.id===room.mode)?.subtitle}</p>
+        {room.room_code&&<div className="my-5"><div className="text-[10px] font-bold tracking-widest text-slate-400">CODICE INVITO</div><div className="mt-1 text-4xl font-black tracking-[.3em] text-violet-200">{room.room_code}</div><button onClick={()=>navigator.clipboard?.writeText(room.room_code)} className="mt-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs">Copia codice</button></div>}
+        <div className="my-6 grid grid-cols-2 gap-3 text-left"><div className="rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-emerald-300">SQUADRA ALPHA</div>{sideA.map(p=><div key={p.user_id} className="py-1 text-sm">{playerName(p)} {p.user_id===user.id?"· Tu":""}</div>)}</div><div className="rounded-xl border border-rose-400/20 bg-rose-500/5 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-rose-300">SQUADRA BETA</div>{room.mode==="2vcpu"?<div className="py-1 text-sm text-slate-400">CPU</div>:sideB.map(p=><div key={p.user_id} className="py-1 text-sm">{playerName(p)} {p.user_id===user.id?"· Tu":""}</div>)}</div></div>
+        <p className="mb-5 text-xs text-slate-400">Giocatori connessi: {members.length}/{room.mode==="2vcpu"?2:room.mode==="2v1"?3:4}. La selezione squadra si aprirà quando tutti i posti saranno occupati.</p>
+        <button onClick={leaveRoom} disabled={busy} className="rounded-xl border border-white/15 px-5 py-3 text-xs font-bold">ESCI DALLA STANZA</button>
+      </section>}
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {roster.map((s) => {
-              const index = selectedIds.indexOf(s.id);
-              const active = index >= 0;
-              return (
-                <button key={s.id} type="button" onClick={() => toggle(s.id)} className={`relative min-w-0 rounded-2xl border p-3 text-left transition ${active ? "border-fuchsia-300 bg-fuchsia-500/15 shadow-lg shadow-fuchsia-900/20" : "border-white/10 bg-white/5 hover:bg-white/10"}`}>
-                  <div className="aspect-square rounded-xl bg-black/25 flex items-center justify-center overflow-hidden mb-2">
-                    <img src={s.img} alt={s.nome} className="w-full h-full object-contain" loading="lazy" />
-                  </div>
-                  <div className="font-bold text-sm truncate">{s.nome}</div>
-                  <div className="text-[10px] text-slate-400 truncate">{s.tipo || s.fazione || "Sognatore"}</div>
-                  {active && <span className="absolute top-2 right-2 rounded-full bg-fuchsia-300 text-slate-950 text-[10px] font-black w-6 h-6 grid place-items-center">{index < 2 ? "T" : "R"}</span>}
-                </button>
-              );
-            })}
-          </div>
+      {screen==="team"&&room&&<section className="rounded-3xl border border-violet-300/20 bg-slate-950/75 p-4 sm:p-6">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><div className="text-[10px] font-black tracking-[.3em] text-fuchsia-300">FASE 1 · COMPOSIZIONE</div><h1 className="mt-1 text-2xl font-black">Scegli i tuoi Sognatori</h1><p className="mt-1 text-xs text-slate-400">La tua squadra: {teamRequired} carte. Seleziona in ordine: i titolari verranno scelti nella fase successiva.</p></div><div className="rounded-xl bg-violet-500/15 px-4 py-2 text-sm font-black text-violet-200">{selectedIds.length}/{teamRequired}</div></div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{roster.map(s=><FighterCard key={s.id} fighter={s} active={selectedIds.includes(s.id)} badge={selectedIds.includes(s.id)?String(selectedIds.indexOf(s.id)+1):null} disabled={busy||(!selectedIds.includes(s.id)&&selectedIds.length>=teamRequired)} onClick={()=>togglePick(s.id,setSelectedIds,selectedIds,teamRequired)}/>)}</div>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><div className="text-xs text-slate-400">{members.filter(p=>p.selected_sognatori?.length).length}/{members.length} giocatori hanno confermato la squadra</div><button onClick={submitTeam} disabled={busy||selectedIds.length!==teamRequired} className="rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-6 py-3 text-xs font-black disabled:opacity-40">CONFERMA SQUADRA</button></div>
+      </section>}
 
-          <div className="mt-5 grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-emerald-300/20 bg-emerald-400/5 p-3">
-              <div className="text-[10px] tracking-widest font-black text-emerald-300 mb-2">TITOLARI</div>
-              <div className="text-sm font-bold">{selected.slice(0,2).map((s) => s.nome).join(" · ") || "Seleziona i primi due"}</div>
-            </div>
-            <div className="rounded-xl border border-sky-300/20 bg-sky-400/5 p-3">
-              <div className="text-[10px] tracking-widest font-black text-sky-300 mb-2">RISERVE</div>
-              <div className="text-sm font-bold">{selected.slice(2,4).map((s) => s.nome).join(" · ") || "Seleziona gli ultimi due"}</div>
-            </div>
-          </div>
+      {screen==="starters"&&room&&<section className="mx-auto max-w-3xl rounded-3xl border border-violet-300/20 bg-slate-950/75 p-4 sm:p-6">
+        <div className="text-[10px] font-black tracking-[.3em] text-fuchsia-300">FASE 2 · TITOLARI</div><h1 className="mt-1 text-2xl font-black">Chi scende in campo?</h1><p className="mt-2 text-xs text-slate-400">Scegli {activeRequired} titolar{activeRequired===1?"e":"i"} tra i tuoi Sognatori. Gli altri resteranno in panchina.</p>
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">{myTeam.map(id=>roster.find(s=>s.id===id)).filter(Boolean).map(s=><FighterCard key={s.id} fighter={s} active={activeChoiceIds.includes(s.id)} badge={activeChoiceIds.includes(s.id)?"TITOLARE":null} disabled={busy||(!activeChoiceIds.includes(s.id)&&activeChoiceIds.length>=activeRequired)} onClick={()=>togglePick(s.id,setActiveChoiceIds,activeChoiceIds,activeRequired)}/>)}</div>
+        <div className="mt-5 flex items-center justify-between gap-3"><span className="text-xs text-slate-400">{members.filter(p=>p.active_sognatore_ids?.length).length}/{members.length} conferme</span><button onClick={submitStarters} disabled={busy||activeChoiceIds.length!==activeRequired} className="rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-6 py-3 text-xs font-black disabled:opacity-40">CONFERMA TITOLARI</button></div>
+      </section>}
 
-          <button type="button" onClick={startBattle} disabled={selected.length !== 4} className="mt-5 w-full rounded-xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 py-4 font-black tracking-wide shadow-lg shadow-violet-900/40 disabled:opacity-35 disabled:cursor-not-allowed hover:brightness-110 transition">
-            ⚡ INIZIA DREAM CLASH · VS CPU
-          </button>
-          <p className="text-center text-[11px] text-slate-500 mt-3">Modalità singolo giocatore · 4 contro 4 · motore di battaglia e arena 3D esistenti</p>
-        </section>
-
-        <div className="mt-5 rounded-2xl border border-amber-300/20 bg-amber-400/5 p-4 text-xs leading-5 text-amber-100/80">
-          La modalità contro CPU è attiva. Le stanze online 2–4 giocatori richiedono il backend dedicato Dream Clash: non vengono simulate né collegate alle stanze della Prova di Fiducia.
-        </div>
-      </div>
-    </main>
-  );
+      {screen==="battle"&&room&&isBattle&&<div className="mx-auto max-w-6xl">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><div className="text-[10px] font-black tracking-[.3em] text-fuchsia-300">DREAM CLASH · TURNO {battle.turn||1}</div><h1 className="text-2xl font-black">{room.status==="won"||room.status==="lost"?(mySide==="alpha"?(room.status==="won"?"VITTORIA!":"SCONFITTA"):(room.status==="won"?"SCONFITTA":"VITTORIA!")):"BATTAGLIA IN CORSO"}</h1></div><div className="flex gap-2"><button onClick={()=>setShowLog(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">📜 LOG</button><button onClick={leaveRoom} className="rounded-lg border border-white/15 px-3 py-2 text-xs">ESCI</button></div></div>
+        <div className="grid gap-3 md:grid-cols-2"><TeamLineup title="ALPHA" team={alphaTeam} activeIds={alphaActive} color="violet"/><TeamLineup title="BETA" team={betaTeam} activeIds={betaActive} color="rose"/></div>
+        {room.status==="battle"&&<section className="mt-4 rounded-2xl border border-white/10 bg-slate-950/70 p-4">
+          <h2 className="mb-3 text-sm font-black">LE TUE MOSSE</h2>
+          {myActors.length===0&&<p className="text-xs text-slate-400">In attesa della prossima azione o di una sostituzione.</p>}
+          <div className="grid gap-3 md:grid-cols-2">{myActors.map(actor=>{
+            const submitted=mySubmitted[actor.id];
+            const bench=myBench.filter(alive);
+            if(!alive(actor))return <div key={actor.id} className="rounded-xl border border-rose-400/30 bg-rose-950/30 p-3"><div className="font-bold">{nameOf(actor)} è KO</div><p className="my-2 text-xs text-slate-300">Scegli un sostituto dalla tua panchina.</p><div className="flex flex-wrap gap-2">{bench.map(s=><button key={s.id} disabled={busy} onClick={()=>replaceFainted(actor,s)} className="rounded-lg bg-violet-500/20 px-3 py-2 text-xs">{nameOf(s)}</button>)}</div></div>;
+            return <div key={actor.id} className="rounded-xl border border-white/10 bg-white/5 p-3"><div className="mb-2 flex items-center gap-2"><img src={actor.img} alt="" className="h-9 w-9 object-contain"/><div><div className="text-sm font-bold">{nameOf(actor)}</div><div className="text-[10px] text-slate-400">{actor.hp}/{actor.maxHp||20} HP</div></div></div>
+              {submitted?<div className="rounded-lg bg-emerald-500/10 p-2 text-xs text-emerald-200">✓ Mossa inviata · in attesa degli altri giocatori</div>:<div className="space-y-2"><div className="flex gap-2"><button disabled={busy} onClick={()=>setPendingTarget(p=>({...p,[actor.id]:"attack"}))} className="flex-1 rounded-lg bg-rose-500/20 py-2 text-xs font-bold">⚔️ ATTACCA</button><button disabled={busy} onClick={()=>sendAction(actor,{type:"protect"})} className="flex-1 rounded-lg bg-sky-500/20 py-2 text-xs font-bold">🛡️ PROTEGGI</button><button disabled={busy||!bench.length} onClick={()=>setPendingTarget(p=>({...p,[actor.id]:"switch"}))} className="flex-1 rounded-lg bg-violet-500/20 py-2 text-xs font-bold">🔄 CAMBIA</button></div>
+                {pendingTarget[actor.id]==="attack"&&<div className="flex flex-wrap gap-2">{otherActiveIds.map(id=>otherTeam.find(s=>s.id===id)).filter(alive).map(target=><button key={target.id} disabled={busy} onClick={()=>{setPendingTarget(p=>({...p,[actor.id]:null}));sendAction(actor,{type:"attack",targetId:target.id});}} className="rounded-lg border border-rose-300/20 bg-rose-500/10 px-3 py-2 text-xs">{nameOf(target)}</button>)}</div>}
+                {pendingTarget[actor.id]==="switch"&&<div className="flex flex-wrap gap-2">{bench.map(target=><button key={target.id} disabled={busy} onClick={()=>{setPendingTarget(p=>({...p,[actor.id]:null}));sendAction(actor,{type:"switch",targetId:target.id});}} className="rounded-lg border border-violet-300/20 bg-violet-500/10 px-3 py-2 text-xs">{nameOf(target)}</button>)}</div>}
+              </div>}
+            </div>;
+          })}</div>
+          <p className="mt-3 text-center text-[10px] text-slate-500">Le mosse vengono risolte dal server quando entrambe le squadre hanno confermato.</p>
+        </section>}
+        {room.status==="resolving"&&<div className="mt-4 rounded-xl bg-violet-500/10 p-4 text-center text-sm text-violet-200 animate-pulse">Risoluzione del turno…</div>}
+      </div>}
+    </div>
+    {showLog&&<div className="fixed inset-0 z-[500] grid place-items-center bg-black/80 p-4" onClick={()=>setShowLog(false)}><div className="max-h-[80vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-violet-300/30 bg-slate-950 p-4" onClick={e=>e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><h2 className="font-black">LOG COMPLETO</h2><button onClick={()=>setShowLog(false)}>✕</button></div><div className="space-y-2">{allLog.map((line,i)=><div key={i} className="rounded-lg bg-white/5 p-2 text-xs text-slate-200">{line}</div>)}</div></div></div>}
+  </main>;
 }
