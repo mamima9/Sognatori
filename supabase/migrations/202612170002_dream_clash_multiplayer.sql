@@ -68,6 +68,7 @@ begin
  if v_count>=v_max then raise exception 'ROOM_FULL'; end if;
  v_side:=case when v_room.mode='2vcpu' then 'alpha' when v_room.mode='2v1' and v_count=2 then 'beta' when v_room.mode='2v2' and v_count>=2 then 'beta' else 'alpha' end;
  insert into public.dream_clash_players(room_id,user_id,side) values(v_room.id,v_user,v_side);
+ if v_count+1=v_max then update public.dream_clash_rooms set status='team_selection',updated_at=now() where id=v_room.id; end if;
  return jsonb_build_object('ok',true,'room_id',v_room.id,'side',v_side,'resumed',false);
 end; $$;
 
@@ -91,7 +92,8 @@ begin
  if v_count>=v_max then raise exception 'ROOM_FULL'; end if;
  v_side:=case when p_mode='2vcpu' then 'alpha' when p_mode='2v1' and v_count=2 then 'beta' when p_mode='2v2' and v_count>=2 then 'beta' else 'alpha' end;
  insert into public.dream_clash_players(room_id,user_id,side) values(v_room.id,v_user,v_side);
- return jsonb_build_object('ok',true,'room_id',v_room.id,'side',v_side,'created',false,'status','waiting');
+ if v_count+1=v_max then update public.dream_clash_rooms set status='team_selection',updated_at=now() where id=v_room.id; end if;
+ return jsonb_build_object('ok',true,'room_id',v_room.id,'side',v_side,'created',false,'status',case when v_count+1=v_max then 'team_selection' else 'waiting' end);
 end; $$;
 
 create or replace function public.dream_clash_submit_team(p_room_id uuid,p_sognatore_ids text[])
@@ -114,13 +116,14 @@ begin
  select count(*) into v_submitted from public.dream_clash_players where room_id=p_room_id and cardinality(selected_sognatori)>0;
  select count(*) into v_total from public.dream_clash_players where room_id=p_room_id;
  v_cpu:=v_room.mode='2vcpu';
- if v_submitted=v_total and (v_cpu or v_total=case v_room.mode when '2v1' then 3 else 4 end) then
+ if v_submitted=v_total then
    update public.dream_clash_rooms set status='battle_ready',updated_at=now() where id=p_room_id;
- else
-   update public.dream_clash_rooms set status='team_selection',updated_at=now() where id=p_room_id;
  end if;
  return jsonb_build_object('ok',true,'ready',v_submitted=v_total,'submitted',v_submitted,'required',v_total);
 end; $$;
+
+create or replace function public.p_sognatore_id_any(p_ids text[],p_id text)
+returns boolean language sql immutable as $ select coalesce(p_id=any(p_ids),false); $;
 
 create or replace function public.dream_clash_submit_action(p_room_id uuid,p_actor_id text,p_action jsonb)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
@@ -162,9 +165,6 @@ begin
  update public.dream_clash_rooms set battle_state=v_state,updated_at=clock_timestamp() where id=p_room_id;
  return jsonb_build_object('ok',true,'ready',v_ready,'submitted',v_have,'required',v_needed);
 end; $$;
-
-create or replace function public.p_sognatore_id_any(p_ids text[],p_id text)
-returns boolean language sql immutable as $$ select coalesce(p_id=any(p_ids),false); $$;
 
 create or replace function public.dream_clash_claim_resolution(p_room_id uuid)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
