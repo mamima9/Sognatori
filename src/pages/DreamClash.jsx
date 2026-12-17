@@ -2,11 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/AuthContext";
-import { ROSTER_AVVENTURA } from "@/lib/sognatoriData";
+import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
 import TrustTrialBraciombraArena from "@/components/game/TrustTrialBraciombraArena";
 import TypeChartTable from "@/components/game/TypeChartTable";
 import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
-import { calcDamage } from "@/lib/battleEngine";
+import { calcDamage, effAtt, effDef, effVel } from "@/lib/battleEngine";
 
 const MODES = [
   { id: "1vcpu", title: "Solo vs CPU", subtitle: "Un giocatore controlla tutti e quattro i Sognatori contro l'IA", players: "1 giocatore" },
@@ -389,7 +389,40 @@ export default function DreamClash() {
     </div>
     {confirmAbandon&&<div className="fixed inset-0 z-[510] grid place-items-center bg-black/85 p-4"><div className="w-full max-w-sm rounded-2xl border border-rose-300/30 bg-slate-950 p-5"><div className="text-3xl">🏳️</div><h2 className="mt-2 text-lg font-black">Abbandonare la partita?</h2><p className="my-3 text-xs leading-5 text-slate-400">La tua squadra perderà per forfait e gli avversari riceveranno la vittoria.</p><div className="flex gap-2"><button onClick={leaveRoom} disabled={busy} className="flex-1 rounded-xl bg-rose-600 px-3 py-3 text-xs font-black">CONFERMA</button><button onClick={()=>setConfirmAbandon(false)} className="flex-1 rounded-xl bg-white/10 px-3 py-3 text-xs font-bold">ANNULLA</button></div></div></div>}
     {showAffinity&&<div className="fixed inset-0 z-[500] grid place-items-center bg-black/85 p-3" onClick={()=>setShowAffinity(false)}><div className="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-violet-300/30 bg-slate-950 p-4" onClick={e=>e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><h2 className="font-black">TABELLA DELLE AFFINITÀ</h2><button onClick={()=>setShowAffinity(false)}>✕</button></div><TypeChartTable/></div></div>}
-    {showRoster&&<div className="fixed inset-0 z-[500] grid place-items-center bg-black/85 p-3" onClick={()=>setShowRoster(false)}><div className="max-h-[88vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-violet-300/30 bg-slate-950 p-4" onClick={e=>e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><h2 className="font-black">SOGNATORI DELLA PARTITA</h2><button onClick={()=>setShowRoster(false)}>✕</button></div><div className="grid gap-4 sm:grid-cols-2"><section><h3 className="mb-2 text-xs font-black tracking-widest text-emerald-300">ALPHA</h3><div className="grid grid-cols-2 gap-2">{alphaTeam.map(s=><div key={s.id} className="rounded-xl bg-white/5 p-2"><img src={s.img} alt={nameOf(s)} className="mx-auto h-20 w-20 object-contain"/><div className="text-xs font-bold">{nameOf(s)}</div><div className="text-[10px] text-slate-400">{s.tipo||s.fazione} · ATT {s.att} · DIF {s.dif} · VEL {s.vel}</div><div className="text-[10px] text-slate-300">{s.abil||"Abilità"}: {s.abilDesc||s.abil2Desc||"—"}</div></div>)}</div></section><section><h3 className="mb-2 text-xs font-black tracking-widest text-rose-300">BETA</h3><div className="grid grid-cols-2 gap-2">{betaTeam.map(s=><div key={s.id} className="rounded-xl bg-white/5 p-2"><img src={s.img} alt={nameOf(s)} className="mx-auto h-20 w-20 object-contain"/><div className="text-xs font-bold">{nameOf(s)}</div><div className="text-[10px] text-slate-400">{s.tipo||s.fazione} · ATT {s.att} · DIF {s.dif} · VEL {s.vel}</div><div className="text-[10px] text-slate-300">{s.abil||"Abilità"}: {s.abilDesc||s.abil2Desc||"—"}</div></div>)}</div></section></div></div></div>}
+    {showRoster&&<div role="dialog" aria-modal="true" aria-label="Statistiche Sognatori" className="fixed inset-0 z-[500] grid place-items-center bg-black/85 p-2 sm:p-4" onClick={()=>setShowRoster(false)}>
+      <section className="max-h-[94dvh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-emerald-300/30 bg-[radial-gradient(ellipse_at_50%_0%,rgba(55,120,75,.22),transparent_42%),linear-gradient(145deg,#17251e,#0b1512)] p-3 text-white shadow-2xl sm:p-5" onClick={e=>e.stopPropagation()}>
+        <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-black tracking-wide text-emerald-100">SOGNATORI · STATISTICHE E ABILITÀ</h2><button type="button" className="rounded-lg border border-white/20 px-3 py-2 text-xs font-bold" onClick={()=>setShowRoster(false)}>CHIUDI ✕</button></div>
+        {[
+          {title:"ALLEATI",team:ownTeam,activeIds:ownActiveIds,color:"text-emerald-200",border:"border-emerald-400/80",background:"bg-gradient-to-br from-emerald-950 to-green-950/70",accent:"text-emerald-200"},
+          {title:"CUSTODI",team:otherTeam,activeIds:otherActiveIds,color:"text-rose-200",border:"border-rose-400/80",background:"bg-gradient-to-br from-rose-950 to-red-950/70",accent:"text-rose-200"}
+        ].map(group=>{
+          const starters=new Set(group.activeIds||[]);
+          const ordered=[...group.team.filter(s=>starters.has(s.id)),...group.team.filter(s=>!starters.has(s.id))];
+          return <section key={group.title} className="mb-5">
+            <h3 className={`mb-2 text-sm font-black tracking-[.18em] ${group.color}`}>{group.title}</h3>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {ordered.map(fighter=>{
+                const base=ROSTER.find(s=>s.id===(fighter.originalId||fighter.id))||fighter;
+                const isStarter=starters.has(fighter.id);
+                const stats=[["ATT",base.att,effAtt(fighter)],["DIF",base.dif,effDef(fighter)],["VEL",base.vel,effVel(fighter)]];
+                const artwork=base.img||fighter.img||fighter.artwork||fighter.image;
+                const maxHp=Number(fighter.hpMax||fighter.maxHp)||20;
+                return <article key={fighter.id} className={`rounded-2xl border p-3 shadow-lg ${group.border} ${group.background}`}>
+                  <div className="flex items-center gap-3">
+                    {artwork?<img src={artwork} alt={nameOf(fighter)} loading="lazy" className="h-[68px] w-[68px] shrink-0 rounded-xl bg-black/30 object-contain"/>:<div className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-xl bg-black/30 text-2xl">✨</div>}
+                    <div className="min-w-0 flex-1"><strong className="block truncate text-base">{nameOf(fighter)}</strong><span className={`text-[10px] font-black ${group.accent}`}>{isStarter?"TITOLARE":"PANCHINARO"}</span><div className="mt-1 text-[11px] text-slate-200">{fighter.tipo||base.tipo||fighter.fazione||"Sognatore"} · HP {Math.max(0,Number(fighter.hp)||0)}/{maxHp}</div></div>
+                  </div>
+                  <div className="mt-3 grid grid-cols-3 gap-1.5">
+                    {stats.map(([label,original,current])=><div key={label} className="rounded-lg bg-black/25 px-1.5 py-2 text-center"><strong className="text-xs">{label}</strong><div className="mt-1 text-[10px] text-slate-300">Base: {original??"—"}</div><div className={`mt-0.5 text-xs font-black ${group.accent}`}>Attuale: {current}</div></div>)}
+                  </div>
+                  <div className="mt-3 text-[11px]"><strong className={group.accent}>ABILITÀ · {base.abil||fighter.abil||"Non disponibile"}</strong><p className="mt-1 leading-relaxed text-slate-100">{base.abilDesc||fighter.abilDesc||fighter.abil2Desc||"Descrizione non disponibile."}</p>{fighter.abilityNullified&&<span className="mt-1 block font-bold text-rose-200">Abilità attualmente annullata</span>}</div>
+                </article>;
+              })}
+            </div>
+          </section>;
+        })}
+      </section>
+    </div>}
     {showLog&&<div className="fixed inset-0 z-[500] grid place-items-center bg-black/80 p-4" onClick={()=>setShowLog(false)}><div className="max-h-[80vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-violet-300/30 bg-slate-950 p-4" onClick={e=>e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><h2 className="font-black">LOG COMPLETO</h2><button onClick={()=>setShowLog(false)}>✕</button></div><div className="space-y-2">{allLog.map((line,i)=><div key={i} className="rounded-lg bg-white/5 p-2 text-xs text-slate-200">{line}</div>)}</div></div></div>}
   </main>;
 }
