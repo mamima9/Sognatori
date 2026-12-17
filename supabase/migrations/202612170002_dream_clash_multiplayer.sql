@@ -59,11 +59,12 @@ returns jsonb language plpgsql security definer set search_path=public,pg_temp a
 declare v_user uuid:=auth.uid(); v_room public.dream_clash_rooms; v_count integer; v_side text; v_max integer;
 begin
  if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
- select * into v_room from public.dream_clash_rooms where room_code=upper(trim(p_room_code)) and status='waiting' for update;
- if not found then raise exception 'ROOM_NOT_FOUND_OR_STARTED'; end if;
+ select * into v_room from public.dream_clash_rooms where room_code=upper(trim(p_room_code)) for update;
+ if not found then raise exception 'ROOM_NOT_FOUND'; end if;
  if exists(select 1 from public.dream_clash_players where room_id=v_room.id and user_id=v_user) then
    return jsonb_build_object('ok',true,'room_id',v_room.id,'side',(select side from public.dream_clash_players where room_id=v_room.id and user_id=v_user),'resumed',true);
  end if;
+ if v_room.status<>'waiting' then raise exception 'ROOM_NOT_FOUND_OR_STARTED'; end if;
  select count(*) into v_count from public.dream_clash_players where room_id=v_room.id;
  v_max:=case v_room.mode when '2vcpu' then 2 when '2v1' then 3 else 4 end;
  if v_count>=v_max then raise exception 'ROOM_FULL'; end if;
