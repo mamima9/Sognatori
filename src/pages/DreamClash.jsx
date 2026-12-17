@@ -104,6 +104,20 @@ export default function DreamClash() {
   const mySubmitted=battle[actionKey]||{};
   const isBattle=["battle","resolving","won","lost"].includes(room?.status);
   const allLog=battle.log||[];
+  const lastTurnLogKey=(battle.last_turn_log||[]).join("|");
+  const sideHasUnfilledKo=(team,activeIds)=>activeIds.some(id=>{
+    const actor=team.find(s=>s.id===id);
+    return actor&&!alive(actor)&&team.some(s=>alive(s)&&!activeIds.includes(s.id));
+  });
+  const activeActionsComplete=(team,activeIds,actions)=>{
+    const living=activeIds.map(id=>team.find(s=>s.id===id)).filter(alive);
+    return living.length>0&&living.every(s=>Boolean(actions?.[s.id]));
+  };
+  const alphaActionsComplete=activeActionsComplete(alphaTeam,alphaActive,battle.actions||{});
+  const betaActionsComplete=activeActionsComplete(betaTeam,betaActive,battle.enemy_actions||{});
+  const canResolveTurn=room?.status==="battle"&&alphaActionsComplete
+    &&!sideHasUnfilledKo(alphaTeam,alphaActive)
+    &&(battle.enemy_is_cpu||(betaActionsComplete&&!sideHasUnfilledKo(betaTeam,betaActive)));
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
   const turnAnimating=room?.status==="battle"&&visibleFrame<turnFrames.length;
   const currentTurnMessage=turnFrames[visibleFrame]?.text||"";
@@ -163,6 +177,15 @@ export default function DreamClash() {
       .finally(()=>{startRef.current=false;setBusy(false);});
   },[room?.status,roomId,refresh]);
 
+  useEffect(()=>{
+    if(!canResolveTurn||!roomId||resolveRef.current)return;
+    resolveRef.current=true;
+    supabase.functions.invoke("dream-clash-engine",{body:{mode:"resolve",roomId}})
+      .then(({data,error:e})=>{if(e)throw e;if(data?.error)throw new Error(data.error);return refresh(roomId);})
+      .catch(e=>setError(errorText(e)))
+      .finally(()=>{resolveRef.current=false;});
+  },[canResolveTurn,roomId,refresh,battle.turn]);
+
   const enterRoom=(id,code="")=>{setRoomId(id);setRoomCode(code);setError("");setSelectedIds([]);setActiveChoiceIds([]);setScreen("lobby");};
   const findPublic=async(selectedMode)=>{
     if(!user)return setError("Accedi per giocare online.");
@@ -212,14 +235,8 @@ export default function DreamClash() {
       const {data,error:e}=await supabase.rpc("dream_clash_submit_action",{p_room_id:roomId,p_actor_id:actor.id,p_action:action});
       if(e)throw e;
       await refresh(roomId);
-      if(data?.ready&&!resolveRef.current){
-        resolveRef.current=true;
-        const {data:resolved,error:resolveError}=await supabase.functions.invoke("dream-clash-engine",{body:{mode:"resolve",roomId}});
-        if(resolveError)throw resolveError;if(resolved?.error)throw new Error(resolved.error);
-        await refresh(roomId);
-      }
     }catch(e){setError(errorText(e));}
-    finally{resolveRef.current=false;setBusy(false);}
+    finally{setBusy(false);}
   };
   const replaceFainted=async(actor,target)=>{
     if(busy)return;setBusy(true);setError("");
