@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER_AVVENTURA } from "@/lib/sognatoriData";
-import BattlePokemon from "@/components/game/BattlePokemon";
+import TrustTrialBraciombraArena from "@/components/game/TrustTrialBraciombraArena";
 import TypeChartTable from "@/components/game/TypeChartTable";
 import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
 
@@ -64,6 +64,7 @@ function TeamLineup({ title, team, activeIds, color = "violet", displayHp = null
 export default function DreamClash() {
   const { user } = useAuth();
   const [screen,setScreen] = useState("menu");
+  const [isMobile,setIsMobile] = useState(false);
   const [mode,setMode] = useState("1vcpu");
   const [roomId,setRoomId] = useState(null);
   const [visibleFrame,setVisibleFrame] = useState(0);
@@ -113,8 +114,28 @@ export default function DreamClash() {
   const lastTurnLogKey=(battle.last_turn_log||[]).join("|");
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
   const turnAnimating=room?.status==="battle"&&visibleFrame<turnFrames.length;
-  const currentTurnMessage=turnFrames[visibleFrame]?.text||"";
+  const currentTurnFrame=turnAnimating?turnFrames[visibleFrame]:null;
+  const currentTurnMessage=currentTurnFrame?.text||"";
   const displayHp=turnFrames.length?turnFrames[Math.min(visibleFrame,turnFrames.length-1)]?.hp:null;
+  const advanceArenaLineup=(team,startIds,frames,throughIndex)=>{
+    const ids=[...(startIds||[])];
+    frames.slice(0,throughIndex+1).forEach(frame=>{
+      if(frame?.kind!=="switch"||!frame.outgoingId||!frame.incomingId)return;
+      const slot=ids.indexOf(frame.outgoingId);
+      if(slot>=0)ids[slot]=frame.incomingId;
+    });
+    return ids;
+  };
+  const arenaAlphaIds=turnAnimating
+    ?advanceArenaLineup(alphaTeam,battle.last_turn_start_player_ids||alphaActive,turnFrames,visibleFrame)
+    :alphaActive;
+  const arenaBetaIds=turnAnimating
+    ?advanceArenaLineup(betaTeam,battle.last_turn_start_enemy_ids||betaActive,turnFrames,visibleFrame)
+    :betaActive;
+  const visualHp=currentTurnFrame?.hp||displayHp||null;
+  const visualRemovedIds=currentTurnFrame?.removedIds||[];
+  const arenaAllies=arenaAlphaIds.map(id=>alphaTeam.find(s=>s.id===id)).filter(Boolean).map(s=>({...s,hp:visualHp?.[s.id]??s.hp,fainted:visualRemovedIds.includes(s.id)||!alive({...s,hp:visualHp?.[s.id]??s.hp})}));
+  const arenaEnemies=arenaBetaIds.map(id=>betaTeam.find(s=>s.id===id)).filter(Boolean).map(s=>({...s,hp:visualHp?.[s.id]??s.hp,fainted:visualRemovedIds.includes(s.id)||!alive({...s,hp:visualHp?.[s.id]??s.hp})}));
   const sideHasUnfilledKo=(team,activeIds)=>activeIds.some(id=>{
     const actor=team.find(s=>s.id===id);
     return actor&&!alive(actor)&&team.some(s=>alive(s)&&!activeIds.includes(s.id));
@@ -152,6 +173,13 @@ export default function DreamClash() {
   },[roomId,user]);
 
   useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false;};},[]);
+  useEffect(()=>{
+    const media=window.matchMedia("(max-width: 640px)");
+    const update=()=>setIsMobile(media.matches);
+    update();
+    if(media.addEventListener){media.addEventListener("change",update);return()=>media.removeEventListener("change",update);}
+    media.addListener(update);return()=>media.removeListener(update);
+  },[]);
   useEffect(()=>{
     setMusicMode(screen==="battle"?"battle":"main");
     return()=>setMusicMode("main");
@@ -291,10 +319,11 @@ export default function DreamClash() {
 
       {screen==="battle"&&room&&isBattle&&<div className="mx-auto max-w-6xl">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><div className="text-[10px] font-black tracking-[.3em] text-fuchsia-300">DREAM CLASH · TURNO {battle.turn||1}</div><h1 className="text-2xl font-black">{room.status==="won"||room.status==="lost"?(mySide==="alpha"?(room.status==="won"?"VITTORIA!":"SCONFITTA"):(room.status==="won"?"SCONFITTA":"VITTORIA!")):"BATTAGLIA IN CORSO"}</h1></div><div className="flex flex-wrap gap-2"><button onClick={()=>setShowAffinity(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">📊 AFFINITÀ</button><button onClick={()=>setShowLog(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">📜 LOG</button><button onClick={()=>setShowRoster(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">🔎 SOGNATORI</button><button onClick={()=>setConfirmAbandon(true)} className="rounded-lg border border-rose-300/30 bg-rose-500/10 px-3 py-2 text-xs">🏳️ ABBANDONA</button></div></div>
-        <div className="relative my-4 grid min-h-[240px] grid-cols-2 items-center gap-2 overflow-hidden rounded-3xl border border-violet-300/15 bg-[radial-gradient(ellipse_at_50%_50%,#312e81_0%,#0f172a_68%)] px-2 py-4 sm:min-h-[340px] sm:px-8">
-          <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"/>
-          <div className="relative z-10 flex justify-around">{betaActive.map(id=>betaTeam.find(s=>s.id===id)).filter(Boolean).map(s=><BattlePokemon key={s.id} s={s} side="enemy" cinematic useAdventureModel faceOpponent/>)}</div>
-          <div className="relative z-10 flex justify-around">{alphaActive.map(id=>alphaTeam.find(s=>s.id===id)).filter(Boolean).map(s=><BattlePokemon key={s.id} s={s} side="player" cinematic useAdventureModel faceOpponent/>)}</div>
+        <div className="relative my-4 overflow-hidden rounded-3xl border border-violet-300/20 bg-[#100b20] shadow-[0_20px_65px_#0009]">
+          <TrustTrialBraciombraArena allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} currentEvent={currentTurnFrame} eventKey={turnAnimating?`${battle.turn||1}:${visibleFrame}:${lastTurnLogKey}`:""}/>
+          {turnAnimating&&currentTurnMessage&&<div key={`${battle.turn||1}:${visibleFrame}`} aria-live="assertive" className="pointer-events-none absolute inset-x-[5%] top-[43%] z-10 grid -translate-y-1/2 place-items-center">
+            <div className="max-w-[92%] rounded-xl border border-amber-200/80 bg-slate-950/90 px-4 py-3 text-center text-sm font-black text-amber-50 shadow-2xl sm:text-base">{currentTurnMessage}</div>
+          </div>}
         </div>
         <div className="grid gap-3 md:grid-cols-2"><TeamLineup title="ALPHA" team={alphaTeam} activeIds={alphaActive} color="violet" displayHp={displayHp}/><TeamLineup title="BETA" team={betaTeam} activeIds={betaActive} color="rose" displayHp={displayHp}/></div>
         {room.status==="battle"&&<section className="mt-4 rounded-2xl border border-white/10 bg-slate-950/70 p-4">
