@@ -107,6 +107,9 @@ export default function DreamClash() {
   const isBattle=["battle","resolving","won","lost"].includes(room?.status);
   const allLog=battle.log||[];
   const lastTurnLogKey=(battle.last_turn_log||[]).join("|");
+  const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
+  const turnAnimating=room?.status==="battle"&&visibleFrame<turnFrames.length;
+  const currentTurnMessage=turnFrames[visibleFrame]?.text||"";
   const sideHasUnfilledKo=(team,activeIds)=>activeIds.some(id=>{
     const actor=team.find(s=>s.id===id);
     return actor&&!alive(actor)&&team.some(s=>alive(s)&&!activeIds.includes(s.id));
@@ -119,11 +122,7 @@ export default function DreamClash() {
   const betaActionsComplete=activeActionsComplete(betaTeam,betaActive,battle.enemy_actions||{});
   const canResolveTurn=room?.status==="battle"&&!turnAnimating&&alphaActionsComplete
     &&!sideHasUnfilledKo(alphaTeam,alphaActive)
-    &&(battle.enemy_is_cpu||(betaActionsComplete&&!sideHasUnfilledKo(betaTeam,betaActive)))
-    &&!turnAnimating;
-  const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
-  const turnAnimating=room?.status==="battle"&&visibleFrame<turnFrames.length;
-  const currentTurnMessage=turnFrames[visibleFrame]?.text||"";
+    &&(battle.enemy_is_cpu||(betaActionsComplete&&!sideHasUnfilledKo(betaTeam,betaActive)));
 
   const refresh=useCallback(async(id=roomId)=>{
     if(!id||!user)return;
