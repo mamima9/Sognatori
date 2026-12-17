@@ -82,6 +82,8 @@ export default function DreamClash() {
   const [showLog,setShowLog] = useState(false);
   const [showAffinity,setShowAffinity] = useState(false);
   const [showRoster,setShowRoster] = useState(false);
+  const [showMoves,setShowMoves] = useState(false);
+  const [showInfoMenu,setShowInfoMenu] = useState(false);
   const [confirmAbandon,setConfirmAbandon] = useState(false);
   const startRef=useRef(false),resolveRef=useRef(false),mountedRef=useRef(true);
 
@@ -299,9 +301,8 @@ export default function DreamClash() {
 
   if(!user)return <main className="min-h-screen bg-slate-950 text-white grid place-items-center p-6"><div className="max-w-sm text-center"><div className="text-5xl mb-4">⚡</div><h1 className="text-3xl font-black">DREAM CLASH</h1><p className="my-4 text-sm text-slate-400">Accedi al tuo account per creare stanze e giocare online.</p><Link to="/login" className="inline-block rounded-xl bg-violet-600 px-6 py-3 font-bold">Accedi</Link><Link to="/" className="block mt-4 text-xs text-slate-400">Torna alla Home</Link></div></main>;
 
-  return <main className="min-h-[100dvh] bg-[radial-gradient(ellipse_at_50%_0%,#4c1d95_0%,transparent_45%),linear-gradient(160deg,#090b1d,#111827_55%,#090b1d)] text-white px-3 py-5 sm:px-6 sm:py-8">
-    <div className="mx-auto max-w-6xl">
-      <div className="mb-6 flex items-center justify-start"><Link to="/" className="text-sm text-violet-200 hover:text-white">← Home</Link></div>
+  return <main className={screen==="battle" ? "fixed inset-0 z-40 overflow-hidden bg-[#100b20] text-white" : "min-h-[100dvh] bg-[radial-gradient(ellipse_at_50%_0%,#4c1d95_0%,transparent_45%),linear-gradient(160deg,#090b1d,#111827_55%,#090b1d)] text-white px-3 py-5 sm:px-6 sm:py-8"}>
+    <div className={screen==="battle" ? "h-full w-full" : "mx-auto max-w-6xl"}>
       {error&&<div role="alert" className="mb-4 rounded-xl border border-rose-400/30 bg-rose-950/60 p-3 text-sm text-rose-100">{error}<button onClick={()=>setError("")} className="float-right">✕</button></div>}
 
       {screen==="menu"&&<div className="mx-auto max-w-4xl">
@@ -335,16 +336,26 @@ export default function DreamClash() {
         <div className="mt-5 flex items-center justify-between gap-3"><span className="text-xs text-slate-400">{members.filter(p=>p.active_sognatore_ids?.length).length}/{members.length} conferme</span><button onClick={submitStarters} disabled={busy||activeChoiceIds.length!==activeRequired} className="rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-6 py-3 text-xs font-black disabled:opacity-40">CONFERMA TITOLARI</button></div>
       </section>}
 
-      {screen==="battle"&&room&&isBattle&&<div className="mx-auto max-w-6xl">
-        <div className="mb-4 flex flex-wrap items-center justify-end gap-3"><div className="flex flex-wrap gap-2"><button onClick={()=>setShowAffinity(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">📊 AFFINITÀ</button><button onClick={()=>setShowLog(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">📜 LOG</button><button onClick={()=>setShowRoster(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">🔎 SOGNATORI</button><button onClick={()=>setConfirmAbandon(true)} className="rounded-lg border border-rose-300/30 bg-rose-500/10 px-3 py-2 text-xs">🏳️ ABBANDONA</button></div></div>
-        <div className="relative my-4 overflow-hidden rounded-3xl border border-violet-300/20 bg-[#100b20] shadow-[0_20px_65px_#0009]">
-          <TrustTrialBraciombraArena allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} currentEvent={currentTurnFrame} eventKey={turnAnimating?`${battle.turn||1}:${visibleFrame}:${lastTurnLogKey}`:""}/>
+      {screen==="battle"&&room&&isBattle&&<div className="fixed inset-0 h-[100dvh] w-full overflow-hidden bg-[#100b20]">
+        <div className="absolute inset-0">
+          <TrustTrialBraciombraArena fullscreen allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} currentEvent={currentTurnFrame} eventKey={turnAnimating?`${battle.turn||1}:${visibleFrame}:${lastTurnLogKey}`:""}/>
           {turnAnimating&&currentTurnMessage&&<div key={`${battle.turn||1}:${visibleFrame}`} aria-live="assertive" className="pointer-events-none absolute inset-x-[5%] top-[43%] z-10 grid -translate-y-1/2 place-items-center">
             <div className="max-w-[92%] rounded-xl border border-amber-200/80 bg-slate-950/90 px-4 py-3 text-center text-sm font-black text-amber-50 shadow-2xl sm:text-base">{currentTurnMessage}</div>
           </div>}
         </div>
-                {room.status==="battle"&&<section className="mt-4 rounded-2xl border border-white/10 bg-slate-950/70 p-4">
-          <h2 className="mb-3 text-sm font-black">LE TUE MOSSE</h2>
+        <div className="absolute bottom-5 left-0 right-0 z-30 flex items-center justify-center gap-3 px-4">
+          <button type="button" onClick={()=>setShowMoves(v=>!v)} className="min-w-24 rounded-2xl border border-violet-200/40 bg-violet-700/90 px-5 py-3 text-sm font-black shadow-xl">⚔️ LOTTA</button>
+          <div className="relative"><button type="button" onClick={()=>setShowInfoMenu(v=>!v)} className="h-12 w-12 rounded-2xl border border-cyan-100/40 bg-slate-900/90 text-xl shadow-xl" aria-label="Informazioni">ℹ️</button>
+            {showInfoMenu&&<div className="absolute bottom-14 left-1/2 z-50 w-48 -translate-x-1/2 rounded-2xl border border-white/15 bg-slate-950/95 p-2 shadow-2xl">
+              <button onClick={()=>{setShowInfoMenu(false);setShowAffinity(true);}} className="w-full rounded-xl px-3 py-3 text-left text-sm font-bold hover:bg-white/10">📊 Affinità</button>
+              <button onClick={()=>{setShowInfoMenu(false);setShowLog(true);}} className="w-full rounded-xl px-3 py-3 text-left text-sm font-bold hover:bg-white/10">📜 Log</button>
+              <button onClick={()=>{setShowInfoMenu(false);setShowRoster(true);}} className="w-full rounded-xl px-3 py-3 text-left text-sm font-bold hover:bg-white/10">🔎 Sognatori</button>
+            </div>}
+          </div>
+          <button type="button" onClick={()=>setConfirmAbandon(true)} className="h-12 w-12 rounded-2xl border border-rose-200/40 bg-rose-700/90 text-xl shadow-xl" aria-label="Abbandona">🏳️</button>
+        </div>
+        {showMoves&&room.status==="battle"&&<section className="absolute inset-x-0 bottom-0 z-40 max-h-[78dvh] overflow-y-auto rounded-t-3xl border-t border-violet-200/30 bg-slate-950/95 p-4 pb-24 shadow-2xl">
+          <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-black tracking-wider">LOTTA · LE TUE MOSSE</h2><button onClick={()=>setShowMoves(false)} className="rounded-lg bg-white/10 px-3 py-2 text-xs font-bold">CHIUDI ✕</button></div>
           {myActors.length===0&&<p className="text-xs text-slate-400">In attesa della prossima azione o di una sostituzione.</p>}
           <div className="grid gap-3 md:grid-cols-2">{myActors.map(actor=>{
             const submitted=mySubmitted[actor.id];
@@ -397,7 +408,7 @@ export default function DreamClash() {
           })}</div>
           <p className="mt-3 text-center text-[10px] text-slate-500">Le mosse vengono risolte dal server quando entrambe le squadre hanno confermato.</p>
         </section>}
-        {room.status==="resolving"&&<div className="mt-4 rounded-xl bg-violet-500/10 p-4 text-center text-sm text-violet-200 animate-pulse">Risoluzione del turno…</div>}
+        {room.status==="resolving"&&<div className="absolute top-4 left-1/2 z-30 -translate-x-1/2 rounded-xl bg-violet-950/90 px-4 py-2 text-xs font-bold text-violet-100 shadow-xl">Risoluzione del turno…</div>}
       </div>}
     </div>
     {confirmAbandon&&<div className="fixed inset-0 z-[510] grid place-items-center bg-black/85 p-4"><div className="w-full max-w-sm rounded-2xl border border-rose-300/30 bg-slate-950 p-5"><div className="text-3xl">🏳️</div><h2 className="mt-2 text-lg font-black">Abbandonare la partita?</h2><p className="my-3 text-xs leading-5 text-slate-400">La tua squadra perderà per forfait e gli avversari riceveranno la vittoria.</p><div className="flex gap-2"><button onClick={leaveRoom} disabled={busy} className="flex-1 rounded-xl bg-rose-600 px-3 py-3 text-xs font-black">CONFERMA</button><button onClick={()=>setConfirmAbandon(false)} className="flex-1 rounded-xl bg-white/10 px-3 py-3 text-xs font-bold">ANNULLA</button></div></div></div>}
