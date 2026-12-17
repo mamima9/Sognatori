@@ -194,7 +194,7 @@ begin
  if v_ready and exists(
    select 1 from jsonb_array_elements_text(v_state->v_active_key) a
    join jsonb_array_elements(v_team) knocked on knocked->>'id'=a.value
-   where coalesce((knocked->>'fainted')::boolean,false) or coalesce((knocked->>'hp')::integer,0)<=0
+   where (coalesce((knocked->>'fainted')::boolean,false) or coalesce((knocked->>'hp')::integer,0)<=0)
      and exists(select 1 from jsonb_array_elements(v_team) reserve
        where not coalesce((reserve->>'fainted')::boolean,false) and coalesce((reserve->>'hp')::integer,0)>0
          and not exists(select 1 from jsonb_array_elements_text(v_state->v_active_key) active where active.value=reserve->>'id'))
@@ -211,7 +211,7 @@ begin
    if v_ready and exists(
      select 1 from jsonb_array_elements_text(v_state->v_other_active_key) a
      join jsonb_array_elements(v_opp) knocked on knocked->>'id'=a.value
-     where coalesce((knocked->>'fainted')::boolean,false) or coalesce((knocked->>'hp')::integer,0)<=0
+     where (coalesce((knocked->>'fainted')::boolean,false) or coalesce((knocked->>'hp')::integer,0)<=0)
        and exists(select 1 from jsonb_array_elements(v_opp) reserve
          where not coalesce((reserve->>'fainted')::boolean,false) and coalesce((reserve->>'hp')::integer,0)>0
            and not exists(select 1 from jsonb_array_elements_text(v_state->v_other_active_key) active where active.value=reserve->>'id'))
