@@ -33,7 +33,7 @@ function FighterCard({ fighter, active = false, side = "alpha", onClick, disable
   );
 }
 
-function TeamLineup({ title, team, activeIds, color = "violet" }) {
+function TeamLineup({ title, team, activeIds, color = "violet", displayHp = null }) {
   const active = (activeIds || []).map((id) => team.find((s) => s.id === id)).filter(Boolean);
   const bench = team.filter((s) => !activeIds?.includes(s.id));
   const border = color === "rose" ? "border-rose-400/30" : "border-emerald-400/30";
@@ -44,13 +44,17 @@ function TeamLineup({ title, team, activeIds, color = "violet" }) {
         <span className="text-[10px] text-slate-400">Titolari {active.length}/2</span>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        {active.map((s) => <div key={s.id} className="rounded-xl bg-white/5 p-2">
-          <div className="flex items-center gap-2">
-            <img src={s.img} alt="" className="h-10 w-10 object-contain" />
-            <div className="min-w-0 flex-1"><div className="truncate text-xs font-bold">{nameOf(s)}</div><div className="text-[10px] text-slate-400">{Math.max(0,Number(s.hp)||0)}/{s.maxHp||20} HP</div></div>
-          </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/40"><div className="h-full rounded-full bg-emerald-400" style={{width:`${Math.max(0,Math.min(100,(Number(s.hp)||0)/(Number(s.maxHp)||20)*100))}%`}}/></div>
-        </div>)}
+        {active.map((s) => {
+          const hp = Math.max(0, Number(displayHp?.[s.id] ?? s.hp) || 0);
+          const maxHp = Number(s.maxHp) || 20;
+          return <div key={s.id} className="rounded-xl bg-white/5 p-2">
+            <div className="flex items-center gap-2">
+              <img src={s.img} alt="" className="h-10 w-10 object-contain" />
+              <div className="min-w-0 flex-1"><div className="truncate text-xs font-bold">{nameOf(s)}</div><div className="text-[10px] text-slate-400">{hp}/{maxHp} HP</div></div>
+            </div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/40"><div className="h-full rounded-full bg-emerald-400 transition-all duration-500" style={{width: Math.max(0, Math.min(100, hp / maxHp * 100)) + "%"}}/></div>
+          </div>;
+        })}
       </div>
       {bench.length>0&&<div className="mt-2 flex flex-wrap gap-1">{bench.map(s=><span key={s.id} className="rounded-md bg-white/5 px-2 py-1 text-[10px] text-slate-400">{nameOf(s)} · panchina</span>)}</div>}
     </section>
@@ -110,6 +114,7 @@ export default function DreamClash() {
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
   const turnAnimating=room?.status==="battle"&&visibleFrame<turnFrames.length;
   const currentTurnMessage=turnFrames[visibleFrame]?.text||"";
+  const displayHp=turnFrames.length?turnFrames[Math.min(visibleFrame,turnFrames.length-1)]?.hp:null;
   const sideHasUnfilledKo=(team,activeIds)=>activeIds.some(id=>{
     const actor=team.find(s=>s.id===id);
     return actor&&!alive(actor)&&team.some(s=>alive(s)&&!activeIds.includes(s.id));
@@ -291,7 +296,7 @@ export default function DreamClash() {
           <div className="relative z-10 flex justify-around">{betaActive.map(id=>betaTeam.find(s=>s.id===id)).filter(Boolean).map(s=><BattlePokemon key={s.id} s={s} side="enemy" cinematic useAdventureModel faceOpponent/>)}</div>
           <div className="relative z-10 flex justify-around">{alphaActive.map(id=>alphaTeam.find(s=>s.id===id)).filter(Boolean).map(s=><BattlePokemon key={s.id} s={s} side="player" cinematic useAdventureModel faceOpponent/>)}</div>
         </div>
-        <div className="grid gap-3 md:grid-cols-2"><TeamLineup title="ALPHA" team={alphaTeam} activeIds={alphaActive} color="violet"/><TeamLineup title="BETA" team={betaTeam} activeIds={betaActive} color="rose"/></div>
+        <div className="grid gap-3 md:grid-cols-2"><TeamLineup title="ALPHA" team={alphaTeam} activeIds={alphaActive} color="violet" displayHp={displayHp}/><TeamLineup title="BETA" team={betaTeam} activeIds={betaActive} color="rose" displayHp={displayHp}/></div>
         {room.status==="battle"&&<section className="mt-4 rounded-2xl border border-white/10 bg-slate-950/70 p-4">
           <h2 className="mb-3 text-sm font-black">LE TUE MOSSE</h2>
           {myActors.length===0&&<p className="text-xs text-slate-400">In attesa della prossima azione o di una sostituzione.</p>}
