@@ -327,7 +327,7 @@ Deno.serve(async (req) => {
       const activeEnemyTeam = activeEnemyIds.map((id) => enemyTeam.find((s) => s.id === id)).filter(Boolean);
       if (activePlayerTeam.length !== 2 || activeEnemyTeam.length !== 2) throw new Error("DREAM_CLASH_REQUIRES_TWO_ACTIVE_PER_SIDE");
 
-      const state = {
+      const state: any = {
         version: 1, mode: room.mode, enemy_is_cpu: enemyIsCpu,
         turn: 1, revision: 1,
         player_team: playerTeam, enemy_team: enemyTeam,
