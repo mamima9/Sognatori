@@ -128,6 +128,7 @@ export default function UnifiedAvventura3D() {
   const [houseInterior, setHouseInterior] = useState(null);
   const [arabniteAlbumOpen, setArabniteAlbumOpen] = useState(false);
   const [residentQuestDialog, setResidentQuestDialog] = useState(null);
+  const [savedSlots, setSavedSlots] = useState([]);
   const hydratedSessionRef = useRef(null);
   const announcedInfameDrawRef = useRef(null);
   const citySessionRef = useRef(null);
@@ -164,6 +165,20 @@ export default function UnifiedAvventura3D() {
   useEffect(() => {
     if (user?.id) void refreshTorsoGraffiti();
   }, [user?.id, refreshTorsoGraffiti]);
+
+  const refreshSaveSlots = useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      const result = await worldSession.listSaveGames();
+      setSavedSlots(Array.isArray(result) ? result : []);
+    } catch (saveError) {
+      setError(saveError?.message || "Salvataggi non disponibili.");
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (user?.id) void refreshSaveSlots();
+  }, [user?.id, refreshSaveSlots]);
 
   const refreshSession = useCallback(async () => {
     if (!sessionId || !user?.id) return;
@@ -336,6 +351,21 @@ export default function UnifiedAvventura3D() {
 
   const adventureMenuContent=(
     <div style={{display:"grid",gap:12,color:"#fff4df"}}>
+      <details open style={{border:"1px solid #d6b77a88",borderRadius:13,background:"#d6b77a10",overflow:"hidden"}}>
+        <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>💾 SALVA PARTITA · 5 SLOT</summary>
+        <div style={{padding:"0 14px 14px",display:"grid",gridTemplateColumns:"repeat(5,minmax(0,1fr))",gap:7}}>
+          {[1,2,3,4,5].map((slotNumber) => {
+            const saved = savedSlots.find((slot) => slot.slot_number === slotNumber);
+            return <button key={slotNumber} type="button" onClick={() => handleSaveGame(slotNumber)} disabled={busy}
+              style={{minWidth:0,padding:"10px 4px",borderRadius:10,border:"1px solid "+(saved?"#d6b77a88":"#ffffff25"),background:saved?"#d6b77a20":"#ffffff08",color:TEXT,fontWeight:900,fontSize:11,cursor:busy?"wait":"pointer"}}>
+              <span style={{display:"block",fontSize:17,marginBottom:3}}>{saved?"💾":"＋"}</span>
+              SLOT {slotNumber}
+              <span style={{display:"block",fontSize:8,color:MUTED,marginTop:4}}>{saved?"SOVRASCRIVI":"VUOTO"}</span>
+            </button>;
+          })}
+        </div>
+        <p style={{margin:"0 14px 12px",fontSize:10,lineHeight:1.5,color:MUTED}}>Il salvataggio include il mondo condiviso, i progressi della squadra e le posizioni di tutti i giocatori.</p>
+      </details>
       <details style={{border:"1px solid #d6b77a55",borderRadius:13,background:"#ffffff08",overflow:"hidden"}}>
         <summary style={{cursor:"pointer",padding:"13px 14px",fontSize:12,fontWeight:950,letterSpacing:1.2,color:"#f2cb83"}}>🎨 GRAFFITI DI TORSO · {torsoGraffitiProgress.count}/13{torsoGraffitiProgress.torsoUnlocked?" · #65 SBLOCCATO":""}</summary>
         <div style={{padding:"0 14px 14px",display:"grid",gap:9}}>
@@ -471,6 +501,39 @@ export default function UnifiedAvventura3D() {
     playerName: getPlayerName(user),
     characterId: selectedCharacter,
   }));
+
+  const handleSaveGame = async (slotNumber) => {
+    if (!sessionId || !isPlaying) return;
+    if (savedSlots.some((slot) => slot.slot_number === slotNumber)
+      && !window.confirm("Sovrascrivere lo slot " + slotNumber + " con lo stato attuale del mondo?")) return;
+    setBusy(true);
+    setError("");
+    try {
+      await worldSession.saveGame(slotNumber);
+      await refreshSaveSlots();
+      setAbilityToast("Partita salvata nello slot " + slotNumber + "!");
+    } catch (saveError) {
+      setError(saveError?.message || "Non è stato possibile salvare la partita.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLoadGame = async (slotNumber) => {
+    setBusy(true);
+    setError("");
+    try {
+      const restoredSessionId = await worldSession.loadSaveGame(slotNumber);
+      hydratedSessionRef.current = null;
+      setSession(null);
+      setPlayers([]);
+      setSessionId(restoredSessionId);
+    } catch (loadError) {
+      setError(loadError?.message || "Non è stato possibile caricare la partita.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const toggleReady = () => runSessionAction(() => worldSession.setReady(sessionId, !me?.ready));
   const startSession = () => runSessionAction(() => worldSession.startSession(sessionId));
@@ -899,6 +962,25 @@ export default function UnifiedAvventura3D() {
             </div>
           </section>
         )}
+
+        <section style={{ ...panelStyle, marginTop: 16 }}>
+          <div style={{ color: GOLD, fontSize: 13, fontWeight: 950, letterSpacing: 2 }}>💾 / CARICA PARTITA</div>
+          <p style={{ color: MUTED, fontSize: 12, lineHeight: 1.55, margin: "8px 0 14px" }}>Le partite salvate sono condivise con gli altri partecipanti del mondo. Puoi riprendere da qualsiasi dispositivo accedendo al tuo account.</p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 9 }}>
+            {[1,2,3,4,5].map((slotNumber) => {
+              const saved = savedSlots.find((slot) => slot.slot_number === slotNumber);
+              return <div key={slotNumber} style={{ border: "1px solid "+(saved?"#d6b77a77":"#ffffff20"), borderRadius: 12, background: saved?"#d6b77a12":"#ffffff06", padding: 11, minWidth: 0 }}>
+                <div style={{ color: GOLD, fontSize: 11, fontWeight: 950 }}>SLOT {slotNumber}</div>
+                <div style={{ color: saved?TEXT:MUTED, fontSize: 12, fontWeight: 850, marginTop: 6, overflowWrap: "anywhere" }}>{saved?.title || "Slot vuoto"}</div>
+                <div style={{ color: MUTED, fontSize: 10, marginTop: 5 }}>{saved ? (saved.player_count || 1)+" giocatori · "+new Date(saved.saved_at).toLocaleString("it-IT") : "Nessun salvataggio"}</div>
+                <button type="button" onClick={() => handleLoadGame(slotNumber)} disabled={!saved || busy}
+                  style={{ ...buttonStyle, width: "100%", marginTop: 10, padding: "9px 7px", fontSize: 10, opacity: saved && !busy ? 1 : .45, cursor: saved && !busy ? "pointer" : "not-allowed" }}>
+                  {busy ? "ATTENDI…" : "CARICA"}
+                </button>
+              </div>;
+            })}
+          </div>
+        </section>
 
         {error && (
           <div role="alert" style={{ marginTop: 16, background: "#632f2b", border: "1px solid #d98b7d", borderRadius: 12, color: "#fff1e9", padding: 12, lineHeight: 1.5 }}>
