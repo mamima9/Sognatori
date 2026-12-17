@@ -3,7 +3,7 @@
 
 create table if not exists public.dream_clash_rooms (
   id uuid primary key default gen_random_uuid(),
-  mode text not null check (mode in ('2vcpu','2v1','2v2')),
+  mode text not null check (mode in ('1vcpu','2vcpu','2v1','2v2')),
   room_code text unique,
   status text not null default 'waiting' check (status in ('waiting','team_selection','active_selection','battle_ready','battle','resolving','won','lost','cancelled')),
   created_by uuid not null references auth.users(id),
@@ -47,10 +47,11 @@ returns jsonb language plpgsql security definer set search_path=public,pg_temp a
 declare v_user uuid:=auth.uid(); v_room public.dream_clash_rooms; v_code text:=nullif(upper(trim(coalesce(p_room_code,''))),'');
 begin
  if v_user is null then raise exception 'AUTH_REQUIRED'; end if;
- if p_mode not in ('2vcpu','2v1','2v2') then raise exception 'INVALID_DREAM_CLASH_MODE'; end if;
+ if p_mode not in ('1vcpu','2vcpu','2v1','2v2') then raise exception 'INVALID_DREAM_CLASH_MODE'; end if;
  if v_code is not null and (length(v_code)<>6 or v_code !~ '^[A-HJ-NP-Z2-9]{6}$') then raise exception 'INVALID_ROOM_CODE'; end if;
  insert into public.dream_clash_rooms(mode,room_code,created_by) values(p_mode,v_code,v_user) returning * into v_room;
  insert into public.dream_clash_players(room_id,user_id,side) values(v_room.id,v_user,'alpha');
+ if p_mode='1vcpu' then update public.dream_clash_rooms set status='team_selection',updated_at=now() where id=v_room.id; v_room.status:='team_selection'; end if;
  return jsonb_build_object('ok',true,'room_id',v_room.id,'room_code',v_room.room_code,'side','alpha','status',v_room.status);
 end; $$;
 
@@ -66,7 +67,7 @@ begin
  end if;
  if v_room.status<>'waiting' then raise exception 'ROOM_NOT_FOUND_OR_STARTED'; end if;
  select count(*),count(*) filter(where side='alpha'),count(*) filter(where side='beta') into v_count,v_alpha_count,v_beta_count from public.dream_clash_players where room_id=v_room.id;
- v_max:=case v_room.mode when '2vcpu' then 2 when '2v1' then 3 else 4 end;
+ v_max:=case v_room.mode when '1vcpu' then 1 when '2vcpu' then 2 when '2v1' then 3 else 4 end;
  if v_count>=v_max then raise exception 'ROOM_FULL'; end if;
  v_side:=case when v_room.mode='2vcpu' then 'alpha' when v_alpha_count<2 then 'alpha' else 'beta' end;
  insert into public.dream_clash_players(room_id,user_id,side) values(v_room.id,v_user,v_side);
