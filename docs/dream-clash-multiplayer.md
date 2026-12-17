@@ -4,7 +4,8 @@ Dream Clash is an independent online battle mode. It does not read or write Adve
 
 ## Supported formats
 
-- **2 vs CPU**: two human players on Alpha, two Sognatori each; the CPU controls Beta.
+- **Solo vs CPU**: one human player selects four Sognatori; two are active and two are reserves. This is a private solo session, not public matchmaking.
+- **Co-op vs CPU**: two human players on Alpha, two Sognatori each; the CPU controls Beta.
 - **2 vs 1**: two human players on Alpha (two Sognatori each) against one human player on Beta (four Sognatori).
 - **2 vs 2**: two human players on each side; each player selects two Sognatori.
 
