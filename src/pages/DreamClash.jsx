@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER_AVVENTURA } from "@/lib/sognatoriData";
 import BattlePokemon from "@/components/game/BattlePokemon";
+import TypeChartTable from "@/components/game/TypeChartTable";
 
 const MODES = [
   { id: "2vcpu", title: "2 vs CPU", subtitle: "Due giocatori contro una squadra controllata dall'IA", players: "2 giocatori" },
@@ -70,6 +71,9 @@ export default function DreamClash() {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [showLog,setShowLog] = useState(false);
+  const [showAffinity,setShowAffinity] = useState(false);
+  const [showRoster,setShowRoster] = useState(false);
+  const [confirmAbandon,setConfirmAbandon] = useState(false);
   const startRef=useRef(false),resolveRef=useRef(false),mountedRef=useRef(true);
 
   const roster=useMemo(()=>[...(ROSTER_AVVENTURA||[])].filter((s)=>s?.id&&!s.preferNonCombat&&!s.dataPending),[]);
@@ -249,7 +253,7 @@ export default function DreamClash() {
       </section>}
 
       {screen==="battle"&&room&&isBattle&&<div className="mx-auto max-w-6xl">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><div className="text-[10px] font-black tracking-[.3em] text-fuchsia-300">DREAM CLASH · TURNO {battle.turn||1}</div><h1 className="text-2xl font-black">{room.status==="won"||room.status==="lost"?(mySide==="alpha"?(room.status==="won"?"VITTORIA!":"SCONFITTA"):(room.status==="won"?"SCONFITTA":"VITTORIA!")):"BATTAGLIA IN CORSO"}</h1></div><div className="flex gap-2"><button onClick={()=>setShowLog(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">📜 LOG</button><button onClick={leaveRoom} className="rounded-lg border border-white/15 px-3 py-2 text-xs">ESCI</button></div></div>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><div className="text-[10px] font-black tracking-[.3em] text-fuchsia-300">DREAM CLASH · TURNO {battle.turn||1}</div><h1 className="text-2xl font-black">{room.status==="won"||room.status==="lost"?(mySide==="alpha"?(room.status==="won"?"VITTORIA!":"SCONFITTA"):(room.status==="won"?"SCONFITTA":"VITTORIA!")):"BATTAGLIA IN CORSO"}</h1></div><div className="flex flex-wrap gap-2"><button onClick={()=>setShowAffinity(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">📊 AFFINITÀ</button><button onClick={()=>setShowLog(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">📜 LOG</button><button onClick={()=>setShowRoster(true)} className="rounded-lg bg-white/10 px-3 py-2 text-xs">🔎 SOGNATORI</button><button onClick={()=>setConfirmAbandon(true)} className="rounded-lg border border-rose-300/30 bg-rose-500/10 px-3 py-2 text-xs">🏳️ ABBANDONA</button></div></div>
         <div className="relative my-4 grid min-h-[240px] grid-cols-2 items-center gap-2 overflow-hidden rounded-3xl border border-violet-300/15 bg-[radial-gradient(ellipse_at_50%_50%,#312e81_0%,#0f172a_68%)] px-2 py-4 sm:min-h-[340px] sm:px-8">
           <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"/>
           <div className="relative z-10 flex justify-around">{betaActive.map(id=>betaTeam.find(s=>s.id===id)).filter(Boolean).map(s=><BattlePokemon key={s.id} s={s} side="enemy" cinematic useAdventureModel faceOpponent/>)}</div>
@@ -275,6 +279,9 @@ export default function DreamClash() {
         {room.status==="resolving"&&<div className="mt-4 rounded-xl bg-violet-500/10 p-4 text-center text-sm text-violet-200 animate-pulse">Risoluzione del turno…</div>}
       </div>}
     </div>
+    {confirmAbandon&&<div className="fixed inset-0 z-[510] grid place-items-center bg-black/85 p-4"><div className="w-full max-w-sm rounded-2xl border border-rose-300/30 bg-slate-950 p-5"><div className="text-3xl">🏳️</div><h2 className="mt-2 text-lg font-black">Abbandonare la partita?</h2><p className="my-3 text-xs leading-5 text-slate-400">La tua squadra perderà per forfait e gli avversari riceveranno la vittoria.</p><div className="flex gap-2"><button onClick={leaveRoom} disabled={busy} className="flex-1 rounded-xl bg-rose-600 px-3 py-3 text-xs font-black">CONFERMA</button><button onClick={()=>setConfirmAbandon(false)} className="flex-1 rounded-xl bg-white/10 px-3 py-3 text-xs font-bold">ANNULLA</button></div></div></div>}
+    {showAffinity&&<div className="fixed inset-0 z-[500] grid place-items-center bg-black/85 p-3" onClick={()=>setShowAffinity(false)}><div className="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-violet-300/30 bg-slate-950 p-4" onClick={e=>e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><h2 className="font-black">TABELLA DELLE AFFINITÀ</h2><button onClick={()=>setShowAffinity(false)}>✕</button></div><TypeChartTable/></div></div>}
+    {showRoster&&<div className="fixed inset-0 z-[500] grid place-items-center bg-black/85 p-3" onClick={()=>setShowRoster(false)}><div className="max-h-[88vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-violet-300/30 bg-slate-950 p-4" onClick={e=>e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><h2 className="font-black">SOGNATORI DELLA PARTITA</h2><button onClick={()=>setShowRoster(false)}>✕</button></div><div className="grid gap-4 sm:grid-cols-2"><section><h3 className="mb-2 text-xs font-black tracking-widest text-emerald-300">ALPHA</h3><div className="grid grid-cols-2 gap-2">{alphaTeam.map(s=><div key={s.id} className="rounded-xl bg-white/5 p-2"><img src={s.img} alt={nameOf(s)} className="mx-auto h-20 w-20 object-contain"/><div className="text-xs font-bold">{nameOf(s)}</div><div className="text-[10px] text-slate-400">{s.tipo||s.fazione} · ATT {s.att} · DIF {s.dif} · VEL {s.vel}</div><div className="text-[10px] text-slate-300">{s.abil||"Abilità"}: {s.abilDesc||s.abil2Desc||"—"}</div></div>)}</div></section><section><h3 className="mb-2 text-xs font-black tracking-widest text-rose-300">BETA</h3><div className="grid grid-cols-2 gap-2">{betaTeam.map(s=><div key={s.id} className="rounded-xl bg-white/5 p-2"><img src={s.img} alt={nameOf(s)} className="mx-auto h-20 w-20 object-contain"/><div className="text-xs font-bold">{nameOf(s)}</div><div className="text-[10px] text-slate-400">{s.tipo||s.fazione} · ATT {s.att} · DIF {s.dif} · VEL {s.vel}</div><div className="text-[10px] text-slate-300">{s.abil||"Abilità"}: {s.abilDesc||s.abil2Desc||"—"}</div></div>)}</div></section></div></div></div>}
     {showLog&&<div className="fixed inset-0 z-[500] grid place-items-center bg-black/80 p-4" onClick={()=>setShowLog(false)}><div className="max-h-[80vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-violet-300/30 bg-slate-950 p-4" onClick={e=>e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><h2 className="font-black">LOG COMPLETO</h2><button onClick={()=>setShowLog(false)}>✕</button></div><div className="space-y-2">{allLog.map((line,i)=><div key={i} className="rounded-lg bg-white/5 p-2 text-xs text-slate-200">{line}</div>)}</div></div></div>}
   </main>;
 }
