@@ -42,6 +42,7 @@ test("Dream Clash engine resolves both human sides and keeps CPU mode separate",
   assert.match(engine, /dream_clash_claim_resolution/);
   assert.match(engine, /dream_clash_commit_resolution/);
   assert.match(engine, /mode === "replace"/);
+  assert.match(engine, /action.targetId \|\| originalBench/);
 });
 
 test("Dream Clash UI exposes public/private matchmaking and team battle controls", () => {
@@ -53,4 +54,6 @@ test("Dream Clash UI exposes public/private matchmaking and team battle controls
   assert.match(page, /ATTACCA/);
   assert.match(page, /PROTEGGI/);
   assert.match(page, /CAMBIA/);
+  assert.match(page, /canResolveTurn/);
+  assert.match(page, /displayHp/);
 });
