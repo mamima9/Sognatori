@@ -413,6 +413,11 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
       {allies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="player" />)}
     </div>
 
+    {currentEvent && (() => {
+      const eventText = currentEvent.message || currentEvent.text || currentEvent.description || currentEvent.label || currentEvent.title ||
+        (currentEvent.kind === "attack" ? "ATTACCO IN CORSO" : currentEvent.kind === "switch" ? "CAMBIO IN CORSO" : currentEvent.kind === "protect" ? "PROTEZIONE ATTIVA" : "");
+      return eventText ? <div key={eventKey || eventText} style={{ position: "absolute", top: "calc(max(12px, env(safe-area-inset-top)) + 58px)", left: "50%", transform: "translateX(-50%)", width: "min(72%,440px)", padding: "7px 12px", borderRadius: 10, background: "linear-gradient(135deg,rgba(37,34,65,.94),rgba(92,54,112,.92))", border: "1px solid rgba(255,224,166,.9)", boxShadow: "0 4px 16px #18213c88", color: "#fff8e9", textAlign: "center", fontSize: mobile ? 11 : 13, lineHeight: 1.3, fontWeight: 800, letterSpacing: ".02em", pointerEvents: "none", zIndex: 3 }}>{eventText}</div> : null;
+    })()}
     {loading && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#f2c18a", fontSize: 11, fontWeight: 900, letterSpacing: 2, background: "#100b0dcc" }}>PREPARAZIONE ARENA…</div>}
     {!loading && failedIds.length > 0 && <div style={{ position: "absolute", top: 35, left: 8, right: 8, textAlign: "center", color: "#ffd1b9", fontSize: 10, background: "#4b1718dd", padding: 6, borderRadius: 7 }}>Alcuni GLB non sono disponibili: controlla il registro modelli.</div>}
   </div>;
