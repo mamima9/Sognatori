@@ -21,8 +21,14 @@ function makeArena(scene) {
   const marble=new THREE.MeshStandardMaterial({color:"#e8dfce",roughness:.34,metalness:.18});
   const marbleDark=new THREE.MeshStandardMaterial({color:"#9f927e",roughness:.48,metalness:.25});
   const gold=new THREE.MeshStandardMaterial({color:"#e5b95c",roughness:.28,metalness:.72});
-  const cloudMats=["#ffb8d2","#d7a8ff","#8edcff","#9df2c7","#ffc18f","#fff08a","#aebdff"].map(color=>new THREE.MeshStandardMaterial({color,roughness:1,transparent:true,opacity:.82}));
-  const skyGlow=new THREE.MeshBasicMaterial({color:"#fff0c9"});
+  const cloudMats=["#e34b4b","#287fe8","#237a45","#f2d34f","#292c31","#d8b88b","#8b63d7","#89939b","#91633d","#f2f6fa","#e5b9ae"].map(color=>new THREE.MeshBasicMaterial({color,transparent:true,opacity:.96,depthWrite:false}));
+  const hemi=new THREE.HemisphereLight("#fff5df","#7886b5",1.9);
+  scene.add(hemi);
+  const sun=new THREE.DirectionalLight("#fff0cf",1.65);sun.position.set(-7,16,8);scene.add(sun);
+  const moon=new THREE.DirectionalLight("#9bbcff",0);moon.position.set(7,14,-8);scene.add(moon);
+  const moonMesh=new THREE.Mesh(new THREE.SphereGeometry(2.15,24,16),new THREE.MeshBasicMaterial({color:"#e5efff",transparent:true,opacity:0}));
+  moonMesh.position.set(0,20,-42);scene.add(moonMesh);
+  const fill=new THREE.DirectionalLight("#b5d7ff",.7);fill.position.set(8,10,-8);scene.add(fill);
   const addPedestal=(x,z,y,scale=1)=>{
     const pedestal=new THREE.Group();pedestal.position.set(x,y,z);pedestal.scale.setScalar(scale);group.add(pedestal);
     const foot=new THREE.Mesh(new THREE.CylinderGeometry(1.48,1.62,.28,12),marbleDark);foot.position.y=.14;pedestal.add(foot);
@@ -42,25 +48,40 @@ function makeArena(scene) {
   // Piedistalli riallineati alla formazione spostata a sinistra e allargati per i modelli maggiori.
   addPedestal(-4.45,5.25,0,1.12);addPedestal(.25,5.25,0,1.12);
   addPedestal(-4.45,-5.15,2.25,1.12);addPedestal(.25,-5.15,2.25,1.12);
-  // Cielo aperto: nuvole pastello sospese dietro l'arena, non attorno al pavimento.
+  // Nuvole lontane, sospese sullo sfondo: undici colori delle fazioni, a gruppi e isolate.
   const cloudOrbit=new THREE.Group();
-  cloudOrbit.position.set(0,8.5,-17);
-  group.add(cloudOrbit);
-  for(let i=0;i<126;i++){
-    const angle=i*2.399;
-    const radius=5.5+(i%9)*1.65;
-    const cloud=new THREE.Mesh(new THREE.SphereGeometry(1.25+(i%5)*.34,14,10),cloudMats[i%cloudMats.length]);
-    cloud.scale.set(1.9+(i%3)*.32,.72+(i%4)*.12,1.0+(i%2)*.22);
-    cloud.position.set(Math.cos(angle)*radius,Math.sin(angle)*4.1+((i%5)-2)*.42,((i%7)-3)*1.35);
-    cloudOrbit.add(cloud);
+  cloudOrbit.position.set(0,10,-27);
+  scene.add(cloudOrbit);
+  const factionCloudColors=cloudMats;
+  const makeCloud=(parent,color,size,x,y,z)=>{
+    const cloud=new THREE.Group();cloud.position.set(x,y,z);parent.add(cloud);
+    const puffs=[[0,0,0,1.15],[.9,.12,.08,.82],[-.82,.08,-.06,.78],[.25,.48,.02,.72],[-.25,.36,.1,.66]];
+    puffs.forEach(([px,py,pz,scale],index)=>{
+      const puff=new THREE.Mesh(new THREE.SphereGeometry(size*scale,18,14),color);
+      puff.scale.set(1.45,.78,1.0);
+      puff.position.set(px*size,py*size,pz*size);
+      cloud.add(puff);
+    });
+    return cloud;
+  };
+  for(let i=0;i<11;i++){
+    const angle=(i/11)*Math.PI*2;
+    const x=Math.cos(angle)*25;
+    const y=2.5+(i%4)*3.2;
+    const z=((i%3)-1)*3.4;
+    const size=1.35+(i%3)*.24;
+    makeCloud(cloudOrbit,factionCloudColors[i],size,x,y,z);
+    if(i%2===0) makeCloud(cloudOrbit,factionCloudColors[i],size*.72,x+(i%4-1.5)*2.1,y-1.4,z-1.1);
+    // Una nuvola singola, separata dal gruppo della stessa fazione.
+    const single=new THREE.Mesh(new THREE.SphereGeometry(size*.9,18,14),factionCloudColors[i]);
+    single.scale.set(1.65,.78,1.05);
+    single.position.set(-x*.72,y+((i%3)-1)*1.7,z-2.8);
+    cloudOrbit.add(single);
   }
   scene.background=new THREE.Color("#9ab8e9");
-  scene.fog=new THREE.Fog("#d4e2ff",25,55);
-  scene.add(new THREE.HemisphereLight("#fff5df","#7886b5",2.0));
-  const sun=new THREE.DirectionalLight("#fff0cf",1.8);sun.position.set(-7,16,8);scene.add(sun);
-  const fill=new THREE.DirectionalLight("#b5d7ff",1.05);fill.position.set(8,10,-8);scene.add(fill);
-  // Rimosso il faretto frontale concentrato per evitare la luce eccessiva sui volti.
-  return cloudOrbit;
+  scene.fog=new THREE.Fog("#d4e2ff",65,135);
+  // La luce ambientale e le due sorgenti direzionali vengono regolate a ogni turno.
+  return {cloudOrbit,sun,moon,moonMesh,hemi,fill};
 }
 const PORTAL_COLORS = {
   Demone: "#e34b4b",
@@ -97,10 +118,14 @@ function FighterTag({ fighter, side }) {
   </div>;
 }
 
-export default function TrustTrialBraciombraArena({ allies = [], enemies = [], mobile = false, fullscreen = false, currentEvent = null, eventKey = "", turnNumber = 1 }) {
+export default function TrustTrialBraciombraArena({ allies = [], enemies = [], mobile = false, fullscreen = false, currentEvent = null, eventKey = "", turnNumber = 1, isPlayingEvents = false, eventText = "" }) {
   const hostRef = useRef(null);
   const visualEventRef = useRef({ event: currentEvent, key: eventKey });
   visualEventRef.current = { event: currentEvent, key: eventKey };
+  const timeTurnRef = useRef(turnNumber);
+  timeTurnRef.current = turnNumber;
+  const eventDisplayRef = useRef({ isPlayingEvents, eventText });
+  eventDisplayRef.current = { isPlayingEvents, eventText };
   const [failedIds, setFailedIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const allFighters = [...allies.map((fighter) => ({ fighter, side: "player" })), ...enemies.map((fighter) => ({ fighter, side: "enemy" }))].filter((entry) => entry.fighter);
@@ -120,7 +145,8 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     // Inquadra entrambe le coppie anche sugli schermi stretti.
     camera.position.set(0, mobile ? 15.5 : 12.5, mobile ? 27 : 23);
     camera.lookAt(0, 2.2, 0);
-    const cloudOrbit = makeArena(scene);
+    const sky = makeArena(scene);
+    const {cloudOrbit,sun,moon,moonMesh,hemi,fill} = sky;
     const fightersGroup = new THREE.Group();
     scene.add(fightersGroup);
     const effectsGroup = new THREE.Group();
@@ -316,8 +342,31 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         if (cancelled || !renderer) return;
         const elapsed = clock.getElapsedTime();
         animationElapsed = elapsed;
-        // Le nuvole colorate attraversano lentamente tutto il cielo dietro l'arena.
-        if (cloudOrbit) cloudOrbit.rotation.y = elapsed * 0.035;
+        // Il tempo avanza di un'ora per turno: il primo turno inizia alle 08:00.
+        const hour = ((7 + Math.max(1, Number(timeTurnRef.current) || 1)) % 24);
+        const daylight = THREE.MathUtils.clamp(Math.sin(((hour - 6) / 12) * Math.PI), 0, 1);
+        const twilight = Math.max(
+          THREE.MathUtils.clamp(1 - Math.abs(hour - 6) / 2.4, 0, 1),
+          THREE.MathUtils.clamp(1 - Math.abs(hour - 18) / 2.4, 0, 1)
+        );
+        const night = 1 - daylight;
+        const skyColor = new THREE.Color("#101a38")
+          .lerp(new THREE.Color("#f2a17b"), twilight)
+          .lerp(new THREE.Color("#91c8f2"), daylight);
+        scene.background.copy(skyColor);
+        if(scene.fog) scene.fog.color.copy(skyColor);
+        hemi.intensity = 0.48 + daylight * 1.62 + twilight * 0.28;
+        sun.intensity = 0.08 + daylight * 1.85 + twilight * 0.42;
+        moon.intensity = 0.12 + night * 1.05;
+        fill.intensity = 0.28 + daylight * 0.62 + night * 0.24;
+        const solarAngle = ((hour - 6) / 24) * Math.PI * 2;
+        sun.position.set(Math.cos(solarAngle) * 38, Math.sin(solarAngle) * 34, -24);
+        moon.position.copy(sun.position).multiplyScalar(-1);
+        moonMesh.position.set(-sun.position.x * 0.78, -sun.position.y * 0.78 + 5, -42);
+        moonMesh.material.opacity = THREE.MathUtils.clamp(night * 1.15, 0, 0.96);
+        moonMesh.visible = night > 0.12;
+        // Nuvole definite e distanti: movimento lento, senza invadere il campo.
+        if (cloudOrbit) cloudOrbit.rotation.y = elapsed * 0.006;
         const visual = visualEventRef.current || {};
         const visualEvent = visual.event;
         const visualKey = visual.key || "";
@@ -475,7 +524,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
       {allies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="player" />)}
     </div>
 
-    <div style={{ position: "absolute", top: "calc(max(12px, env(safe-area-inset-top)) + 58px)", left: "50%", transform: "translateX(-50%)", minWidth: 112, padding: "5px 16px", borderRadius: 999, background: "linear-gradient(135deg,rgba(29,43,66,.94),rgba(72,79,119,.94))", border: "1px solid rgba(255,224,166,.82)", boxShadow: "0 4px 16px #18213c88", color: "#fff8e9", textAlign: "center", fontSize: mobile ? 11 : 13, lineHeight: 1.25, fontWeight: 900, letterSpacing: ".08em", pointerEvents: "none", zIndex: 3 }}>TURNO {Math.max(1,Number(turnNumber)||1)}</div>
+    <div style={{ position: "absolute", top: "calc(max(12px, env(safe-area-inset-top)) + 58px)", left: "50%", transform: "translateX(-50%)", width: "min(76%,520px)", minHeight: 29, padding: "5px 12px", borderRadius: 999, background: "linear-gradient(135deg,rgba(29,43,66,.94),rgba(72,79,119,.94))", border: "1px solid rgba(255,224,166,.82)", boxShadow: "0 4px 16px #18213c88", color: "#fff8e9", textAlign: "center", fontSize: mobile ? 10 : 12, lineHeight: 1.25, fontWeight: 900, letterSpacing: ".04em", pointerEvents: "none", zIndex: 3, display: "grid", placeItems: "center", opacity: eventDisplayRef.current.isPlayingEvents ? 1 : 0.96 }}>{eventDisplayRef.current.isPlayingEvents ? (eventDisplayRef.current.eventText || "") : "TURNO " + Math.max(1,Number(turnNumber)||1)}</div>
     {loading && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#f2c18a", fontSize: 11, fontWeight: 900, letterSpacing: 2, background: "#100b0dcc" }}>PREPARAZIONE ARENA…</div>}
     {!loading && failedIds.length > 0 && <div style={{ position: "absolute", top: 35, left: 8, right: 8, textAlign: "center", color: "#ffd1b9", fontSize: 10, background: "#4b1718dd", padding: 6, borderRadius: 7 }}>Alcuni GLB non sono disponibili: controlla il registro modelli.</div>}
   </div>;
