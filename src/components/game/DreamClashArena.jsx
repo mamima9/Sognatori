@@ -362,6 +362,9 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
       return undefined;
     }
     let fightersReady = false;
+    // Serializza gli aggiornamenti della formazione: due switch ravvicinati
+    // non devono avviare due caricamenti GLB concorrenti per lo stesso slot.
+    let syncQueue = Promise.resolve();
     const syncFighters = async (entries) => {
       const wanted = new Set(entries.map(({fighter}) => fighter.id));
       for (let i=loadedModels.length-1;i>=0;i--) {
@@ -381,6 +384,12 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
                   if (!isAdventureGLBCharacter(id)) throw new Error("GLB non configurato: " + id);
                   const model = await loadAdventureGLBModel(id, { targetHeight: mobile ? 4.5 : 5.0 });
                   if (cancelled) { disposeObject(model); return; }
+                  // Un controllo finale evita duplicati anche se una sincronizzazione
+                  // precedente aveva già completato il caricamento dello stesso Sognatore.
+                  if (loadedModels.some((existing) => existing.userData.fighterId === fighter.id)) {
+                    disposeObject(model);
+                    return;
+                  }
                   const isAlly = side === "player";
                   const sideIndex = entries.slice(0, index).filter((entry) => entry.side === side).length;
                   // Due coppie leggibili e simmetriche: nessun modello ai margini o sovrapposto.
@@ -479,10 +488,16 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
       }));
       return failed;
     };
-    syncFightersRef.current = async (entries) => {
+    syncFightersRef.current = (entries) => {
       if (!fightersReady) return;
-      const failed = await syncFighters(entries);
-      setFailedIds(failed);
+      const snapshot = entries.map((entry) => ({ ...entry }));
+      syncQueue = syncQueue.then(async () => {
+        if (cancelled) return;
+        const failed = await syncFighters(snapshot);
+        if (!cancelled) setFailedIds(failed);
+      }).catch((error) => {
+        console.warn("Arena 3D: sincronizzazione switch non riuscita", error);
+      });
     };
     syncFighters(allFighters).then((failed) => {
       if (cancelled) return;
