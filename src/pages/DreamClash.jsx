@@ -83,6 +83,7 @@ export default function DreamClash() {
   const [showAffinity,setShowAffinity] = useState(false);
   const [showRoster,setShowRoster] = useState(false);
   const [showMoves,setShowMoves] = useState(false);
+  const [openedMovesTurn,setOpenedMovesTurn] = useState(null);
   const [showInfoMenu,setShowInfoMenu] = useState(false);
   const announcedTurnRef = useRef(1);
   const [confirmAbandon,setConfirmAbandon] = useState(false);
@@ -204,14 +205,14 @@ export default function DreamClash() {
   },[roomId]);
   useEffect(()=>{setVisibleFrame(0);},[battle.turn,lastTurnLogKey]);
   useEffect(()=>{
-    if(screen!=="battle"||room?.status!=="battle"||turnAnimating)return;
+    if(screen!=="battle"||room?.status!=="battle")return;
     const turn=Number(battle.turn)||1;
-    if(turn<=announcedTurnRef.current)return;
-    announcedTurnRef.current=turn;
-    setShowMoves(false);
-    const timer=window.setTimeout(()=>setShowMoves(true),1700);
-    return()=>window.clearTimeout(timer);
-  },[screen,room?.status,battle.turn,turnAnimating]);
+    if(turn!==announcedTurnRef.current){
+      announcedTurnRef.current=turn;
+      setShowMoves(false);
+      setOpenedMovesTurn(null);
+    }
+  },[screen,room?.status,battle.turn]);
   useEffect(()=>{
     if(!turnAnimating)return;
     const timer=window.setTimeout(()=>setVisibleFrame(index=>Math.min(index+1,turnFrames.length)),4000);
@@ -356,7 +357,7 @@ export default function DreamClash() {
 
         </div>
         <div className="absolute bottom-[max(14px,env(safe-area-inset-bottom))] right-2 z-30 flex items-center gap-1.5">
-          <button type="button" onClick={()=>setShowMoves(v=>!v)} className="h-10 w-10 rounded-xl border border-violet-200/50 bg-violet-700/95 text-lg shadow-lg backdrop-blur-md" aria-label="Lotta">⚔️</button>
+          <button type="button" onClick={()=>{setOpenedMovesTurn(Number(battle.turn)||1);setShowMoves(v=>!v);}} className={`h-10 w-10 rounded-xl border border-violet-200/50 bg-violet-700/95 text-lg shadow-lg backdrop-blur-md transition-all duration-300 ${!turnAnimating&&openedMovesTurn!==(Number(battle.turn)||1)?"animate-pulse ring-4 ring-amber-300 shadow-[0_0_22px_8px_rgba(251,191,36,.75)] scale-110":"ring-0"}`} aria-label="Lotta">⚔️</button>
           <div className="relative"><button type="button" onClick={()=>setShowInfoMenu(v=>!v)} className="h-10 w-10 rounded-xl border border-cyan-100/50 bg-slate-900/95 text-lg shadow-lg backdrop-blur-md" aria-label="Informazioni">ℹ️</button>
             {showInfoMenu&&<div className="absolute bottom-12 right-0 z-50 w-48 rounded-2xl border border-white/15 bg-slate-950/95 p-2 shadow-2xl">
               <button onClick={()=>{setShowInfoMenu(false);setShowAffinity(true);}} className="w-full rounded-xl px-3 py-3 text-left text-sm font-bold hover:bg-white/10">📊 Affinità</button>
