@@ -29,8 +29,17 @@ function makeArena(scene) {
   const moonMesh=new THREE.Mesh(new THREE.SphereGeometry(2.15,24,16),new THREE.MeshBasicMaterial({color:"#e5efff",transparent:true,opacity:0}));
   moonMesh.position.set(0,20,-42);scene.add(moonMesh);
   const fill=new THREE.DirectionalLight("#b5d7ff",.7);fill.position.set(8,10,-8);scene.add(fill);
-  const addPedestal=(x,z,y,scale=1)=>{
+  const addPedestal=(x,z,y,scale=1,supportHeight=0)=>{
     const pedestal=new THREE.Group();pedestal.position.set(x,y,z);pedestal.scale.setScalar(scale);group.add(pedestal);
+    // Le piattaforme dei Custodi poggiano a terra tramite una colonna continua in marmo.
+    if(supportHeight>0){
+      const support=new THREE.Mesh(new THREE.CylinderGeometry(.66,.82,supportHeight,16),marbleDark);
+      support.position.y=-supportHeight/2-.015;pedestal.add(support);
+      const supportBase=new THREE.Mesh(new THREE.CylinderGeometry(.88,.94,.18,16),gold);
+      supportBase.position.y=-supportHeight+.06;pedestal.add(supportBase);
+      const supportCap=new THREE.Mesh(new THREE.CylinderGeometry(.78,.68,.14,16),gold);
+      supportCap.position.y=-.04;pedestal.add(supportCap);
+    }
     const foot=new THREE.Mesh(new THREE.CylinderGeometry(1.48,1.62,.28,12),marbleDark);foot.position.y=.14;pedestal.add(foot);
     const shaft=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.32,.82,12),marble);shaft.position.y=.67;pedestal.add(shaft);
     const capital=new THREE.Mesh(new THREE.CylinderGeometry(1.48,1.12,.24,12),gold);capital.position.y=1.2;pedestal.add(capital);
@@ -47,10 +56,10 @@ function makeArena(scene) {
   // Piedistalli alleati bassi in primo piano e Custodi rialzati sullo sfondo.
   // Piedistalli riallineati alla formazione spostata a sinistra e allargati per i modelli maggiori.
   addPedestal(-2.95,5.25,0,1.12);addPedestal(1.75,5.25,0,1.12);
-  addPedestal(-4.45,-5.15,2.25,1.12);addPedestal(.25,-5.15,2.25,1.12);
+  addPedestal(-4.45,-5.15,2.25,1.12,2.25);addPedestal(.25,-5.15,2.25,1.12,2.25);
   // Nuvole lontane, sospese sullo sfondo: undici colori delle fazioni, a gruppi e isolate.
   const cloudOrbit=new THREE.Group();
-  cloudOrbit.position.set(0,22,-78);
+  cloudOrbit.position.set(0,17,-74);
   scene.add(cloudOrbit);
   const factionCloudColors=cloudMats;
   const makeCloud=(parent,color,size,x,y,z)=>{
@@ -66,10 +75,10 @@ function makeArena(scene) {
   };
   for(let i=0;i<11;i++){
     const angle=(i/11)*Math.PI*2;
-    const x=Math.cos(angle)*62;
-    const y=7+(i%4)*5.0;
-    const z=((i%3)-1)*7.0;
-    const size=.82+(i%3)*.12;
+    const x=Math.cos(angle)*56;
+    const y=8+(i%4)*4.5;
+    const z=((i%3)-1)*9.0;
+    const size=1.15+(i%3)*.18;
     // Undici nuvole di fazione ben distanti e leggere sullo sfondo.
     makeCloud(cloudOrbit,factionCloudColors[i],size,x,y,z);
     // Pochi piccoli gruppi secondari, separati e mai sovrapposti ai personaggi.
@@ -365,7 +374,7 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
         moonMesh.material.opacity = THREE.MathUtils.clamp(night * 1.15, 0, 0.96);
         moonMesh.visible = night > 0.12;
         // Nuvole definite e distanti: movimento lento, senza invadere il campo.
-        if (cloudOrbit) cloudOrbit.rotation.y = elapsed * 0.006;
+        if (cloudOrbit) cloudOrbit.rotation.y = elapsed * 0.024;
         const visual = visualEventRef.current || {};
         const visualEvent = visual.event;
         const visualKey = visual.key || "";
