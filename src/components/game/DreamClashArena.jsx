@@ -72,7 +72,16 @@ function makeArena(scene) {
       [.55,.68,.36,.34],[-.58,.66,-.32,.36]
     ];
     puffs.forEach(([px,py,pz,scale])=>{
-      const puff=new THREE.Mesh(new THREE.SphereGeometry(size*scale,24,18),color);
+      const geometry=new THREE.IcosahedronGeometry(size*scale,3);
+      const vertices=geometry.attributes.position;
+      for(let v=0;v<vertices.count;v++){
+        const x=vertices.getX(v),y=vertices.getY(v),z=vertices.getZ(v);
+        const wave=Math.sin(x*5.1+y*3.7+z*4.3)*.045+Math.sin(x*8.2-z*6.1)*.025;
+        const factor=1+wave;
+        vertices.setXYZ(v,x*factor,y*factor,z*factor);
+      }
+      geometry.computeVertexNormals();
+      const puff=new THREE.Mesh(geometry,color);
       puff.scale.set(1.34,.88,1.12);
       puff.position.set(px*size,py*size,pz*size);
       cloud.add(puff);
