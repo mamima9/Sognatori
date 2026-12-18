@@ -59,7 +59,9 @@ function makeArena(scene) {
   addPedestal(-4.45,-5.15,2.25,1.12,2.25);addPedestal(.25,-5.15,2.25,1.12,2.25);
   // Cielo di Olympus: molte più nuvole, disposte a fasce e abbassate fino alla linea dei piedistalli.
   const cloudOrbit=new THREE.Group();
-  cloudOrbit.position.set(0,4,-42);
+  // Il gruppo ruota attorno al centro dell'arena: le nuvole seguono un anello
+  // esterno e non possono attraversare il disco di gioco.
+  cloudOrbit.position.set(0,4,0);
   scene.add(cloudOrbit);
   const factionCloudColors=cloudMats;
   const cloudPuffGeometry=new THREE.IcosahedronGeometry(1,2);
@@ -95,18 +97,20 @@ function makeArena(scene) {
     cloud.add(puffCloud);
     return cloud;
   };
-  // Nuvole distribuite in modo irregolare: i colori delle 11 fazioni sono
-  // mescolati nello spazio, non raggruppati in grandi fasce monocromatiche.
-  // La disposizione resta deterministica tra i render, evitando cambi casuali a ogni frame.
-  for(let i=0;i<11;i++){
-    for(let j=0;j<6;j++){
-      const colorIndex=(i*37+j*19+i*j*7)%11;
-      const x=-43+((i*7+j*5)%13)*7.1;
-      const y=-10+((i*3+j*7)%10)*2.35;
-      const z=-17-((i*5+j*2)%7)*7.2;
-      const size=1.85+((i*11+j*7)%5)*.48;
-      makeCloud(cloudOrbit,factionCloudColors[colorIndex],size,x,y,z);
-    }
+  // Anello di nuvole attorno al perimetro. Il disco dell'arena ha raggio
+  // massimo di circa 12.4 unità: i centri restano almeno a 24 unità e
+  // le nuvole sono volutamente più compatte, così nessuna puff invade il campo.
+  // I colori delle 11 fazioni sono alternati lungo tutto l'anello.
+  const cloudCount=66;
+  for(let i=0;i<cloudCount;i++){
+    const angle=(i/cloudCount)*Math.PI*2+Math.sin(i*2.17)*0.035;
+    const radius=24+((i*7)%11)*1.05;
+    const colorIndex=(i*7+Math.floor(i/3)*5)%11;
+    const x=Math.cos(angle)*radius;
+    const z=Math.sin(angle)*radius;
+    const y=-7+((i*13)%10)*2.05;
+    const size=1.35+((i*11)%5)*0.16;
+    makeCloud(cloudOrbit,factionCloudColors[colorIndex],size,x,y,z);
   }
   scene.background=new THREE.Color("#9ab8e9");
   scene.fog=new THREE.Fog("#d4e2ff",65,135);
