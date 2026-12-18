@@ -329,7 +329,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
 
         // Lo scudo protegge il piedistallo, non il corpo del Sognatore.
         const pedestalShield = new THREE.Group();
-        pedestalShield.position.set(position[0], 0.02, position[2]);
+        pedestalShield.position.set(position[0], position[1] - 1.66, position[2]);
         const shieldMaterial = new THREE.MeshBasicMaterial({
           color: model.userData.factionColor,
           transparent: true,
