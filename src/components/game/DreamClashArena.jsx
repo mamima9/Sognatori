@@ -62,6 +62,15 @@ function makeArena(scene) {
   cloudOrbit.position.set(0,4,-42);
   scene.add(cloudOrbit);
   const factionCloudColors=cloudMats;
+  const cloudPuffGeometry=new THREE.IcosahedronGeometry(1,2);
+  const cloudVertices=cloudPuffGeometry.attributes.position;
+  for(let v=0;v<cloudVertices.count;v++){
+    const x=cloudVertices.getX(v),y=cloudVertices.getY(v),z=cloudVertices.getZ(v);
+    const wave=Math.sin(x*5.1+y*3.7+z*4.3)*.045+Math.sin(x*8.2-z*6.1)*.025;
+    const factor=1+wave;
+    cloudVertices.setXYZ(v,x*factor,y*factor,z*factor);
+  }
+  cloudPuffGeometry.computeVertexNormals();
   const makeCloud=(parent,color,size,x,y,z)=>{
     const cloud=new THREE.Group();cloud.position.set(x,y,z);parent.add(cloud);
     const puffs=[
@@ -71,21 +80,19 @@ function makeArena(scene) {
       [.05,.18,.82,.52],[-.08,.12,-.82,.5],[1.45,-.08,.08,.34],[-1.42,-.04,-.08,.36],
       [.55,.68,.36,.34],[-.58,.66,-.32,.36]
     ];
-    puffs.forEach(([px,py,pz,scale])=>{
-      const geometry=new THREE.IcosahedronGeometry(size*scale,3);
-      const vertices=geometry.attributes.position;
-      for(let v=0;v<vertices.count;v++){
-        const x=vertices.getX(v),y=vertices.getY(v),z=vertices.getZ(v);
-        const wave=Math.sin(x*5.1+y*3.7+z*4.3)*.045+Math.sin(x*8.2-z*6.1)*.025;
-        const factor=1+wave;
-        vertices.setXYZ(v,x*factor,y*factor,z*factor);
-      }
-      geometry.computeVertexNormals();
-      const puff=new THREE.Mesh(geometry,color);
-      puff.scale.set(1.34,.88,1.12);
-      puff.position.set(px*size,py*size,pz*size);
-      cloud.add(puff);
+    const puffCloud=new THREE.InstancedMesh(cloudPuffGeometry,color,puffs.length);
+    const matrix=new THREE.Matrix4();
+    const position=new THREE.Vector3();
+    const scaleVector=new THREE.Vector3();
+    const quaternion=new THREE.Quaternion();
+    puffs.forEach(([px,py,pz,scale],index)=>{
+      position.set(px*size,py*size,pz*size);
+      scaleVector.set(size*scale*1.34,size*scale*.88,size*scale*1.12);
+      matrix.compose(position,quaternion,scaleVector);
+      puffCloud.setMatrixAt(index,matrix);
     });
+    puffCloud.instanceMatrix.needsUpdate=true;
+    cloud.add(puffCloud);
     return cloud;
   };
   for(let i=0;i<11;i++){
