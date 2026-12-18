@@ -352,10 +352,8 @@ export default function DreamClash() {
 
       {screen==="battle"&&room&&isBattle&&<div className="fixed inset-0 h-[100dvh] w-full overflow-hidden bg-[#100b20]">
         <div className="absolute inset-0">
-          <DreamClashArena fullscreen allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} turnNumber={battle.turn||1} currentEvent={currentTurnFrame} eventKey={turnAnimating?`${battle.turn||1}:${visibleFrame}:${lastTurnLogKey}`:""}/>
-          {turnAnimating&&currentTurnMessage&&<div key={`${battle.turn||1}:${visibleFrame}`} aria-live="assertive" className="pointer-events-none absolute inset-x-[5%] top-1/2 z-10 grid -translate-y-1/2 place-items-center">
-            <div className="max-w-[92%] rounded-xl border border-amber-200/80 bg-slate-950/90 px-4 py-3 text-center text-sm font-black text-amber-50 shadow-2xl sm:text-base">{currentTurnMessage}</div>
-          </div>}
+          <DreamClashArena fullscreen allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} turnNumber={battle.turn||1} currentEvent={currentTurnFrame} eventKey={turnAnimating?`${battle.turn||1}:${visibleFrame}:${lastTurnLogKey}`:""} isPlayingEvents={turnAnimating} eventText={currentTurnMessage}/>
+
         </div>
         <div className="absolute bottom-[max(14px,env(safe-area-inset-bottom))] right-2 z-30 flex items-center gap-1.5">
           <button type="button" onClick={()=>setShowMoves(v=>!v)} className="h-10 w-10 rounded-xl border border-violet-200/50 bg-violet-700/95 text-lg shadow-lg backdrop-blur-md" aria-label="Lotta">⚔️</button>
