@@ -149,10 +149,14 @@ test("KO events separate the zero-HP hit from the defeated fighter leaving the a
 });
 
 
-test("Trust Trial arena shows distant faction clouds, a day-night cycle, one turn-event banner and pedestal teleport effects", () => {
-  assert.match(arena, /cloudOrbit\.position\.set\(0,10,-27\)/);
+test("Trust Trial arena shows randomized outer cloud clusters, pedestal protection, a day-night cycle and teleport effects", () => {
+  assert.match(arena, /cloudOrbit\.position\.set\(0,7,0\)/);
   assert.match(arena, /#e34b4b.*#287fe8.*#237a45.*#f2d34f/);
-  assert.match(arena, /makeCloud\(cloudOrbit,factionCloudColors\[i\]/);
+  assert.match(arena, /const formationCount=22\+Math\.floor\(Math\.random\(\)\*9\)/);
+  assert.match(arena, /const clusterCount=1\+Math\.floor\(Math\.random\(\)\*3\)/);
+  assert.match(arena, /const capillarity=2\+Math\.floor\(Math\.random\(\)\*4\)/);
+  assert.match(arena, /pedestalShield\.position\.set\(position\[0\], position\[1\] - 1\.66, position\[2\]\)/);
+  assert.match(arena, /model\.userData\.pedestalShield = pedestalShield/);
   assert.match(arena, /moonMesh\.material\.opacity/);
   assert.match(arena, /const hour = \(\(7 \+ Math\.max\(1, Number\(timeTurnRef\.current\) \|\| 1\)\) % 24\)/);
   assert.doesNotMatch(arena, /Colonne ioniche semplificate/);
