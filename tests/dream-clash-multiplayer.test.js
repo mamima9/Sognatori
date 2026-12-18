@@ -60,3 +60,20 @@ test("Dream Clash UI exposes public/private matchmaking and team battle controls
   assert.match(page, /canResolveTurn/);
   assert.match(page, /displayHp/);
 });
+
+
+test("Dream Clash sky changes from golden sun to red sunset and crescent moon with stars", () => {
+  const arena = readFileSync(new URL("../src/components/game/DreamClashArena.jsx", import.meta.url), "utf8");
+  assert.match(arena, /sunMesh\.material\.color\.copy\(sunTint\)/);
+  assert.match(arena, /#ffd52f/);
+  assert.match(arena, /#f04432/);
+  assert.match(arena, /starMaterial\.opacity=THREE\.MathUtils\.clamp\(night/);
+  assert.match(arena, /moonShadow\.material\.color\.copy\(skyColor\)/);
+});
+
+test("Dream Clash Fight button pulses after each turn until clicked", () => {
+  assert.match(page, /openedMovesTurn/);
+  assert.match(page, /animate-pulse ring-4 ring-amber-300/);
+  assert.match(page, /setOpenedMovesTurn\(Number\(battle\.turn\)\|\|1\)/);
+  assert.doesNotMatch(page, /setTimeout\(\(\)=>setShowMoves\(true\),1700\)/);
+});
