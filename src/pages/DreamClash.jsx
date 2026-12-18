@@ -84,7 +84,6 @@ export default function DreamClash() {
   const [showRoster,setShowRoster] = useState(false);
   const [showMoves,setShowMoves] = useState(false);
   const [showInfoMenu,setShowInfoMenu] = useState(false);
-  const [turnAnnouncement,setTurnAnnouncement] = useState(null);
   const announcedTurnRef = useRef(1);
   const [confirmAbandon,setConfirmAbandon] = useState(false);
   const startRef=useRef(false),resolveRef=useRef(false),mountedRef=useRef(true);
@@ -210,11 +209,7 @@ export default function DreamClash() {
     if(turn<=announcedTurnRef.current)return;
     announcedTurnRef.current=turn;
     setShowMoves(false);
-    setTurnAnnouncement(turn);
-    const timer=window.setTimeout(()=>{
-      setTurnAnnouncement(null);
-      setShowMoves(true);
-    },1700);
+    const timer=window.setTimeout(()=>setShowMoves(true),1700);
     return()=>window.clearTimeout(timer);
   },[screen,room?.status,battle.turn,turnAnimating]);
   useEffect(()=>{
@@ -357,9 +352,8 @@ export default function DreamClash() {
 
       {screen==="battle"&&room&&isBattle&&<div className="fixed inset-0 h-[100dvh] w-full overflow-hidden bg-[#100b20]">
         <div className="absolute inset-0">
-          <DreamClashArena fullscreen allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} currentEvent={currentTurnFrame} eventKey={turnAnimating?`${battle.turn||1}:${visibleFrame}:${lastTurnLogKey}`:""}/>
-          {turnAnnouncement&&<div key={`turn-${turnAnnouncement}`} className="pointer-events-none absolute inset-0 z-20 grid place-items-center"><div className="rounded-2xl border-2 border-amber-200/80 bg-slate-950/95 px-8 py-5 text-center text-2xl font-black uppercase tracking-widest text-amber-100 shadow-[0_0_45px_rgba(251,191,36,.35)] sm:text-4xl">TURNO {turnAnnouncement}!</div></div>}
-          {turnAnimating&&currentTurnMessage&&<div key={`${battle.turn||1}:${visibleFrame}`} aria-live="assertive" className="pointer-events-none absolute inset-x-[5%] top-[43%] z-10 grid -translate-y-1/2 place-items-center">
+          <DreamClashArena fullscreen allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} turnNumber={battle.turn||1} currentEvent={currentTurnFrame} eventKey={turnAnimating?`${battle.turn||1}:${visibleFrame}:${lastTurnLogKey}`:""}/>
+          {turnAnimating&&currentTurnMessage&&<div key={`${battle.turn||1}:${visibleFrame}`} aria-live="assertive" className="pointer-events-none absolute inset-x-[5%] top-1/2 z-10 grid -translate-y-1/2 place-items-center">
             <div className="max-w-[92%] rounded-xl border border-amber-200/80 bg-slate-950/90 px-4 py-3 text-center text-sm font-black text-amber-50 shadow-2xl sm:text-base">{currentTurnMessage}</div>
           </div>}
         </div>
@@ -374,7 +368,7 @@ export default function DreamClash() {
           </div>
           <button type="button" onClick={()=>setConfirmAbandon(true)} className="h-10 w-10 rounded-xl border border-rose-200/50 bg-rose-700/95 text-lg shadow-lg backdrop-blur-md" aria-label="Abbandona">🏳️</button>
         </div>
-        {showMoves&&room.status==="battle"&&!turnAnnouncement&&<section className="absolute inset-x-0 bottom-0 z-40 max-h-[78dvh] overflow-y-auto rounded-t-3xl border-t border-violet-200/30 bg-slate-950/95 p-4 pb-24 shadow-2xl">
+        {showMoves&&room.status==="battle"&&<section className="absolute inset-x-0 bottom-0 z-40 max-h-[78dvh] overflow-y-auto rounded-t-3xl border-t border-violet-200/30 bg-slate-950/95 p-4 pb-24 shadow-2xl">
           <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-black tracking-wider">LOTTA · LE TUE MOSSE</h2><button onClick={()=>setShowMoves(false)} className="rounded-lg bg-white/10 px-3 py-2 text-xs font-bold">CHIUDI ✕</button></div>
           {myActors.filter(alive).length===0&&myKoActors.length===0&&<p className="text-xs text-slate-400">In attesa della prossima azione.</p>}
           {myKoActors.length>0&&<div className="mb-3 rounded-xl border border-rose-400/30 bg-rose-950/25 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-rose-200">SOSTITUZIONE · SOGNATORE KO</div>{myKoActors.map(actor=><div key={actor.id} className="mb-2 last:mb-0"><div className="mb-2 text-xs font-bold text-rose-100">{nameOf(actor)} è RIBALTATO</div><div className="flex flex-wrap gap-2">{myBench.filter(alive).map(s=><button key={s.id} disabled={busy||turnAnimating} onClick={()=>replaceFainted(actor,s)} className="rounded-lg bg-violet-500/20 px-3 py-2 text-xs font-bold">{nameOf(s)}</button>)}</div></div>)}</div>}
