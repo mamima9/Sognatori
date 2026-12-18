@@ -314,27 +314,54 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
         model.userData.koProgress = 0;
 
         // Barriera energetica: resta attiva per tutta la visualizzazione dell'azione Proteggi.
-        const shieldMaterial = new THREE.MeshBasicMaterial({
-          color: model.userData.factionColor,
-          transparent: true,
-          opacity: 0.16,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        });
-        const shield = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), shieldMaterial);
-        shield.scale.set(1.02, 1.48, 0.92);
-        shield.position.y = 1.2;
+        // Scudo energetico leggibile: bolla colorata, trama luminosa e anello orbitale.
+        const shieldColor = model.userData.factionColor;
+        const shield = new THREE.Mesh(
+          new THREE.SphereGeometry(1, 32, 24),
+          new THREE.MeshBasicMaterial({
+            color: shieldColor,
+            transparent: true,
+            opacity: 0.24,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          })
+        );
+        shield.scale.set(1.28, 1.72, 1.12);
+        shield.position.y = 1.32;
         shield.visible = false;
         model.add(shield);
+        const shieldWire = new THREE.Mesh(
+          new THREE.SphereGeometry(1.012, 16, 12),
+          new THREE.MeshBasicMaterial({
+            color: shieldColor,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.62,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          })
+        );
+        shieldWire.scale.copy(shield.scale);
+        shieldWire.position.copy(shield.position);
+        shieldWire.visible = false;
+        model.add(shieldWire);
         const shieldRing = new THREE.Mesh(
-          new THREE.TorusGeometry(1.05, 0.045, 8, 36),
-          new THREE.MeshBasicMaterial({ color: model.userData.factionColor, transparent: true, opacity: 0.78 })
+          new THREE.TorusGeometry(1.22, 0.065, 10, 56),
+          new THREE.MeshBasicMaterial({
+            color: shieldColor,
+            transparent: true,
+            opacity: 0.98,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          })
         );
         shieldRing.rotation.x = Math.PI / 2;
-        shieldRing.position.y = 0.08;
+        shieldRing.position.y = 0.12;
         shieldRing.visible = false;
         model.add(shieldRing);
         model.userData.shieldMesh = shield;
+        model.userData.shieldWire = shieldWire;
         model.userData.shieldRing = shieldRing;
         loadedModels.push(model);
       } catch (error) {
@@ -459,15 +486,20 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
 
           const shieldActive = visualEvent?.kind === "protect" && visualEvent.actorId === model.userData.fighterId;
           const shield = model.userData.shieldMesh;
+          const shieldWire = model.userData.shieldWire;
           const shieldRing = model.userData.shieldRing;
-          if (shield && shieldRing) {
+          if (shield && shieldWire && shieldRing) {
             shield.visible = shieldActive;
+            shieldWire.visible = shieldActive;
             shieldRing.visible = shieldActive;
             if (shieldActive) {
-              const pulse = 1 + Math.sin(elapsed * 8) * 0.045;
-              shield.scale.set(1.02 * pulse, 1.48 * pulse, 0.92 * pulse);
-              shield.material.opacity = 0.12 + (Math.sin(elapsed * 8) + 1) * 0.035;
-              shieldRing.rotation.z = elapsed * 1.3;
+              const pulse = 1 + Math.sin(elapsed * 7.5) * 0.055;
+              shield.scale.set(1.28 * pulse, 1.72 * pulse, 1.12 * pulse);
+              shieldWire.scale.copy(shield.scale);
+              shieldWire.rotation.y = -elapsed * 0.85;
+              shield.material.opacity = 0.19 + (Math.sin(elapsed * 7.5) + 1) * 0.055;
+              shieldRing.rotation.z = elapsed * 1.45;
+              shieldRing.scale.setScalar(1 + Math.sin(elapsed * 7.5) * 0.06);
             }
           }
           model.userData.updateAnimation?.(elapsed, false);
