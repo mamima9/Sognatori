@@ -26,8 +26,25 @@ function makeArena(scene) {
   scene.add(hemi);
   const sun=new THREE.DirectionalLight("#fff0cf",1.65);sun.position.set(-7,16,8);scene.add(sun);
   const moon=new THREE.DirectionalLight("#9bbcff",0);moon.position.set(7,14,-8);scene.add(moon);
-  const moonMesh=new THREE.Mesh(new THREE.SphereGeometry(2.15,24,16),new THREE.MeshBasicMaterial({color:"#e5efff",transparent:true,opacity:0}));
-  moonMesh.position.set(0,20,-42);scene.add(moonMesh);
+  const sunMesh=new THREE.Mesh(new THREE.SphereGeometry(2.65,32,24),new THREE.MeshBasicMaterial({color:"#ffd84d",transparent:true,opacity:0}));
+  const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(3.35,24,18),new THREE.MeshBasicMaterial({color:"#ffcf55",transparent:true,opacity:0.0,depthWrite:false,blending:THREE.AdditiveBlending}));
+  scene.add(sunMesh);scene.add(sunGlow);
+  const moonGroup=new THREE.Group();
+  const moonMesh=new THREE.Mesh(new THREE.SphereGeometry(2.05,32,24),new THREE.MeshBasicMaterial({color:"#f5f2dc",transparent:true,opacity:0}));
+  const moonShadow=new THREE.Mesh(new THREE.SphereGeometry(2.02,32,24),new THREE.MeshBasicMaterial({color:"#101a38"}));
+  moonShadow.position.set(.9,.18,.22);
+  moonGroup.add(moonMesh);moonGroup.add(moonShadow);moonGroup.position.set(0,20,-42);scene.add(moonGroup);
+  const starPositions=[];
+  for(let i=0;i<260;i++){
+    const angle=Math.random()*Math.PI*2;
+    const elevation=.12+Math.random()*1.25;
+    const radius=72+Math.random()*18;
+    starPositions.push(Math.cos(angle)*Math.cos(elevation)*radius,Math.sin(elevation)*radius-3,Math.sin(angle)*Math.cos(elevation)*radius-34);
+  }
+  const starGeometry=new THREE.BufferGeometry();
+  starGeometry.setAttribute("position",new THREE.Float32BufferAttribute(starPositions,3));
+  const starMaterial=new THREE.PointsMaterial({color:"#fff8dc",size:.42,transparent:true,opacity:0,depthWrite:false,sizeAttenuation:true});
+  const stars=new THREE.Points(starGeometry,starMaterial);scene.add(stars);
   const fill=new THREE.DirectionalLight("#b5d7ff",.7);fill.position.set(8,10,-8);scene.add(fill);
   const addPedestal=(x,z,y,scale=1)=>{
     const pedestal=new THREE.Group();pedestal.position.set(x,y,z);pedestal.scale.setScalar(scale);group.add(pedestal);
@@ -103,7 +120,7 @@ function makeArena(scene) {
   scene.background=new THREE.Color("#9ab8e9");
   scene.fog=new THREE.Fog("#d4e2ff",65,135);
   // La luce ambientale e le due sorgenti direzionali vengono regolate a ogni turno.
-  return {cloudOrbit,sun,moon,moonMesh,hemi,fill};
+  return {cloudOrbit,sun,moon,moonMesh,moonGroup,moonShadow,sunMesh,sunGlow,stars,starMaterial,hemi,fill};
 }
 const PORTAL_COLORS = {
   Demone: "#e34b4b",
@@ -168,7 +185,7 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
     camera.position.set(0, mobile ? 15.5 : 12.5, mobile ? 27 : 23);
     camera.lookAt(0, 2.2, 0);
     const sky = makeArena(scene);
-    const {cloudOrbit,sun,moon,moonMesh,hemi,fill} = sky;
+    const {cloudOrbit,sun,moon,moonMesh,moonGroup,moonShadow,sunMesh,sunGlow,stars,starMaterial,hemi,fill} = sky;
     const fightersGroup = new THREE.Group();
     scene.add(fightersGroup);
     const effectsGroup = new THREE.Group();
@@ -397,9 +414,24 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         const solarAngle = ((hour - 6) / 24) * Math.PI * 2;
         sun.position.set(Math.cos(solarAngle) * 38, Math.sin(solarAngle) * 34, -24);
         moon.position.copy(sun.position).multiplyScalar(-1);
-        moonMesh.position.set(-sun.position.x * 0.78, -sun.position.y * 0.78 + 5, -42);
-        moonMesh.material.opacity = THREE.MathUtils.clamp(night * 1.15, 0, 0.96);
-        moonMesh.visible = night > 0.12;
+        const celestialPosition=new THREE.Vector3(-sun.position.x * 0.78, -sun.position.y * 0.78 + 5, -42);
+        moonGroup.position.copy(celestialPosition);
+        moonMesh.material.opacity = THREE.MathUtils.clamp(night * 1.2, 0, 1);
+        moonGroup.visible = night > 0.48;
+        moonShadow.material.color.copy(skyColor);
+        const isSunset=twilight>0.18 && hour>=15;
+        const sunTint=new THREE.Color(isSunset?"#f04432":"#ffd52f");
+        sunMesh.position.copy(sun.position);
+        sunGlow.position.copy(sun.position);
+        sunMesh.material.color.copy(sunTint);
+        sunMesh.material.opacity=THREE.MathUtils.clamp(daylight*1.15+twilight*.9,0,1);
+        sunMesh.visible=sunMesh.material.opacity>.08;
+        sunGlow.material.color.copy(sunTint);
+        sunGlow.material.opacity=THREE.MathUtils.clamp(daylight*.16+twilight*.24,0,.32);
+        sunGlow.visible=sunGlow.material.opacity>.02;
+        starMaterial.opacity=THREE.MathUtils.clamp(night*1.05,0,.96);
+        starMaterial.size=.28+Math.sin(elapsed*2.1)*.07;
+        stars.visible=night>.28;
         // Nuvole definite e distanti: movimento lento, senza invadere il campo.
         if (cloudOrbit) cloudOrbit.rotation.y = elapsed * 0.006;
         const visual = visualEventRef.current || {};
