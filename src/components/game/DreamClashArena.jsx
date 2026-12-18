@@ -21,7 +21,7 @@ function makeArena(scene) {
   const marble=new THREE.MeshStandardMaterial({color:"#e8dfce",roughness:.34,metalness:.18});
   const marbleDark=new THREE.MeshStandardMaterial({color:"#9f927e",roughness:.48,metalness:.25});
   const gold=new THREE.MeshStandardMaterial({color:"#e5b95c",roughness:.28,metalness:.72});
-  const cloudMats=["#e34b4b","#287fe8","#237a45","#f2d34f","#292c31","#d8b88b","#8b63d7","#89939b","#91633d","#f2f6fa","#e5b9ae"].map(color=>new THREE.MeshBasicMaterial({color,transparent:true,opacity:.56,depthWrite:false}));
+  const cloudMats=["#e34b4b","#287fe8","#237a45","#f2d34f","#292c31","#d8b88b","#8b63d7","#89939b","#91633d","#f2f6fa","#e5b9ae"].map(color=>new THREE.MeshStandardMaterial({color,roughness:.98,metalness:0,transparent:true,opacity:.86,depthWrite:false}));
   const hemi=new THREE.HemisphereLight("#fff5df","#7886b5",1.9);
   scene.add(hemi);
   const sun=new THREE.DirectionalLight("#fff0cf",1.65);sun.position.set(-7,16,8);scene.add(sun);
@@ -59,15 +59,21 @@ function makeArena(scene) {
   addPedestal(-4.45,-5.15,2.25,1.12,2.25);addPedestal(.25,-5.15,2.25,1.12,2.25);
   // Cielo di Olympus: molte più nuvole, disposte a fasce e abbassate fino alla linea dei piedistalli.
   const cloudOrbit=new THREE.Group();
-  cloudOrbit.position.set(0,5,-58);
+  cloudOrbit.position.set(0,4,-42);
   scene.add(cloudOrbit);
   const factionCloudColors=cloudMats;
   const makeCloud=(parent,color,size,x,y,z)=>{
     const cloud=new THREE.Group();cloud.position.set(x,y,z);parent.add(cloud);
-    const puffs=[[0,0,0,1.0],[.82,.12,.08,.72],[-.78,.08,-.06,.68],[.12,.34,.48,.56],[-.18,-.16,-.48,.52]];
+    const puffs=[
+      [0,0,0,1.0],[.78,.08,.08,.78],[-.78,.06,-.08,.76],[.18,.34,.42,.68],[-.2,-.18,-.48,.66],
+      [1.22,.22,-.28,.48],[-1.2,.18,.3,.5],[.45,.52,-.22,.52],[-.52,.48,.24,.55],
+      [.12,-.42,.34,.58],[-.42,-.38,-.3,.54],[.92,-.22,.42,.46],[-.95,-.2,-.4,.48],
+      [.05,.18,.82,.52],[-.08,.12,-.82,.5],[1.45,-.08,.08,.34],[-1.42,-.04,-.08,.36],
+      [.55,.68,.36,.34],[-.58,.66,-.32,.36]
+    ];
     puffs.forEach(([px,py,pz,scale])=>{
-      const puff=new THREE.Mesh(new THREE.SphereGeometry(size*scale,18,14),color);
-      puff.scale.set(1.5,.82,1.08);
+      const puff=new THREE.Mesh(new THREE.SphereGeometry(size*scale,24,18),color);
+      puff.scale.set(1.34,.88,1.12);
       puff.position.set(px*size,py*size,pz*size);
       cloud.add(puff);
     });
@@ -76,11 +82,10 @@ function makeArena(scene) {
   for(let i=0;i<11;i++){
     const angle=(i/11)*Math.PI*2;
     for(let j=0;j<6;j++){
-      const radius=34+(j%3)*13;
-      const x=Math.cos(angle)*radius + ((j%2)?7:-7);
-      const y=-9+((i*3+j*5)%9)*2.7;
-      const z=Math.sin(angle)*24 + ((j%2)?9:-9);
-      const size=1.55+(j%3)*.48;
+      const x=-39+i*7.6+((j%3)-1)*1.8;
+      const y=-7+((i*3+j*5)%8)*2.15;
+      const z=-18-((j%3)*9)-Math.abs(Math.cos(angle))*8;
+      const size=2.1+(j%3)*.62;
       makeCloud(cloudOrbit,factionCloudColors[i],size,x,y,z);
     }
   }
@@ -143,7 +148,9 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
   const allFighters = [...allies.map((fighter) => ({ fighter, side: "player" })), ...enemies.map((fighter) => ({ fighter, side: "enemy" }))].filter((entry) => entry.fighter);
   const signature = allFighters.map(({ fighter, side }) => side + ":" + (fighter.originalId || fighter.id)).join("|");
   const fighterStateRef = useRef(new Map());
+  const syncFightersRef = useRef(null);
   fighterStateRef.current = new Map(allFighters.map(({fighter})=>[fighter.id,{hp:Number(fighter.hp)||0,fainted:Boolean(fighter.fainted)}]));
+  useEffect(() => { syncFightersRef.current?.(allFighters); }, [signature]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -290,92 +297,115 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
       cleanup();
       return undefined;
     }
-    const failed = [];
-    Promise.all(allFighters.map(async ({ fighter, side }, index) => {
-      try {
-        const id = fighter.originalId || fighter.id;
-        if (!isAdventureGLBCharacter(id)) throw new Error("GLB non configurato: " + id);
-        const model = await loadAdventureGLBModel(id, { targetHeight: mobile ? 4.5 : 5.0 });
-        if (cancelled) { disposeObject(model); return; }
-        const isAlly = side === "player";
-        const sideIndex = allFighters.slice(0, index).filter((entry) => entry.side === side).length;
-        // Due coppie leggibili e simmetriche: nessun modello ai margini o sovrapposto.
-        // Coppie più compatte: gli alleati sono ravvicinati tra loro,
-        // mentre i Custodi mantengono un po' più spazio per non sovrapporsi.
-        const formations = isAlly
-          ? [[-2.95, 1.68, 5.25], [1.75, 1.68, 5.25]]
-          : [[-4.45, 3.93, -5.15], [0.25, 3.93, -5.15]];
-        const position = formations[sideIndex] || formations[0];
-        model.position.set(...position);
-        // Dream Clash: tutti i modelli sono ridotti del 25% rispetto alla scala GLB originale.
-        model.userData.dreamClashBaseScale = (Number(model.scale.x) || 1) * 0.75;
-        // Ruota tutti e quattro i modelli di 180° rispetto all'orientamento attuale.
-        model.rotation.y = isAlly ? Math.PI : 0;
-        model.userData.baseY = position[1];
-        model.userData.baseRotationZ = 0;
-        model.userData.isAlly = isAlly;
-        fightersGroup.add(model);
-        model.userData.fighterId = fighter.id;
-        model.userData.factionColor = factionColor(fighter);
-        model.userData.koProgress = 0;
-
-        // Barriera energetica: resta attiva per tutta la visualizzazione dell'azione Proteggi.
-        // Scudo energetico leggibile: bolla colorata, trama luminosa e anello orbitale.
-        const shieldColor = model.userData.factionColor;
-        const shield = new THREE.Mesh(
-          new THREE.SphereGeometry(1, 32, 24),
-          new THREE.MeshBasicMaterial({
-            color: shieldColor,
-            transparent: true,
-            opacity: 0.24,
-            side: THREE.DoubleSide,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-          })
-        );
-        shield.scale.set(1.28, 1.72, 1.12);
-        shield.position.y = 1.32;
-        shield.visible = false;
-        model.add(shield);
-        const shieldWire = new THREE.Mesh(
-          new THREE.SphereGeometry(1.012, 16, 12),
-          new THREE.MeshBasicMaterial({
-            color: shieldColor,
-            wireframe: true,
-            transparent: true,
-            opacity: 0.62,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-          })
-        );
-        shieldWire.scale.copy(shield.scale);
-        shieldWire.position.copy(shield.position);
-        shieldWire.visible = false;
-        model.add(shieldWire);
-        const shieldRing = new THREE.Mesh(
-          new THREE.TorusGeometry(1.22, 0.065, 10, 56),
-          new THREE.MeshBasicMaterial({
-            color: shieldColor,
-            transparent: true,
-            opacity: 0.98,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-          })
-        );
-        shieldRing.rotation.x = Math.PI / 2;
-        shieldRing.position.y = 0.12;
-        shieldRing.visible = false;
-        model.add(shieldRing);
-        model.userData.shieldMesh = shield;
-        model.userData.shieldWire = shieldWire;
-        model.userData.shieldRing = shieldRing;
-        loadedModels.push(model);
-      } catch (error) {
-        failed.push(fighter.id);
-        console.warn("Arena 3D: GLB non caricato", fighter.id, error);
+    let fightersReady = false;
+    const syncFighters = async (entries) => {
+      const wanted = new Set(entries.map(({fighter}) => fighter.id));
+      for (let i=loadedModels.length-1;i>=0;i--) {
+        const model=loadedModels[i];
+        if (!wanted.has(model.userData.fighterId)) {
+          fightersGroup.remove(model);
+          disposeObject(model);
+          loadedModels.splice(i,1);
+        }
       }
-    })).then(() => {
+      const failed=[];
+      await Promise.all(entries.map(async ({fighter,side},index)=>{
+        if (loadedModels.some(model=>model.userData.fighterId===fighter.id)) return;
+        try {
+                  const id = fighter.originalId || fighter.id;
+                  if (!isAdventureGLBCharacter(id)) throw new Error("GLB non configurato: " + id);
+                  const model = await loadAdventureGLBModel(id, { targetHeight: mobile ? 4.5 : 5.0 });
+                  if (cancelled) { disposeObject(model); return; }
+                  const isAlly = side === "player";
+                  const sideIndex = entries.slice(0, index).filter((entry) => entry.side === side).length;
+                  // Due coppie leggibili e simmetriche: nessun modello ai margini o sovrapposto.
+                  // Coppie più compatte: gli alleati sono ravvicinati tra loro,
+                  // mentre i Custodi mantengono un po' più spazio per non sovrapporsi.
+                  const formations = isAlly
+                    ? [[-2.95, 1.68, 5.25], [1.75, 1.68, 5.25]]
+                    : [[-4.45, 3.93, -5.15], [0.25, 3.93, -5.15]];
+                  const position = formations[sideIndex] || formations[0];
+                  model.position.set(...position);
+                  // Dream Clash: tutti i modelli sono ridotti del 25% rispetto alla scala GLB originale.
+                  model.userData.dreamClashBaseScale = (Number(model.scale.x) || 1) * 0.75;
+                  // Ruota tutti e quattro i modelli di 180° rispetto all'orientamento attuale.
+                  model.rotation.y = isAlly ? Math.PI : 0;
+                  model.userData.baseY = position[1];
+                  model.userData.baseRotationZ = 0;
+                  model.userData.isAlly = isAlly;
+                  fightersGroup.add(model);
+                  model.userData.fighterId = fighter.id;
+                  model.userData.factionColor = factionColor(fighter);
+                  model.userData.koProgress = 0;
+          
+                  // Barriera energetica: resta attiva per tutta la visualizzazione dell'azione Proteggi.
+                  // Scudo energetico leggibile: bolla colorata, trama luminosa e anello orbitale.
+                  const shieldColor = model.userData.factionColor;
+                  const shield = new THREE.Mesh(
+                    new THREE.SphereGeometry(1, 32, 24),
+                    new THREE.MeshBasicMaterial({
+                      color: shieldColor,
+                      transparent: true,
+                      opacity: 0.24,
+                      side: THREE.DoubleSide,
+                      depthWrite: false,
+                      blending: THREE.AdditiveBlending,
+                    })
+                  );
+                  shield.scale.set(1.28, 1.72, 1.12);
+                  shield.position.y = 1.32;
+                  shield.visible = false;
+                  model.add(shield);
+                  const shieldWire = new THREE.Mesh(
+                    new THREE.SphereGeometry(1.012, 16, 12),
+                    new THREE.MeshBasicMaterial({
+                      color: shieldColor,
+                      wireframe: true,
+                      transparent: true,
+                      opacity: 0.62,
+                      depthWrite: false,
+                      blending: THREE.AdditiveBlending,
+                    })
+                  );
+                  shieldWire.scale.copy(shield.scale);
+                  shieldWire.position.copy(shield.position);
+                  shieldWire.visible = false;
+                  model.add(shieldWire);
+                  const shieldRing = new THREE.Mesh(
+                    new THREE.TorusGeometry(1.22, 0.065, 10, 56),
+                    new THREE.MeshBasicMaterial({
+                      color: shieldColor,
+                      transparent: true,
+                      opacity: 0.98,
+                      depthWrite: false,
+                      blending: THREE.AdditiveBlending,
+                    })
+                  );
+                  shieldRing.rotation.x = Math.PI / 2;
+                  shieldRing.position.y = 0.12;
+                  shieldRing.visible = false;
+                  model.add(shieldRing);
+                  model.userData.shieldMesh = shield;
+                  model.userData.shieldWire = shieldWire;
+                  model.userData.shieldRing = shieldRing;
+                  loadedModels.push(model);
+        } catch (error) {
+          failed.push(fighter.id);
+          console.warn("Arena 3D: GLB non caricato", fighter.id, error);
+        }
+      }));
+      return failed;
+    };
+    syncFightersRef.current = async (entries) => {
+      if (!fightersReady) return;
+      const failed = await syncFighters(entries);
+      setFailedIds(failed);
+    };
+    syncFighters(allFighters).then((failed) => {
       if (cancelled) return;
+      fightersReady = true;
+      setFailedIds(failed);
+      setLoading(false);
       setFailedIds(failed);
       setLoading(false);
       const clock = new THREE.Clock();
@@ -559,7 +589,7 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
       observer?.disconnect();
       cleanup();
     };
-  }, [signature, mobile]);
+  }, [mobile]);
 
   return <div style={{ position: "relative", width: "100%", height: fullscreen ? "100%" : mobile ? "min(58vh,440px)" : 450, minHeight: fullscreen ? 0 : mobile ? 320 : 380, overflow: "hidden", borderRadius: fullscreen ? 0 : 12, background: "linear-gradient(180deg,#b8cbd0,#4d86c8)", border: fullscreen ? "none" : "1px solid #d5e9f5" }}>
     <div ref={hostRef} style={{ position: "absolute", inset: 0 }} />
