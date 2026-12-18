@@ -311,6 +311,7 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
       const failed=[];
       await Promise.all(entries.map(async ({fighter,side},index)=>{
         if (loadedModels.some(model=>model.userData.fighterId===fighter.id)) return;
+        const isLateArrival = fightersReady;
         try {
                   const id = fighter.originalId || fighter.id;
                   if (!isAdventureGLBCharacter(id)) throw new Error("GLB non configurato: " + id);
@@ -337,6 +338,11 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
                   model.userData.fighterId = fighter.id;
                   model.userData.factionColor = factionColor(fighter);
                   model.userData.koProgress = 0;
+                  if (isLateArrival) {
+                    model.userData.switchStartedAt = animationElapsed;
+                    model.scale.setScalar(0.001);
+                    createTeleportEffect(model.position, model.userData.factionColor);
+                  }
           
                   // Barriera energetica: resta attiva per tutta la visualizzazione dell'azione Proteggi.
                   // Scudo energetico leggibile: bolla colorata, trama luminosa e anello orbitale.
@@ -404,8 +410,6 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
     syncFighters(allFighters).then((failed) => {
       if (cancelled) return;
       fightersReady = true;
-      setFailedIds(failed);
-      setLoading(false);
       setFailedIds(failed);
       setLoading(false);
       const clock = new THREE.Clock();
