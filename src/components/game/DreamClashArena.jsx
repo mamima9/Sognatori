@@ -57,17 +57,17 @@ function makeArena(scene) {
   // Piedistalli riallineati alla formazione spostata a sinistra e allargati per i modelli maggiori.
   addPedestal(-2.95,5.25,0,1.12);addPedestal(1.75,5.25,0,1.12);
   addPedestal(-4.45,-5.15,2.25,1.12,2.25);addPedestal(.25,-5.15,2.25,1.12,2.25);
-  // Nuvole lontane, sospese sullo sfondo: undici colori delle fazioni, a gruppi e isolate.
+  // Cielo di Olympus: molte più nuvole, disposte a fasce e abbassate fino alla linea dei piedistalli.
   const cloudOrbit=new THREE.Group();
-  cloudOrbit.position.set(0,17,-74);
+  cloudOrbit.position.set(0,5,-58);
   scene.add(cloudOrbit);
   const factionCloudColors=cloudMats;
   const makeCloud=(parent,color,size,x,y,z)=>{
     const cloud=new THREE.Group();cloud.position.set(x,y,z);parent.add(cloud);
-    const puffs=[[0,0,0,1.0],[.82,.12,.08,.68],[-.78,.08,-.06,.64]];
-    puffs.forEach(([px,py,pz,scale],index)=>{
+    const puffs=[[0,0,0,1.0],[.82,.12,.08,.72],[-.78,.08,-.06,.68],[.12,.34,.48,.56],[-.18,-.16,-.48,.52]];
+    puffs.forEach(([px,py,pz,scale])=>{
       const puff=new THREE.Mesh(new THREE.SphereGeometry(size*scale,18,14),color);
-      puff.scale.set(1.45,.78,1.0);
+      puff.scale.set(1.5,.82,1.08);
       puff.position.set(px*size,py*size,pz*size);
       cloud.add(puff);
     });
@@ -75,14 +75,14 @@ function makeArena(scene) {
   };
   for(let i=0;i<11;i++){
     const angle=(i/11)*Math.PI*2;
-    const x=Math.cos(angle)*56;
-    const y=8+(i%4)*4.5;
-    const z=((i%3)-1)*9.0;
-    const size=1.15+(i%3)*.18;
-    // Undici nuvole di fazione ben distanti e leggere sullo sfondo.
-    makeCloud(cloudOrbit,factionCloudColors[i],size,x,y,z);
-    // Pochi piccoli gruppi secondari, separati e mai sovrapposti ai personaggi.
-    if(i%4===0) makeCloud(cloudOrbit,factionCloudColors[i],size*.58,x+((i%2)?5.5:-5.5),y+2.0,z-2.5);
+    for(let j=0;j<6;j++){
+      const radius=34+(j%3)*13;
+      const x=Math.cos(angle)*radius + ((j%2)?7:-7);
+      const y=-9+((i*3+j*5)%9)*2.7;
+      const z=Math.sin(angle)*24 + ((j%2)?9:-9);
+      const size=1.55+(j%3)*.48;
+      makeCloud(cloudOrbit,factionCloudColors[i],size,x,y,z);
+    }
   }
   scene.background=new THREE.Color("#9ab8e9");
   scene.fog=new THREE.Fog("#d4e2ff",65,135);
@@ -133,6 +133,12 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
   const eventDisplayRef = useRef({ isPlayingEvents, eventText });
   eventDisplayRef.current = { isPlayingEvents, eventText };
   const [failedIds, setFailedIds] = useState([]);
+  const [showTurnAnnouncement, setShowTurnAnnouncement] = useState(true);
+  useEffect(() => {
+    setShowTurnAnnouncement(true);
+    const timer = window.setTimeout(() => setShowTurnAnnouncement(false), 1000);
+    return () => window.clearTimeout(timer);
+  }, [turnNumber]);
   const [loading, setLoading] = useState(true);
   const allFighters = [...allies.map((fighter) => ({ fighter, side: "player" })), ...enemies.map((fighter) => ({ fighter, side: "enemy" }))].filter((entry) => entry.fighter);
   const signature = allFighters.map(({ fighter, side }) => side + ":" + (fighter.originalId || fighter.id)).join("|");
@@ -401,7 +407,7 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
         moonMesh.material.opacity = THREE.MathUtils.clamp(night * 1.15, 0, 0.96);
         moonMesh.visible = night > 0.12;
         // Nuvole definite e distanti: movimento lento, senza invadere il campo.
-        if (cloudOrbit) cloudOrbit.rotation.y = elapsed * 0.024;
+        if (cloudOrbit) cloudOrbit.rotation.y = elapsed * 0.012;
         const visual = visualEventRef.current || {};
         const visualEvent = visual.event;
         const visualKey = visual.key || "";
@@ -564,7 +570,7 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
       {allies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="player" />)}
     </div>
 
-    <div style={{ position: "absolute", top: "calc(max(12px, env(safe-area-inset-top)) + 58px)", left: "50%", transform: "translateX(-50%)", width: "min(76%,520px)", minHeight: 29, padding: "5px 12px", borderRadius: 999, background: "linear-gradient(135deg,rgba(29,43,66,.94),rgba(72,79,119,.94))", border: "1px solid rgba(255,224,166,.82)", boxShadow: "0 4px 16px #18213c88", color: "#fff8e9", textAlign: "center", fontSize: mobile ? 10 : 12, lineHeight: 1.25, fontWeight: 900, letterSpacing: ".04em", pointerEvents: "none", zIndex: 3, display: "grid", placeItems: "center", opacity: eventDisplayRef.current.isPlayingEvents ? 1 : 0.96 }}>{eventDisplayRef.current.isPlayingEvents ? (eventDisplayRef.current.eventText || "") : "TURNO " + Math.max(1,Number(turnNumber)||1)}</div>
+    {(eventDisplayRef.current.isPlayingEvents && eventDisplayRef.current.eventText || showTurnAnnouncement) && <div style={{ position: "absolute", top: "calc(max(12px, env(safe-area-inset-top)) + 58px)", left: "50%", transform: "translateX(-50%)", width: "min(82%,560px)", minHeight: 29, padding: "6px 12px", borderRadius: 12, background: eventDisplayRef.current.isPlayingEvents ? "linear-gradient(135deg,rgba(29,43,66,.96),rgba(72,79,119,.96))" : "rgba(12,18,35,.82)", border: "1px solid rgba(255,224,166,.82)", boxShadow: "0 4px 16px #18213c88", color: "#fff8e9", textAlign: "center", fontSize: mobile ? 10 : 12, lineHeight: 1.25, fontWeight: 900, letterSpacing: ".04em", pointerEvents: "none", zIndex: 3, display: "grid", placeItems: "center" }}>{eventDisplayRef.current.isPlayingEvents ? eventDisplayRef.current.eventText : "TURNO " + Math.max(1,Number(turnNumber)||1)}</div>}
     {loading && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#f2c18a", fontSize: 11, fontWeight: 900, letterSpacing: 2, background: "#100b0dcc" }}>PREPARAZIONE ARENA…</div>}
     {!loading && failedIds.length > 0 && <div style={{ position: "absolute", top: 35, left: 8, right: 8, textAlign: "center", color: "#ffd1b9", fontSize: 10, background: "#4b1718dd", padding: 6, borderRadius: 7 }}>Alcuni GLB non sono disponibili: controlla il registro modelli.</div>}
   </div>;
