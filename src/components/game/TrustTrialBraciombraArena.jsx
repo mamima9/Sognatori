@@ -48,35 +48,57 @@ function makeArena(scene) {
   // Piedistalli riallineati alla formazione spostata a sinistra e allargati per i modelli maggiori.
   addPedestal(-4.45,5.25,0,1.12);addPedestal(.25,5.25,0,1.12);
   addPedestal(-4.45,-5.15,2.25,1.12);addPedestal(.25,-5.15,2.25,1.12);
-  // Nuvole lontane, sospese sullo sfondo: undici colori delle fazioni, a gruppi e isolate.
+  // Nuvole a corona: restano sempre fuori dal perimetro dell'arena.
+  // Ogni formazione sceglie casualmente 1, 2 o 3 gruppi della stessa fazione.
+  // Densità (numero di lobi) e capillarità (ramificazioni) variano per ogni nuvola.
   const cloudOrbit=new THREE.Group();
-  cloudOrbit.position.set(0,10,-27);
+  cloudOrbit.position.set(0,7,0);
   scene.add(cloudOrbit);
   const factionCloudColors=cloudMats;
+  const rand=(min,max)=>min+Math.random()*(max-min);
   const makeCloud=(parent,color,size,x,y,z)=>{
     const cloud=new THREE.Group();cloud.position.set(x,y,z);parent.add(cloud);
-    const puffs=[[0,0,0,1.15],[.9,.12,.08,.82],[-.82,.08,-.06,.78],[.25,.48,.02,.72],[-.25,.36,.1,.66]];
-    puffs.forEach(([px,py,pz,scale],index)=>{
+    const density=4+Math.floor(Math.random()*7);
+    const capillarity=2+Math.floor(Math.random()*4);
+    const addPuff=(px,py,pz,scale)=>{
       const puff=new THREE.Mesh(new THREE.SphereGeometry(size*scale,18,14),color);
-      puff.scale.set(1.45,.78,1.0);
+      puff.scale.set(rand(1.15,1.8),rand(.62,.95),rand(.82,1.2));
       puff.position.set(px*size,py*size,pz*size);
       cloud.add(puff);
-    });
+    };
+    addPuff(0,0,0,rand(1.0,1.35));
+    for(let i=0;i<density;i++){
+      const angle=(i/density)*Math.PI*2+rand(-.28,.28);
+      const radius=rand(.55,1.25);
+      addPuff(Math.cos(angle)*radius,rand(-.08,.42),Math.sin(angle)*radius,rand(.42,.82));
+    }
+    for(let branch=0;branch<capillarity;branch++){
+      const angle=rand(0,Math.PI*2);
+      const length=rand(1.1,2.0);
+      const steps=2+Math.floor(Math.random()*3);
+      for(let step=1;step<=steps;step++){
+        const distance=length*step/steps;
+        addPuff(Math.cos(angle)*distance,rand(-.12,.28),Math.sin(angle)*distance,rand(.22,.48));
+      }
+    }
     return cloud;
   };
-  for(let i=0;i<11;i++){
-    const angle=(i/11)*Math.PI*2;
-    const x=Math.cos(angle)*25;
-    const y=2.5+(i%4)*3.2;
-    const z=((i%3)-1)*3.4;
-    const size=1.35+(i%3)*.24;
-    makeCloud(cloudOrbit,factionCloudColors[i],size,x,y,z);
-    if(i%2===0) makeCloud(cloudOrbit,factionCloudColors[i],size*.72,x+(i%4-1.5)*2.1,y-1.4,z-1.1);
-    // Una nuvola singola, separata dal gruppo della stessa fazione.
-    const single=new THREE.Mesh(new THREE.SphereGeometry(size*.9,18,14),factionCloudColors[i]);
-    single.scale.set(1.65,.78,1.05);
-    single.position.set(-x*.72,y+((i%3)-1)*1.7,z-2.8);
-    cloudOrbit.add(single);
+  const formationCount=22+Math.floor(Math.random()*9);
+  for(let i=0;i<formationCount;i++){
+    const angle=(i/formationCount)*Math.PI*2+rand(-.12,.12);
+    const orbitX=rand(24,34);
+    const orbitZ=rand(22,31);
+    const x=Math.cos(angle)*orbitX;
+    const z=Math.sin(angle)*orbitZ;
+    const y=rand(-1.5,8.5);
+    const size=rand(1.25,2.25);
+    const color=factionCloudColors[Math.floor(Math.random()*factionCloudColors.length)];
+    const clusterCount=1+Math.floor(Math.random()*3);
+    const spread=rand(2.0,3.8);
+    for(let part=0;part<clusterCount;part++){
+      const offset=clusterCount===1?0:(part-(clusterCount-1)/2)*spread;
+      makeCloud(cloudOrbit,color,size*rand(.78,1.12),x+offset*Math.cos(angle+Math.PI/2),y+rand(-.8,.8),z+offset*Math.sin(angle+Math.PI/2));
+    }
   }
   scene.background=new THREE.Color("#9ab8e9");
   scene.fog=new THREE.Fog("#d4e2ff",65,135);
@@ -305,29 +327,42 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         model.userData.factionColor = factionColor(fighter);
         model.userData.koProgress = 0;
 
-        // Barriera energetica: resta attiva per tutta la visualizzazione dell'azione Proteggi.
+        // Lo scudo protegge il piedistallo, non il corpo del Sognatore.
+        const pedestalShield = new THREE.Group();
+        pedestalShield.position.set(position[0], 0.02, position[2]);
         const shieldMaterial = new THREE.MeshBasicMaterial({
           color: model.userData.factionColor,
           transparent: true,
-          opacity: 0.16,
+          opacity: 0.13,
           side: THREE.DoubleSide,
           depthWrite: false,
         });
-        const shield = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), shieldMaterial);
-        shield.scale.set(1.02, 1.48, 0.92);
-        shield.position.y = 1.2;
-        shield.visible = false;
-        model.add(shield);
+        const shieldShell = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.82, 2.02, 2.12, 40, 1, true),
+          shieldMaterial
+        );
+        shieldShell.position.y = 1.08;
+        pedestalShield.add(shieldShell);
         const shieldRing = new THREE.Mesh(
-          new THREE.TorusGeometry(1.05, 0.045, 8, 36),
-          new THREE.MeshBasicMaterial({ color: model.userData.factionColor, transparent: true, opacity: 0.78 })
+          new THREE.TorusGeometry(1.92, 0.065, 10, 48),
+          new THREE.MeshBasicMaterial({ color: model.userData.factionColor, transparent: true, opacity: 0.88 })
         );
         shieldRing.rotation.x = Math.PI / 2;
-        shieldRing.position.y = 0.08;
-        shieldRing.visible = false;
-        model.add(shieldRing);
-        model.userData.shieldMesh = shield;
+        shieldRing.position.y = 0.12;
+        pedestalShield.add(shieldRing);
+        const upperShieldRing = new THREE.Mesh(
+          new THREE.TorusGeometry(1.78, 0.035, 8, 48),
+          new THREE.MeshBasicMaterial({ color: model.userData.factionColor, transparent: true, opacity: 0.58 })
+        );
+        upperShieldRing.rotation.x = Math.PI / 2;
+        upperShieldRing.position.y = 2.12;
+        pedestalShield.add(upperShieldRing);
+        pedestalShield.visible = false;
+        fightersGroup.add(pedestalShield);
+        model.userData.pedestalShield = pedestalShield;
+        model.userData.shieldShell = shieldShell;
         model.userData.shieldRing = shieldRing;
+        model.userData.upperShieldRing = upperShieldRing;
         loadedModels.push(model);
       } catch (error) {
         failed.push(fighter.id);
@@ -450,16 +485,20 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
           model.position.y = model.userData.baseY + idleBob + switchOffset - ko*0.42;
 
           const shieldActive = visualEvent?.kind === "protect" && visualEvent.actorId === model.userData.fighterId;
-          const shield = model.userData.shieldMesh;
+          const pedestalShield = model.userData.pedestalShield;
+          const shieldShell = model.userData.shieldShell;
           const shieldRing = model.userData.shieldRing;
-          if (shield && shieldRing) {
-            shield.visible = shieldActive;
-            shieldRing.visible = shieldActive;
+          const upperShieldRing = model.userData.upperShieldRing;
+          if (pedestalShield && shieldShell && shieldRing && upperShieldRing) {
+            pedestalShield.visible = shieldActive;
             if (shieldActive) {
-              const pulse = 1 + Math.sin(elapsed * 8) * 0.045;
-              shield.scale.set(1.02 * pulse, 1.48 * pulse, 0.92 * pulse);
-              shield.material.opacity = 0.12 + (Math.sin(elapsed * 8) + 1) * 0.035;
-              shieldRing.rotation.z = elapsed * 1.3;
+              const pulse = 1 + Math.sin(elapsed * 7) * 0.035;
+              shieldShell.scale.set(pulse, 1, pulse);
+              shieldShell.material.opacity = 0.10 + (Math.sin(elapsed * 7) + 1) * 0.035;
+              shieldRing.scale.setScalar(pulse);
+              upperShieldRing.scale.setScalar(1 + Math.sin(elapsed * 7 + 1) * 0.025);
+              shieldRing.rotation.z = elapsed * 1.15;
+              upperShieldRing.rotation.z = -elapsed * 0.8;
             }
           }
           model.userData.updateAnimation?.(elapsed, false);
