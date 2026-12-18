@@ -95,14 +95,17 @@ function makeArena(scene) {
     cloud.add(puffCloud);
     return cloud;
   };
+  // Nuvole distribuite in modo irregolare: i colori delle 11 fazioni sono
+  // mescolati nello spazio, non raggruppati in grandi fasce monocromatiche.
+  // La disposizione resta deterministica tra i render, evitando cambi casuali a ogni frame.
   for(let i=0;i<11;i++){
-    const angle=(i/11)*Math.PI*2;
     for(let j=0;j<6;j++){
-      const x=-39+i*7.6+((j%3)-1)*1.8;
-      const y=-7+((i*3+j*5)%8)*2.15;
-      const z=-18-((j%3)*9)-Math.abs(Math.cos(angle))*8;
-      const size=2.1+(j%3)*.62;
-      makeCloud(cloudOrbit,factionCloudColors[i],size,x,y,z);
+      const colorIndex=(i*37+j*19+i*j*7)%11;
+      const x=-43+((i*7+j*5)%13)*7.1;
+      const y=-10+((i*3+j*7)%10)*2.35;
+      const z=-17-((i*5+j*2)%7)*7.2;
+      const size=1.85+((i*11+j*7)%5)*.48;
+      makeCloud(cloudOrbit,factionCloudColors[colorIndex],size,x,y,z);
     }
   }
   scene.background=new THREE.Color("#9ab8e9");
