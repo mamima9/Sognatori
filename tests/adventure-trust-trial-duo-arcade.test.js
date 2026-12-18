@@ -158,6 +158,11 @@ test("Trust Trial arena shows randomized outer cloud clusters, pedestal protecti
   assert.match(arena, /pedestalShield\.position\.set\(position\[0\], position\[1\] - 1\.66, position\[2\]\)/);
   assert.match(arena, /model\.userData\.pedestalShield = pedestalShield/);
   assert.match(arena, /moonMesh\.material\.opacity/);
+  assert.match(arena, /sunMesh\.material\.color\.copy\(sunTint\)/);
+  assert.match(arena, /#ffd52f/);
+  assert.match(arena, /#f04432/);
+  assert.match(arena, /starMaterial\.opacity=THREE\.MathUtils\.clamp\(night/);
+  assert.match(arena, /moonShadow\.material\.color\.copy\(skyColor\)/);
   assert.match(arena, /const hour = \(\(7 \+ Math\.max\(1, Number\(timeTurnRef\.current\) \|\| 1\)\) % 24\)/);
   assert.doesNotMatch(arena, /Colonne ioniche semplificate/);
   assert.match(arena, /eventDisplayRef\.current\.isPlayingEvents \? \(eventDisplayRef\.current\.eventText \|\| ""\) : "TURNO "/);
