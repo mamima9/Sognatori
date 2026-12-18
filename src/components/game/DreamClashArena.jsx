@@ -64,6 +64,7 @@ function makeArena(scene) {
   cloudOrbit.position.set(0,4,0);
   scene.add(cloudOrbit);
   const factionCloudColors=cloudMats;
+  const rand=(min,max)=>min+Math.random()*(max-min);
   const cloudPuffGeometry=new THREE.IcosahedronGeometry(1,2);
   const cloudVertices=cloudPuffGeometry.attributes.position;
   for(let v=0;v<cloudVertices.count;v++){
@@ -75,13 +76,23 @@ function makeArena(scene) {
   cloudPuffGeometry.computeVertexNormals();
   const makeCloud=(parent,color,size,x,y,z)=>{
     const cloud=new THREE.Group();cloud.position.set(x,y,z);parent.add(cloud);
-    const puffs=[
-      [0,0,0,1.0],[.78,.08,.08,.78],[-.78,.06,-.08,.76],[.18,.34,.42,.68],[-.2,-.18,-.48,.66],
-      [1.22,.22,-.28,.48],[-1.2,.18,.3,.5],[.45,.52,-.22,.52],[-.52,.48,.24,.55],
-      [.12,-.42,.34,.58],[-.42,-.38,-.3,.54],[.92,-.22,.42,.46],[-.95,-.2,-.4,.48],
-      [.05,.18,.82,.52],[-.08,.12,-.82,.5],[1.45,-.08,.08,.34],[-1.42,-.04,-.08,.36],
-      [.55,.68,.36,.34],[-.58,.66,-.32,.36]
-    ];
+    const puffs=[[0,0,0,rand(.95,1.3)]];
+    const density=5+Math.floor(Math.random()*8);
+    const capillarity=1+Math.floor(Math.random()*5);
+    for(let i=0;i<density;i++){
+      const angle=(i/density)*Math.PI*2+rand(-.35,.35);
+      const radius=rand(.45,1.35);
+      puffs.push([Math.cos(angle)*radius,rand(-.2,.48),Math.sin(angle)*radius,rand(.36,.82)]);
+    }
+    for(let branch=0;branch<capillarity;branch++){
+      const angle=rand(0,Math.PI*2);
+      const length=rand(1.0,2.1);
+      const steps=2+Math.floor(Math.random()*3);
+      for(let step=1;step<=steps;step++){
+        const distance=length*step/steps;
+        puffs.push([Math.cos(angle)*distance,rand(-.18,.32),Math.sin(angle)*distance,rand(.2,.48)]);
+      }
+    }
     const puffCloud=new THREE.InstancedMesh(cloudPuffGeometry,color,puffs.length);
     const matrix=new THREE.Matrix4();
     const position=new THREE.Vector3();
@@ -89,7 +100,7 @@ function makeArena(scene) {
     const quaternion=new THREE.Quaternion();
     puffs.forEach(([px,py,pz,scale],index)=>{
       position.set(px*size,py*size,pz*size);
-      scaleVector.set(size*scale*1.34,size*scale*.88,size*scale*1.12);
+      scaleVector.set(size*scale*rand(1.15,1.65),size*scale*rand(.68,.98),size*scale*rand(.82,1.28));
       matrix.compose(position,quaternion,scaleVector);
       puffCloud.setMatrixAt(index,matrix);
     });
@@ -97,20 +108,33 @@ function makeArena(scene) {
     cloud.add(puffCloud);
     return cloud;
   };
-  // Anello di nuvole attorno al perimetro. Il disco dell'arena ha raggio
-  // massimo di circa 12.4 unità: i centri restano almeno a 24 unità e
-  // le nuvole sono volutamente più compatte, così nessuna puff invade il campo.
-  // I colori delle 11 fazioni sono alternati lungo tutto l'anello.
-  const cloudCount=66;
+  // Formazioni casuali lungo una corona più esterna: nessuna nube entra nel disco dell'arena.
+  // Ogni formazione è composta da 1, 2 o 3 gruppi dello stesso colore.
+  // Densità e capillarità cambiano indipendentemente per ogni gruppo.
+  const cloudCount=27+Math.floor(Math.random()*8);
   for(let i=0;i<cloudCount;i++){
-    const angle=(i/cloudCount)*Math.PI*2+Math.sin(i*2.17)*0.035;
-    const radius=24+((i*7)%11)*1.05;
-    const colorIndex=(i*7+Math.floor(i/3)*5)%11;
-    const x=Math.cos(angle)*radius;
-    const z=Math.sin(angle)*radius;
-    const y=-7+((i*13)%10)*2.05;
-    const size=1.35+((i*11)%5)*0.16;
-    makeCloud(cloudOrbit,factionCloudColors[colorIndex],size,x,y,z);
+    const angle=(i/cloudCount)*Math.PI*2+rand(-.13,.13);
+    const radiusX=rand(30,40);
+    const radiusZ=rand(29,39);
+    const colorIndex=Math.floor(Math.random()*factionCloudColors.length);
+    const color=factionCloudColors[colorIndex];
+    const x=Math.cos(angle)*radiusX;
+    const z=Math.sin(angle)*radiusZ;
+    const y=rand(-6.5,7.5);
+    const size=rand(1.45,2.5);
+    const clusterCount=1+Math.floor(Math.random()*3);
+    const spread=rand(2.4,4.2);
+    for(let part=0;part<clusterCount;part++){
+      const offset=clusterCount===1?0:(part-(clusterCount-1)/2)*spread;
+      makeCloud(
+        cloudOrbit,
+        color,
+        size*rand(.78,1.12),
+        x+offset*Math.cos(angle+Math.PI/2),
+        y+rand(-.9,.9),
+        z+offset*Math.sin(angle+Math.PI/2)
+      );
+    }
   }
   scene.background=new THREE.Color("#9ab8e9");
   scene.fog=new THREE.Fog("#d4e2ff",65,135);
@@ -367,41 +391,38 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
                     createTeleportEffect(model.position, model.userData.factionColor);
                   }
           
-                  // Barriera energetica: resta attiva per tutta la visualizzazione dell'azione Proteggi.
-                  // Scudo energetico leggibile: bolla colorata, trama luminosa e anello orbitale.
+                  // La protezione avvolge il piedistallo e lascia il Sognatore completamente libero.
                   const shieldColor = model.userData.factionColor;
+                  const pedestalShield = new THREE.Group();
+                  pedestalShield.position.set(position[0], position[1] - 1.66, position[2]);
                   const shield = new THREE.Mesh(
-                    new THREE.SphereGeometry(1, 32, 24),
+                    new THREE.CylinderGeometry(1.86, 2.06, 2.28, 48, 1, true),
                     new THREE.MeshBasicMaterial({
                       color: shieldColor,
                       transparent: true,
-                      opacity: 0.24,
+                      opacity: 0.14,
                       side: THREE.DoubleSide,
                       depthWrite: false,
                       blending: THREE.AdditiveBlending,
                     })
                   );
-                  shield.scale.set(1.28, 1.72, 1.12);
-                  shield.position.y = 1.32;
-                  shield.visible = false;
-                  model.add(shield);
+                  shield.position.y = 1.16;
+                  pedestalShield.add(shield);
                   const shieldWire = new THREE.Mesh(
-                    new THREE.SphereGeometry(1.012, 16, 12),
+                    new THREE.CylinderGeometry(1.88, 2.08, 2.3, 32, 1, true),
                     new THREE.MeshBasicMaterial({
                       color: shieldColor,
                       wireframe: true,
                       transparent: true,
-                      opacity: 0.62,
+                      opacity: 0.42,
                       depthWrite: false,
                       blending: THREE.AdditiveBlending,
                     })
                   );
-                  shieldWire.scale.copy(shield.scale);
-                  shieldWire.position.copy(shield.position);
-                  shieldWire.visible = false;
-                  model.add(shieldWire);
+                  shieldWire.position.y = 1.16;
+                  pedestalShield.add(shieldWire);
                   const shieldRing = new THREE.Mesh(
-                    new THREE.TorusGeometry(1.22, 0.065, 10, 56),
+                    new THREE.TorusGeometry(1.98, 0.07, 10, 64),
                     new THREE.MeshBasicMaterial({
                       color: shieldColor,
                       transparent: true,
@@ -412,11 +433,27 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
                   );
                   shieldRing.rotation.x = Math.PI / 2;
                   shieldRing.position.y = 0.12;
-                  shieldRing.visible = false;
-                  model.add(shieldRing);
+                  pedestalShield.add(shieldRing);
+                  const upperShieldRing = new THREE.Mesh(
+                    new THREE.TorusGeometry(1.82, 0.045, 8, 56),
+                    new THREE.MeshBasicMaterial({
+                      color: shieldColor,
+                      transparent: true,
+                      opacity: 0.62,
+                      depthWrite: false,
+                      blending: THREE.AdditiveBlending,
+                    })
+                  );
+                  upperShieldRing.rotation.x = Math.PI / 2;
+                  upperShieldRing.position.y = 2.3;
+                  pedestalShield.add(upperShieldRing);
+                  pedestalShield.visible = false;
+                  fightersGroup.add(pedestalShield);
+                  model.userData.pedestalShield = pedestalShield;
                   model.userData.shieldMesh = shield;
                   model.userData.shieldWire = shieldWire;
                   model.userData.shieldRing = shieldRing;
+                  model.userData.upperShieldRing = upperShieldRing;
                   loadedModels.push(model);
         } catch (error) {
           failed.push(fighter.id);
@@ -548,21 +585,22 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
           model.position.y = model.userData.baseY + idleBob + switchOffset - ko*0.42;
 
           const shieldActive = visualEvent?.kind === "protect" && visualEvent.actorId === model.userData.fighterId;
+          const pedestalShield = model.userData.pedestalShield;
           const shield = model.userData.shieldMesh;
           const shieldWire = model.userData.shieldWire;
           const shieldRing = model.userData.shieldRing;
-          if (shield && shieldWire && shieldRing) {
-            shield.visible = shieldActive;
-            shieldWire.visible = shieldActive;
-            shieldRing.visible = shieldActive;
+          const upperShieldRing = model.userData.upperShieldRing;
+          if (pedestalShield && shield && shieldWire && shieldRing && upperShieldRing) {
+            pedestalShield.visible = shieldActive;
             if (shieldActive) {
-              const pulse = 1 + Math.sin(elapsed * 7.5) * 0.055;
-              shield.scale.set(1.28 * pulse, 1.72 * pulse, 1.12 * pulse);
-              shieldWire.scale.copy(shield.scale);
+              const pulse = 1 + Math.sin(elapsed * 7.5) * 0.045;
+              shield.scale.set(pulse, 1, pulse);
+              shieldWire.scale.set(pulse, 1, pulse);
               shieldWire.rotation.y = -elapsed * 0.85;
-              shield.material.opacity = 0.19 + (Math.sin(elapsed * 7.5) + 1) * 0.055;
-              shieldRing.rotation.z = elapsed * 1.45;
-              shieldRing.scale.setScalar(1 + Math.sin(elapsed * 7.5) * 0.06);
+              shield.material.opacity = 0.10 + (Math.sin(elapsed * 7.5) + 1) * 0.035;
+              shieldRing.rotation.z = elapsed * 1.25;
+              shieldRing.scale.setScalar(1 + Math.sin(elapsed * 7.5) * 0.045);
+              upperShieldRing.rotation.z = -elapsed * 0.9;
             }
           }
           model.userData.updateAnimation?.(elapsed, false);
