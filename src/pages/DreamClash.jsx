@@ -208,13 +208,13 @@ export default function DreamClash() {
   // Scarica in anticipo i GLB delle squadre già confermate mentre si è ancora
   // nella lobby/selezione: l'arena non deve iniziare il download al primo frame.
   useEffect(()=>{
-    const selectedIds = [
+    const preloadIds = [
       ...selectedIds,
       ...members.flatMap(player => player.selected_sognatori || []),
       ...alphaTeam.map(fighter => fighter.originalId || fighter.id),
       ...betaTeam.map(fighter => fighter.originalId || fighter.id)
     ].filter(Boolean);
-    const uniqueIds = [...new Set(selectedIds)];
+    const uniqueIds = [...new Set(preloadIds)];
     if (uniqueIds.length) preloadAdventureGLBModels(uniqueIds);
   },[selectedIds.join("|"),members,alphaTeam,betaTeam]);
   useEffect(()=>{
