@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/AuthContext";
 import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
@@ -64,6 +64,7 @@ function TeamLineup({ title, team, activeIds, color = "violet", displayHp = null
 
 export default function DreamClash() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [screen,setScreen] = useState("menu");
   const [isMobile,setIsMobile] = useState(false);
   const [mode,setMode] = useState("1vcpu");
@@ -87,6 +88,8 @@ export default function DreamClash() {
   const [showInfoMenu,setShowInfoMenu] = useState(false);
   const announcedTurnRef = useRef(1);
   const [confirmAbandon,setConfirmAbandon] = useState(false);
+  const [showBattleResult,setShowBattleResult] = useState(false);
+  const terminalHandledRef=useRef(false);
   const startRef=useRef(false),resolveRef=useRef(false),mountedRef=useRef(true);
 
   const roster=useMemo(()=>[...(ROSTER_AVVENTURA||[])].filter((s)=>s?.id&&!s.preferNonCombat&&!s.dataPending),[]);
@@ -117,11 +120,11 @@ export default function DreamClash() {
   const myBench=myFighters.filter(s=>!ownActiveIds.includes(s.id)&&alive(s));
   const actionKey=mySide==="alpha"?"actions":"enemy_actions";
   const mySubmitted=battle[actionKey]||{};
-  const isBattle=["battle","resolving","won","lost"].includes(room?.status);
+  const isBattle=["battle","resolving","won","lost","finished","completed"].includes(room?.status);
   const allLog=battle.log||[];
   const lastTurnLogKey=(battle.last_turn_log||[]).join("|");
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
-  const turnAnimating=room?.status==="battle"&&visibleFrame<turnFrames.length;
+  const turnAnimating=["battle","won","lost"].includes(room?.status)&&visibleFrame<turnFrames.length;
   const currentTurnFrame=turnAnimating?turnFrames[visibleFrame]:null;
   const currentTurnMessage=currentTurnFrame?.text||"";
   const displayHp=turnFrames.length?turnFrames[Math.min(visibleFrame,turnFrames.length-1)]?.hp:null;
@@ -214,6 +217,23 @@ export default function DreamClash() {
     else window.localStorage.removeItem("dream-clash-room-id");
   },[roomId]);
   useEffect(()=>{setVisibleFrame(0);},[battle.turn,lastTurnLogKey]);
+  const battleResult=battle.result==="won"||battle.result==="lost"?battle.result:null;
+  const localVictory=battleResult?(mySide==="alpha"?battleResult==="won":battleResult==="lost"):null;
+  const terminalRoom=Boolean(battleResult||["won","lost","finished","completed"].includes(room?.status));
+  useEffect(()=>{
+    if(!terminalRoom||turnAnimating||terminalHandledRef.current)return;
+    terminalHandledRef.current=true;
+    setShowMoves(false);
+    setShowBattleResult(true);
+    const timer=window.setTimeout(()=>{
+      window.localStorage.removeItem("dream-clash-room-id");
+      setRoomId(null);
+      setRoom(null);
+      setMembers([]);
+      navigate("/dream-clash",{replace:true});
+    },4000);
+    return()=>window.clearTimeout(timer);
+  },[terminalRoom,turnAnimating,navigate]);
   useEffect(()=>{
     if(screen!=="battle"||room?.status!=="battle")return;
     const turn=Number(battle.turn)||1;
@@ -433,6 +453,7 @@ export default function DreamClash() {
           <p className="mt-3 text-center text-[10px] text-slate-500">Le mosse vengono risolte dal server quando entrambe le squadre hanno confermato.</p>
         </section>}
         {room.status==="resolving"&&<div className="absolute top-4 left-1/2 z-30 -translate-x-1/2 rounded-xl bg-violet-950/90 px-4 py-2 text-xs font-bold text-violet-100 shadow-xl">Risoluzione del turno…</div>}
+        {showBattleResult&&<div className="absolute inset-0 z-[200] grid place-items-center bg-slate-950/80 p-5 backdrop-blur-sm"><div className={`w-full max-w-sm rounded-3xl border p-7 text-center shadow-2xl ${localVictory?"border-emerald-300/60 bg-emerald-950/90":"border-rose-300/60 bg-rose-950/90"}`}><div className="text-6xl">{localVictory?"🏆":"💔"}</div><h2 className="mt-4 text-3xl font-black tracking-wider">{localVictory?"VITTORIA!":"SCONFITTA"}</h2><p className="mt-2 text-sm text-slate-200">{localVictory?"La squadra avversaria non ha più Sognatori.":"La tua squadra non ha più Sognatori."}</p><p className="mt-5 text-xs font-bold text-white/70">Ritorno a Dream Clash…</p></div></div>}
       </div>}
     </div>
     {confirmAbandon&&<div className="fixed inset-0 z-[510] grid place-items-center bg-black/85 p-4"><div className="w-full max-w-sm rounded-2xl border border-rose-300/30 bg-slate-950 p-5"><div className="text-3xl">🏳️</div><h2 className="mt-2 text-lg font-black">Abbandonare la partita?</h2><p className="my-3 text-xs leading-5 text-slate-400">La tua squadra perderà per forfait e gli avversari riceveranno la vittoria.</p><div className="flex gap-2"><button onClick={leaveRoom} disabled={busy} className="flex-1 rounded-xl bg-rose-600 px-3 py-3 text-xs font-black">CONFERMA</button><button onClick={()=>setConfirmAbandon(false)} className="flex-1 rounded-xl bg-white/10 px-3 py-3 text-xs font-bold">ANNULLA</button></div></div></div>}
