@@ -213,7 +213,13 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
   const signature = allFighters.map(({ fighter, side }) => side + ":" + (fighter.originalId || fighter.id)).join("|");
   const fighterStateRef = useRef(new Map());
   const syncFightersRef = useRef(null);
-  fighterStateRef.current = new Map(allFighters.map(({fighter})=>[fighter.id,{hp:Number(fighter.hp)||0,fainted:Boolean(fighter.fainted)}]));
+  // Lo stato visivo del KO deve seguire gli HP del frame corrente.
+  // Il flag fainted dello stato finale server può arrivare in anticipo rispetto
+  // all'evento animato: non deve far sparire un GLB ancora vivo.
+  fighterStateRef.current = new Map(allFighters.map(({fighter})=>[fighter.id,{
+    hp:Math.max(0,Number(fighter.hp)||0),
+    fainted:Number(fighter.hp)<=0
+  }]));
   useEffect(() => { syncFightersRef.current?.(allFighters); }, [signature]);
 
   useEffect(() => {
@@ -608,7 +614,9 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
 
         loadedModels.forEach((model, index) => {
           const fighterState=fighterStateRef.current.get(model.userData.fighterId);
-          const isDefeated=Boolean(fighterState?.fainted);
+          // Mai ribaltare/assorbire un Sognatore con HP ancora positivi.
+          // In Dream Clash il KO visivo coincide esclusivamente con HP = 0.
+          const isDefeated=Boolean(fighterState && fighterState.hp<=0);
           // Il KO è una vera caduta: il modello resta in scena per tutta la
           // battuta "RIBALTATO" e viene rimosso solo quando il frame d'ingresso
           // del sostituto aggiorna la formazione.
