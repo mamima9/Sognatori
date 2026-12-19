@@ -1,6 +1,21 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
+import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
+
+// Cache condivisa: la lobby può scaricare e analizzare i GLB prima della battaglia.
+const gltfPromiseCache = new Map();
+const loadGLTF = (url) => {
+  if (!gltfPromiseCache.has(url)) {
+    const promise = new GLTFLoader().loadAsync(url).catch((error) => {
+      gltfPromiseCache.delete(url);
+      throw error;
+    });
+    gltfPromiseCache.set(url, promise);
+  }
+  return gltfPromiseCache.get(url);
+};
+
 const ADVENTURE_GLB_MODELS = Object.freeze({
   // Tutti i 64 GLB ufficiali sono centralizzati qui (public/models e public/images).
   adlimago: "/models/adli.glb",
@@ -76,13 +91,26 @@ export function isAdventureGLBCharacter(characterId) {
   return Object.prototype.hasOwnProperty.call(ADVENTURE_GLB_MODELS, String(characterId || "").toLowerCase());
 }
 
+export async function preloadAdventureGLBModels(characterIds = []) {
+  const uniqueUrls = [...new Set(characterIds.map((value) => ADVENTURE_GLB_MODELS[String(value || "").toLowerCase()]).filter(Boolean))];
+  await Promise.allSettled(uniqueUrls.map(loadGLTF));
+}
+
 export async function loadAdventureGLBModel(characterId, { targetHeight = 2.15 } = {}) {
   const id = String(characterId || "").toLowerCase();
   const url = ADVENTURE_GLB_MODELS[id];
   if (!url) throw new Error("Modello GLB non configurato: " + id);
 
-  const gltf = await new GLTFLoader().loadAsync(url);
-  const asset = gltf.scene;
+  const gltf = await loadGLTF(url);
+  // Skeleton indipendente per ogni istanza; geometrie/materiali clonati
+  // permettono di smontare una scena senza invalidare gli asset in cache.
+  const asset = cloneSkinned(gltf.scene);
+  asset.traverse((node) => {
+    if (!node.isMesh) return;
+    if (node.geometry) node.geometry = node.geometry.clone();
+    if (Array.isArray(node.material)) node.material = node.material.map((material) => material?.clone?.() || material);
+    else if (node.material) node.material = node.material.clone();
+  });
   // Keep the animated asset inside a stable ground-level pivot. The pivot is
   // positioned by the world; the child owns the model-specific floor offset.
   const model = new THREE.Group();
