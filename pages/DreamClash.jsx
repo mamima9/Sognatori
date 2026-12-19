@@ -124,6 +124,8 @@ export default function DreamClash() {
   const isBattle=["battle","resolving","won","lost","finished","completed"].includes(room?.status);
   const allLog=battle.log||[];
   const lastTurnLogKey=(battle.last_turn_log||[]).join("|");
+  const playbackKey=String(battle.turn||1)+":"+lastTurnLogKey;
+  const [completedPlaybackKey,setCompletedPlaybackKey]=useState("");
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
   const turnAnimating=["battle","resolving","won","lost","finished","completed"].includes(room?.status)&&visibleFrame<turnFrames.length;
   const currentTurnFrame=turnAnimating?turnFrames[visibleFrame]:null;
@@ -233,12 +235,14 @@ export default function DreamClash() {
     if(roomId)window.localStorage.setItem("dream-clash-room-id",roomId);
     else window.localStorage.removeItem("dream-clash-room-id");
   },[roomId]);
-  useEffect(()=>{setVisibleFrame(0);},[battle.turn,lastTurnLogKey]);
+  useEffect(()=>{setVisibleFrame(0);setCompletedPlaybackKey("");},[playbackKey]);
   const battleResult=battle.result==="won"||battle.result==="lost"?battle.result:null;
   const localVictory=battleResult?(mySide==="alpha"?battleResult==="won":battleResult==="lost"):null;
   const terminalRoom=Boolean(battleResult||["won","lost","finished","completed"].includes(room?.status));
   useEffect(()=>{
-    if(!terminalRoom||turnAnimating||terminalHandledRef.current)return;
+    // Il risultato server arriva insieme ai frame, ma non va mostrato finché
+    // il client non ha riprodotto l’intera sequenza di attacchi e KO del turno.
+    if(!terminalRoom||turnAnimating||!turnFrames.length||completedPlaybackKey!==playbackKey||terminalHandledRef.current)return;
     terminalHandledRef.current=true;
     setShowMoves(false);
     setShowBattleResult(true);
@@ -252,7 +256,7 @@ export default function DreamClash() {
       navigate("/dream-clash",{replace:true});
     },4000);
     return()=>window.clearTimeout(timer);
-  },[terminalRoom,turnAnimating,navigate]);
+  },[terminalRoom,turnAnimating,turnFrames.length,completedPlaybackKey,playbackKey,navigate]);
   useEffect(()=>{
     if(screen!=="battle"||room?.status!=="battle")return;
     const turn=Number(battle.turn)||1;
@@ -264,9 +268,13 @@ export default function DreamClash() {
   },[screen,room?.status,battle.turn]);
   useEffect(()=>{
     if(!turnAnimating)return;
-    const timer=window.setTimeout(()=>setVisibleFrame(index=>Math.min(index+1,turnFrames.length)),4000);
+    const timer=window.setTimeout(()=>{
+      const next=Math.min(visibleFrame+1,turnFrames.length);
+      setVisibleFrame(next);
+      if(next>=turnFrames.length)setCompletedPlaybackKey(playbackKey);
+    },4000);
     return()=>window.clearTimeout(timer);
-  },[turnAnimating,visibleFrame,turnFrames.length]);
+  },[turnAnimating,visibleFrame,turnFrames.length,playbackKey]);
   useEffect(()=>{
     if(!roomId)return;
     let active=true;
