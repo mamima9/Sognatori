@@ -185,10 +185,28 @@ function resolveBattleTurn(state: any) {
   let remainingActions = orderActions(pActive, eActive, playerAttacks, enemyAttacks);
   while (remainingActions.length > 0) {
     const action = remainingActions.shift();
+    // Keep the pre-impact HP visible while the attack is being announced.
+    // Damage is reflected only in the following impact frame, after the
+    // action engine has actually resolved this individual attack.
+    const hpBeforeAction = snapshotHp();
+    const announcedTarget = action.target;
+    if (action.attacker && announcedTarget) {
+      frames.push({
+        text: action.attacker.nome + " si prepara ad attaccare " + announcedTarget.nome + ".",
+        hp: hpBeforeAction,
+        removedIds: [],
+        kind: "attack_prepare",
+        attackerId: action.attacker.id,
+        targetId: announcedTarget.id,
+        faction: action.attacker.tipo || action.attacker.fazione || "",
+      });
+    }
     const result = processActionDual(action, mIt, mEn);
     const actionLogs = result.log_it || [];
     logs.push(...actionLogs);
     const hitEvent = (result.events || []).find((event: any) => event?.targetId) || null;
+    // This frame carries the post-impact HP and is synchronized with the
+    // attack explanation/projectile; no future attack's damage is shown early.
     recordActionEvents(actionLogs, {
       kind: "attack",
       attackerId: action.attacker?.id || null,
