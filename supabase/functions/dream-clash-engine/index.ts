@@ -41,19 +41,31 @@ function resolveBattleTurn(state: any) {
     const hp = snapshotHp();
     lines.forEach((text) => frames.push({ text, hp, removedIds: [], ...visual }));
   };
-  const pendingKoNames = new Set<string>();
   const recordActionEvents = (lines: string[], visual: any = {}) => {
+    // Snapshot degli HP immediatamente dopo questa singola azione.
+    // Il KO viene aggiunto subito dopo il colpo che porta davvero a zero.
     const hp = snapshotHp();
     lines.forEach((line) => {
-      const koMatch = line.match(/(?:\s+([^.!]+?) è RIBALTATO!)|(?:\s*\(([^()]+?) RIBALTATO!\))/i);
+      const koMatch = line.match(/(?:\\s+([^.!]+?) è RIBALTATO!)|(?:\\s*\\(([^()]+?) RIBALTATO!\\))/i);
       if (!koMatch) {
         frames.push({ text: line, hp, removedIds: [], ...visual });
         return;
       }
       const defeatedName = (koMatch[1] || koMatch[2] || "").trim();
-      if (defeatedName) pendingKoNames.add(defeatedName);
       const actionText = line.replace(koMatch[0], "").trim();
       if (actionText) frames.push({ text: actionText, hp, removedIds: [], ...visual });
+      const defeated = [...pActive, ...eActive].find((fighter) =>
+        fighter?.nome === defeatedName && Number(fighter.hp) <= 0
+      );
+      if (defeated) {
+        frames.push({
+          text: defeatedName + " è RIBALTATO!",
+          hp,
+          removedIds: [defeated.id],
+          kind: "ko",
+          targetId: defeated.id,
+        });
+      }
     });
   };
   const mIt = bm("it");
@@ -187,19 +199,6 @@ function resolveBattleTurn(state: any) {
     });
     remainingActions = reorderActions(remainingActions);
   }
-  // Il KO visivo viene annunciato solo dopo che TUTTI gli attacchi del turno
-  // sono stati riprodotti: fino a questo punto il modello resta in campo.
-  pendingKoNames.forEach((defeatedName) => {
-    const defeated = [...pActive, ...eActive].find((fighter) => fighter?.nome === defeatedName && !alive(fighter));
-    if (!defeated) return;
-    frames.push({
-      text: defeatedName + " è RIBALTATO!",
-      hp: snapshotHp(),
-      removedIds: [defeated.id],
-      kind: "ko",
-      targetId: defeated.id,
-    });
-  });
   const endTurn = applyEndOfTurnDual([...pActive, ...eActive], mIt, mEn);
   logs.push(...(endTurn.log_it || []));
   recordEvents(endTurn.log_it || []);
