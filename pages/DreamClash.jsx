@@ -145,16 +145,15 @@ export default function DreamClash() {
     :betaActive;
   const visualHp=currentTurnFrame?.hp||displayHp||null;
   const visualRemovedIds=currentTurnFrame?.removedIds||[];
-  // Durante la riproduzione dei frame manteniamo in scena anche chi ha appena
-  // raggiunto 0 HP: il KO visivo parte solo all'impatto dell'attacco letale.
-  // Fuori dall'animazione restano visibili soltanto i titolari ancora vivi.
+  // I titolari KO restano nella formazione anche dopo l'ultimo frame:
+  // l'arena deve poter completare l'animazione di riassorbimento prima
+  // che il giocatore scelga il sostituto dalla panchina.
   const buildArenaFighters=(team,ids)=>ids.map(id=>team.find(s=>s.id===id)).filter(Boolean)
     .map(s=>{
       const hp=visualHp?.[s.id]??s.hp;
       const fainted=turnAnimating?visualRemovedIds.includes(s.id):!alive({...s,hp});
       return {...s,hp,fainted};
-    })
-    .filter(s=>turnAnimating||alive(s));
+    });
   const arenaAllies=buildArenaFighters(alphaTeam,arenaAlphaIds);
   const arenaEnemies=buildArenaFighters(betaTeam,arenaBetaIds);
   const myKoActors=ownActiveIds.map(id=>ownTeam.find(s=>s.id===id)).filter(s=>s&&s.ownerId===user?.id&&!alive(s));
