@@ -124,7 +124,10 @@ export default function DreamClash() {
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
   const turnAnimating=room?.status==="battle"&&visibleFrame<turnFrames.length;
   const currentTurnFrame=turnAnimating?turnFrames[visibleFrame]:null;
-  const currentTurnMessage=currentTurnFrame?.text||"";
+  // La preparazione dell'attacco è solo un passaggio tecnico: non è un evento
+  // da annunciare nella barra centrale. Il frame resta attivo per l'animazione.
+  const isVisibleBattleEvent=Boolean(currentTurnFrame&&currentTurnFrame.kind!=="attack_prepare");
+  const currentTurnMessage=isVisibleBattleEvent?(currentTurnFrame?.text||""):"";
   const displayHp=turnFrames.length?turnFrames[Math.min(visibleFrame,turnFrames.length-1)]?.hp:null;
   const advanceArenaLineup=(team,startIds,frames,throughIndex)=>{
     const ids=[...(startIds||[])];
@@ -387,7 +390,7 @@ export default function DreamClash() {
 
       {screen==="battle"&&room&&isBattle&&<div className="fixed inset-0 h-[100dvh] w-full overflow-hidden bg-[#100b20]">
         <div className="absolute inset-0">
-          <DreamClashArena fullscreen allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} turnNumber={battle.turn||1} currentEvent={currentTurnFrame} eventKey={turnAnimating?`${battle.turn||1}:${visibleFrame}:${lastTurnLogKey}`:""} isPlayingEvents={turnAnimating} eventText={currentTurnMessage}/>
+          <DreamClashArena fullscreen allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} turnNumber={battle.turn||1} currentEvent={currentTurnFrame} eventKey={turnAnimating?`${battle.turn||1}:${visibleFrame}:${lastTurnLogKey}`:""} isPlayingEvents={turnAnimating&&isVisibleBattleEvent} eventText={currentTurnMessage}/>
 
         </div>
         <div className="absolute bottom-[max(14px,env(safe-area-inset-bottom))] right-2 z-30 flex items-center gap-1.5">
