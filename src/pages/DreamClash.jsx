@@ -457,6 +457,14 @@ export default function DreamClash() {
           <p className="mt-3 text-center text-[10px] text-slate-500">Le mosse vengono risolte dal server quando entrambe le squadre hanno confermato.</p>
         </section>}
         {room.status==="resolving"&&<div className="absolute top-4 left-1/2 z-30 -translate-x-1/2 rounded-xl bg-violet-950/90 px-4 py-2 text-xs font-bold text-violet-100 shadow-xl">Risoluzione del turno…</div>}
+        {(room.status==="won"||room.status==="lost")&&<div className="absolute inset-0 z-[100] grid place-items-center bg-slate-950/85 p-5 backdrop-blur-md">
+          <section className={`w-full max-w-sm rounded-3xl border p-6 text-center shadow-2xl ${room.status==="won"?"border-amber-300/50 bg-gradient-to-b from-amber-950/95 to-slate-950":"border-rose-300/40 bg-gradient-to-b from-rose-950/95 to-slate-950"}`}>
+            <div className="text-6xl">{room.status==="won"?"🏆":"💔"}</div>
+            <h2 className={`mt-3 text-3xl font-black tracking-wider ${room.status==="won"?"text-amber-200":"text-rose-200"}`}>{room.status==="won"?"VITTORIA!":"SCONFITTA"}</h2>
+            <p className="mt-2 text-sm text-slate-200">{room.status==="won"?"Tutti i Custodi avversari sono stati sconfitti.":"La tua squadra è stata sconfitta."}</p>
+            <button type="button" onClick={()=>{setRoomId(null);setRoom(null);setMembers([]);setScreen("menu");setShowMoves(false);setShowInfoMenu(false);startRef.current=false;resolveRef.current=false;}} className="mt-6 w-full rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-3 text-sm font-black text-white shadow-lg">TORNA AL MENU</button>
+          </section>
+        </div>}
       </div>}
     </div>
     {confirmAbandon&&<div className="fixed inset-0 z-[510] grid place-items-center bg-black/85 p-4"><div className="w-full max-w-sm rounded-2xl border border-rose-300/30 bg-slate-950 p-5"><div className="text-3xl">🏳️</div><h2 className="mt-2 text-lg font-black">Abbandonare la partita?</h2><p className="my-3 text-xs leading-5 text-slate-400">La tua squadra perderà per forfait e gli avversari riceveranno la vittoria.</p><div className="flex gap-2"><button onClick={leaveRoom} disabled={busy} className="flex-1 rounded-xl bg-rose-600 px-3 py-3 text-xs font-black">CONFERMA</button><button onClick={()=>setConfirmAbandon(false)} className="flex-1 rounded-xl bg-white/10 px-3 py-3 text-xs font-bold">ANNULLA</button></div></div></div>}
