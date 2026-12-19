@@ -611,25 +611,36 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
           // del sostituto aggiorna la formazione.
           const wasDefeated=model.userData.wasDefeated||false;
           if(isDefeated&&!wasDefeated){
-            createTeleportEffect(model.position,model.userData.factionColor);
             model.userData.wasDefeated=true;
+            model.userData.absorbStarted=false;
           }
-          if(!isDefeated)model.userData.wasDefeated=false;
-          model.userData.koProgress=THREE.MathUtils.damp(model.userData.koProgress,isDefeated?1:0,3.8,1/60);
+          if(!isDefeated){
+            model.userData.wasDefeated=false;
+            model.userData.absorbStarted=false;
+          }
+          // KO in due fasi distinte: prima caduta completa, poi assorbimento.
+          // Il portale NON compare e il modello NON si riduce durante il ribaltamento.
+          model.userData.koProgress=THREE.MathUtils.damp(model.userData.koProgress,isDefeated?1:0,2.35,1/60);
           const ko=model.userData.koProgress;
-          model.visible=ko<0.995;
+          const fallProgress=THREE.MathUtils.smoothstep(ko,0,0.62);
+          const absorbProgress=THREE.MathUtils.smoothstep(ko,0.62,1);
+          if(isDefeated&&ko>=0.62&&!model.userData.absorbStarted){
+            model.userData.absorbStarted=true;
+            createTeleportEffect(model.position,model.userData.factionColor);
+          }
+          model.visible=!(isDefeated&&ko>=0.995);
           const switchAge = model.userData.switchStartedAt == null ? 1 : Math.max(0, Math.min(1, (elapsed - model.userData.switchStartedAt) / 0.95));
           const switchEase = switchAge * switchAge * (3 - 2 * switchAge);
           const switchScale = model.userData.switchStartedAt != null ? switchEase : 1;
-          const koShrink = 1 - THREE.MathUtils.smoothstep(ko,0.68,1)*0.99;
+          const koShrink = 1 - absorbProgress*0.99;
           model.scale.setScalar(Math.max(0.001,(model.userData.dreamClashBaseScale || 0.75)*switchScale*koShrink));
           const idleBob = Math.sin(elapsed * 1.8 + index * 1.2) * 0.025;
           const switchOffset = model.userData.switchStartedAt != null && switchAge < 1
             ? 2.7 * (1 - switchEase) + Math.sin(switchAge * Math.PI) * 0.35
             : 0;
-          model.rotation.z=(model.userData.isAlly?1:-1)*ko*1.12;
-          model.rotation.x=-ko*0.18;
-          model.position.y = model.userData.baseY + idleBob + switchOffset - ko*0.42;
+          model.rotation.z=(model.userData.isAlly?1:-1)*fallProgress*1.52;
+          model.rotation.x=-fallProgress*0.18;
+          model.position.y = model.userData.baseY + idleBob + switchOffset - fallProgress*0.5;
 
           const shieldActive = visualEvent?.kind === "protect" && visualEvent.actorId === model.userData.fighterId;
           const pedestalShield = model.userData.pedestalShield;
