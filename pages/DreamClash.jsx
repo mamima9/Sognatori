@@ -7,6 +7,7 @@ import DreamClashArena from "@/components/game/DreamClashArena";
 import TypeChartTable from "@/components/game/TypeChartTable";
 import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
 import { calcDamage, effAtt, effDef, effVel } from "@/lib/battleEngine";
+import { preloadAdventureGLBModels } from "@/lib/adventureGLBModels";
 
 const MODES = [
   { id: "1vcpu", title: "Solo vs CPU", subtitle: "Un giocatore controlla tutti e quattro i Sognatori contro l'IA", players: "1 giocatore" },
@@ -199,6 +200,19 @@ export default function DreamClash() {
   },[roomId,user]);
 
   useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false;};},[]);
+  // Precarica i modelli mentre il giocatore sceglie la squadra/titolari:
+  // quando si apre l'arena, rete e parsing GLB sono già stati anticipati.
+  useEffect(()=>{
+    if(!["team","starters","battle"].includes(screen))return;
+    const ids=[
+      ...(screen==="team"||screen==="starters"?myTeam:[]),
+      ...activeChoiceIds,
+      ...arenaAllies.map((fighter)=>fighter.originalId||fighter.id),
+      ...arenaEnemies.map((fighter)=>fighter.originalId||fighter.id),
+    ].filter(Boolean);
+    if(ids.length)preloadAdventureGLBModels(ids);
+  },[screen,myTeam,activeChoiceIds,arenaAllies,arenaEnemies]);
+
   useEffect(()=>{
     const media=window.matchMedia("(max-width: 640px)");
     const update=()=>setIsMobile(media.matches);
