@@ -144,7 +144,11 @@ export default function DreamClash() {
     ?advanceArenaLineup(betaTeam,battle.last_turn_start_enemy_ids||betaActive,turnFrames,visibleFrame)
     :betaActive;
   const visualHp=currentTurnFrame?.hp||displayHp||null;
-  const visualRemovedIds=currentTurnFrame?.removedIds||[];
+  // Una volta annunciato il KO, lo stato resta attivo per tutti i frame
+  // successivi del turno: non deve rialzarsi tra un evento e l'altro.
+  const visualRemovedIds=turnAnimating
+    ?turnFrames.slice(0,visibleFrame+1).flatMap(frame=>frame?.removedIds||[])
+    :[];
   // I titolari KO restano nella formazione anche dopo l'ultimo frame:
   // l'arena deve poter completare l'animazione di riassorbimento prima
   // che il giocatore scelga il sostituto dalla panchina.
