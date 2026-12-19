@@ -230,6 +230,8 @@ export default function DreamClash() {
       setRoomId(null);
       setRoom(null);
       setMembers([]);
+      setShowBattleResult(false);
+      setScreen("menu");
       navigate("/dream-clash",{replace:true});
     },4000);
     return()=>window.clearTimeout(timer);
@@ -276,7 +278,7 @@ export default function DreamClash() {
       .finally(()=>{resolveRef.current=false;});
   },[canResolveTurn,roomId,refresh,battle.turn]);
 
-  const enterRoom=(id,code="")=>{setRoomId(id);setRoomCode(code);setError("");setSelectedIds([]);setActiveChoiceIds([]);setScreen("lobby");};
+  const enterRoom=(id,code="")=>{terminalHandledRef.current=false;setShowBattleResult(false);setRoomId(id);setRoomCode(code);setError("");setSelectedIds([]);setActiveChoiceIds([]);setScreen("lobby");};
   const findPublic=async(selectedMode)=>{
     if(!user)return setError("Accedi per giocare online.");
     setBusy(true);setError("");setMode(selectedMode);
