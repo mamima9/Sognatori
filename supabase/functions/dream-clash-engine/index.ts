@@ -46,7 +46,7 @@ function resolveBattleTurn(state: any) {
     // Il KO viene aggiunto subito dopo il colpo che porta davvero a zero.
     const hp = snapshotHp();
     lines.forEach((line) => {
-      const koMatch = line.match(/(?:\\s+([^.!]+?) è RIBALTATO!)|(?:\\s*\\(([^()]+?) RIBALTATO!\\))/i);
+      const koMatch = line.match(/(?:\s+([^.!]+?) è RIBALTATO!)|(?:\s*\\(([^()]+?) RIBALTATO!\\))/i);
       if (!koMatch) {
         frames.push({ text: line, hp, removedIds: [], ...visual });
         return;
@@ -185,6 +185,16 @@ function resolveBattleTurn(state: any) {
   let remainingActions = orderActions(pActive, eActive, playerAttacks, enemyAttacks);
   while (remainingActions.length > 0) {
     const action = remainingActions.shift();
+    // Un'azione scelta a inizio turno non viene eseguita se l'attaccante
+    // è stato KO da un attacco più veloce. Non mostrare neppure la preparazione.
+    if (!action?.attacker || !alive(action.attacker)) continue;
+    // Se il bersaglio originario è già KO, usa lo stesso retarget del motore;
+    // se non esistono bersagli vivi, l'azione non produce eventi.
+    if (!alive(action.target)) {
+      const replacementTarget = (action.enemies || []).find((fighter: any) => alive(fighter));
+      if (!replacementTarget) continue;
+      action.target = replacementTarget;
+    }
     // Keep the pre-impact HP visible while the attack is being announced.
     // Damage is reflected only in the following impact frame, after the
     // action engine has actually resolved this individual attack.
@@ -245,8 +255,17 @@ function resolveBattleTurn(state: any) {
 
   const nextPlayerTeam = [...pActive, ...pBench];
   const nextEnemyTeam = [...eActive, ...eBench];
-  const playersAlive = nextPlayerTeam.some((s) => s && !s.fainted && s.hp > 0);
-  const enemiesAlive = nextEnemyTeam.some((s) => s && !s.fainted && s.hp > 0);
+  // Normalizza ogni KO anche per mosse ad area, contraccolpi e abilità:
+  // HP a zero significa sempre KO, senza dipendere dal flag lasciato
+  // da una singola diramazione del motore di combattimento.
+  [...nextPlayerTeam, ...nextEnemyTeam].forEach((fighter) => {
+    if (fighter && Number(fighter.hp) <= 0) {
+      fighter.hp = 0;
+      fighter.fainted = true;
+    }
+  });
+  const playersAlive = nextPlayerTeam.some((s) => alive(s));
+  const enemiesAlive = nextEnemyTeam.some((s) => alive(s));
   const result = !enemiesAlive ? "won" : !playersAlive ? "lost" : "continue";
   return {
     ...state,
