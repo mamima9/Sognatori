@@ -46,7 +46,7 @@ function resolveBattleTurn(state: any) {
     // Il KO viene aggiunto subito dopo il colpo che porta davvero a zero.
     const hp = snapshotHp();
     lines.forEach((line) => {
-      const koMatch = line.match(/(?:\s+([^.!]+?) è RIBALTATO!)|(?:\s*\\(([^()]+?) RIBALTATO!\\))/i);
+      const koMatch = line.match(/(?:\s+([^.!]+?) è RIBALTATO!)|(?:\s*\(([^()]+?) RIBALTATO!\))/i);
       if (!koMatch) {
         frames.push({ text: line, hp, removedIds: [], ...visual });
         return;
