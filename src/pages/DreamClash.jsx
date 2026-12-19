@@ -7,6 +7,7 @@ import DreamClashArena from "@/components/game/DreamClashArena";
 import TypeChartTable from "@/components/game/TypeChartTable";
 import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
 import { calcDamage, effAtt, effDef, effVel } from "@/lib/battleEngine";
+import { preloadAdventureGLBModels } from "@/lib/adventureGLBModels";
 
 const MODES = [
   { id: "1vcpu", title: "Solo vs CPU", subtitle: "Un giocatore controlla tutti e quattro i Sognatori contro l'IA", players: "1 giocatore" },
@@ -142,8 +143,8 @@ export default function DreamClash() {
     :betaActive;
   const visualHp=currentTurnFrame?.hp||displayHp||null;
   const visualRemovedIds=currentTurnFrame?.removedIds||[];
-  const arenaAllies=arenaAlphaIds.map(id=>alphaTeam.find(s=>s.id===id)).filter(Boolean).map(s=>({...s,hp:visualHp?.[s.id]??s.hp,fainted:visualRemovedIds.includes(s.id)||!alive({...s,hp:visualHp?.[s.id]??s.hp})})).filter(alive);
-  const arenaEnemies=arenaBetaIds.map(id=>betaTeam.find(s=>s.id===id)).filter(Boolean).map(s=>({...s,hp:visualHp?.[s.id]??s.hp,fainted:visualRemovedIds.includes(s.id)||!alive({...s,hp:visualHp?.[s.id]??s.hp})})).filter(alive);
+  const arenaAllies=arenaAlphaIds.map(id=>alphaTeam.find(s=>s.id===id)).filter(Boolean).map(s=>({...s,hp:visualHp?.[s.id]??s.hp,fainted:visualRemovedIds.includes(s.id)||!alive({...s,hp:visualHp?.[s.id]??s.hp})}));
+  const arenaEnemies=arenaBetaIds.map(id=>betaTeam.find(s=>s.id===id)).filter(Boolean).map(s=>({...s,hp:visualHp?.[s.id]??s.hp,fainted:visualRemovedIds.includes(s.id)||!alive({...s,hp:visualHp?.[s.id]??s.hp})}));
   const myKoActors=ownActiveIds.map(id=>ownTeam.find(s=>s.id===id)).filter(s=>s&&s.ownerId===user?.id&&!alive(s));
   const sideHasUnfilledKo=(team,activeIds)=>activeIds.some(id=>{
     const actor=team.find(s=>s.id===id);
@@ -204,6 +205,18 @@ export default function DreamClash() {
     else window.localStorage.removeItem("dream-clash-room-id");
   },[roomId]);
   useEffect(()=>{setVisibleFrame(0);},[battle.turn,lastTurnLogKey]);
+  // Scarica in anticipo i GLB delle squadre già confermate mentre si è ancora
+  // nella lobby/selezione: l'arena non deve iniziare il download al primo frame.
+  useEffect(()=>{
+    const selectedIds = [
+      ...selectedIds,
+      ...members.flatMap(player => player.selected_sognatori || []),
+      ...alphaTeam.map(fighter => fighter.originalId || fighter.id),
+      ...betaTeam.map(fighter => fighter.originalId || fighter.id)
+    ].filter(Boolean);
+    const uniqueIds = [...new Set(selectedIds)];
+    if (uniqueIds.length) preloadAdventureGLBModels(uniqueIds);
+  },[selectedIds.join("|"),members,alphaTeam,betaTeam]);
   useEffect(()=>{
     if(screen!=="battle"||room?.status!=="battle")return;
     const turn=Number(battle.turn)||1;
