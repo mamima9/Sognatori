@@ -7,9 +7,8 @@ const disposeObject = (root) => {
     node.geometry?.dispose?.();
     const materials = Array.isArray(node.material) ? node.material : [node.material];
     materials.filter(Boolean).forEach((material) => {
-      Object.values(material).forEach((value) => {
-        if (value?.isTexture) value.dispose();
-      });
+      // Le texture GLB appartengono alla cache condivisa: non vanno
+      // distrutte quando si smonta una singola istanza dell'arena.
       material.dispose?.();
     });
   });
