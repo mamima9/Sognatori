@@ -240,7 +240,7 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
     let impactEffect = null;
     const teleportEffects = [];
     let animationElapsed = 0;
-    const createTeleportEffect = (position, color = "#c8a7ff") => {
+    const createTeleportEffect = (position, color = "#c8a7ff", reverse = false) => {
       const portal = new THREE.Group();
       portal.position.set(position.x, 0.08, position.z);
       const ring = new THREE.Mesh(
@@ -272,8 +272,12 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
         sparks.add(spark);
       }
       portal.add(sparks);
+      if (reverse) {
+        ring.scale.setScalar(1.55);
+        innerRing.scale.setScalar(1.65);
+      }
       effectsGroup.add(portal);
-      teleportEffects.push({portal,ring,innerRing,beam,sparks,startedAt:animationElapsed});
+      teleportEffects.push({portal,ring,innerRing,beam,sparks,startedAt:animationElapsed,reverse});
       return portal;
     };
     const clearCombatEffects = () => {
@@ -607,16 +611,16 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
           const fighterState=fighterStateRef.current.get(model.userData.fighterId);
           // Un KO causato da un attacco si attiva al momento dell'impatto,
           // non quando il server pubblica in anticipo gli HP finali del turno.
-          const lethalImpact=visualEvent?.kind==="attack"
-            &&visualEvent.targetId===model.userData.fighterId
-            &&Number(fighterState?.hp)<=0
-            &&projectileEffect?.userData?.targetId===model.userData.fighterId
-            &&elapsed>=projectileEffect.userData.startedAt+projectileEffect.userData.duration;
-          const isDefeated=Boolean(fighterState?.fainted||lethalImpact);
+          // Il server invia il frame KO soltanto dopo l'ultimo attacco del turno.
+          // Non deduciamo il KO dal solo HP=0: il modello deve restare in campo
+          // mentre gli altri attacchi della sequenza vengono ancora eseguiti.
+          const isDefeated=Boolean(fighterState?.fainted);
           // Il modello resta in scena ribaltato fino alla successiva sostituzione.
           const wasDefeated=model.userData.wasDefeated||false;
           if(isDefeated&&!wasDefeated){
-            createTeleportEffect(model.position,model.userData.factionColor);
+            // Uscita inversa rispetto all'ingresso: il portale si richiude
+            // mentre il Sognatore viene riassorbito verso l'alto.
+            createTeleportEffect(model.position,model.userData.factionColor,true);
             model.userData.wasDefeated=true;
           }
           if(!isDefeated)model.userData.wasDefeated=false;
@@ -632,9 +636,9 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
           const switchOffset = model.userData.switchStartedAt != null && switchAge < 1
             ? 2.7 * (1 - switchEase) + Math.sin(switchAge * Math.PI) * 0.35
             : 0;
-          model.rotation.z=(model.userData.isAlly?1:-1)*ko*1.12;
-          model.rotation.x=-ko*0.18;
-          model.position.y = model.userData.baseY + idleBob + switchOffset - ko*0.42;
+          model.rotation.z=(model.userData.isAlly?1:-1)*ko*0.22;
+          model.rotation.x=-ko*0.08;
+          model.position.y = model.userData.baseY + idleBob + switchOffset + ko*2.7;
 
           const shieldActive = visualEvent?.kind === "protect" && visualEvent.actorId === model.userData.fighterId;
           const pedestalShield = model.userData.pedestalShield;
@@ -662,8 +666,10 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
           const effect=teleportEffects[i];
           const age=elapsed-effect.startedAt;
           const progress=Math.min(1,age/0.95);
-          effect.ring.scale.setScalar(0.65+progress*0.9);
-          effect.innerRing.scale.setScalar(0.55+progress*1.1);
+          const ringScale = effect.reverse ? 1.55-progress*0.9 : 0.65+progress*0.9;
+          const innerScale = effect.reverse ? 1.65-progress*1.1 : 0.55+progress*1.1;
+          effect.ring.scale.setScalar(ringScale);
+          effect.innerRing.scale.setScalar(innerScale);
           effect.ring.material.opacity=Math.max(0,1-progress);
           effect.innerRing.material.opacity=Math.max(0,.9-progress);
           effect.beam.material.opacity=Math.max(0,.24*(1-progress));
