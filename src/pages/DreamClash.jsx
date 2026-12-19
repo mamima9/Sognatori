@@ -180,6 +180,16 @@ export default function DreamClash() {
     ]);
     if(rr.error)throw rr.error;if(pp.error)throw pp.error;
     if(!mountedRef.current)return;
+    // Prima di entrare in battaglia, completa il preload dei GLB di tutta la
+    // squadra (titolari e panchina). La lobby resta attiva durante il download:
+    // l'arena non parte con modelli mancanti o che compaiono in ritardo.
+    const nextBattleState=rr.data.battle_state||{};
+    if(["battle","resolving","won","lost"].includes(rr.data.status)){
+      const preloadIds=[...(nextBattleState.player_team||[]),...(nextBattleState.enemy_team||[])]
+        .map(fighter=>fighter?.originalId||fighter?.id).filter(Boolean);
+      if(preloadIds.length) await preloadAdventureGLBModels([...new Set(preloadIds)]);
+      if(!mountedRef.current)return;
+    }
     setRoom(rr.data);setMembers(pp.data||[]);
     if(rr.data.status==="cancelled"){
       setError("La stanza è stata annullata.");
