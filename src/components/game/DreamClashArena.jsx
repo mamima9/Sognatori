@@ -499,22 +499,13 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
         console.warn("Arena 3D: sincronizzazione switch non riuscita", error);
       });
     };
-    // La preparazione visibile non deve bloccare l'arena oltre 3 secondi:
-    // avviamo il rendering allo scadere del limite anche se qualche GLB è ancora in caricamento.
-    const initialLoad = syncFighters(allFighters);
-    let initialLoadComplete = false;
-    initialLoad.then((loadedFailed) => {
-      initialLoadComplete = true;
-      fightersReady = true;
-      if (!cancelled) setFailedIds(loadedFailed);
-    });
-    Promise.race([
-      initialLoad,
-      new Promise((resolve) => window.setTimeout(() => resolve(null), 3000)),
-    ]).then((failed) => {
+    // L'arena diventa visibile solo quando tutti i GLB richiesti sono stati
+    // scaricati, decodificati e istanziati. Il preload avviene già in lobby,
+    // quindi qui deve restare soltanto il lavoro leggero di clonazione.
+    syncFighters(allFighters).then((failed) => {
       if (cancelled) return;
-      fightersReady = initialLoadComplete;
-      setFailedIds(failed || []);
+      fightersReady = true;
+      setFailedIds(failed);
       setLoading(false);
       const clock = new THREE.Clock();
       const animate = () => {
