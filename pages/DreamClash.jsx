@@ -124,7 +124,7 @@ export default function DreamClash() {
   const allLog=battle.log||[];
   const lastTurnLogKey=(battle.last_turn_log||[]).join("|");
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
-  const turnAnimating=["battle","won","lost"].includes(room?.status)&&visibleFrame<turnFrames.length;
+  const turnAnimating=["battle","resolving","won","lost","finished","completed"].includes(room?.status)&&visibleFrame<turnFrames.length;
   const currentTurnFrame=turnAnimating?turnFrames[visibleFrame]:null;
   const currentTurnMessage=currentTurnFrame?.text||"";
   const displayHp=turnFrames.length?turnFrames[Math.min(visibleFrame,turnFrames.length-1)]?.hp:null;
@@ -192,7 +192,7 @@ export default function DreamClash() {
     }
     const mine=(pp.data||[]).find(p=>p.user_id===user.id);
     if(mine){if(mine.selected_sognatori?.length)setSelectedIds(mine.selected_sognatori);if(mine.active_sognatore_ids?.length)setActiveChoiceIds(mine.active_sognatore_ids);}
-    if(["battle","resolving","won","lost"].includes(rr.data.status))setScreen("battle");
+    if(["battle","resolving","won","lost","finished","completed"].includes(rr.data.status)||["won","lost"].includes(rr.data.battle_state?.result))setScreen("battle");
     else if(rr.data.status==="active_selection")setScreen("starters");
     else if(rr.data.status==="team_selection")setScreen("team");
     else setScreen("lobby");
