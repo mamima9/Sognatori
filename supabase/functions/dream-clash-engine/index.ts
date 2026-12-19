@@ -41,29 +41,52 @@ function resolveBattleTurn(state: any) {
     const hp = snapshotHp();
     lines.forEach((text) => frames.push({ text, hp, removedIds: [], ...visual }));
   };
-  const recordActionEvents = (lines: string[], visual: any = {}) => {
-    // Snapshot degli HP immediatamente dopo questa singola azione.
-    // Il KO viene aggiunto subito dopo il colpo che porta davvero a zero.
-    const hp = snapshotHp();
+  const recordActionEvents = (lines: string[], visual: any = {}, hpBefore: Record<string, number> = {}) => {
+    // Costruisce l'evento d'attacco dai dati strutturati, non dal testo
+    // localizzato del motore che può contenere soltanto il nome del Sognatore.
+    const hpAfter = snapshotHp();
+    const fighters = [...pActive, ...eActive].filter(Boolean);
+    const target = fighters.find((fighter) => fighter.id === visual.targetId);
+    const attacker = fighters.find((fighter) => fighter.id === visual.attackerId);
+    if (visual.kind === "attack" && attacker && target) {
+      frames.push({
+        text: attacker.nome + " attacca " + target.nome,
+        hp: hpAfter,
+        removedIds: [],
+        ...visual,
+      });
+    }
+
+    // Conserva i dettagli delle abilità senza ripetere attacco/KO già
+    // rappresentati da frame dedicati.
     lines.forEach((line) => {
-      const koMatch = line.match(/(?:\s+([^.!]+?) è RIBALTATO!)|(?:\s*\(([^()]+?) RIBALTATO!\))/i);
-      if (!koMatch) {
-        frames.push({ text: line, hp, removedIds: [], ...visual });
-        return;
+      let detail = String(line || "").trim();
+      if (attacker && target) {
+        const attackPrefix = attacker.nome + " attacca " + target.nome;
+        if (detail.toLocaleLowerCase().startsWith(attackPrefix.toLocaleLowerCase())) {
+          detail = detail.slice(attackPrefix.length).trim();
+        }
       }
-      const defeatedName = (koMatch[1] || koMatch[2] || "").trim();
-      const actionText = line.replace(koMatch[0], "").trim();
-      if (actionText) frames.push({ text: actionText, hp, removedIds: [], ...visual });
-      const defeated = [...pActive, ...eActive].find((fighter) =>
-        fighter?.nome === defeatedName && Number(fighter.hp) <= 0
-      );
-      if (defeated) {
+      detail = detail.replace(/\s*\(?[^()!.]+(?:è RIBALTATO!|RIBALTATO!)\)?/gi, "").trim();
+      if (detail && detail !== String(line || "").trim()) {
+        frames.push({ text: detail, hp: hpAfter, removedIds: [], kind: "effect" });
+      } else if (detail && visual.kind !== "attack") {
+        frames.push({ text: detail, hp: hpAfter, removedIds: [], ...visual });
+      }
+    });
+
+    // Rileva tutti i KO confrontando gli HP prima e dopo questa singola mossa.
+    // Funziona anche per danni ad area e contraccolpi, senza regex sul log.
+    fighters.forEach((fighter) => {
+      const before = Number(hpBefore[fighter.id] ?? 0);
+      const after = Number(hpAfter[fighter.id] ?? 0);
+      if (before > 0 && after <= 0) {
         frames.push({
-          text: defeatedName + " è RIBALTATO!",
-          hp,
-          removedIds: [defeated.id],
+          text: fighter.nome + " è RIBALTATO!",
+          hp: hpAfter,
+          removedIds: [fighter.id],
           kind: "ko",
-          targetId: defeated.id,
+          targetId: fighter.id,
         });
       }
     });
@@ -224,7 +247,7 @@ function resolveBattleTurn(state: any) {
       dmg: Math.max(0, Number(hitEvent?.dmg) || 0),
       efficacy: hitEvent?.efficacy || "normal",
       faction: action.attacker?.tipo || action.attacker?.fazione || "",
-    });
+    }, hpBeforeAction);
     remainingActions = reorderActions(remainingActions);
   }
   const endTurn = applyEndOfTurnDual([...pActive, ...eActive], mIt, mEn);
