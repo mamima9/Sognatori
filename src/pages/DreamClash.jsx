@@ -143,8 +143,19 @@ export default function DreamClash() {
     :betaActive;
   const visualHp=currentTurnFrame?.hp||displayHp||null;
   const visualRemovedIds=currentTurnFrame?.removedIds||[];
-  const arenaAllies=arenaAlphaIds.map(id=>alphaTeam.find(s=>s.id===id)).filter(Boolean).map(s=>({...s,hp:visualHp?.[s.id]??s.hp,fainted:visualRemovedIds.includes(s.id)||!alive({...s,hp:visualHp?.[s.id]??s.hp})}));
-  const arenaEnemies=arenaBetaIds.map(id=>betaTeam.find(s=>s.id===id)).filter(Boolean).map(s=>({...s,hp:visualHp?.[s.id]??s.hp,fainted:visualRemovedIds.includes(s.id)||!alive({...s,hp:visualHp?.[s.id]??s.hp})}));
+  // Durante la riproduzione gli HP del frame sono la sola fonte di verità visiva:
+  // lo stato finale del turno può già segnare KO un Sognatore, ma non va mostrato
+  // prima che il frame dell'attacco letale abbia realmente raggiunto 0 HP.
+  const buildArenaFighter=(s)=>{
+    const hasFrameHp=turnAnimating&&visualHp&&Object.prototype.hasOwnProperty.call(visualHp,s.id);
+    const hp=hasFrameHp?Math.max(0,Number(visualHp[s.id])||0):s.hp;
+    const fainted=turnAnimating
+      ?visualRemovedIds.includes(s.id)||(hasFrameHp&&hp<=0)
+      :!alive(s);
+    return {...s,hp,fainted};
+  };
+  const arenaAllies=arenaAlphaIds.map(id=>alphaTeam.find(s=>s.id===id)).filter(Boolean).map(buildArenaFighter);
+  const arenaEnemies=arenaBetaIds.map(id=>betaTeam.find(s=>s.id===id)).filter(Boolean).map(buildArenaFighter);
   const myKoActors=ownActiveIds.map(id=>ownTeam.find(s=>s.id===id)).filter(s=>s&&s.ownerId===user?.id&&!alive(s));
   const sideHasUnfilledKo=(team,activeIds)=>activeIds.some(id=>{
     const actor=team.find(s=>s.id===id);
