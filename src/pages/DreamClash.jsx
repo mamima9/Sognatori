@@ -22,14 +22,27 @@ const nameOf = (s) => s?.nome || s?.name || "Sognatore";
 const errorText = (e) => e?.message || "Operazione non riuscita. Riprova.";
 
 function FighterCard({ fighter, active = false, side = "alpha", onClick, disabled = false, badge }) {
+  const abilityName = fighter?.abil || fighter?.abilityName || "Abilità non disponibile";
+  const abilityDesc = fighter?.abilDesc || fighter?.abilityDesc || "Effetto non disponibile.";
   return (
     <button type="button" disabled={disabled} onClick={onClick}
       className={`relative min-w-0 rounded-xl border p-2 text-left transition ${active ? "border-violet-300 bg-violet-500/15" : "border-white/10 bg-white/5 hover:bg-white/10"} disabled:opacity-40 disabled:cursor-not-allowed`}>
       <div className="aspect-square rounded-lg bg-black/25 overflow-hidden mb-2 flex items-center justify-center">
         <img src={fighter?.img} alt={nameOf(fighter)} className="w-full h-full object-contain" loading="lazy" />
       </div>
-      <div className="text-xs font-bold truncate">{nameOf(fighter)}</div>
-      <div className="text-[10px] text-slate-400 truncate">{fighter?.tipo || fighter?.fazione || "Sognatore"}</div>
+      <div className="text-xs font-bold">{nameOf(fighter)}</div>
+      <div className="text-[10px] text-slate-400">{fighter?.tipo || fighter?.fazione || "Sognatore"}</div>
+      <div className="mt-2 grid grid-cols-3 gap-1 text-center">
+        {[["ATT",fighter?.att],["DIF",fighter?.dif],["VEL",fighter?.vel]].map(([label,value])=><div key={label} className="rounded-md bg-black/30 px-1 py-1"><div className="text-[8px] font-bold text-slate-400">{label}</div><div className="text-[11px] font-black text-white">{value??"—"}</div></div>)}
+      </div>
+      <div className="mt-2 rounded-lg bg-violet-950/50 p-2">
+        <div className="text-[9px] font-black uppercase tracking-wide text-violet-200">Abilità · {abilityName}</div>
+        <p className="mt-1 text-[9px] leading-snug text-slate-200">{abilityDesc}</p>
+        {(fighter?.abil2 || fighter?.abil2Desc) && <div className="mt-2 border-t border-white/10 pt-2">
+          <div className="text-[9px] font-black uppercase tracking-wide text-amber-200">Abilità 2 · {fighter.abil2 || "Nome non disponibile"}</div>
+          <p className="mt-1 text-[9px] leading-snug text-slate-200">{fighter.abil2Desc || "Effetto non disponibile."}</p>
+        </div>}
+      </div>
       {badge && <span className="absolute right-2 top-2 rounded-full bg-violet-200 px-2 py-0.5 text-[9px] font-black text-slate-950">{badge}</span>}
     </button>
   );
@@ -91,7 +104,7 @@ export default function DreamClash() {
   const startRef=useRef(false),resolveRef=useRef(false),mountedRef=useRef(true);
   const leavingRoomRef=useRef(false);
 
-  const roster=useMemo(()=>[...(ROSTER_AVVENTURA||[])].filter((s)=>s?.id&&!s.preferNonCombat&&!s.dataPending),[]);
+  const roster=useMemo(()=>[...(ROSTER_AVVENTURA||[])].filter((s)=>s?.id&&!s.preferNonCombat&&!s.dataPending&&!["pingcake","talamos","ponte"].includes(String(s.id).toLowerCase())),[]);
   const me=members.find((p)=>p.user_id===user?.id);
   const mySide=me?.side||"alpha";
   const mySideMembers=members.filter((p)=>p.side===mySide);
