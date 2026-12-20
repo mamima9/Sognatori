@@ -721,23 +721,27 @@ export default function MuoviClashArena({ allies = [], enemies = [], mobile = fa
           const idlePhase = elapsed * (model.userData.motionRate || 0.8) + (model.userData.motionPhase || 0);
           const idleSway = Math.sin(idlePhase) * (model.userData.motionAmplitude || 0.025);
           const style = model.userData.motionStyle || 0;
-          const idleLean = Math.sin(idlePhase * (style === 0 ? 0.72 : style === 1 ? 1.08 : style === 2 ? 0.48 : 0.9)) * (0.035 + style * 0.009);
-          const idleLift = Math.sin(idlePhase * (style === 2 ? 0.52 : 1.25)) * (style === 2 ? 0.035 : 0.055);
+          const idleBob = Math.sin(idlePhase * 1.7) * (style === 3 ? 0.16 : style === 0 ? 0.11 : 0.07);
+          const idleLean = Math.sin(idlePhase * (style === 0 ? 0.72 : style === 1 ? 1.08 : style === 2 ? 0.48 : 0.9)) * (0.085 + style * 0.018);
+          const idleLift = Math.sin(idlePhase * (style === 2 ? 0.52 : 1.25)) * (style === 2 ? 0.09 : 0.12);
           const switchOffset = model.userData.switchStartedAt != null && switchAge < 1
             ? (switchIn ? 2.7 * (1 - switchEase) + Math.sin(switchAge * Math.PI) * 0.35 : -1.65 * switchEase)
             : 0;
           const attackAge = elapsed - (model.userData.attackStartedAt ?? -100);
-          const attackPulse = attackAge >= 0 && attackAge < 0.72 ? Math.sin(Math.PI * attackAge / 0.72) : 0;
+          const attackPulse = attackAge >= 0 && attackAge < 0.92 ? Math.sin(Math.PI * attackAge / 0.92) : 0;
           const attackDirection = model.userData.attackDirection || (model.userData.isAlly ? -1 : 1);
           const hitAge = elapsed - (model.userData.hitStartedAt ?? -100);
-          const hitPulse = hitAge >= 0 && hitAge < 0.48 ? Math.sin(Math.PI * hitAge / 0.48) : 0;
+          const hitPulse = hitAge >= 0 && hitAge < 0.68 ? Math.sin(Math.PI * hitAge / 0.68) : 0;
           const hitDirection = model.userData.hitDirection || (model.userData.isAlly ? -1 : 1);
-          model.position.x = (model.userData.baseX || 0) + Math.sin(idlePhase * 0.55) * 0.035 + attackDirection * attackPulse * 0.035;
-          model.position.z = (model.userData.baseZ || 0) + attackDirection * attackPulse * 1.05 - hitDirection * hitPulse * 0.48;
-          model.position.y = model.userData.baseY + idleBob + idleLift + idleSway + switchOffset + attackPulse * 0.16 - hitPulse * 0.10 - fallProgress*0.5;
-          model.rotation.y = (model.userData.baseRotationY || 0) + idleLean + attackDirection * attackPulse * 0.22;
-          model.rotation.z = Math.sin(idlePhase * 0.58) * 0.018 - attackDirection * attackPulse * 0.09 + hitDirection * hitPulse * 0.14 + (model.userData.koLean || 1.3) * fallProgress;
-          model.rotation.x = -fallProgress * 0.18 + (model.userData.koSpin || 0.14) * fallProgress;
+          model.position.x = (model.userData.baseX || 0) + Math.sin(idlePhase * 0.55) * 0.10 + attackDirection * attackPulse * 0.18;
+          // L'affondo deve essere leggibile anche su mobile: il modello avanza
+          // nettamente verso il bersaglio, si solleva e poi torna al piedistallo.
+          model.position.z = (model.userData.baseZ || 0) + attackDirection * attackPulse * 2.15 - hitDirection * hitPulse * 1.05;
+          model.position.y = model.userData.baseY + idleBob + idleLift + idleSway + switchOffset + attackPulse * 0.62 - hitPulse * 0.28 - fallProgress*0.5;
+          model.scale.setScalar(Math.max(0.001,(model.userData.dreamClashBaseScale || 0.75)*switchScale*koShrink*(1 + attackPulse*0.18 - hitPulse*0.13)));
+          model.rotation.y = (model.userData.baseRotationY || 0) + idleLean + attackDirection * attackPulse * 0.42;
+          model.rotation.z = Math.sin(idlePhase * 0.58) * 0.035 - attackDirection * attackPulse * 0.22 + hitDirection * hitPulse * 0.42 + (model.userData.koLean || 1.3) * fallProgress;
+          model.rotation.x = -fallProgress * 0.28 + (model.userData.koSpin || 0.14) * fallProgress - attackPulse * 0.24 + hitPulse * 0.30;
           if (model.userData.switchStartedAt != null && switchAge >= 1 && model.userData.switchRole === "in") model.userData.switchStartedAt = null;
 
           const shieldActive = visualEvent?.kind === "protect" && visualEvent.actorId === model.userData.fighterId;
