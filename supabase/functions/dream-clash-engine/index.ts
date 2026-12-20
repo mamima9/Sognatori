@@ -42,23 +42,26 @@ function resolveBattleTurn(state: any) {
     lines.forEach((text) => frames.push({ text, hp, removedIds: [], ...visual }));
   };
   const recordActionEvents = (lines: string[], visual: any = {}, hpBefore: Record<string, number> = {}) => {
-    // Costruisce l'evento d'attacco dai dati strutturati, non dal testo
-    // localizzato del motore che può contenere soltanto il nome del Sognatore.
     const hpAfter = snapshotHp();
     const fighters = [...pActive, ...eActive].filter(Boolean);
     const target = fighters.find((fighter) => fighter.id === visual.targetId);
     const attacker = fighters.find((fighter) => fighter.id === visual.attackerId);
+    const knockedOut = fighters.filter((fighter) =>
+      Number(hpBefore[fighter.id] ?? 0) > 0 && Number(hpAfter[fighter.id] ?? 0) <= 0
+    );
     if (visual.kind === "attack" && attacker && target) {
+      const damage = Math.max(0, Number(visual.dmg) || 0);
+      const koText = knockedOut.map((fighter) => fighter.nome + " è RIBALTATO!").join(" ");
       frames.push({
-        text: attacker.nome + " attacca " + target.nome,
+        text: attacker.nome + " attacca " + target.nome + " — " + damage + " danni." + (koText ? " " + koText : ""),
         hp: hpAfter,
-        removedIds: [],
+        removedIds: knockedOut.map((fighter) => fighter.id),
         ...visual,
       });
     }
 
-    // Conserva i dettagli delle abilità senza ripetere attacco/KO già
-    // rappresentati da frame dedicati.
+    // Gli effetti delle abilità restano azioni autonome nel log, ma non
+    // duplicano il danno o il KO già inclusi nell'unico evento d'attacco.
     lines.forEach((line) => {
       let detail = String(line || "").trim();
       if (attacker && target) {
@@ -67,27 +70,14 @@ function resolveBattleTurn(state: any) {
           detail = detail.slice(attackPrefix.length).trim();
         }
       }
-      detail = detail.replace(/\s*\(?[^()!.]+(?:è RIBALTATO!|RIBALTATO!)\)?/gi, "").trim();
-      if (detail && detail !== String(line || "").trim()) {
+      detail = detail
+        .replace(/\(?\d+\s+danni?\)?/gi, "")
+        .replace(/\s*\(?[^()!.]+(?:è RIBALTATO!|RIBALTATO!)\)?/gi, "")
+        .trim();
+      if (detail && detail !== String(line || "").trim() && !/^[-—:·\s]+$/.test(detail)) {
         frames.push({ text: detail, hp: hpAfter, removedIds: [], kind: "effect" });
       } else if (detail && visual.kind !== "attack") {
         frames.push({ text: detail, hp: hpAfter, removedIds: [], ...visual });
-      }
-    });
-
-    // Rileva tutti i KO confrontando gli HP prima e dopo questa singola mossa.
-    // Funziona anche per danni ad area e contraccolpi, senza regex sul log.
-    fighters.forEach((fighter) => {
-      const before = Number(hpBefore[fighter.id] ?? 0);
-      const after = Number(hpAfter[fighter.id] ?? 0);
-      if (before > 0 && after <= 0) {
-        frames.push({
-          text: fighter.nome + " è RIBALTATO!",
-          hp: hpAfter,
-          removedIds: [fighter.id],
-          kind: "ko",
-          targetId: fighter.id,
-        });
       }
     });
   };
@@ -299,6 +289,7 @@ function resolveBattleTurn(state: any) {
     actions: {},
     enemy_actions: {},
     turn: Number(state.turn || 1) + 1,
+    turn_started: true,
     log: [...(state.log || []), ...logs].slice(-120),
     last_turn_log: logs,
     last_turn_frames: frames,
@@ -418,7 +409,7 @@ Deno.serve(async (req) => {
 
       const state: any = {
         version: 1, mode: room.mode, enemy_is_cpu: enemyIsCpu, difficulty_level: enemyIsCpu ? Math.max(1, Math.min(10, Number(room.cpu_difficulty) || 5)) : null,
-        turn: 1, revision: 1,
+        turn: 1, turn_started: false, revision: 1,
         player_team: playerTeam, enemy_team: enemyTeam,
         active_player_ids: activeAlpha, active_enemy_ids: activeEnemyIds,
         actions: {}, enemy_actions: {},
@@ -428,10 +419,23 @@ Deno.serve(async (req) => {
       const mIt = bm("it");
       const mEn = bm("en");
       const entryLogs: string[] = [];
-      activePlayerTeam.forEach((s) => entryLogs.push(...(onEntryDual(s, activePlayerTeam, activeEnemyTeam, mIt, mEn).log_it || [])));
-      activeEnemyTeam.forEach((s) => entryLogs.push(...(onEntryDual(s, activeEnemyTeam, activePlayerTeam, mIt, mEn).log_it || [])));
+      const entryFrames: any[] = [];
+      const snapshotEntryHp = () => Object.fromEntries(
+        [...playerTeam, ...enemyTeam].filter(Boolean).map((fighter) => [fighter.id, Math.max(0, Number(fighter.hp) || 0)])
+      );
+      activePlayerTeam.forEach((s) => {
+        const lines = onEntryDual(s, activePlayerTeam, activeEnemyTeam, mIt, mEn).log_it || [];
+        entryLogs.push(...lines);
+        lines.forEach((text: string) => entryFrames.push({ text, hp: snapshotEntryHp(), removedIds: [], kind: "effect" }));
+      });
+      activeEnemyTeam.forEach((s) => {
+        const lines = onEntryDual(s, activeEnemyTeam, activePlayerTeam, mIt, mEn).log_it || [];
+        entryLogs.push(...lines);
+        lines.forEach((text: string) => entryFrames.push({ text, hp: snapshotEntryHp(), removedIds: [], kind: "effect" }));
+      });
       state.log.push(...entryLogs);
       state.last_turn_log = ["DREAM CLASH: la battaglia ha inizio.", ...entryLogs];
+      state.last_turn_frames = entryFrames;
       const { error } = await service.rpc("dream_clash_start_battle_internal", {
         p_room_id: roomId, p_battle_state: state,
       });
