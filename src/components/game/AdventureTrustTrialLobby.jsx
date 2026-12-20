@@ -431,7 +431,9 @@ export default function AdventureTrustTrialLobby({ event,sessionId,userId,player
       {showFullLog&&<div role="dialog" aria-modal="true" style={{position:"fixed",inset:0,zIndex:120,display:"grid",placeItems:"center",padding:10,background:"#000d"}} onClick={()=>setShowFullLog(false)}>
         <section style={{...card,width:"min(96vw,700px)",maxHeight:"90dvh",overflow:"auto",background:"#101d19",padding:14}} onClick={e=>e.stopPropagation()}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:12}}><strong style={{color:GOLD}}>LOG COMPLETO · {(battle.log||[]).length} EVENTI</strong><button type="button" onClick={()=>setShowFullLog(false)} style={secondary}>CHIUDI ✕</button></div>
-          {(battle.log||[]).map((line,i)=><p key={i} style={{fontSize:12,margin:"7px 0",paddingBottom:6,borderBottom:"1px solid #ffffff12",color:"#e5e8dc"}}><span style={{color:GOLD,marginRight:8}}>{i+1}.</span>{line}</p>)}
+          {(battle.log||[]).map((line,i)=>/^TURNO\s+\d+$/i.test(String(line||"").trim())
+            ? <div key={i} style={{margin:"14px 0 8px",padding:"7px 10px",borderRadius:8,background:"linear-gradient(90deg,#d6b77a2b,#d6b77a08)",borderLeft:"3px solid "+GOLD,color:GOLD,fontSize:12,fontWeight:900,letterSpacing:".12em"}}>{String(line).toUpperCase()}</div>
+            : <p key={i} style={{fontSize:12,margin:"7px 0",paddingBottom:6,borderBottom:"1px solid #ffffff12",color:"#e5e8dc"}}><span style={{color:GOLD,marginRight:8}}>{i+1}.</span>{line}</p>)}
           {!(battle.log||[]).length&&<p style={{color:"#c5d0c2",fontSize:12}}>Nessun evento registrato.</p>}
         </section>
       </div>}
