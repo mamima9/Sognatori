@@ -1544,6 +1544,16 @@ export function onEntryDual(
 
   s.blockFirstAttack = false;
 
+  // Roccotà è completamente immune ai danni nel turno in cui entra in campo.
+  // La protezione viene rimossa da applyEndOfTurnDual.
+  if (abil === "roccota_dominance") {
+    s.dominanceProtected = true;
+    log_it.push("Dominance: Roccotà non subisce danni in questo turno.");
+    log_en.push("Dominance: Roccotà is immune to damage this turn.");
+  } else {
+    s.dominanceProtected = false;
+  }
+
   switch (abil) {
     case "ring_ape_spargimiele": {
       [...allies, ...enemies].forEach(target => {
