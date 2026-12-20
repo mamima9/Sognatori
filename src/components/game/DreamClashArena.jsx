@@ -199,11 +199,23 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
   visualEventRef.current = { event: currentEvent, key: eventKey };
   const timeTurnRef = useRef(turnNumber);
   timeTurnRef.current = turnNumber;
-  const eventDisplayRef = useRef({ isPlayingEvents, eventText });
-  eventDisplayRef.current = { isPlayingEvents, eventText };
-  const [failedIds, setFailedIds] = useState([]);
-  const [showTurnAnnouncement, setShowTurnAnnouncement] = useState(true);
+  const [eventTextReady, setEventTextReady] = useState(false);
+  const eventDisplayRef = useRef({ isPlayingEvents, eventText, eventTextReady });
+  eventDisplayRef.current = { isPlayingEvents, eventText, eventTextReady };
   useEffect(() => {
+    const delayedAttackText = currentEvent?.kind === "attack" && Boolean(eventKey);
+    setEventTextReady(!delayedAttackText);
+    if (!delayedAttackText) return undefined;
+    const timer = window.setTimeout(() => setEventTextReady(true), 820);
+    return () => window.clearTimeout(timer);
+  }, [eventKey, currentEvent?.kind]);
+  const [failedIds, setFailedIds] = useState([]);
+  const [showTurnAnnouncement, setShowTurnAnnouncement] = useState(Number(turnNumber) > 0);
+  useEffect(() => {
+    if (Number(turnNumber) <= 0) {
+      setShowTurnAnnouncement(false);
+      return undefined;
+    }
     setShowTurnAnnouncement(true);
     const timer = window.setTimeout(() => setShowTurnAnnouncement(false), 1000);
     return () => window.clearTimeout(timer);
@@ -598,6 +610,10 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
               effectsGroup.add(orb);
               projectileEffect = orb;
               projectileEffect.userData = { start, end, startedAt: elapsed, duration: 0.82, size };
+              const targetState = fighterStateRef.current.get(visualEvent.targetId);
+              if (targetState?.hp <= 0) {
+                targetModel.userData.koDelayUntil = elapsed + projectileEffect.userData.duration;
+              }
 
               const impact = new THREE.Mesh(
                 new THREE.TorusGeometry(0.34, 0.045, 8, 32),
@@ -616,18 +632,21 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
           const fighterState=fighterStateRef.current.get(model.userData.fighterId);
           // Mai ribaltare/assorbire un Sognatore con HP ancora positivi.
           // In Dream Clash il KO visivo coincide esclusivamente con HP = 0.
-          const isDefeated=Boolean(fighterState && fighterState.hp<=0);
-          // Il KO è una vera caduta: il modello resta in scena per tutta la
-          // battuta "RIBALTATO" e viene rimosso solo quando il frame d'ingresso
-          // del sostituto aggiorna la formazione.
+          const hasZeroHp=Boolean(fighterState && fighterState.hp<=0);
+          // Per gli attacchi letali il ribaltamento parte soltanto all'impatto
+          // della sfera, mai durante la preparazione o il lancio.
+          const isDefeated=hasZeroHp && elapsed >= (model.userData.koDelayUntil || 0);
+          // Il modello resta in scena durante la caduta e viene rimosso solo
+          // dopo che l'animazione completa di ribaltamento è terminata.
           const wasDefeated=model.userData.wasDefeated||false;
           if(isDefeated&&!wasDefeated){
             model.userData.wasDefeated=true;
             model.userData.absorbStarted=false;
           }
-          if(!isDefeated){
+          if(!hasZeroHp){
             model.userData.wasDefeated=false;
             model.userData.absorbStarted=false;
+            model.userData.koDelayUntil=0;
           }
           // KO in due fasi distinte: prima caduta completa, poi assorbimento.
           // Il portale NON compare e il modello NON si riduce durante il ribaltamento.
@@ -734,7 +753,7 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
       {allies.map((fighter) => <FighterTag key={fighter.id} fighter={fighter} side="player" />)}
     </div>
 
-    {(eventDisplayRef.current.isPlayingEvents && eventDisplayRef.current.eventText || showTurnAnnouncement) && <div style={{ position: "absolute", top: "calc(max(12px, env(safe-area-inset-top)) + 58px)", left: "50%", transform: "translateX(-50%)", width: "min(82%,560px)", minHeight: 29, padding: "6px 12px", borderRadius: 12, background: eventDisplayRef.current.isPlayingEvents ? "linear-gradient(135deg,rgba(29,43,66,.96),rgba(72,79,119,.96))" : "rgba(12,18,35,.82)", border: "1px solid rgba(255,224,166,.82)", boxShadow: "0 4px 16px #18213c88", color: "#fff8e9", textAlign: "center", fontSize: mobile ? 10 : 12, lineHeight: 1.25, fontWeight: 900, letterSpacing: ".04em", pointerEvents: "none", zIndex: 3, display: "grid", placeItems: "center" }}>{eventDisplayRef.current.isPlayingEvents ? eventDisplayRef.current.eventText : "TURNO " + Math.max(1,Number(turnNumber)||1)}</div>}
+    {(eventDisplayRef.current.isPlayingEvents ? (eventDisplayRef.current.eventText && eventDisplayRef.current.eventTextReady) : (showTurnAnnouncement && Number(turnNumber) > 0)) && <div style={{ position: "absolute", top: "calc(max(12px, env(safe-area-inset-top)) + 58px)", left: "50%", transform: "translateX(-50%)", width: "min(82%,560px)", minHeight: 29, padding: "6px 12px", borderRadius: 12, background: eventDisplayRef.current.isPlayingEvents ? "linear-gradient(135deg,rgba(29,43,66,.96),rgba(72,79,119,.96))" : "rgba(12,18,35,.82)", border: "1px solid rgba(255,224,166,.82)", boxShadow: "0 4px 16px #18213c88", color: "#fff8e9", textAlign: "center", fontSize: mobile ? 10 : 12, lineHeight: 1.25, fontWeight: 900, letterSpacing: ".04em", pointerEvents: "none", zIndex: 3, display: "grid", placeItems: "center" }}>{eventDisplayRef.current.isPlayingEvents ? eventDisplayRef.current.eventText : "TURNO " + Math.max(1,Number(turnNumber)||1)}</div>}
     {loading && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#f2c18a", fontSize: 11, fontWeight: 900, letterSpacing: 2, background: "#100b0dcc" }}>PREPARAZIONE ARENA…</div>}
     {!loading && failedIds.length > 0 && <div style={{ position: "absolute", top: 35, left: 8, right: 8, textAlign: "center", color: "#ffd1b9", fontSize: 10, background: "#4b1718dd", padding: 6, borderRadius: 7 }}>Alcuni GLB non sono disponibili: controlla il registro modelli.</div>}
   </div>;
