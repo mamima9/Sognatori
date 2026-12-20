@@ -3,7 +3,7 @@ import {
   initBattleSognatore, onEntryDual, aiChooseActions, orderActions, reorderActions,
   processActionDual, applyEndOfTurnDual, resetStatsOnBench, calcDamage,
 } from "../../../src/lib/battleEngine.js";
-import { ROSTER, ROSTER_AVVENTURA, TORSO_65 } from "../../../src/lib/sognatoriData.js";
+import { ROSTER_DREAM_CLASH, TORSO_65 } from "../../../src/lib/sognatoriData.js";
 import { bm } from "../../../src/lib/battleMessages.js";
 
 const cors = {
@@ -368,7 +368,7 @@ Deno.serve(async (req) => {
       const enemyIsCpu = room.mode === "2vcpu" || room.mode === "1vcpu";
       if (!enemyIsCpu && (betaIds.length !== 4 || activeBeta.length !== 2)) throw new Error("BETA_TEAM_NOT_READY");
 
-      const rosterById = new Map([...ROSTER, ...ROSTER_AVVENTURA, TORSO_65].filter(Boolean).map((s) => [s.id, s]));
+      const rosterById = new Map([...ROSTER_DREAM_CLASH, TORSO_65].filter(Boolean).map((s) => [s.id, s]));
       const buildOwned = (ids: string[], ownerById: Map<string, string>) => ids.map((id) => {
         const character = rosterById.get(id);
         if (!character) throw new Error("UNKNOWN_SOGNATORE:" + id);
@@ -380,10 +380,8 @@ Deno.serve(async (req) => {
       let enemyOwners = new Map<string,string>();
       if (enemyIsCpu) {
         const excluded = new Set(alphaIds);
-        const pool = [...ROSTER, ...ROSTER_AVVENTURA].filter((s, i, all) =>
-          s && !excluded.has(s.id) && !s.preferNonCombat && !s.dataPending &&
-          all.findIndex((candidate) => candidate?.id === s.id) === i
-        );
+        // La CPU pesca esclusivamente dallo stesso roster visibile ai giocatori.
+        const pool = ROSTER_DREAM_CLASH.filter((s) => s && !excluded.has(s.id));
         const difficultyLevel = Math.max(1, Math.min(10, Number(room.cpu_difficulty) || 5));
         const evaluated = pool.map((character) => {
           const fighter = initBattleSognatore({
