@@ -258,7 +258,14 @@ function resolveBattleTurn(state: any) {
       const entry = onEntryDual(incoming, active, opponents, mIt, mEn);
       refillLogs.push(...(entry.log_it || []));
       logs.push(...refillLogs);
-      recordEvents(refillLogs);
+      // Il rimpiazzo automatico è un evento di questo turno: aggiorna subito
+      // lo slot visivo e anima l'ingresso nel frame corretto, non al turno dopo.
+      recordEvents(refillLogs, {
+        kind: "switch",
+        outgoingId: s.id,
+        incomingId: incoming.id,
+        faction: incoming.tipo || incoming.fazione || "",
+      });
     });
   };
   // I Sognatori del giocatore non vengono sostituiti automaticamente:
