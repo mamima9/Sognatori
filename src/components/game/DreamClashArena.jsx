@@ -217,7 +217,7 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
       return undefined;
     }
     setShowTurnAnnouncement(true);
-    const timer = window.setTimeout(() => setShowTurnAnnouncement(false), 1000);
+    const timer = window.setTimeout(() => setShowTurnAnnouncement(false), 2200);
     return () => window.clearTimeout(timer);
   }, [turnNumber]);
   const [loading, setLoading] = useState(true);
@@ -537,8 +537,10 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
         if (cancelled || !renderer) return;
         const elapsed = clock.getElapsedTime();
         animationElapsed = elapsed;
-        // Il tempo avanza di un'ora per turno: il primo turno inizia alle 08:00.
-        const hour = ((7 + Math.max(1, Number(timeTurnRef.current) || 1)) % 24);
+        // Ciclo completo in 8 turni: alba, giorno, tramonto e notte sono visibili
+        // anche nelle partite brevi. Ogni turno avanza di tre ore.
+        const cycleTurn = Math.max(1, Number(timeTurnRef.current) || 1);
+        const hour = (6 + ((cycleTurn - 1) % 8) * 3) % 24;
         const daylight = THREE.MathUtils.clamp(Math.sin(((hour - 6) / 12) * Math.PI), 0, 1);
         const twilight = Math.max(
           THREE.MathUtils.clamp(1 - Math.abs(hour - 6) / 2.4, 0, 1),
