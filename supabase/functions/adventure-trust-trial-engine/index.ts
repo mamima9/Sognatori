@@ -235,7 +235,7 @@ function resolveBattleTurn(state: any) {
     active_enemy_ids: eActive.map((s) => s.id),
     actions: {},
     turn: Number(state.turn || 1) + 1,
-    log: [...(state.log || []), ...logs].slice(-120),
+    log: [...(state.log || []), "TURNO " + Math.max(1, Number(state.turn) || 1), ...logs].slice(-120),
     last_turn_log: logs,
     last_turn_frames: frames,
     last_turn_start_hp: turnStartHp,
@@ -324,7 +324,7 @@ Deno.serve(async (req) => {
         player_team: playerTeam, enemy_team: enemyTeam,
         active_player_ids: chosenActiveIds,
         active_enemy_ids: activeEnemyTeam.map((s) => s.id),
-        actions: {}, log: ["La Prova di Fiducia ha inizio. Due Sognatori titolari affrontano due custodi, mentre gli altri restano in panchina."],
+        actions: {}, log: ["TURNO 1", "La Prova di Fiducia ha inizio. Due Sognatori titolari affrontano due custodi, mentre gli altri restano in panchina."],
         result: "continue",
       };
       const mIt = bm("it");
