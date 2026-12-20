@@ -89,6 +89,7 @@ export default function DreamClash() {
   const announcedTurnRef = useRef(1);
   const [confirmAbandon,setConfirmAbandon] = useState(false);
   const startRef=useRef(false),resolveRef=useRef(false),mountedRef=useRef(true);
+  const leavingRoomRef=useRef(false);
 
   const roster=useMemo(()=>[...(ROSTER_AVVENTURA||[])].filter((s)=>s?.id&&!s.preferNonCombat&&!s.dataPending),[]);
   const me=members.find((p)=>p.user_id===user?.id);
@@ -122,7 +123,7 @@ export default function DreamClash() {
   const allLog=battle.log||[];
   const lastTurnLogKey=(battle.last_turn_log||[]).join("|");
   const turnFrames=Array.isArray(battle.last_turn_frames)?battle.last_turn_frames:[];
-  const turnAnimating=room?.status==="battle"&&visibleFrame<turnFrames.length;
+  const turnAnimating=["battle","won","lost"].includes(room?.status)&&visibleFrame<turnFrames.length;
   const currentTurnFrame=turnAnimating?turnFrames[visibleFrame]:null;
   // La preparazione dell'attacco è solo un passaggio tecnico: non è un evento
   // da annunciare nella barra centrale. Il frame resta attivo per l'animazione.
@@ -182,7 +183,7 @@ export default function DreamClash() {
       supabase.from("dream_clash_players").select("*").eq("room_id",id).order("joined_at")
     ]);
     if(rr.error)throw rr.error;if(pp.error)throw pp.error;
-    if(!mountedRef.current)return;
+    if(!mountedRef.current||leavingRoomRef.current)return;
     // Prima di entrare in battaglia, completa il preload dei GLB di tutta la
     // squadra (titolari e panchina). La lobby resta attiva durante il download:
     // l'arena non parte con modelli mancanti o che compaiono in ritardo.
@@ -191,7 +192,7 @@ export default function DreamClash() {
       const preloadIds=[...(nextBattleState.player_team||[]),...(nextBattleState.enemy_team||[])]
         .map(fighter=>fighter?.originalId||fighter?.id).filter(Boolean);
       if(preloadIds.length) await preloadAdventureGLBModels([...new Set(preloadIds)]);
-      if(!mountedRef.current)return;
+      if(!mountedRef.current||leavingRoomRef.current)return;
     }
     setRoom(rr.data);setMembers(pp.data||[]);
     if(rr.data.status==="cancelled"){
@@ -283,7 +284,7 @@ export default function DreamClash() {
       .finally(()=>{resolveRef.current=false;});
   },[canResolveTurn,roomId,refresh,battle.turn]);
 
-  const enterRoom=(id,code="")=>{setRoomId(id);setRoomCode(code);setError("");setSelectedIds([]);setActiveChoiceIds([]);setScreen("lobby");};
+  const enterRoom=(id,code="")=>{leavingRoomRef.current=false;setRoomId(id);setRoomCode(code);setError("");setSelectedIds([]);setActiveChoiceIds([]);setScreen("lobby");};
   const findPublic=async(selectedMode)=>{
     if(!user)return setError("Accedi per giocare online.");
     setBusy(true);setError("");setMode(selectedMode);
@@ -309,7 +310,7 @@ export default function DreamClash() {
     try{const {error:e}=await supabase.rpc("dream_clash_leave_room",{p_room_id:roomId});if(e)throw e;succeeded=true;}
     catch(e){setError(errorText(e));}
     finally{
-      if(succeeded){window.localStorage.removeItem("dream-clash-room-id");setRoomId(null);setRoom(null);setMembers([]);setScreen("menu");}
+      if(succeeded){leavingRoomRef.current=true;window.localStorage.removeItem("dream-clash-room-id");setRoomId(null);setRoom(null);setMembers([]);setScreen("menu");}
       setConfirmAbandon(false);setBusy(false);
     }
   };
@@ -390,7 +391,7 @@ export default function DreamClash() {
 
       {screen==="battle"&&room&&isBattle&&<div className="fixed inset-0 h-[100dvh] w-full overflow-hidden bg-[#100b20]">
         <div className="absolute inset-0">
-          <DreamClashArena fullscreen allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} turnNumber={battle.turn||1} currentEvent={currentTurnFrame} eventKey={turnAnimating?`${battle.turn||1}:${visibleFrame}:${lastTurnLogKey}`:""} isPlayingEvents={turnAnimating&&isVisibleBattleEvent} eventText={currentTurnMessage}/>
+          <DreamClashArena fullscreen allies={arenaAllies} enemies={arenaEnemies} mobile={isMobile} turnNumber={battle.turn_started?Math.max(1,(battle.turn||2)-1):0} currentEvent={currentTurnFrame} eventKey={turnAnimating?`${battle.turn||1}:${visibleFrame}:${lastTurnLogKey}`:""} isPlayingEvents={turnAnimating&&isVisibleBattleEvent} eventText={currentTurnMessage}/>
 
         </div>
         <div className="absolute bottom-[max(14px,env(safe-area-inset-bottom))] right-2 z-30 flex items-center gap-1.5">
@@ -460,12 +461,12 @@ export default function DreamClash() {
           <p className="mt-3 text-center text-[10px] text-slate-500">Le mosse vengono risolte dal server quando entrambe le squadre hanno confermato.</p>
         </section>}
         {room.status==="resolving"&&<div className="absolute top-4 left-1/2 z-30 -translate-x-1/2 rounded-xl bg-violet-950/90 px-4 py-2 text-xs font-bold text-violet-100 shadow-xl">Risoluzione del turno…</div>}
-        {(room.status==="won"||room.status==="lost")&&<div className="absolute inset-0 z-[100] grid place-items-center bg-slate-950/85 p-5 backdrop-blur-md">
+        {(room.status==="won"||room.status==="lost")&&!turnAnimating&&<div className="absolute inset-0 z-[100] grid place-items-center bg-slate-950/85 p-5 backdrop-blur-md">
           <section className={`w-full max-w-sm rounded-3xl border p-6 text-center shadow-2xl ${room.status==="won"?"border-amber-300/50 bg-gradient-to-b from-amber-950/95 to-slate-950":"border-rose-300/40 bg-gradient-to-b from-rose-950/95 to-slate-950"}`}>
             <div className="text-6xl">{room.status==="won"?"🏆":"💔"}</div>
             <h2 className={`mt-3 text-3xl font-black tracking-wider ${room.status==="won"?"text-amber-200":"text-rose-200"}`}>{room.status==="won"?"VITTORIA!":"SCONFITTA"}</h2>
             <p className="mt-2 text-sm text-slate-200">{room.status==="won"?"Tutti i Custodi avversari sono stati sconfitti.":"La tua squadra è stata sconfitta."}</p>
-            <button type="button" onClick={()=>{setRoomId(null);setRoom(null);setMembers([]);setScreen("menu");setShowMoves(false);setShowInfoMenu(false);startRef.current=false;resolveRef.current=false;}} className="mt-6 w-full rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-3 text-sm font-black text-white shadow-lg">TORNA AL MENU</button>
+            <button type="button" onClick={()=>{leavingRoomRef.current=true;window.localStorage.removeItem("dream-clash-room-id");setRoomId(null);setRoom(null);setMembers([]);setScreen("menu");setShowMoves(false);setShowInfoMenu(false);setShowLog(false);setShowAffinity(false);setShowRoster(false);startRef.current=false;resolveRef.current=false;}} className="mt-6 w-full rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-3 text-sm font-black text-white shadow-lg">TORNA AL MENU</button>
           </section>
         </div>}
       </div>}
