@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/AuthContext";
-import { ROSTER, ROSTER_AVVENTURA } from "@/lib/sognatoriData";
+import { ROSTER, ROSTER_DREAM_CLASH } from "@/lib/sognatoriData";
 import DreamClashArena from "@/components/game/DreamClashArena";
 import TypeChartTable from "@/components/game/TypeChartTable";
 import { setMusicMode } from "@/components/game/GlobalMusicPlayer";
@@ -104,13 +104,7 @@ export default function DreamClash() {
   const startRef=useRef(false),resolveRef=useRef(false),mountedRef=useRef(true);
   const leavingRoomRef=useRef(false);
 
-  const roster=useMemo(()=>[...(ROSTER_AVVENTURA||[])].filter((s)=>{
-    const id=String(s?.id||"").trim().toLowerCase();
-    const name=String(s?.nome||s?.name||"").trim().toLowerCase();
-    const excludedIds=["pingcake","talamos","ponte","slurpo","chino","roccota","riwi","dale","crunchypat","torosucco"];
-    const excludedNames=["slurpo","chino","roccotà","roccota","riwi","dale"];
-    return s?.id&&!s.preferNonCombat&&!s.dataPending&&!excludedIds.includes(id)&&!excludedNames.includes(name);
-  }),[]);
+  const roster=useMemo(()=>[...(ROSTER_DREAM_CLASH||[])],[]);
   const me=members.find((p)=>p.user_id===user?.id);
   const mySide=me?.side||"alpha";
   const mySideMembers=members.filter((p)=>p.side===mySide);
