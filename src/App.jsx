@@ -18,6 +18,7 @@ const Lore = lazy(() => import('@/pages/Lore'))
 const TypeChart = lazy(() => import('@/pages/TypeChart'))
 const Multiplayer = lazy(() => import('@/pages/Multiplayer'))
 const DreamClash = lazy(() => import('@/pages/DreamClash'))
+const MuoviClash = lazy(() => import('@/pages/MuoviClash'))
 const Rankings = lazy(() => import('@/pages/Rankings'))
 const Login = lazy(() => import('@/pages/Login'))
 const Register = lazy(() => import('@/pages/Register'))
@@ -67,6 +68,7 @@ const AuthenticatedApp = () => {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/" element={<Home />} />
           <Route path="/dream-clash" element={<DreamClash />} />
+          <Route path="/muoviclash" element={<MuoviClash />} />
           <Route path="/lore" element={<Lore />} />
           <Route path="/typechart" element={<TypeChart />} />
           <Route element={<ProtectedRoute />}>
