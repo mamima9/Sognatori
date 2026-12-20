@@ -217,7 +217,7 @@ export default function DreamClash() {
     media.addListener(update);return()=>media.removeListener(update);
   },[]);
   useEffect(()=>{
-    setMusicMode(screen==="battle"?"battle":"main");
+    setMusicMode(screen==="battle"?"battle":(["lobby","team","starters"].includes(screen)?"clash-selection":"main"));
     return()=>setMusicMode("main");
   },[screen]);
   useEffect(()=>{
