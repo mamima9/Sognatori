@@ -109,7 +109,11 @@ export default function BattleGLBModel({ character, side = "player", animationSi
       const id = String(characterId || "").toLowerCase();
       let hash = 0;
       for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-      const profile = { rate: 0.72 + (hash % 47) / 100, sway: 0.025 + (hash % 23) / 1000, tilt: ((hash % 9) - 4) * 0.006, phase: (hash % 628) / 100 };
+      const type = String(character?.tipo || character?.fazione || "").toLowerCase();
+      const archetype = /fuoco|demone|lava/.test(type) ? "fire" : /acqua|marino|mare|ghiaccio/.test(type) ? "water" : /natura|erba|bosco/.test(type) ? "nature" : /robot|metallo|tecnologia/.test(type) ? "robot" : /nuvola|aria|vento/.test(type) ? "air" : "spirit";
+      const archetypeMotion = { fire: { rate: 1.28, sway: 0.052, tilt: 0.018 }, water: { rate: 0.58, sway: 0.045, tilt: 0.008 }, nature: { rate: 0.76, sway: 0.024, tilt: -0.006 }, robot: { rate: 0.42, sway: 0.012, tilt: 0 }, air: { rate: 0.92, sway: 0.065, tilt: -0.012 }, spirit: { rate: 0.82, sway: 0.032, tilt: 0.004 } };
+      const motion = archetypeMotion[archetype];
+      const profile = { rate: motion.rate + (hash % 31) / 100, sway: motion.sway + (hash % 13) / 1000, tilt: motion.tilt + ((hash % 9) - 4) * 0.004, phase: (hash % 628) / 100 };
       let previousSignal = "";
       let attackStarted = -10;
       const direction = side === "enemy" ? -1 : 1;
