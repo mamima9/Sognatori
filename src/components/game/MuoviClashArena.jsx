@@ -385,6 +385,8 @@ export default function MuoviClashArena({ allies = [], enemies = [], mobile = fa
     let syncQueue = Promise.resolve();
     const syncFighters = async (entries) => {
       const wanted = new Set(entries.map(({fighter}) => fighter.id));
+      const activeVisual = visualEventRef.current?.event;
+      if (activeVisual?.kind === "switch" && activeVisual.outgoingId) wanted.add(activeVisual.outgoingId);
       for (let i=loadedModels.length-1;i>=0;i--) {
         const model=loadedModels[i];
         if (!wanted.has(model.userData.fighterId)) {
@@ -612,6 +614,7 @@ export default function MuoviClashArena({ allies = [], enemies = [], mobile = fa
             if (outgoingModel) {
               outgoingModel.userData.switchStartedAt = elapsed;
               outgoingModel.userData.switchRole = "out";
+              outgoingModel.userData.switchRemoveAt = elapsed + 0.86;
               createTeleportEffect(outgoingModel.position, outgoingModel.userData.factionColor);
             }
             if (incomingModel) {
@@ -666,6 +669,15 @@ export default function MuoviClashArena({ allies = [], enemies = [], mobile = fa
               effectsGroup.add(impact);
               impactEffect.userData = { startedAt: elapsed + 0.82 };
             }
+          }
+        }
+
+        for (let i = loadedModels.length - 1; i >= 0; i -= 1) {
+          const model = loadedModels[i];
+          if (model.userData.switchRole === "out" && model.userData.switchRemoveAt != null && elapsed >= model.userData.switchRemoveAt) {
+            fightersGroup.remove(model);
+            disposeObject(model);
+            loadedModels.splice(i, 1);
           }
         }
 
@@ -726,7 +738,7 @@ export default function MuoviClashArena({ allies = [], enemies = [], mobile = fa
           model.rotation.y = (model.userData.baseRotationY || 0) + idleLean + attackDirection * attackPulse * 0.22;
           model.rotation.z = Math.sin(idlePhase * 0.58) * 0.018 - attackDirection * attackPulse * 0.09 + hitDirection * hitPulse * 0.14 + (model.userData.koLean || 1.3) * fallProgress;
           model.rotation.x = -fallProgress * 0.18 + (model.userData.koSpin || 0.14) * fallProgress;
-          if (model.userData.switchStartedAt != null && switchAge >= 1) model.userData.switchStartedAt = null;
+          if (model.userData.switchStartedAt != null && switchAge >= 1 && model.userData.switchRole === "in") model.userData.switchStartedAt = null;
 
           const shieldActive = visualEvent?.kind === "protect" && visualEvent.actorId === model.userData.fighterId;
           const pedestalShield = model.userData.pedestalShield;
