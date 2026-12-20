@@ -29,6 +29,11 @@ const MAIN_TRACKS = [
   },
 ];
 
+const CLASH_SELECTION_TRACKS = [
+  { name: "Franco", url: "/audio/Franco.mp3" },
+  { name: "Motivo Mediterraneo", url: "/audio/Motivo Mediterraneo.mp3" },
+];
+
 const BATTLE_TRACKS = [
   { name: "Eroica tensione", url: "/audio/Eroica tensione.mp3" },
   { name: "Battaglia", url: "/audio/Battaglia.mp3" },
@@ -123,7 +128,9 @@ export default function GlobalMusicPlayer({ insideAdventureMenu = false, visible
   const tracks =
     musicMode === "battle"
       ? BATTLE_TRACKS
-      : musicMode === "auction"
+      : musicMode === "clash-selection"
+        ? CLASH_SELECTION_TRACKS
+        : musicMode === "auction"
         ? AUCTION_TRACKS
         : musicMode === "adventure"
           ? (insideAdventureMenu ? MUSIC_LIBRARY : ADVENTURE_TRACKS.map((track) => ({
@@ -154,7 +161,9 @@ export default function GlobalMusicPlayer({ insideAdventureMenu = false, visible
       const nextTracks =
         mode === "battle"
           ? BATTLE_TRACKS
-          : mode === "auction"
+          : mode === "clash-selection"
+            ? CLASH_SELECTION_TRACKS
+            : mode === "auction"
             ? AUCTION_TRACKS
             : mode === "adventure"
               ? (menuLibrary ? MUSIC_LIBRARY : ADVENTURE_TRACKS)
@@ -180,7 +189,7 @@ export default function GlobalMusicPlayer({ insideAdventureMenu = false, visible
               })())
             : nextTracks.findIndex((track) => track.cityId === (requestedCityId || activeAdventure.cityId)))
         : -1;
-      const nextIndex = mode === "battle"
+      const nextIndex = mode === "battle" || mode === "clash-selection"
         ? 0
         : cityIndex >= 0
           ? cityIndex
