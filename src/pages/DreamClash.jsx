@@ -107,7 +107,7 @@ export default function DreamClash() {
   const roster=useMemo(()=>[...(ROSTER_AVVENTURA||[])].filter((s)=>{
     const id=String(s?.id||"").trim().toLowerCase();
     const name=String(s?.nome||s?.name||"").trim().toLowerCase();
-    const excludedIds=["pingcake","talamos","ponte","slurpo","chino","roccota","riwi","dale"];
+    const excludedIds=["pingcake","talamos","ponte","slurpo","chino","roccota","riwi","dale","crunchypat","torosucco"];
     const excludedNames=["slurpo","chino","roccotà","roccota","riwi","dale"];
     return s?.id&&!s.preferNonCombat&&!s.dataPending&&!excludedIds.includes(id)&&!excludedNames.includes(name);
   }),[]);
