@@ -396,7 +396,10 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
       const failed=[];
       await Promise.all(entries.map(async ({fighter,side},index)=>{
         if (loadedModels.some(model=>model.userData.fighterId===fighter.id)) return;
-        const isLateArrival = fightersReady;
+        // Un modello aggiunto alla lista dopo il calcolo dei danni non è
+        // automaticamente un nuovo ingresso: può essere un combattente già
+        // presente che viene reinserito nella sincronizzazione della lineup.
+        // L'animazione d'ingresso è riservata esclusivamente agli switch espliciti.
         try {
                   const id = fighter.originalId || fighter.id;
                   if (!isAdventureGLBCharacter(id)) throw new Error("GLB non configurato: " + id);
@@ -429,9 +432,13 @@ export default function DreamClashArena({ allies = [], enemies = [], mobile = fa
                   model.userData.fighterId = fighter.id;
                   model.userData.factionColor = factionColor(fighter);
                   model.userData.koProgress = 0;
-                  if (isLateArrival) {
+                  const activeVisual = visualEventRef.current || {};
+                  const isExplicitIncoming = activeVisual.event?.kind === "switch"
+                    && activeVisual.event.incomingId === fighter.id;
+                  if (isExplicitIncoming) {
                     model.userData.switchStartedAt = animationElapsed;
                     model.scale.setScalar(0.001);
+                    model.position.y = model.userData.baseY + 2.7;
                     createTeleportEffect(model.position, model.userData.factionColor);
                   }
           
