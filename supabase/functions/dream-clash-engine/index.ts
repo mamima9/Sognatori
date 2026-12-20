@@ -309,7 +309,7 @@ function resolveBattleTurn(state: any) {
     enemy_actions: {},
     turn: Number(state.turn || 1) + 1,
     turn_started: true,
-    log: [...(state.log || []), ...logs].slice(-120),
+    log: [...(state.log || []), `TURNO ${Number(state.turn || 1)}`, ...logs].slice(-120),
     last_turn_log: logs,
     last_turn_frames: frames,
     last_turn_start_hp: turnStartHp,
@@ -432,7 +432,7 @@ Deno.serve(async (req) => {
         player_team: playerTeam, enemy_team: enemyTeam,
         active_player_ids: activeAlpha, active_enemy_ids: activeEnemyIds,
         actions: {}, enemy_actions: {},
-        log: ["DREAM CLASH: la battaglia ha inizio."],
+        log: ["TURNO 1", "DREAM CLASH: la battaglia ha inizio."],
         result: "continue",
       };
       const mIt = bm("it");
@@ -502,6 +502,7 @@ Deno.serve(async (req) => {
       state[tableActive] = lineup.active.map((s: any) => s.id);
       const all = [...(state.player_team || []), ...(state.enemy_team || [])];
       const hp = Object.fromEntries(all.filter(Boolean).map((s: any) => [s.id, Math.max(0, Number(s.hp) || 0)]));
+      state.log = [...(state.log || []), ...lines].slice(-120);
       state.last_turn_log = lines;
       state.last_turn_frames = lines.map((text: string) => ({ text, hp }));
       state.last_turn_start_hp = hp;
