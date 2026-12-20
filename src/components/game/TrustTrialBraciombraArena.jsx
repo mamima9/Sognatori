@@ -414,15 +414,16 @@ export default function TrustTrialBraciombraArena({ allies = [], enemies = [], m
         const solarAngle = ((hour - 6) / 24) * Math.PI * 2;
         sun.position.set(Math.cos(solarAngle) * 38, Math.sin(solarAngle) * 34, -24);
         moon.position.copy(sun.position).multiplyScalar(-1);
-        const celestialPosition=new THREE.Vector3(-sun.position.x * 0.78, -sun.position.y * 0.78 + 5, -42);
-        moonGroup.position.copy(celestialPosition);
+        // Sole e luna restano nel cielo di fondo, dietro la linea dei Custodi.
+        // La luce direzionale continua invece a seguire il ciclo orario.
+        sunMesh.position.set(-7 + Math.cos(solarAngle) * 5, 12 + Math.sin(solarAngle) * 3, -27);
+        sunGlow.position.copy(sunMesh.position);
+        moonGroup.position.set(7 - Math.cos(solarAngle) * 5, 12 - Math.sin(solarAngle) * 3, -27);
         moonMesh.material.opacity = THREE.MathUtils.clamp(night * 1.2, 0, 1);
         moonGroup.visible = night > 0.48;
         moonShadow.material.color.copy(skyColor);
-        const isSunset=twilight>0.18 && hour>=15;
-        const sunTint=new THREE.Color(isSunset?"#f04432":"#ffd52f");
-        sunMesh.position.copy(sun.position);
-        sunGlow.position.copy(sun.position);
+        const isDawnOrSunset=twilight>0.18;
+        const sunTint=new THREE.Color(isDawnOrSunset?"#f04432":"#ffd52f");
         sunMesh.material.color.copy(sunTint);
         sunMesh.material.opacity=THREE.MathUtils.clamp(daylight*1.15+twilight*.9,0,1);
         sunMesh.visible=sunMesh.material.opacity>.08;
