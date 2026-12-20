@@ -422,6 +422,7 @@ export default function MuoviClashArena({ allies = [], enemies = [], mobile = fa
                   const position = formations[sideIndex] || formations[0];
                   model.position.set(...position);
                   model.userData.baseX = position[0];
+                  model.userData.baseZ = position[2];
                   model.userData.baseRotationY = isAlly ? Math.PI : 0;
                   const motionId = String(id || "").toLowerCase();
                   let motionHash = 0;
@@ -702,7 +703,8 @@ export default function MuoviClashArena({ allies = [], enemies = [], mobile = fa
           const attackDirection = model.userData.isAlly ? -1 : 1;
           const idlePhase = elapsed * (model.userData.motionRate || 0.8) + (model.userData.motionPhase || 0);
           const idleSway = Math.sin(idlePhase) * (model.userData.motionAmplitude || 0.025);
-          model.position.x = (model.userData.baseX || 0) + attackDirection * attackPulse * 0.78;
+          model.position.x = (model.userData.baseX || 0) + Math.sin(idlePhase * 0.55) * 0.025;
+          model.position.z = (model.userData.baseZ || 0) + attackDirection * attackPulse * 0.95;
           model.position.y += idleSway + attackPulse * 0.12;
           model.rotation.y = (model.userData.baseRotationY || 0) + Math.sin(idlePhase * 0.72) * 0.055 + attackDirection * attackPulse * 0.16;
           model.rotation.z += Math.sin(idlePhase * 0.58) * 0.012 - attackDirection * attackPulse * 0.045;
