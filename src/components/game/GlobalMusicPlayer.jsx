@@ -276,89 +276,24 @@ export default function GlobalMusicPlayer({ insideAdventureMenu = false, visible
   }, [volume]);
 
   /*
-   * AUTOPLAY HOME
-   *
-   * Prova immediatamente.
-   * Se il browser blocca l'autoplay,
-   * riprova al primo gesto dell'utente.
+   * La home non avvia mai la musica automaticamente.
+   * Le playlist di Dream Clash invece partono entrando nella modalità
+   * di selezione o battaglia, indipendentemente dal Play della home.
    */
   useEffect(() => {
-    if (location.pathname !== "/") return;
-
-    /*
-     * Se siamo già partiti non dobbiamo
-     * registrare nuovamente gli eventi.
-     */
-    if (startedRef.current) return;
-
-    const startMusic = () => {
-      const audio = audioRef.current;
-
-      if (!audio || startedRef.current) return;
-
-      audio
-        .play()
-        .then(() => {
-          startedRef.current = true;
-          setPlaying(true);
-
-          window.removeEventListener(
-            "pointerdown",
-            startMusic
-          );
-
-          window.removeEventListener(
-            "keydown",
-            startMusic
-          );
-
-          window.removeEventListener(
-            "touchstart",
-            startMusic
-          );
-        })
-        .catch(() => {
-          /*
-           * Autoplay bloccato dal browser.
-           * Riproveremo al prossimo gesto.
-           */
-        });
-    };
-
-    startMusic();
-
-    window.addEventListener(
-      "pointerdown",
-      startMusic
-    );
-
-    window.addEventListener(
-      "keydown",
-      startMusic
-    );
-
-    window.addEventListener(
-      "touchstart",
-      startMusic
-    );
-
-    return () => {
-      window.removeEventListener(
-        "pointerdown",
-        startMusic
-      );
-
-      window.removeEventListener(
-        "keydown",
-        startMusic
-      );
-
-      window.removeEventListener(
-        "touchstart",
-        startMusic
-      );
-    };
-  }, [location.pathname]);
+    if (musicMode !== "battle" && musicMode !== "clash-selection") return;
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.play()
+      .then(() => {
+        playingRef.current = true;
+        setPlaying(true);
+      })
+      .catch(() => {
+        playingRef.current = false;
+        setPlaying(false);
+      });
+  }, [musicMode, trackIdx, location.pathname]);
 
   /*
    * PLAY / PAUSE
