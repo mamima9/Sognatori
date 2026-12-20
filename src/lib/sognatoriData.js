@@ -971,7 +971,7 @@ export function getSognatoreNumero(sognatore, index = -1) {
 // Roster storico delle modalità competitive: esclusivamente le carte numerate 1–29.
 export const ROSTER_ARCADE = ROSTER.filter((sognatore, index) => {
   const numero = getSognatoreNumero(sognatore, index);
-  return numero >= 1 && numero <= 29;
+  return (numero >= 1 && numero <= 29) || ["eriiro", "roccota"].includes(sognatore?.id);
 });
 
 export const ROSTER_AVVENTURA = ROSTER.filter((sognatore, index) => getSognatoreNumero(sognatore, index) >= 1 && getSognatoreNumero(sognatore, index) <= 39);
