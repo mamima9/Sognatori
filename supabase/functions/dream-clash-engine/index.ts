@@ -51,32 +51,43 @@ function resolveBattleTurn(state: any) {
     );
     if (visual.kind === "attack" && attacker && target) {
       const damage = Math.max(0, Number(visual.dmg) || 0);
-      const koText = knockedOut.map((fighter) => fighter.nome + " è RIBALTATO!").join(" ");
-      frames.push({
-        text: attacker.nome + " attacca " + target.nome + " — " + damage + " danni." + (koText ? " " + koText : ""),
-        hp: hpAfter,
-        removedIds: knockedOut.map((fighter) => fighter.id),
-        ...visual,
-      });
-    }
-
-    // Gli effetti delle abilità restano azioni autonome nel log, ma non
-    // duplicano il danno o il KO già inclusi nell'unico evento d'attacco.
-    lines.forEach((line) => {
-      let detail = String(line || "").trim();
-      if (attacker && target) {
+      const secondaryHits = (visual.damageEvents || [])
+        .filter((event: any) => event?.targetId && event.targetId !== target.id && Number(event.dmg) > 0)
+        .map((event: any) => {
+          const fighter = fighters.find((entry) => entry.id === event.targetId);
+          return fighter ? fighter.nome + " perde " + Math.max(0, Number(event.dmg) || 0) + " HP." : "";
+        }).filter(Boolean);
+      const extraDetails = lines.map((line) => {
+        let detail = String(line || "").trim();
         const attackPrefix = attacker.nome + " attacca " + target.nome;
         if (detail.toLocaleLowerCase().startsWith(attackPrefix.toLocaleLowerCase())) {
           detail = detail.slice(attackPrefix.length).trim();
         }
-      }
-      detail = detail
-        .replace(/\(?\d+\s+danni?\)?/gi, "")
-        .replace(/\s*\(?[^()!.]+(?:è RIBALTATO!|RIBALTATO!)\)?/gi, "")
-        .trim();
-      if (detail && detail !== String(line || "").trim() && !/^[-—:·\s]+$/.test(detail)) {
-        frames.push({ text: detail, hp: hpAfter, removedIds: [], kind: "effect" });
-      } else if (detail && visual.kind !== "attack") {
+        return detail
+          .replace(/\(?\d+\s+danni?\)?/gi, "")
+          .replace(/\s*\(?[^()!.]+(?:è RIBALTATO!|RIBALTATO!)\)?/gi, "")
+          .replace(/^[-—:·\s]+/, "")
+          .trim();
+      }).filter((detail) => detail && detail !== String(lines[0] || "").trim() && !/^[-—:·\s]+$/.test(detail));
+      const koText = knockedOut.map((fighter) => fighter.nome + " è RIBALTATO!").join(" ");
+      const parts = [
+        attacker.nome + " attacca " + target.nome + " — " + damage + " danni.",
+        ...secondaryHits,
+        ...extraDetails,
+        koText,
+      ].filter(Boolean);
+      frames.push({
+        text: parts.join(" "),
+        hp: hpAfter,
+        removedIds: knockedOut.map((fighter) => fighter.id),
+        ...visual,
+      });
+      return;
+    }
+
+    lines.forEach((line) => {
+      const detail = String(line || "").trim();
+      if (detail && visual.kind !== "attack") {
         frames.push({ text: detail, hp: hpAfter, removedIds: [], ...visual });
       }
     });
@@ -236,6 +247,7 @@ function resolveBattleTurn(state: any) {
       targetId: hitEvent?.targetId || action.target?.id || null,
       dmg: Math.max(0, Number(hitEvent?.dmg) || 0),
       efficacy: hitEvent?.efficacy || "normal",
+      damageEvents: result.events || [],
       faction: action.attacker?.tipo || action.attacker?.fazione || "",
     }, hpBeforeAction);
     remainingActions = reorderActions(remainingActions);
