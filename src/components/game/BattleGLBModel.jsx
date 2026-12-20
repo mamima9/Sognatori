@@ -6,9 +6,11 @@ import { isAdventureGLBCharacter, loadAdventureGLBModel } from "@/lib/adventureG
  * Lightweight GLB preview for the cooperative Trust Trial battle field.
  * Uses the same centralized model registry and normalization as Adventure 3D.
  */
-export default function BattleGLBModel({ character, className = "", onFallback }) {
+export default function BattleGLBModel({ character, side = "player", animationSignal = "", className = "", onFallback }) {
   const hostRef = useRef(null);
   const [failed, setFailed] = useState(false);
+  const signalRef = useRef(animationSignal);
+  useEffect(() => { signalRef.current = animationSignal; }, [animationSignal]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -104,11 +106,27 @@ export default function BattleGLBModel({ character, className = "", onFallback }
       camera.lookAt(0, 0.92, 0);
       setFailed(false);
       const clock = new THREE.Clock();
+      const id = String(characterId || "").toLowerCase();
+      let hash = 0;
+      for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+      const profile = { rate: 0.72 + (hash % 47) / 100, sway: 0.025 + (hash % 23) / 1000, tilt: ((hash % 9) - 4) * 0.006, phase: (hash % 628) / 100 };
+      let previousSignal = "";
+      let attackStarted = -10;
+      const direction = side === "enemy" ? -1 : 1;
       const animate = () => {
         if (cancelled || !renderer) return;
         const elapsed = clock.getElapsedTime();
         model.userData.updateAnimation?.(elapsed, false);
-        model.rotation.y = Math.sin(elapsed * 0.55) * 0.10;
+        const signal = signalRef.current || "";
+        if (signal && signal !== previousSignal && /attacc|colpis|lancia|mossa/i.test(signal) && signal.toLowerCase().includes(String(character?.nome || "").toLowerCase())) attackStarted = elapsed;
+        previousSignal = signal;
+        const attackAge = elapsed - attackStarted;
+        const attacking = attackAge >= 0 && attackAge < 0.62;
+        const pulse = attacking ? Math.sin(Math.PI * attackAge / 0.62) : 0;
+        model.position.x = direction * pulse * (0.18 + (hash % 5) * 0.012);
+        model.position.y = Math.sin(elapsed * profile.rate + profile.phase) * profile.sway + pulse * 0.045;
+        model.rotation.y = Math.sin(elapsed * profile.rate * 0.8 + profile.phase) * 0.075 + direction * pulse * 0.10;
+        model.rotation.z = profile.tilt + Math.sin(elapsed * profile.rate * 0.55 + profile.phase) * 0.018 - direction * pulse * 0.07;
         renderer.render(scene, camera);
         frame = requestAnimationFrame(animate);
       };
