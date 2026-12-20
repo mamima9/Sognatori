@@ -528,6 +528,6 @@ export default function DreamClash() {
         })}
       </section>
     </div>}
-    {showLog&&<div className="fixed inset-0 z-[500] grid place-items-center bg-black/80 p-4" onClick={()=>setShowLog(false)}><div className="max-h-[80vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-violet-300/30 bg-slate-950 p-4" onClick={e=>e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><h2 className="font-black">LOG COMPLETO</h2><button onClick={()=>setShowLog(false)}>✕</button></div><div className="space-y-2">{allLog.map((line,i)=><div key={i} className="rounded-lg bg-white/5 p-2 text-xs text-slate-200">{line}</div>)}</div></div></div>}
+    {showLog&&<div className="fixed inset-0 z-[500] grid place-items-center bg-black/80 p-4" onClick={()=>setShowLog(false)}><div className="max-h-[80vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-violet-300/30 bg-slate-950 p-4" onClick={e=>e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><h2 className="font-black">LOG COMPLETO</h2><button onClick={()=>setShowLog(false)}>✕</button></div><div className="space-y-2">{allLog.map((line,i)=>/^TURNO\s+\d+$/i.test(String(line).trim())?<div key={i} className="sticky top-0 mt-3 rounded-lg border border-violet-300/30 bg-violet-950/95 px-3 py-2 text-[11px] font-black tracking-[.2em] text-violet-100 shadow-lg">{line}</div>:<div key={i} className="rounded-lg bg-white/5 p-2 text-xs text-slate-200">{line}</div>)}</div></div></div>}
   </main>;
 }
