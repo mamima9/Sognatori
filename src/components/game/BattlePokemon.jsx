@@ -29,7 +29,7 @@ const EFFICACY = {
   },
 };
 
-export default function BattlePokemon({ s, side, popup, cinematic = false, mobileCompact = false, useAdventureModel = true, faceOpponent = true }) {
+export default function BattlePokemon({ s, side, popup, cinematic = false, mobileCompact = false, useAdventureModel = true, faceOpponent = true, animationSignal = "" }) {
   const { lang } = useLanguage();
   const [glbFailed, setGlbFailed] = useState(false);
   React.useEffect(() => setGlbFailed(false), [s?.id, s?.originalId]);
@@ -131,6 +131,8 @@ export default function BattlePokemon({ s, side, popup, cinematic = false, mobil
         {hasGLB ? (
           <BattleGLBModel
             character={s}
+            side={side}
+            animationSignal={animationSignal}
             className={cinematic ? (mobileCompact ? "h-20 w-20 sm:h-36 sm:w-36" : "h-28 w-28 sm:h-36 sm:w-36") : (mobileCompact ? "h-12 w-12 sm:h-24 sm:w-24" : "w-20 h-20 sm:w-24 sm:h-24")}
             onFallback={() => setGlbFailed(true)}
           />
