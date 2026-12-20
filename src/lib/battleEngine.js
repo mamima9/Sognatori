@@ -1308,6 +1308,11 @@ export function processAction(
             0,
             ea.hp - 3
           );
+        events.push({
+          targetId: ea.id,
+          efficacy: "splash",
+          dmg: Math.min(3, Math.max(0, splashPreviousHp)),
+        });
 
         if (triggerElmasHodl(ea)) {
           msg += ` · ${m.elmasHodl(ea.nome)}`;
