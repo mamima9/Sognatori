@@ -435,7 +435,13 @@ export default function MuoviClashArena({ allies = [], enemies = [], mobile = fa
                   model.userData.motionAmplitude = motionProfile[1] + (motionHash % 9) / 1000;
                   model.userData.motionPhase = (motionHash % 628) / 100;
                   model.userData.attackStartedAt = -100;
+                  model.userData.hitStartedAt = -100;
+                  model.userData.switchStartedAt = null;
+                  model.userData.switchRole = "in";
                   model.userData.wasAttacking = false;
+                  model.userData.motionStyle = motionHash % 4;
+                  model.userData.koLean = (motionHash % 2 ? 1 : -1) * (1.22 + (motionHash % 5) * 0.075);
+                  model.userData.koSpin = (motionHash % 2 ? 1 : -1) * (0.12 + (motionHash % 4) * 0.025);
                   // Dream Clash: tutti i modelli sono ridotti del 25% rispetto alla scala GLB originale.
                   model.userData.dreamClashBaseScale = (Number(model.scale.x) || 1) * 0.75;
                   // Ruota tutti e quattro i modelli di 180° rispetto all'orientamento attuale.
@@ -602,8 +608,15 @@ export default function MuoviClashArena({ allies = [], enemies = [], mobile = fa
           clearCombatEffects();
           if (visualEvent?.kind === "switch") {
             const incomingModel = loadedModels.find((model) => model.userData.fighterId === visualEvent.incomingId);
+            const outgoingModel = loadedModels.find((model) => model.userData.fighterId === visualEvent.outgoingId);
+            if (outgoingModel) {
+              outgoingModel.userData.switchStartedAt = elapsed;
+              outgoingModel.userData.switchRole = "out";
+              createTeleportEffect(outgoingModel.position, outgoingModel.userData.factionColor);
+            }
             if (incomingModel) {
               incomingModel.userData.switchStartedAt = elapsed;
+              incomingModel.userData.switchRole = "in";
               incomingModel.scale.setScalar(0.001);
               incomingModel.position.y = incomingModel.userData.baseY + 2.7;
               createTeleportEffect(incomingModel.position, incomingModel.userData.factionColor);
@@ -634,6 +647,10 @@ export default function MuoviClashArena({ allies = [], enemies = [], mobile = fa
               effectsGroup.add(orb);
               projectileEffect = orb;
               projectileEffect.userData = { start, end, startedAt: elapsed, duration: 0.82, size };
+              attackerModel.userData.attackStartedAt = elapsed;
+              attackerModel.userData.attackDirection = attackerModel.userData.isAlly ? -1 : 1;
+              targetModel.userData.hitStartedAt = elapsed;
+              targetModel.userData.hitDirection = attackerModel.userData.isAlly ? 1 : -1;
               const targetState = fighterStateRef.current.get(visualEvent.targetId);
               if (targetState?.hp <= 0) {
                 targetModel.userData.koDelayUntil = elapsed + projectileEffect.userData.duration;
@@ -683,31 +700,33 @@ export default function MuoviClashArena({ allies = [], enemies = [], mobile = fa
             createTeleportEffect(model.position,model.userData.factionColor);
           }
           model.visible=!(isDefeated&&ko>=0.995);
-          const switchAge = model.userData.switchStartedAt == null ? 1 : Math.max(0, Math.min(1, (elapsed - model.userData.switchStartedAt) / 0.95));
+          const switchAge = model.userData.switchStartedAt == null ? 1 : Math.max(0, Math.min(1, (elapsed - model.userData.switchStartedAt) / 0.82));
           const switchEase = switchAge * switchAge * (3 - 2 * switchAge);
-          const switchScale = model.userData.switchStartedAt != null ? switchEase : 1;
+          const switchIn = model.userData.switchRole !== "out";
+          const switchScale = model.userData.switchStartedAt == null ? 1 : (switchIn ? switchEase : 1 - switchEase);
           const koShrink = 1 - absorbProgress*0.99;
           model.scale.setScalar(Math.max(0.001,(model.userData.dreamClashBaseScale || 0.75)*switchScale*koShrink));
-          const idleBob = Math.sin(elapsed * 1.8 + index * 1.2) * 0.025;
-          const switchOffset = model.userData.switchStartedAt != null && switchAge < 1
-            ? 2.7 * (1 - switchEase) + Math.sin(switchAge * Math.PI) * 0.35
-            : 0;
-          model.rotation.z=(model.userData.isAlly?1:-1)*fallProgress*1.52;
-          model.rotation.x=-fallProgress*0.18;
-          model.position.y = model.userData.baseY + idleBob + switchOffset - fallProgress*0.5;
-          const attackActive = visualEvent?.kind === "attack" && visualEvent.actorId === model.userData.fighterId;
-          if (attackActive && !model.userData.wasAttacking) model.userData.attackStartedAt = elapsed;
-          model.userData.wasAttacking = attackActive;
-          const attackAge = elapsed - (model.userData.attackStartedAt || -100);
-          const attackPulse = attackAge >= 0 && attackAge < 0.72 ? Math.sin(Math.PI * attackAge / 0.72) : 0;
-          const attackDirection = model.userData.isAlly ? -1 : 1;
           const idlePhase = elapsed * (model.userData.motionRate || 0.8) + (model.userData.motionPhase || 0);
           const idleSway = Math.sin(idlePhase) * (model.userData.motionAmplitude || 0.025);
-          model.position.x = (model.userData.baseX || 0) + Math.sin(idlePhase * 0.55) * 0.025;
-          model.position.z = (model.userData.baseZ || 0) + attackDirection * attackPulse * 0.95;
-          model.position.y += idleSway + attackPulse * 0.12;
-          model.rotation.y = (model.userData.baseRotationY || 0) + Math.sin(idlePhase * 0.72) * 0.055 + attackDirection * attackPulse * 0.16;
-          model.rotation.z += Math.sin(idlePhase * 0.58) * 0.012 - attackDirection * attackPulse * 0.045;
+          const style = model.userData.motionStyle || 0;
+          const idleLean = Math.sin(idlePhase * (style === 0 ? 0.72 : style === 1 ? 1.08 : style === 2 ? 0.48 : 0.9)) * (0.035 + style * 0.009);
+          const idleLift = Math.sin(idlePhase * (style === 2 ? 0.52 : 1.25)) * (style === 2 ? 0.035 : 0.055);
+          const switchOffset = model.userData.switchStartedAt != null && switchAge < 1
+            ? (switchIn ? 2.7 * (1 - switchEase) + Math.sin(switchAge * Math.PI) * 0.35 : -1.65 * switchEase)
+            : 0;
+          const attackAge = elapsed - (model.userData.attackStartedAt ?? -100);
+          const attackPulse = attackAge >= 0 && attackAge < 0.72 ? Math.sin(Math.PI * attackAge / 0.72) : 0;
+          const attackDirection = model.userData.attackDirection || (model.userData.isAlly ? -1 : 1);
+          const hitAge = elapsed - (model.userData.hitStartedAt ?? -100);
+          const hitPulse = hitAge >= 0 && hitAge < 0.48 ? Math.sin(Math.PI * hitAge / 0.48) : 0;
+          const hitDirection = model.userData.hitDirection || (model.userData.isAlly ? -1 : 1);
+          model.position.x = (model.userData.baseX || 0) + Math.sin(idlePhase * 0.55) * 0.035 + attackDirection * attackPulse * 0.035;
+          model.position.z = (model.userData.baseZ || 0) + attackDirection * attackPulse * 1.05 - hitDirection * hitPulse * 0.48;
+          model.position.y = model.userData.baseY + idleBob + idleLift + idleSway + switchOffset + attackPulse * 0.16 - hitPulse * 0.10 - fallProgress*0.5;
+          model.rotation.y = (model.userData.baseRotationY || 0) + idleLean + attackDirection * attackPulse * 0.22;
+          model.rotation.z = Math.sin(idlePhase * 0.58) * 0.018 - attackDirection * attackPulse * 0.09 + hitDirection * hitPulse * 0.14 + (model.userData.koLean || 1.3) * fallProgress;
+          model.rotation.x = -fallProgress * 0.18 + (model.userData.koSpin || 0.14) * fallProgress;
+          if (model.userData.switchStartedAt != null && switchAge >= 1) model.userData.switchStartedAt = null;
 
           const shieldActive = visualEvent?.kind === "protect" && visualEvent.actorId === model.userData.fighterId;
           const pedestalShield = model.userData.pedestalShield;
