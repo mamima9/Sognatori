@@ -975,5 +975,17 @@ export const ROSTER_ARCADE = ROSTER.filter((sognatore, index) => {
 });
 
 export const ROSTER_AVVENTURA = ROSTER.filter((sognatore, index) => getSognatoreNumero(sognatore, index) >= 1 && getSognatoreNumero(sognatore, index) <= 39);
+
+// Roster condiviso di Dream Clash: identico per selezione giocatori e CPU.
+const DREAM_CLASH_EXCLUDED_IDS = new Set([
+  "pingcake", "talamos", "ponte", "slurpo", "chino",
+  "roccota", "riwi", "dale", "crunchypat", "torosucco",
+]);
+export const ROSTER_DREAM_CLASH = ROSTER_AVVENTURA.filter((sognatore) =>
+  sognatore?.id &&
+  !DREAM_CLASH_EXCLUDED_IDS.has(String(sognatore.id).trim().toLowerCase()) &&
+  !sognatore.preferNonCombat &&
+  !sognatore.dataPending
+);
 export const ROSTER_AMARGENTA = ROSTER.filter((sognatore, index) => { const n = getSognatoreNumero(sognatore, index); return (n >= 40 && n <= 54) || ["biglia", "brama"].includes(sognatore.id); });
 export const ROSTER_ARABNITE = ROSTER.filter((sognatore, index) => getSognatoreNumero(sognatore, index) >= 55 && getSognatoreNumero(sognatore, index) <= 64);
