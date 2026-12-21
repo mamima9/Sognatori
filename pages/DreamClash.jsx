@@ -156,7 +156,7 @@ export default function DreamClash() {
   const otherActiveFighters=otherActiveIds.map(id=>otherTeam.find(s=>s.id===id)).filter(alive);
   const otherBench=otherTeam.filter(s=>!otherActiveIds.includes(s.id));
   const myFighters=ownTeam.filter(s=>s.ownerId===activeUser?.id);
-  const myActors=ownActiveIds.map(id=>ownTeam.find(s=>s.id===id)).filter(s=>s&&s.ownerId===user?.id);
+  const myActors=ownActiveIds.map(id=>ownTeam.find(s=>s.id===id)).filter(s=>s&&s.ownerId===activeUser?.id);
   const myBench=myFighters.filter(s=>!ownActiveIds.includes(s.id)&&alive(s));
   const actionKey=mySide==="alpha"?"actions":"enemy_actions";
   const mySubmitted=battle[actionKey]||{};
@@ -202,7 +202,7 @@ export default function DreamClash() {
     });
   const arenaAllies=buildArenaFighters(alphaTeam,arenaAlphaIds);
   const arenaEnemies=buildArenaFighters(betaTeam,arenaBetaIds);
-  const myKoActors=ownActiveIds.map(id=>ownTeam.find(s=>s.id===id)).filter(s=>s&&s.ownerId===user?.id&&!alive(s));
+  const myKoActors=ownActiveIds.map(id=>ownTeam.find(s=>s.id===id)).filter(s=>s&&s.ownerId===activeUser?.id&&!alive(s));
   const sideHasUnfilledKo=(team,activeIds)=>activeIds.some(id=>{
     const actor=team.find(s=>s.id===id);
     return actor&&!alive(actor)&&team.some(s=>alive(s)&&!activeIds.includes(s.id));
@@ -350,13 +350,13 @@ export default function DreamClash() {
     catch(e){setError(errorText(e));}finally{setBusy(false);}
   };
   const createPrivate=async(selectedMode)=>{
-    if(!user)return setError("Accedi per giocare online.");
+    if(!activeUser)return setError("Preparazione della sessione ospite in corso. Riprova tra un istante.");
     setBusy(true);setError("");setMode(selectedMode);
     try{const code=makeCode();const {data,error:e}=await supabase.rpc("dream_clash_create_room",{p_mode:selectedMode,p_room_code:code});if(e)throw e;enterRoom(data.room_id,code);}
     catch(e){setError(errorText(e));}finally{setBusy(false);}
   };
   const joinPrivate=async()=>{
-    if(!user)return setError("Accedi per giocare online.");
+    if(!activeUser)return setError("Preparazione della sessione ospite in corso. Riprova tra un istante.");
     setBusy(true);setError("");
     try{const {data,error:e}=await supabase.rpc("dream_clash_join_room",{p_room_code:joinCode.trim().toUpperCase()});if(e)throw e;enterRoom(data.room_id,joinCode.trim().toUpperCase());}
     catch(e){setError(errorText(e));}finally{setBusy(false);}
@@ -425,7 +425,7 @@ export default function DreamClash() {
       {screen==="lobby"&&room&&<section className="mx-auto max-w-2xl rounded-3xl border border-violet-300/20 bg-slate-950/75 p-5 text-center sm:p-8">
         <div className="text-4xl">🛡️</div><h1 className="mt-2 text-2xl font-black">STANZA IN ATTESA</h1><p className="mt-2 text-sm text-slate-400">{MODES.find(m=>m.id===room.mode)?.subtitle}</p>
         {room.room_code&&<div className="my-5"><div className="text-[10px] font-bold tracking-widest text-slate-400">CODICE INVITO</div><div className="mt-1 text-4xl font-black tracking-[.3em] text-violet-200">{room.room_code}</div><button onClick={()=>navigator.clipboard?.writeText(room.room_code)} className="mt-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs">Copia codice</button></div>}
-        <div className="my-6 grid grid-cols-2 gap-3 text-left"><div className="rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-emerald-300">SQUADRA ALPHA</div>{sideA.map(p=><div key={p.user_id} className="py-1 text-sm">{playerName(p)} {p.user_id===activeUser.id?"· Tu":""}</div>)}</div><div className="rounded-xl border border-rose-400/20 bg-rose-500/5 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-rose-300">SQUADRA BETA</div>{room.mode==="2vcpu"||room.mode==="1vcpu"?<div className="py-1 text-sm text-slate-400">CPU</div>:sideB.map(p=><div key={p.user_id} className="py-1 text-sm">{playerName(p)} {p.user_id===user.id?"· Tu":""}</div>)}</div></div>
+        <div className="my-6 grid grid-cols-2 gap-3 text-left"><div className="rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-emerald-300">SQUADRA ALPHA</div>{sideA.map(p=><div key={p.user_id} className="py-1 text-sm">{playerName(p)} {p.user_id===activeUser.id?"· Tu":""}</div>)}</div><div className="rounded-xl border border-rose-400/20 bg-rose-500/5 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-rose-300">SQUADRA BETA</div>{room.mode==="2vcpu"||room.mode==="1vcpu"?<div className="py-1 text-sm text-slate-400">CPU</div>:sideB.map(p=><div key={p.user_id} className="py-1 text-sm">{playerName(p)} {p.user_id===activeUser.id?"· Tu":""}</div>)}</div></div>
         <p className="mb-5 text-xs text-slate-400">Giocatori connessi: {members.length}/{room.mode==="1vcpu"?1:room.mode==="1vcpu"?1:room.mode==="2vcpu"?2:room.mode==="2v1"?3:4}. La selezione squadra si aprirà quando tutti i posti saranno occupati.</p>
         <button onClick={leaveRoom} disabled={busy} className="rounded-xl border border-white/15 px-5 py-3 text-xs font-bold">ESCI DALLA STANZA</button>
       </section>}
