@@ -68,31 +68,42 @@ export default function DreamClash() {
   const [guestUser, setGuestUser] = useState(null);
   const [guestAuthLoading, setGuestAuthLoading] = useState(!user);
   const [guestAuthError, setGuestAuthError] = useState("");
+  const guestInitRef = useRef(null);
   const activeUser = user || guestUser;
   const navigate = useNavigate();
 
   const initializeGuestSession = useCallback(async () => {
-    setGuestAuthLoading(true);
-    setGuestAuthError("");
-    try {
-      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError) throw sessionError;
-      let nextUser = sessionData.session?.user || null;
-      if (!nextUser) {
-        const { data, error } = await supabase.auth.signInAnonymously({
-          options: { data: { display_name: "Ospite Dream Clash" } },
-        });
-        if (error) throw error;
-        nextUser = data?.user || null;
+    if (guestInitRef.current) return guestInitRef.current;
+    const task = (async () => {
+      setGuestAuthLoading(true);
+      setGuestAuthError("");
+      try {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        let nextUser = sessionData.session?.user || null;
+        if (!nextUser) {
+          const { data, error } = await supabase.auth.signInAnonymously({
+            options: { data: { display_name: "Ospite Dream Clash" } },
+          });
+          if (error) throw error;
+          nextUser = data?.user || null;
+        }
+        if (!nextUser) throw new Error("Non è stato possibile avviare la sessione ospite.");
+        setGuestUser(nextUser);
+        return nextUser;
+      } catch (error) {
+        setGuestAuthError(errorText(error) + " Verifica che Anonymous Sign-Ins sia abilitato in Supabase → Authentication → Sign In / Providers.");
+        throw error;
+      } finally {
+        setGuestAuthLoading(false);
       }
-      if (!nextUser) throw new Error("Non è stato possibile avviare la sessione ospite.");
-      setGuestUser(nextUser);
-      return nextUser;
+    })();
+    guestInitRef.current = task;
+    try {
+      return await task;
     } catch (error) {
-      setGuestAuthError(errorText(error) + " Verifica che Anonymous Sign-Ins sia abilitato in Supabase → Authentication → Sign In / Providers.");
+      guestInitRef.current = null;
       throw error;
-    } finally {
-      setGuestAuthLoading(false);
     }
   }, []);
 
