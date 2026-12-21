@@ -65,7 +65,46 @@ function TeamLineup({ title, team, activeIds, color = "violet", displayHp = null
 
 export default function DreamClash() {
   const { user } = useAuth();
+  const [guestUser, setGuestUser] = useState(null);
+  const [guestAuthLoading, setGuestAuthLoading] = useState(!user);
+  const [guestAuthError, setGuestAuthError] = useState("");
+  const activeUser = user || guestUser;
   const navigate = useNavigate();
+
+  const initializeGuestSession = useCallback(async () => {
+    setGuestAuthLoading(true);
+    setGuestAuthError("");
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      let nextUser = sessionData.session?.user || null;
+      if (!nextUser) {
+        const { data, error } = await supabase.auth.signInAnonymously({
+          options: { data: { display_name: "Ospite Dream Clash" } },
+        });
+        if (error) throw error;
+        nextUser = data?.user || null;
+      }
+      if (!nextUser) throw new Error("Non è stato possibile avviare la sessione ospite.");
+      setGuestUser(nextUser);
+      return nextUser;
+    } catch (error) {
+      setGuestAuthError(errorText(error) + " Verifica che Anonymous Sign-Ins sia abilitato in Supabase → Authentication → Sign In / Providers.");
+      throw error;
+    } finally {
+      setGuestAuthLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      setGuestUser(null);
+      setGuestAuthError("");
+      setGuestAuthLoading(false);
+      return;
+    }
+    initializeGuestSession().catch(() => {});
+  }, [user, initializeGuestSession]);
   const [screen,setScreen] = useState("menu");
   const [isMobile,setIsMobile] = useState(false);
   const [mode,setMode] = useState("1vcpu");
@@ -94,7 +133,7 @@ export default function DreamClash() {
   const startRef=useRef(false),resolveRef=useRef(false),mountedRef=useRef(true);
 
   const roster=useMemo(()=>[...(ROSTER_AVVENTURA||[])].filter((s)=>s?.id&&!s.preferNonCombat&&!s.dataPending),[]);
-  const me=members.find((p)=>p.user_id===user?.id);
+  const me=members.find((p)=>p.user_id===activeUser?.id);
   const mySide=me?.side||"alpha";
   const mySideMembers=members.filter((p)=>p.side===mySide);
   const sidePlayers=members.filter((p)=>p.side===mySide).length;
@@ -104,7 +143,7 @@ export default function DreamClash() {
   const myActive=me?.active_sognatore_ids||activeChoiceIds;
   const sideA=members.filter(p=>p.side==="alpha");
   const sideB=members.filter(p=>p.side==="beta");
-  const playerName=(p)=>p?.user_id===user?.id?"Tu":p?.user_name||("Giocatore "+String(p?.user_id||"").slice(0,5));
+  const playerName=(p)=>p?.user_id===activeUser?.id?"Tu":p?.user_name||("Giocatore "+String(p?.user_id||"").slice(0,5));
   const battle=room?.battle_state||{};
   const alphaTeam=battle.player_team||[];
   const betaTeam=battle.enemy_team||[];
@@ -116,7 +155,7 @@ export default function DreamClash() {
   const otherActiveIds=mySide==="alpha"?betaActive:alphaActive;
   const otherActiveFighters=otherActiveIds.map(id=>otherTeam.find(s=>s.id===id)).filter(alive);
   const otherBench=otherTeam.filter(s=>!otherActiveIds.includes(s.id));
-  const myFighters=ownTeam.filter(s=>s.ownerId===user?.id);
+  const myFighters=ownTeam.filter(s=>s.ownerId===activeUser?.id);
   const myActors=ownActiveIds.map(id=>ownTeam.find(s=>s.id===id)).filter(s=>s&&s.ownerId===user?.id);
   const myBench=myFighters.filter(s=>!ownActiveIds.includes(s.id)&&alive(s));
   const actionKey=mySide==="alpha"?"actions":"enemy_actions";
@@ -180,7 +219,7 @@ export default function DreamClash() {
     &&(battle.enemy_is_cpu||(betaActionsComplete&&!sideHasUnfilledKo(betaTeam,betaActive)));
 
   const refresh=useCallback(async(id=roomId)=>{
-    if(!id||!user)return;
+    if(!id||!activeUser)return;
     const [rr,pp]=await Promise.all([
       supabase.from("dream_clash_rooms").select("*").eq("id",id).single(),
       supabase.from("dream_clash_players").select("*").eq("room_id",id).order("joined_at")
@@ -193,13 +232,13 @@ export default function DreamClash() {
       window.localStorage.removeItem("dream-clash-room-id");
       setRoomId(null);setScreen("menu");return;
     }
-    const mine=(pp.data||[]).find(p=>p.user_id===user.id);
+    const mine=(pp.data||[]).find(p=>p.user_id===activeUser.id);
     if(mine){if(mine.selected_sognatori?.length)setSelectedIds(mine.selected_sognatori);if(mine.active_sognatore_ids?.length)setActiveChoiceIds(mine.active_sognatore_ids);}
     if(["battle","resolving","won","lost","finished","completed"].includes(rr.data.status)||["won","lost"].includes(rr.data.battle_state?.result))setScreen("battle");
     else if(rr.data.status==="active_selection")setScreen("starters");
     else if(rr.data.status==="team_selection")setScreen("team");
     else setScreen("lobby");
-  },[roomId,user]);
+  },[roomId,activeUser]);
 
   useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false;};},[]);
   // Precarica i modelli mentre il giocatore sceglie la squadra/titolari:
@@ -227,10 +266,10 @@ export default function DreamClash() {
     return()=>setMusicMode("main");
   },[screen]);
   useEffect(()=>{
-    if(!user)return;
+    if(!activeUser)return;
     const saved=window.localStorage.getItem("dream-clash-room-id");
     if(saved&&!roomId)setRoomId(saved);
-  },[user,roomId]);
+  },[activeUser,roomId]);
   useEffect(()=>{
     if(roomId)window.localStorage.setItem("dream-clash-room-id",roomId);
     else window.localStorage.removeItem("dream-clash-room-id");
@@ -305,7 +344,7 @@ export default function DreamClash() {
 
   const enterRoom=(id,code="")=>{terminalHandledRef.current=false;setShowBattleResult(false);setRoomId(id);setRoomCode(code);setError("");setSelectedIds([]);setActiveChoiceIds([]);setScreen("lobby");};
   const findPublic=async(selectedMode)=>{
-    if(!user)return setError("Accedi per giocare online.");
+    if(!activeUser)return setError("Preparazione della sessione ospite in corso. Riprova tra un istante.");
     setBusy(true);setError("");setMode(selectedMode);
     try{const {data,error:e}=await supabase.rpc("dream_clash_find_public_match",{p_mode:selectedMode});if(e)throw e;enterRoom(data.room_id,"");}
     catch(e){setError(errorText(e));}finally{setBusy(false);}
@@ -371,7 +410,7 @@ export default function DreamClash() {
   };
   const togglePick=(id,setter,current,max)=>setter(current.includes(id)?current.filter(x=>x!==id):current.length<max?[...current,id]:current);
 
-  if(!user)return <main className="min-h-screen bg-slate-950 text-white grid place-items-center p-6"><div className="max-w-sm text-center"><div className="text-5xl mb-4">⚡</div><h1 className="text-3xl font-black">DREAM CLASH</h1><p className="my-4 text-sm text-slate-400">Accedi al tuo account per creare stanze e giocare online.</p><Link to="/login" className="inline-block rounded-xl bg-violet-600 px-6 py-3 font-bold">Accedi</Link><Link to="/" className="block mt-4 text-xs text-slate-400">Torna alla Home</Link></div></main>;
+  if (!activeUser) return <main className="min-h-screen bg-slate-950 text-white grid place-items-center p-6"><div className="max-w-md text-center"><div className="text-5xl mb-4">⚡</div><h1 className="text-3xl font-black">DREAM CLASH</h1>{guestAuthLoading ? <p className="my-4 text-sm text-slate-300">Preparazione della partita ospite…</p> : <><p className="my-4 text-sm text-rose-300">{guestAuthError || "Non è stato possibile avviare la sessione ospite."}</p><button onClick={() => initializeGuestSession().catch(() => {})} className="rounded-xl bg-violet-600 px-6 py-3 font-bold">RIPROVA</button></>}<Link to="/" className="block mt-4 text-xs text-slate-400">Torna alla Home</Link></div></main>;
 
   return <main className={screen==="battle" ? "fixed inset-0 z-40 overflow-hidden bg-[#100b20] text-white" : "min-h-[100dvh] bg-[radial-gradient(ellipse_at_50%_0%,#4c1d95_0%,transparent_45%),linear-gradient(160deg,#090b1d,#111827_55%,#090b1d)] text-white px-3 py-5 sm:px-6 sm:py-8"}>
     <div className={screen==="battle" ? "h-full w-full" : "mx-auto max-w-6xl"}>
@@ -386,7 +425,7 @@ export default function DreamClash() {
       {screen==="lobby"&&room&&<section className="mx-auto max-w-2xl rounded-3xl border border-violet-300/20 bg-slate-950/75 p-5 text-center sm:p-8">
         <div className="text-4xl">🛡️</div><h1 className="mt-2 text-2xl font-black">STANZA IN ATTESA</h1><p className="mt-2 text-sm text-slate-400">{MODES.find(m=>m.id===room.mode)?.subtitle}</p>
         {room.room_code&&<div className="my-5"><div className="text-[10px] font-bold tracking-widest text-slate-400">CODICE INVITO</div><div className="mt-1 text-4xl font-black tracking-[.3em] text-violet-200">{room.room_code}</div><button onClick={()=>navigator.clipboard?.writeText(room.room_code)} className="mt-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs">Copia codice</button></div>}
-        <div className="my-6 grid grid-cols-2 gap-3 text-left"><div className="rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-emerald-300">SQUADRA ALPHA</div>{sideA.map(p=><div key={p.user_id} className="py-1 text-sm">{playerName(p)} {p.user_id===user.id?"· Tu":""}</div>)}</div><div className="rounded-xl border border-rose-400/20 bg-rose-500/5 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-rose-300">SQUADRA BETA</div>{room.mode==="2vcpu"||room.mode==="1vcpu"?<div className="py-1 text-sm text-slate-400">CPU</div>:sideB.map(p=><div key={p.user_id} className="py-1 text-sm">{playerName(p)} {p.user_id===user.id?"· Tu":""}</div>)}</div></div>
+        <div className="my-6 grid grid-cols-2 gap-3 text-left"><div className="rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-emerald-300">SQUADRA ALPHA</div>{sideA.map(p=><div key={p.user_id} className="py-1 text-sm">{playerName(p)} {p.user_id===activeUser.id?"· Tu":""}</div>)}</div><div className="rounded-xl border border-rose-400/20 bg-rose-500/5 p-3"><div className="mb-2 text-[10px] font-black tracking-widest text-rose-300">SQUADRA BETA</div>{room.mode==="2vcpu"||room.mode==="1vcpu"?<div className="py-1 text-sm text-slate-400">CPU</div>:sideB.map(p=><div key={p.user_id} className="py-1 text-sm">{playerName(p)} {p.user_id===user.id?"· Tu":""}</div>)}</div></div>
         <p className="mb-5 text-xs text-slate-400">Giocatori connessi: {members.length}/{room.mode==="1vcpu"?1:room.mode==="1vcpu"?1:room.mode==="2vcpu"?2:room.mode==="2v1"?3:4}. La selezione squadra si aprirà quando tutti i posti saranno occupati.</p>
         <button onClick={leaveRoom} disabled={busy} className="rounded-xl border border-white/15 px-5 py-3 text-xs font-bold">ESCI DALLA STANZA</button>
       </section>}
