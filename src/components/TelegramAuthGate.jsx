@@ -15,7 +15,7 @@ export default function TelegramAuthGate({ children }) {
   useEffect(() => {
     // Dream Clash è una modalità pubblica: non deve essere bloccata
     // dal collegamento account richiesto alle altre sezioni del Mini App.
-    if (window.location.pathname.replace(/\\/+$/, "") === "/dream-clash") {
+    if (window.location.pathname.replace(/\/+$/, "") === "/dream-clash") {
       setMode("web");
       return;
     }
