@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabase";
 
 export default function TelegramAuthGate({ children }) {
+  const location = useLocation();
+  const isDreamClash = location.pathname.replace(/\/+$/, "") === "/dream-clash";
   const { loginWithTelegramToken } = useAuth();
   const [telegram, setTelegram] = useState(null);
   const [mode, setMode] = useState("loading");
@@ -15,7 +18,7 @@ export default function TelegramAuthGate({ children }) {
   useEffect(() => {
     // Dream Clash è una modalità pubblica: non deve essere bloccata
     // dal collegamento account richiesto alle altre sezioni del Mini App.
-    if (window.location.pathname.replace(/\/+$/, "") === "/dream-clash") {
+    if (isDreamClash) {
       setMode("web");
       return;
     }
@@ -70,7 +73,7 @@ export default function TelegramAuthGate({ children }) {
     };
     // Esegui il controllo una sola volta quando il Mini App viene aperto.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isDreamClash]);
 
   const linkExistingAccount = async (session) => {
     const { data, error } = await supabase.functions.invoke(
@@ -156,6 +159,10 @@ export default function TelegramAuthGate({ children }) {
       setBusy(false);
     }
   };
+
+  // Bypass sincrono: Dream Clash non deve mai mostrare il gate Telegram,
+  // nemmeno durante il primo render o una navigazione interna.
+  if (isDreamClash) return <>{children}</>;
 
   if (mode === "web" || mode === "ready") {
     return (
