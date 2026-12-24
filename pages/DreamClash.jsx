@@ -117,6 +117,7 @@ export default function DreamClash() {
     initializeGuestSession().catch(() => {});
   }, [user, initializeGuestSession]);
   const [screen,setScreen] = useState("menu");
+  const [loadingProgress,setLoadingProgress] = useState(0);
   const [isMobile,setIsMobile] = useState(false);
   const [mode,setMode] = useState("1vcpu");
   const [roomId,setRoomId] = useState(null);
@@ -245,7 +246,8 @@ export default function DreamClash() {
     }
     const mine=(pp.data||[]).find(p=>p.user_id===activeUser.id);
     if(mine){if(mine.selected_sognatori?.length)setSelectedIds(mine.selected_sognatori);if(mine.active_sognatore_ids?.length)setActiveChoiceIds(mine.active_sognatore_ids);}
-    if(["battle","resolving","won","lost","finished","completed"].includes(rr.data.status)||["won","lost"].includes(rr.data.battle_state?.result))setScreen("battle");
+    if(["battle","resolving","won","lost","finished","completed"].includes(rr.data.status)||["won","lost"].includes(rr.data.battle_state?.result))setScreen(current=>current==="loading"?"loading":"battle");
+    else if(rr.data.status==="battle_ready"){setLoadingProgress(0);setScreen("loading");}
     else if(rr.data.status==="active_selection")setScreen("starters");
     else if(rr.data.status==="team_selection")setScreen("team");
     else setScreen("lobby");
@@ -342,6 +344,18 @@ export default function DreamClash() {
       .finally(()=>{startRef.current=false;setBusy(false);});
   },[room?.status,roomId,refresh]);
 
+  useEffect(()=>{
+    if(screen!=="loading")return;
+    if(room?.status==="battle"||["resolving","won","lost","finished","completed"].includes(room?.status)){
+      setLoadingProgress(100);
+      const timer=window.setTimeout(()=>setScreen("battle"),350);
+      return()=>window.clearTimeout(timer);
+    }
+    setLoadingProgress(0);
+    const timer=window.setInterval(()=>setLoadingProgress(value=>Math.min(90,value+2)),100);
+    return()=>window.clearInterval(timer);
+  },[screen,room?.status]);
+
   useEffect(()=>{if(myActionsComplete)setShowMoves(false);},[myActionsComplete]);
 
   useEffect(()=>{
@@ -432,6 +446,16 @@ export default function DreamClash() {
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">{MODES.map(m=><section key={m.id} className={`rounded-2xl border p-4 ${mode===m.id?"border-violet-300/60 bg-violet-500/10":"border-white/10 bg-slate-950/60"}`}><div className="flex items-center justify-between"><h2 className="text-xl font-black">{m.title}</h2><span className="text-[10px] text-violet-200">{m.players}</span></div><p className="my-3 min-h-10 text-xs leading-5 text-slate-400">{m.subtitle}</p><div className="grid gap-2">{m.id==="1vcpu"?<button disabled={busy} onClick={()=>createPrivate(m.id)} className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-3 py-3 text-xs font-black disabled:opacity-40">GIOCA DA SOLO</button>:<><button disabled={busy} onClick={()=>findPublic(m.id)} className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-3 py-3 text-xs font-black disabled:opacity-40">TROVA PARTITA PUBBLICA</button><button disabled={busy} onClick={()=>createPrivate(m.id)} className="rounded-xl border border-white/15 bg-white/5 px-3 py-3 text-xs font-bold disabled:opacity-40">CREA STANZA PRIVATA</button></>}</div></section>)}</div>
         <section className="mx-auto mt-4 max-w-xl rounded-2xl border border-white/10 bg-slate-950/70 p-4"><h3 className="mb-2 text-sm font-bold">Hai un codice invito?</h3><div className="flex gap-2"><input value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g,"").slice(0,6))} maxLength={6} placeholder="CODICE" className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/30 px-3 py-3 text-center font-black tracking-[.25em] outline-none focus:border-violet-400"/><button disabled={busy||joinCode.length!==6} onClick={joinPrivate} className="rounded-xl bg-fuchsia-600 px-5 text-xs font-black disabled:opacity-40">ENTRA</button></div></section>
       </div>}
+
+      {screen==="loading"&&room&&<section className="mx-auto grid min-h-[65dvh] max-w-2xl place-items-center rounded-3xl border border-violet-300/20 bg-slate-950/75 p-6 text-center sm:p-8">
+        <div className="w-full max-w-sm">
+          <h1 className="text-2xl font-black tracking-wide text-white">Caricamento...</h1>
+          <div className="mt-6 h-3 w-full overflow-hidden rounded-full border border-violet-200/20 bg-white/10 shadow-inner">
+            <div className="h-full rounded-full bg-gradient-to-r from-fuchsia-500 via-violet-400 to-cyan-300 shadow-[0_0_18px_rgba(167,139,250,.65)] transition-[width] duration-100 ease-linear" style={{width: `${loadingProgress}%`}} />
+          </div>
+          <div className="mt-3 text-sm font-black tabular-nums text-violet-100">{loadingProgress}%</div>
+        </div>
+      </section>}
 
       {screen==="lobby"&&room&&<section className="mx-auto max-w-2xl rounded-3xl border border-violet-300/20 bg-slate-950/75 p-5 text-center sm:p-8">
         <div className="text-4xl">🛡️</div><h1 className="mt-2 text-2xl font-black">STANZA IN ATTESA</h1><p className="mt-2 text-sm text-slate-400">{MODES.find(m=>m.id===room.mode)?.subtitle}</p>
