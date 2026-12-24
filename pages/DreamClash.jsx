@@ -247,7 +247,7 @@ export default function DreamClash() {
     const mine=(pp.data||[]).find(p=>p.user_id===activeUser.id);
     if(mine){if(mine.selected_sognatori?.length)setSelectedIds(mine.selected_sognatori);if(mine.active_sognatore_ids?.length)setActiveChoiceIds(mine.active_sognatore_ids);}
     if(["battle","resolving","won","lost","finished","completed"].includes(rr.data.status)||["won","lost"].includes(rr.data.battle_state?.result))setScreen(current=>current==="loading"?"loading":"battle");
-    else if(rr.data.status==="battle_ready"){setLoadingProgress(0);setScreen("loading");}
+    else if(rr.data.status==="battle_ready")setScreen("loading");
     else if(rr.data.status==="active_selection")setScreen("starters");
     else if(rr.data.status==="team_selection")setScreen("team");
     else setScreen("lobby");
